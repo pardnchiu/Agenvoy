@@ -7,6 +7,7 @@ import (
 
 	"github.com/gin-gonic/gin"
 
+	"github.com/pardnchiu/agenvoy/configs"
 	"github.com/pardnchiu/agenvoy/internal/agents"
 	"github.com/pardnchiu/agenvoy/internal/filesystem"
 	"github.com/pardnchiu/agenvoy/internal/runtime"
@@ -53,7 +54,8 @@ func GetConfig() gin.HandlerFunc {
 			c.JSON(http.StatusOK, gin.H{
 				"command_network": !cfg.CommandNetOff,
 				"hook_network":    !cfg.HookNetOff,
-				"lan_access":      cfg.LANAccess,
+				"lan_access":      configs.LAN_ENABLED && cfg.LANAccess,
+				"lan_available":   configs.LAN_ENABLED,
 			})
 		case "skill_source":
 			cfg, err := config.Load()
@@ -294,6 +296,10 @@ func setSecurity(c *gin.Context) {
 	}
 	if body.HookNetwork != nil {
 		dic["hook_network_disabled"] = !*body.HookNetwork
+	}
+	if body.LANAccess != nil && !configs.LAN_ENABLED {
+		c.JSON(http.StatusForbidden, gin.H{"error": "[Denied] lan_access: this build has no LAN access; rebuild with make build ENABLE_LAN=1"})
+		return
 	}
 	if body.LANAccess != nil {
 		dic["lan_access_enabled"] = *body.LANAccess
