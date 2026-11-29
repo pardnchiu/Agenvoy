@@ -143,7 +143,7 @@ Meta Muse、OpenAI dots 與 Grok Bot 都把你的 agent 放在廠商營運的雲
 | :-- | :-- |
 | **資料在你的硬碟** | 對話、記憶與排程存在 `~/.config/agenvoy` 下的 SQLite。不需要 Agenvoy 帳號，也沒有雲端副本 |
 | **憑證在你的 keychain** | API key 與 OAuth token 存放在作業系統 keychain，只由本機 daemon 使用；工具輸出中的密鑰在進入模型或 log 前先遮蓋 |
-| **預設沙箱執行** | 指令在 macOS 的 `sandbox-exec` 或 Linux 的 `bwrap` 中執行，預設禁網，需要連線時逐次由你確認，也可在 `/config` → Command network 完全封鎖；管理端點只回應 localhost，除非你在 `/config` 開啟 LAN access |
+| **預設沙箱執行** | 指令在 macOS 的 `sandbox-exec` 或 Linux 的 `bwrap` 中執行，預設禁網，需要連線時逐次由你確認，也可在 `/config` → Command network 完全封鎖；管理端點只回應 localhost；LAN access 只存在於 `make build ENABLE_LAN=1` 建置的 binary，且需你在 `/config` 開啟 |
 | **模型由你選** | 使用你信任的供應商，或接上 Ollama、LM Studio，讓提示內容完全不離開你的電腦 |
 
 ## 你可以用它做什麼
@@ -392,7 +392,7 @@ agen -p "摘要今天的 commit" --stream
 
 完整文件請見 **[agenvoy.com](https://agenvoy.com/)**
 
-- [Getting Started](https://agenvoy.com/getting-started)
+- [Getting Started](https://agenvoy.com/zh/quickstart)
 - [Sessions & Agents](https://agenvoy.com/sessions)
 - [Providers](https://agenvoy.com/providers)
 - [Built-in Tools](https://agenvoy.com/built-in-tools)

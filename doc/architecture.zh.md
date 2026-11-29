@@ -65,7 +65,7 @@ graph TB
         Config[config.json 監看] --> Reload[重新載入設定與整合]
         Reload --> Register
     end
-    LAN[LAN access：私有網卡 listener :17989] -.-> Routes
+    LAN[LAN build＋LAN access：私有網卡 listener :17989] -.-> Routes
     Routes --> Host[hostOnly Host 檢查]
     Routes --> Dashboard[內嵌 Web Dashboard]
     Routes --> ExecAPI[Agent 執行、確認、取消 API]
@@ -176,7 +176,7 @@ graph TB
 
 ## 模組：聊天頻道與 MCP 整合
 
-Dashboard 的 System 分頁有 Security 區塊，可切換 Command network、Hook network 與 LAN access（`/v1/config/security`），並會比對目前版本與 GitHub 最新 release，並可開啟終端機執行 `agen update`（macOS 為 Terminal.app，WSL 經 `cmd.exe` 進入 distro，Linux 為終端機模擬器）。Telegram 與 Discord 由本機 daemon 主動連線，因此不需開放入站連接埠或公開主機；設定只需要對應 bot token。兩個頻道都支援附件保存與選擇性 STT 轉錄、依來源配對的確認、格式化回覆及音訊檔傳送。自 **v0.34.4** 起，暫停「收到語音輸入後自動產生並回傳語音輸出」的預設流程；本機仍可使用 STT／TTS 生成音訊並將檔案傳送到頻道。
+Dashboard 的 System 分頁有 Security 區塊，可切換 Command network、Hook network 與 LAN access（`/v1/config/security`，LAN access 只在 LAN build 顯示），並會比對目前版本與 GitHub 最新 release，並可開啟終端機執行 `agen update`（macOS 為 Terminal.app，WSL 經 `cmd.exe` 進入 distro，Linux 為終端機模擬器）。Telegram 與 Discord 由本機 daemon 主動連線，因此不需開放入站連接埠或公開主機；設定只需要對應 bot token。兩個頻道都支援附件保存與選擇性 STT 轉錄、依來源配對的確認、格式化回覆及音訊檔傳送。自 **v0.34.4** 起，暫停「收到語音輸入後自動產生並回傳語音輸出」的預設流程；本機仍可使用 STT／TTS 生成音訊並將檔案傳送到頻道。
 
 外部 MCP server 可經 stdio 或 streamable HTTP 連接；工具清單變更時會重新註冊工具，server instructions 會加入 Agent system prompt。HTTP MCP server 可走 OAuth，token 與 client id 會存於 keychain。Agenvoy 本身也能以 stdin JSON-RPC MCP server 服務 Claude Code、Codex、OpenCode 與其他 MCP Client；它不共用 Agent 的工具註冊表，也不執行 Agent，只提供 `script_*`、`ext_*` 工具，加上 `tool_generate_guide`、`public_api_list`、`list_tools`、`write_tool`、`test_tool` 與 `store_secret`，讓 client 能找公開 API，或建立並呼叫生成的工具。
 
@@ -226,7 +226,7 @@ sequenceDiagram
 
 ## 安全邊界
 
-- Daemon 未開啟 LAN access 時只監聽 `127.0.0.1` 與 `[::1]`；每條路由都檢查 `Host` header（`hostOnly`），DNS rebinding 的網頁無法以自己的網域連入；管理類 endpoint 另有 `localhostOnly()` 守衛。開啟 LAN access 時，私有子網內的裝置不需密碼即可使用 API 與管理類 endpoint，但需要系統密碼的 restricted 確認仍只接受 loopback。
+- LAN access 只編進 `make build ENABLE_LAN=1`（build tag `lan`）建置的 binary；未編進或未開啟時 daemon 只監聽 `127.0.0.1` 與 `[::1]`；每條路由都檢查 `Host` header（`hostOnly`），DNS rebinding 的網頁無法以自己的網域連入；管理類 endpoint 另有 `localhostOnly()` 守衛。開啟 LAN access 時，私有子網內的裝置不需密碼即可使用 API 與管理類 endpoint，但需要系統密碼的 restricted 確認仍只接受 loopback。
 - 內建的 `configs/jsons/denied_path.json`（`~/.config/agenvoy` 底下的 `.store`、`.telegram`、`.discord`，瀏覽器設定檔、郵件與密碼管理器、其他 CLI 的憑證）固定併入 `denied_path`。`~/.config/agenvoy` 其餘部分為唯讀：可讀，但不可寫入、搬移或刪除，`boundary.ResolveWrite` 與沙箱（macOS `deny file-write*`、Linux 唯讀 bind）都擋；以最深的規則為準，因此內建的 `configs/jsons/writable_path.json`（`~/.config/agenvoy/download`）仍可寫，兩份清單都不開放從 `config.json` 擴充。這些路徑規則在解析 `config.json` 其他設定之前套用，檔案損壞時照常生效；Linux 上不存在或為 symlink 的 denied 項目不放進 `bwrap` bind。agent 因此無法放寬自己的閘門；Agenvoy 自己的寫入（`write_skill`、`write_tool`、`write_hook`、設定）在程序內進行，不經沙箱與 boundary。
 - Hook 腳本與 `run_command` 在同一個 OS 沙箱中執行（時限 30 秒）；除非關閉 Hook network（`hook_network_disabled`，`/config` → Hook network，預設開啟），否則允許網路，關閉後失敗輸出命中 `network_error.json` 時會提示該開關。
 - denied path 與 denied command 會直接拒絕；`$HOME` 內的敏感路徑要求確認，檔案工具在 `$HOME` 外的讀取與寫入（`read_files`、`find_files`、`file_history`、`write_file`、`restore_file`、`open_file`）、`sudo` 與 `sandbox: false` 另要求系統密碼；核准範圍限於該 session 與所請求的路徑或執行檔。`read_files` 與 `find_files` 讀取 go-pkg 可讀清單內的系統與套件位置及 `readable_path` 項目時不需確認。
