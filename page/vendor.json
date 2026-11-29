@@ -1,8 +1,8 @@
 [
   {
     "path": "quickui/QuickUI.js",
-    "url": "https://cdn.jsdelivr.net/npm/@pardnchiu/quickui@v0.6.21/dist/QuickUI.js",
-    "sha384": "sha384-SY84AfNlaq96IJU9JoD4KDmZJ8ypCxAld9nXLHdv1nKhCn7ooeIKPP5dgcp9emnI"
+    "url": "https://cdn.jsdelivr.net/npm/@pardnchiu/quickui@v1.0.0/dist/QuickUI.js",
+    "sha384": "sha384-NWetGPRXL0qI9xIqJUc6iIi/PZZArA8mkLRUOdfRGjEMWPzPLxtLH5bI8t3c92pP"
   },
   {
     "path": "fontawesome/css/fontawesome.min.css",
@@ -26,13 +26,13 @@
   },
   {
     "path": "nanomd/parser.min.js",
-    "url": "https://cdn.jsdelivr.net/npm/@pardnchiu/nanomd@2.0.14/dist/parser.min.js",
-    "sha384": "sha384-6z1mb2COUYSsGPBF5Rc43OoMrJ1EP+aWz0baxt9sgMkGp0V33HNfjjSdwPJ6z2+R"
+    "url": "https://cdn.jsdelivr.net/npm/@pardnchiu/nanomd@2.0.15/dist/parser.min.js",
+    "sha384": "sha384-Xxug+vgKc5RCLgMqXqMt8INEv4G9LrP2lK29CwYK7IUry/Q2Kxvp4bJApK+Ei7EQ"
   },
   {
     "path": "nanomd/parser.css",
-    "url": "https://cdn.jsdelivr.net/npm/@pardnchiu/nanomd@2.0.14/dist/parser.css",
-    "sha384": "sha384-aC5m+auz2aLKonWNxbMnPcIL9vpWsob872EkCSlIRguEvw/XLLQrMXPXwXzIO3FU"
+    "url": "https://cdn.jsdelivr.net/npm/@pardnchiu/nanomd@2.0.15/dist/parser.css",
+    "sha384": "sha384-LvtiXaw3qqMqwuoQcJL8X4RV63FfNH2VltlDz/zryjJOxRbjuCg3ena73DlxFaHQ"
   },
   {
     "path": "cloud.pardn.io/voice-realtime.js",

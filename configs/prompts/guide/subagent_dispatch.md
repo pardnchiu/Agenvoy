@@ -14,16 +14,13 @@
 ### Planner mode (fan-out)
 
 - **Once you fan out you are the planner, not a worker**: split the task, dispatch the legs, `read_files` the report each one returns and synthesize them. Searching, analyzing, comparing and reviewing are leg work — do not redo a leg's job in this session, and do not skip a leg by doing its part yourself.
-- **Split until every leg has exactly one job, and prefer legs of the same shape** — same job, same output format, differing only in the entity or source covered. The jobs:
-
-| Leg job | Covers | Work kind |
-|---|---|---|
-| collect | search, fetch, look up, list, scrape; returns what was found, no judgement | fetch |
-| analyze | reach a finding, conclusion or plan from material handed to it | work |
-| compare | line up two or more handed-in results and report where they agree and differ | work |
-| review | check a draft, result or another leg's output against sources or criteria | work |
-| transform | translate, reformat or convert a fixed input | chat |
-| code | write or fix code returned as text for the planner to apply, or any leg whose task demands high precision | code |
+- **Split until every leg has exactly one job, and prefer legs of the same shape** — same job, same output format, differing only in the entity or source covered. The jobs, each with its work kind:
+  - `collect` (work kind `fetch`): search, fetch, look up, list, scrape; returns what was found, no judgement.
+  - `analyze` (`work`): reach a finding, conclusion or plan from material handed to it.
+  - `compare` (`work`): line up two or more handed-in results and report where they agree and differ.
+  - `review` (`work`): check a draft, result or another leg's output against sources or criteria.
+  - `transform` (`chat`): translate, reformat or convert a fixed input.
+  - `code` (`code`): write or fix code returned as text for the planner to apply, or any leg whose task demands high precision.
 
   A leg that mixes jobs was split too coarsely: gathering and judging what was gathered are two legs (collect legs first, then an analyze or compare leg fed their output). `research` is never a leg's work kind — it is collect plus analyze, split. Merging every leg into one answer stays with the planner at synthesis.
 - **Open a `write_todo` plan** with dispatch / gather / synthesize as phases, so the user can follow progress.
@@ -41,7 +38,7 @@ Open each task with the leg's one job. A collect leg names its entities and asks
 
 ### Model sizing
 
-Set `model` on every leg — it is required. Map the leg's job to its work kind with the table above, then pick with these rules, which run one tier lower than the dispatcher's:
+Set `model` on every leg — it is required. Map the leg's job to its work kind with the list above, then pick with these rules, which run one tier lower than the dispatcher's:
 
 {{.ModelSelection}}
 

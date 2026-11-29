@@ -156,7 +156,7 @@ The daemon loads runtime settings, initializes ToriiDB, clears stale in-flight m
 ```mermaid
 graph TB
     Daemon[Local daemon] --> API["HTTP API on 127.0.0.1 / [::1]:17989"]
-    Daemon -.->|LAN access on| LAN[Private-NIC listeners :17989]
+    Daemon -.->|LAN build + LAN access on| LAN[Private-NIC listeners :17989]
     LAN --> API
     API --> Host[hostOnly Host check]
     Host --> Guard[localhostOnly guard]
@@ -220,7 +220,7 @@ sequenceDiagram
 
 ## Security Boundaries
 
-- The dashboard and HTTP API listen on `127.0.0.1` and `[::1]` only unless LAN access is turned on, every route checks the `Host` header (`hostOnly`) so a DNS-rebinding page cannot reach it through its own domain, and management routes additionally pass the `localhostOnly()` guard; the host is not exposed for normal browser or chatbot use. With LAN access on, devices in the private subnets reach the API and management routes without a password, while restricted approvals (system password) are still accepted only from loopback.
+- The dashboard and HTTP API listen on `127.0.0.1` and `[::1]` only unless LAN access is compiled in (`make build ENABLE_LAN=1`, build tag `lan`) and turned on, every route checks the `Host` header (`hostOnly`) so a DNS-rebinding page cannot reach it through its own domain, and management routes additionally pass the `localhostOnly()` guard; the host is not exposed for normal browser or chatbot use. With LAN access on, devices in the private subnets reach the API and management routes without a password, while restricted approvals (system password) are still accepted only from loopback.
 - Telegram and Discord use outbound connections from the local daemon and need only a bot token.
 - Denied paths and denied commands are hard rejected; `configs/jsons/denied_path.json` (`.store`, `.telegram` and `.discord` under `~/.config/agenvoy`, browser profiles, mail and password stores, other CLIs' credentials) is always merged into `denied_path`. The rest of `~/.config/agenvoy` is read-only: it can be read but not written, moved or removed, by `boundary.ResolveWrite` and inside the sandbox alike (macOS `deny file-write*`, Linux read-only binds); the deepest rule wins, so the built-in `configs/jsons/writable_path.json` (`~/.config/agenvoy/download`) stays writable, and neither list can be extended from `config.json`. These path rules load before the rest of `config.json`, so they hold even when that file is corrupt; on Linux, denied entries that are missing or are symlinks are left out of the `bwrap` binds. The agent therefore cannot loosen its own gates; Agenvoy's own writes (`write_skill`, `write_tool`, `write_hook`, configuration) run in-process outside the sandbox and the boundary. Sensitive paths inside `$HOME` require confirmation; file-tool reads and writes outside `$HOME` (`read_files`, `find_files`, `file_history`, `write_file`, `restore_file`, `open_file`), `sudo` and `sandbox: false` also require the system password; approval is scoped to the session and requested path or binary. `read_files` and `find_files` read the system and package locations on go-pkg's readable list and `readable_path` entries without a prompt.
 - Hook scripts run in the same OS sandbox as `run_command` with a 30-second limit; network is allowed unless Hook network is turned off (`hook_network_disabled`, `/config` → Hook network, on by default), and a failure matching `network_error.json` then points to that switch.

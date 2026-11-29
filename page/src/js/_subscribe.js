@@ -78,12 +78,9 @@ function subscribe(sessionId) {
       }
       if (String(event.text || "").includes(SESSION_CREATED)) {
         renderChatList();
-        appendDaemonLog(event.source, event.text);
         return;
       }
-      if (!appendDaemonLog(event.source, event.text)) {
-        daemonLogToast(event.source, event.text);
-      }
+      daemonLogToast(event.source, event.text);
       return;
     }
 

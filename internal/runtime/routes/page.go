@@ -5,6 +5,7 @@ import (
 	"net/http"
 	"os"
 	"path/filepath"
+	"slices"
 
 	"github.com/gin-gonic/gin"
 
@@ -21,6 +22,12 @@ func registPage(r *gin.Engine) gin.HandlerFunc {
 			c.File(path)
 		}
 		r.GET("/", index)
+		for group, tabs := range PAGE_GROUPS {
+			registPages(r, group, tabs, func(c *gin.Context, tab string) {
+				noStore(c)
+				c.File(filepath.Join(dir, group, tab+".html"))
+			})
+		}
 		r.GET("/sw.js", func(c *gin.Context) {
 			c.Header("Cache-Control", "no-cache")
 			c.Data(http.StatusOK, "text/javascript; charset=utf-8", []byte(swTeardown))
@@ -46,6 +53,20 @@ func registPage(r *gin.Engine) gin.HandlerFunc {
 	}
 	r.GET("/", index)
 
+	for group, tabs := range PAGE_GROUPS {
+		pageRaw := make(map[string][]byte, len(tabs))
+		for _, tab := range tabs {
+			content, err := page.FS.ReadFile(group + "/" + tab + ".html")
+			if err != nil {
+				panic(err)
+			}
+			pageRaw[tab] = content
+		}
+		registPages(r, group, tabs, func(c *gin.Context, tab string) {
+			c.Data(http.StatusOK, "text/html; charset=utf-8", pageRaw[tab])
+		})
+	}
+
 	sw, err := swWorker()
 	if err != nil {
 		panic(err)
@@ -55,6 +76,26 @@ func registPage(r *gin.Engine) gin.HandlerFunc {
 		c.Data(http.StatusOK, "text/javascript; charset=utf-8", []byte(sw))
 	})
 	return index
+}
+
+var PAGE_GROUPS = map[string][]string{
+	"monitor":  {"usage", "history", "lessons", "details", "daemon"},
+	"config":   {"model", "mcp", "keychain", "system"},
+	"features": {"roles", "schedule", "tools", "skills", "hooks"},
+}
+
+func registPages(r *gin.Engine, group string, tabs []string, serve func(c *gin.Context, tab string)) {
+	r.GET("/"+group, func(c *gin.Context) {
+		c.Redirect(http.StatusFound, "/"+group+"/"+tabs[0])
+	})
+	r.GET("/"+group+"/:tab", func(c *gin.Context) {
+		tab := c.Param("tab")
+		if !slices.Contains(tabs, tab) {
+			c.Redirect(http.StatusFound, "/"+group+"/"+tabs[0])
+			return
+		}
+		serve(c, tab)
+	})
 }
 
 const swTeardown = `self.addEventListener("install", function () {

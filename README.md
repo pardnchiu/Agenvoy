@@ -143,7 +143,7 @@ Meta Muse, OpenAI dots and Grok Bot each run your agent on a cloud VM the vendor
 | :-- | :-- |
 | **Data on your disk** | Sessions, memory and schedules live in SQLite under `~/.config/agenvoy`. No Agenvoy account, no hosted copy |
 | **Credentials in your keychain** | API keys and OAuth tokens sit in the OS keychain and are used only by the local daemon; secrets in tool output are masked before the model or logs see them |
-| **Sandboxed by default** | Commands run under `sandbox-exec` on macOS or `bwrap` on Linux with network off unless you approve it for that call, and `/config` → Command network can block it altogether; management endpoints answer localhost only unless you turn on LAN access in `/config` |
+| **Sandboxed by default** | Commands run under `sandbox-exec` on macOS or `bwrap` on Linux with network off unless you approve it for that call, and `/config` → Command network can block it altogether; management endpoints answer localhost only; LAN access exists only in a `make build ENABLE_LAN=1` binary and stays off until you turn it on in `/config` |
 | **Your choice of model** | Use the provider you trust, or point Agenvoy at Ollama or LM Studio so prompts never leave your machine |
 
 ## What you can do with it
@@ -392,7 +392,7 @@ Agenvoy has already implemented the design directions below, and other teams hav
 
 Full documentation at **[agenvoy.com](https://agenvoy.com/)**
 
-- [Getting Started](https://agenvoy.com/getting-started)
+- [Getting Started](https://agenvoy.com/quickstart)
 - [Sessions & Agents](https://agenvoy.com/sessions)
 - [Providers](https://agenvoy.com/providers)
 - [Built-in Tools](https://agenvoy.com/built-in-tools)

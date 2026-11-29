@@ -25,10 +25,10 @@ import (
 
 const terminalLaunchTimeout = 10 * time.Second
 
-const updateTerminalScript = `"$1" update || { printf '\nagen update failed; press Enter to close'; read _; }
+const terminalScript = `"$@" || { printf '\n%s failed; press Enter to close' "$*"; read _; }
 `
 
-var errNoTerminal = errors.New("no terminal available; run `agen update` in a terminal")
+var errNoTerminal = errors.New("no terminal available")
 
 var displayEnvKeys = []string{"DISPLAY", "WAYLAND_DISPLAY", "XAUTHORITY", "XDG_RUNTIME_DIR", "DBUS_SESSION_BUS_ADDRESS"}
 
@@ -69,35 +69,47 @@ func SystemUpdate() gin.HandlerFunc {
 			c.JSON(http.StatusInternalServerError, gin.H{"error": "os.Executable: " + err.Error()})
 			return
 		}
-
-		ctx, cancel := context.WithTimeout(c.Request.Context(), terminalLaunchTimeout)
-		defer cancel()
-
-		switch {
-		case goruntime.GOOS == "darwin":
-			err = openMacTerminal(ctx, exe)
-		case goruntime.GOOS == "linux" && utils.IsWSL():
-			err = openWSLTerminal(ctx, exe)
-		case goruntime.GOOS == "linux":
-			err = openLinuxTerminal(ctx, exe)
-		default:
-			err = errNoTerminal
-		}
-
-		if errors.Is(err, errNoTerminal) {
-			c.JSON(http.StatusNotImplemented, gin.H{"error": err.Error()})
-			return
-		}
-		if err != nil {
-			c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
-			return
-		}
-		c.JSON(http.StatusAccepted, gin.H{"status": "opened"})
+		runInTerminal(c, []string{exe, "update"})
 	}
 }
 
-func openMacTerminal(ctx context.Context, exe string) error {
-	command := "'" + strings.ReplaceAll(exe, "'", `'\''`) + "' update"
+func runInTerminal(c *gin.Context, argv []string) {
+	ctx, cancel := context.WithTimeout(c.Request.Context(), terminalLaunchTimeout)
+	defer cancel()
+
+	var err error
+	switch {
+	case goruntime.GOOS == "darwin":
+		err = openMacTerminal(ctx, argv)
+	case goruntime.GOOS == "linux" && utils.IsWSL():
+		err = openWSLTerminal(ctx, argv)
+	case goruntime.GOOS == "linux":
+		err = openLinuxTerminal(ctx, argv)
+	default:
+		err = errNoTerminal
+	}
+
+	if errors.Is(err, errNoTerminal) {
+		c.JSON(http.StatusNotImplemented, gin.H{"error": utilsmsg.New(utilsmsg.Unavailable, "terminal", "%v; run `%s` in a terminal", err, strings.Join(argv[1:], " ")).Error()})
+		return
+	}
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+		return
+	}
+	c.JSON(http.StatusAccepted, gin.H{"status": "opened"})
+}
+
+func shellQuote(argv []string) string {
+	quoted := make([]string, 0, len(argv))
+	for _, one := range argv {
+		quoted = append(quoted, "'"+strings.ReplaceAll(one, "'", `'\''`)+"'")
+	}
+	return strings.Join(quoted, " ")
+}
+
+func openMacTerminal(ctx context.Context, argv []string) error {
+	command := shellQuote(argv)
 	quoted := strings.NewReplacer(`\`, `\\`, `"`, `\"`).Replace(command)
 	script := "tell application \"Terminal\"\nactivate\ndo script \"" + quoted + "\"\nend tell"
 
@@ -108,13 +120,13 @@ func openMacTerminal(ctx context.Context, exe string) error {
 	return nil
 }
 
-func openWSLTerminal(ctx context.Context, exe string) error {
+func openWSLTerminal(ctx context.Context, argv []string) error {
 	bin, err := exec.LookPath("cmd.exe")
 	if err != nil {
 		return errNoTerminal
 	}
 
-	script, err := writeUpdateTerminalScript()
+	script, err := writeTerminalScript()
 	if err != nil {
 		return err
 	}
@@ -123,7 +135,7 @@ func openWSLTerminal(ctx context.Context, exe string) error {
 	if distro := os.Getenv("WSL_DISTRO_NAME"); distro != "" {
 		args = append(args, "-d", distro)
 	}
-	args = append(args, "--exec", "sh", script, exe)
+	args = append(append(args, "--exec", "sh", script), argv...)
 
 	if err := exec.CommandContext(ctx, bin, args...).Run(); err != nil {
 		return utilsmsg.Wrap(utilsmsg.Internal, "cmd.exe start", "", err)
@@ -131,21 +143,21 @@ func openWSLTerminal(ctx context.Context, exe string) error {
 	return nil
 }
 
-func writeUpdateTerminalScript() (string, error) {
+func writeTerminalScript() (string, error) {
 	path := filepath.Join(filesystem.AgenvoyDir, "update-terminal.sh")
-	if err := go_pkg_filesystem.WriteFile(path, updateTerminalScript, 0644); err != nil {
+	if err := go_pkg_filesystem.WriteFile(path, terminalScript, 0644); err != nil {
 		return "", utilsmsg.Wrap(utilsmsg.Internal, "go_pkg_filesystem.WriteFile", "", err)
 	}
 	return path, nil
 }
 
-func openLinuxTerminal(ctx context.Context, exe string) error {
+func openLinuxTerminal(ctx context.Context, argv []string) error {
 	env := displayEnv(ctx)
 	if envValue(env, "DISPLAY") == "" && envValue(env, "WAYLAND_DISPLAY") == "" {
 		return utilsmsg.New(utilsmsg.Unavailable, "graphical session", "not found (DISPLAY and WAYLAND_DISPLAY unset): %w", errNoTerminal)
 	}
 
-	script, err := writeUpdateTerminalScript()
+	script, err := writeTerminalScript()
 	if err != nil {
 		return err
 	}
@@ -156,14 +168,14 @@ func openLinuxTerminal(ctx context.Context, exe string) error {
 			continue
 		}
 
-		argv := append([]string{bin}, terminal.args...)
-		argv = append(argv, "sh", script, exe)
+		launch := append([]string{bin}, terminal.args...)
+		launch = append(append(launch, "sh", script), argv...)
 		if os.Getenv("INVOCATION_ID") != "" {
 			if scope, err := exec.LookPath("systemd-run"); err == nil {
-				argv = append([]string{scope, "--user", "--scope", "--quiet", "--"}, argv...)
+				launch = append([]string{scope, "--user", "--scope", "--quiet", "--"}, launch...)
 			}
 		}
-		cmd := exec.Command(argv[0], argv[1:]...)
+		cmd := exec.Command(launch[0], launch[1:]...)
 		cmd.Env = env
 		if err := cmd.Start(); err != nil {
 			return utilsmsg.Wrap(utilsmsg.Internal, terminal.bin, "", err)
