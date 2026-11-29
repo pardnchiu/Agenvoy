@@ -58,7 +58,7 @@ func New() *gin.Engine {
 	})
 	r.GET("/v1/daemon", localhostOnly(), handler.GetDaemonLog())
 	r.GET("/v1/system/update", localhostOnly(), handler.GetSystemUpdate())
-	r.POST("/v1/system/update", localhostOnly(), handler.SystemUpdate())
+	r.POST("/v1/cmd/update", localhostOnly(), handler.SystemUpdate())
 
 	r.POST("/v1/models", localhostOnly(), handler.AddModel())
 	r.DELETE("/v1/models/*name", localhostOnly(), handler.RemoveModel())
@@ -109,6 +109,7 @@ func New() *gin.Engine {
 	r.GET("/v1/provider/:provider/oauth", localhostOnly(), handler.ProviderOAuth())
 	r.POST("/v1/provider/:provider/oauth/code", localhostOnly(), handler.SubmitProviderOAuthCode())
 	r.DELETE("/v1/provider/:provider/oauth", localhostOnly(), handler.ClearProviderOAuth())
+	r.POST("/v1/cmd/claude/login", localhostOnly(), handler.ClaudeLogin())
 	r.GET("/v1/provider/:provider/models", localhostOnly(), handler.ListProviderModels())
 	r.GET("/v1/provider/:provider/console", localhostOnly(), handler.ProviderConsole())
 

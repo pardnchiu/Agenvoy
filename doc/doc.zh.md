@@ -75,10 +75,11 @@ agen
 | Target                                  | 作用                                                                          |
 | --------------------------------------- | ----------------------------------------------------------------------------- |
 | `make build`                            | 建置（`HEAD` 剛好落在 tag 上時以該 tag 為版本，否則為 `(dev)`）、安裝到 `/usr/local/bin/agen`、更新內建 skill |
+| `make build ENABLE_LAN=1`               | 同 `make build`，另編進 LAN access（build tag `lan`）；預設 build 無法對區網開放 API |
 | `make app`                              | `stop` → `build` → 啟動 TUI                                                   |
 | `make dev`                              | `stop` → `build` → 以 `--enable-claude-code` 啟動 TUI，`page/` 直接讀磁碟（`AGENVOY_PAGE_DIR`），前端改動免重建 |
 | `make stop`                             | 停止 daemon                                                                   |
-| `make update`                           | 執行官方更新程式                                                              |
+| `make update`                           | 執行內嵌在 binary 中的更新腳本                                                |
 | `make test`                             | `go test -v -count=1 ./...`                                                   |
 
 ### 直接執行
@@ -140,13 +141,13 @@ Agenvoy 目前支援 Telegram 與 Discord。兩者都由本機 daemon 主動向�
 | `readable_path`                     |      `[]` | `read_files` 與 `find_files` 可免確認讀取的 `$HOME` 外絕對路徑，加進內建的系統與套件位置（`/usr`、`/bin`、`/etc`、`/opt`、`/Library`、`/Applications` 等）；項目須為絕對路徑或以 `~/` 開頭。被拒絕或屬敏感的路徑仍受限 |
 | `decision_model`                    |      `""` | 供分派、監看檢查與內容過濾使用的 decision model，寫成 `typesafe@<model>` 或 `openrouter@<model>`；空字串或 `off` 為關閉。見 [Decision model](#decision-model) |
 | `read_only_command`                 |      `[]` | 追加到內建唯讀白名單的指令，比對 `bin`、`bin subcommand` 或 `bin subcommand subcommand`（最長優先）；`run_command` 執行時不需確認 |
-| `command_network_disabled`          |   `false` | `true` 時 `run_command` 與 `background_command` 的 `network: true` 在確認前即拒絕，並要求模型只用 `network: false` 重試；在沙箱內以 `network: false` 執行後出現網路錯誤（`configs/jsons/network_error.json`）時，結果註明該步驟需要網路、不可改用 `network: true` 重試。`/config` → **Command network** |
+| `command_network_disabled`          |   `false` | `true` 時 `run_command` 與 `background_command` 的 `network: true` 在確認前即拒絕，並要求模型只用 `network: false` 重試；在沙箱內以 `network: false` 執行失敗，或輸出命中網路錯誤（`configs/jsons/network_error.json`）時，結果告知模型：若是網路造成，`network: true` 會被拒絕，需由使用者開啟 Command network。`/config` → **Command network** |
 | `hook_network_disabled`             |   `false` | `true` 時 hook 以禁網方式執行；hook 因網路錯誤失敗時，錯誤提示到 `/config` → **Hook network** 開啟 |
-| `lan_access_enabled`                |   `false` | `true` 時另在每個私有或 IPv4 link-local 網卡位址的 `17989` 提供 API；見 [HTTP API 參考](#http-api-參考)。`/config` → **LAN access** |
+| `lan_access_enabled`                |   `false` | `true` 時另在每個私有或 IPv4 link-local 網卡位址的 `17989` 提供 API；只有 `make build ENABLE_LAN=1` 建置的 binary 會讀取；見 [HTTP API 參考](#http-api-參考)。`/config` → **LAN access** |
 
 `reply_lang` 可填 `auto`、`configs/jsons/reply_lang.json` 內建的語言代碼（`en`、`zh-TW`、`zh-HK`、`zh-CN`、`ja`、`ko`、`es`、`fr`、`de`、`pt`、`it`、`ru`、`vi`、`th`、`id`、`ar`），或任意語言名稱（未列在內建清單時原字串交給模型）。`zh-TW` 與 `zh-HK` 分開：台灣與香港的繁體中文用詞與語法不同。作用範圍包含 agent system prompt、`/v1/chat/completions` system prompt、後續問題建議與 session 摘要。也決定 Web UI 的介面語言（見 `GET /v1/i18n`）。由 **Config › System** 設定會立即套用到執行中的 daemon；daemon 也會監看 `config.json`，手改存檔後即生效。
 
-`output_dir` 儲存時會展開 `~` 並建立資料夾；建立不了的路徑會被拒絕，之後變得無法使用時則退回預設值。由 **Config › System** 設定會立即套用到執行中的 daemon。同一分頁會並列目前版本與最新 release，只有兩者不同時才顯示 **update** 按鈕，按下後開啟終端機執行 `agen update`。License 卡片附上 GitHub 原始碼連結。TUI 的 `/config`（回覆語言、輸出資料夾、網路與 LAN 開關）寫入 `config.json` 的方式與手改相同。同一分頁的 **Security** 區塊可切換 Command network、Hook network 與 LAN access（`/v1/config/security`）。
+`output_dir` 儲存時會展開 `~` 並建立資料夾；建立不了的路徑會被拒絕，之後變得無法使用時則退回預設值。由 **Config › System** 設定會立即套用到執行中的 daemon。同一分頁會並列目前版本與最新 release，只有兩者不同時才顯示 **update** 按鈕，按下後開啟終端機執行 `agen update`。License 卡片附上 GitHub 原始碼連結。TUI 的 `/config`（回覆語言、輸出資料夾、網路與 LAN 開關）寫入 `config.json` 的方式與手改相同。同一分頁的 **Security** 區塊可切換 Command network、Hook network 與 LAN access（`/v1/config/security`）；LAN access 只在 LAN build 顯示。
 
 `config.json` 無法解析時，內建的路徑規則（denied path、唯讀的 `~/.config/agenvoy`）照常生效。TUI 啟動時會詢問是否重置：`y` 把原檔改名為 `config.json.corrupt` 並寫入新的初始設定，其他答案直接離開；`agen -p` 則直接報錯結束。`denied_path` 不是字串陣列時會記一筆 warning 並略過使用者項目，內建清單照常套用。
 
@@ -367,7 +368,7 @@ agen
 | `/skill`                   | 三個 tab。`permission`：Enter 切換目前這個 skill 的 `trust`／`ask`（見[信任層級](#權限模式)），`o` 開啟該 skill 所在資料夾；`system`：多選官方 skill，勾選將 `github.com/agenvoy/skill-<name>` clone 至 `~/.config/agenvoy/skills/.system_design/<name>`，取消勾選則刪除；`source`：多選要讀取的外部 skill 來源（`claude`、`codex`、`copilot`、`opencode`、`agents`，即 `~/.<source>/skills`），取消勾選則略過 |
 | `/role`                    | 列出、新增或編輯 role（標題＋描述）                                                                                                                                                                                                                                                                 |
 | `/channel`                 | 兩個分頁 `telegram`／`discord`：啟用（token 先驗證再存入）或停用該頻道，`d` 撤銷已授權對話                                                                                                                                                                                                          |
-| `/config`                  | 可搜尋的設定清單，`enter` 修改游標所在項目：登入時自動啟動 daemon（macOS 走 launchd agent，Linux 走 systemd user unit）、回覆／WebUI 語言（`auto` 跟隨每則訊息，Web UI 則跟隨瀏覽器語言）、輸出資料夾（產生的檔案存放位置；留空為 `~/Downloads`）、channel admin（接收新對話驗證碼的已授權對話；留空則只寫 log）、official guide（是否注入官方模型指引）、command network（`command_network_disabled`）、hook network（`hook_network_disabled`）與 LAN access（`lan_access_enabled`；開啟前會先跳確認） |
+| `/config`                  | 可搜尋的設定清單，`enter` 修改游標所在項目：登入時自動啟動 daemon（macOS 走 launchd agent，Linux 走 systemd user unit）、回覆／WebUI 語言（`auto` 跟隨每則訊息，Web UI 則跟隨瀏覽器語言）、輸出資料夾（產生的檔案存放位置；留空為 `~/Downloads`）、channel admin（接收新對話驗證碼的已授權對話；留空則只寫 log）、official guide（是否注入官方模型指引）、command network（`command_network_disabled`）、hook network（`hook_network_disabled`）與 LAN access（`lan_access_enabled`，只在 `make build ENABLE_LAN=1` 建置的 binary 列出；開啟前會先跳確認） |
 | `/schedule`                | 週期（cron）與單次（task）排程合併為一個清單；`enter` 立即執行、`d` 刪除；新增或編輯請直接交代 agent                                                                                                                                                                                                |
 | `/pending`                 | 列出並恢復中斷的任務（`ask_user`、錯誤復原）；`d` 經確認後移除                                                                                                                                                                                                                                      |
 | `/hook`                    | 列出已安裝的 hook 腳本（`.py` 與 `.js`；同一 state 兩者都有時，以 `(primary)` 標出實際執行的 `.py`）；`enter` 開啟檔案，`d` 移到 `~/.config/agenvoy/hooks/.Trash`；尚未安裝任何 hook 時，`enter` 開啟 hooks 資料夾。見[生命週期 Hook](#生命週期-hook) |
@@ -439,6 +440,8 @@ printf '%s\n' \
 
 Web 對話以豐富格式渲染回覆：```` ```chartjs ```` 區塊顯示為圖表（bar、line、pie、doughnut、radar、polarArea、scatter、bubble），```` ```mermaid ```` 區塊顯示為圖（flowchart、sequenceDiagram、stateDiagram-v2、classDiagram、erDiagram、gantt、timeline），```` ```math ```` 區塊與行內 `$...$` 以 KaTeX 顯示數學公式，其餘程式碼區塊套用語法高亮；無法解析的區塊改顯示原始碼。Telegram 與 Discord 只收到純 markdown。Web 對話的模型與 reasoning 選擇存在瀏覽器 cookie（`agenvoy_model`、`agenvoy_reasoning`），每次 `/v1/send` 隨請求送出，不寫入 session；載入時顯示 session 的預設值，cookie 內的值仍可選時以 cookie 為準。
 
+Monitor、Config、Features 是獨立頁面：`/monitor/<tab>`（`usage`、`history`、`lessons`、`details`、`daemon`）、`/config/<tab>`（`model`、`mcp`、`keychain`、`system`）與 `/features/<tab>`（`roles`、`schedule`、`tools`、`skills`、`hooks`）；`/monitor`、`/config`、`/features` 與未知分頁以 302 轉到該組第一個分頁。
+
 Web UI 文字取自 `configs/jsons/locale/i18n/<lang>.json`（16 種語言），經 `GET /v1/i18n` 載入。第三方 script、樣式與字型列在 `page/vendor.json`，每個版本下載一次到 `~/.config/agenvoy/vendor`；每個檔案都須符合其 `sha384`，不符時中止同步、不寫入該檔。
 
 v1.3.4 介面改版的逐頁比較見 [Web UI 介面差異比較](diff/README.zh.md)。
@@ -462,7 +465,7 @@ curl --fail-with-body -sS \
 | ------ | ---------------------- | ---------------------------------- |
 | TUI    | `agen`                 | 開啟或連接本機 daemon 的互動式 TUI |
 | 停止   | `agen stop`            | 停止 daemon                        |
-| 更新   | `agen update`          | 執行官方更新腳本                   |
+| 更新   | `agen update`          | 執行內嵌在 binary 中的更新腳本     |
 | 單次執行 | `agen -p <prompt> [flags]` | 在本程序內執行一則 prompt 並印出回覆（見[單次執行](#單次執行)） |
 | Daemon | `agen --daemon`        | 直接啟動 daemon                    |
 | MCP    | 非 TTY stdin 的 `agen` | 從 stdin 提供 MCP JSON-RPC         |
@@ -471,7 +474,7 @@ curl --fail-with-body -sS \
 
 Daemon 綁定 loopback（`127.0.0.1` 與 `[::1]`），讀取 header 逾時 10 秒。所有路由先檢查 `Host`：只收 `localhost`、`127.0.0.1` 或 `::1`（任意 port），其餘一律 403，DNS rebinding 的網頁無法透過自己的網域連到 API。標示 **local** 的 endpoint 另外要求請求來源必須是 `127.0.0.1`／`::1`（`localhostOnly()` 守衛）——這些會動到 credential、設定檔或行程生命週期，設計上是給同機器的 dashboard 用，不是給遠端 client 呼叫。帶非 loopback `Origin` 標頭的 `POST`、`PUT`、`PATCH`、`DELETE` 一律回 403；`/v1/send` 與 `/v1/chat/completions` 只接受 `Content-Type: application/json`（否則回 415），網頁無法用表單或 `text/plain` 請求觸發執行。
 
-開啟 `lan_access_enabled`（`/config` → **LAN access**，預設關閉；daemon 免重啟即套用）時，daemon 另在各私有或 IPv4 link-local 網卡位址聽 `17989`，`Host`、`Origin` 與 **local** 守衛另收落在這些網卡子網內的 IP 字面值（不收網域名稱）。此時同網段任何裝置都能免密碼使用 API，含 **local** endpoint，只應短暫開啟。核准受限確認（`password`）仍只接受本機來源。
+LAN access 只編進以 `make build ENABLE_LAN=1` 建置的 binary（build tag `lan`）；預設 build 一律不聽區網、TUI 與 Web UI 不顯示此設定，`POST /v1/config/security` 帶 `lan_access` 回 403。LAN build 開啟 `lan_access_enabled`（`/config` → **LAN access**，預設關閉；daemon 免重啟即套用）時，daemon 另在各私有或 IPv4 link-local 網卡位址聽 `17989`，`Host`、`Origin` 與 **local** 守衛另收落在這些網卡子網內的 IP 字面值（不收網域名稱）。此時同網段任何裝置都能免密碼使用 API，含 **local** endpoint，只應短暫開啟。核准受限確認（`password`）仍只接受本機來源。
 
 **Agent 執行**
 
@@ -550,6 +553,7 @@ Daemon 綁定 loopback（`127.0.0.1` 與 `[::1]`），讀取 header 逾時 10 �
 | `DELETE` | `/v1/provider/:provider/oauth`   | **local** — 清除已儲存的 provider 登入（`codex`、`copilot`、`grok-oauth`）。token 的 keychain 鍵名由 OAuth 套件自己持有（`CODEX_OAUTH_TOKEN` 與各自的舊名）,因此改走它們的 `ClearToken`,而非 `DELETE /v1/key`                                                                                                                                                            |
 | `GET`    | `/v1/provider/:provider/models`  | **local** — 以該 provider 的憑證向其官方端點列出可用模型（`claude-code` 透過本機 `claude` CLI），回 `{models, windows}`；`windows` 為 model id 對 `{in, out}` context 大小的對照，取自 `llm-io.agenvoy.com`，查無資料的模型不會出現。本機／自訂端點名稱（`ollama`、`llama.cpp` 或已記錄的名稱）會向該端點的 `GET /models` 查詢。上游失敗回 502，不支援列模型的 provider 回 400；清單快取 15 分鐘 |
 | `GET`    | `/v1/provider/:provider/console` | **local** — 以 302 導向 provider 的主控台：`?page=key` 為 API key 頁、`plan` 為訂閱方案頁；provider 有方案頁時預設 `plan`，否則 `key`；該頁不存在時回 404                                                                                                                                                                                                                |
+| `POST`   | `/v1/cmd/claude/login`           | **local** — 開啟終端機執行 `claude auth login`（**Config › Model** 中 Claude Code 卡片的 **Login** 按鈕），回 202 `{status:"opened"}`；`PATH` 找不到 `claude` CLI 時回 404 `[Not found] claude`，無法開啟終端機時回 501 |
 
 **MCP**
 
@@ -611,8 +615,9 @@ Daemon 綁定 loopback（`127.0.0.1` 與 `[::1]`），讀取 header 逾時 10 �
 | `GET` `POST` | `/v1/config/output_dir` | **local** — 讀取／設定 `output_dir`。`GET` 回 `{output_dir, resolved}`，`resolved` 為實際使用中的資料夾。`POST` `{output_dir}` 會展開 `~`、建立資料夾、寫入 `config.json` 並立即套用到執行中的 daemon，回 `{ok, output_dir, resolved}`；空字串恢復預設值，建立不了的路徑回 400                                                                                                                                                                                                                                                                                                 |
 | `GET` `POST` | `/v1/config/official_guide` | **local** — 讀取／設定是否注入官方模型指引。`GET` 回 `{enabled}`；`POST` `{enable}` 寫入 `config.json` 的 `official_guide_disabled` |
 | `GET` `POST` | `/v1/config/skill_source` | **local** — 讀取／設定外部 skill 來源。`GET` 回 `{sources, disabled}`；`POST` `{disabled:[...]}`，未知來源回 400，儲存後重新掃描 skill |
-| `GET` `POST` | `/v1/config/security` | **local** — 讀取／設定 Security 開關。`GET` 回 `{command_network, hook_network, lan_access}`（`true` 表示允許網路／開啟 LAN）。`POST` 可帶三個布林值中的任意幾個，寫入 `config.json` 的 `command_network_disabled`、`hook_network_disabled`、`lan_access_enabled`，回 `{ok}`；三者皆未帶時回 400 |
-| `GET` `POST` | `/v1/system/update`     | **local** — `GET` 回 `{version, latest, update_available}`，`latest` 為 GitHub latest release 轉址指向的 tag，兩者不同即 `update_available` 為 true；取不到 release 時回 502 `{version, error}`。`POST` 開啟終端機執行 `agen update`，回 202 `{status:"opened"}`：macOS 透過 `osascript` 開 Terminal.app，WSL 以 `cmd.exe start wsl.exe` 進入目前的 distro，Linux 使用第一個可用的終端機模擬器（需要 `DISPLAY` 或 `WAYLAND_DISPLAY`，daemon 環境缺少時從 systemd user environment 取得）。更新失敗時視窗保持開啟直到按 Enter。無法開啟終端機時回 501，請手動執行 `agen update` |
+| `GET` `POST` | `/v1/config/security` | **local** — 讀取／設定 Security 開關。`GET` 回 `{command_network, hook_network, lan_access, lan_available}`（`true` 表示允許網路／開啟 LAN；`lan_available` 表示此 build 是否編進 LAN access，未編進時 `lan_access` 恆為 `false`）。`POST` 可帶三個布林值中的任意幾個，寫入 `config.json` 的 `command_network_disabled`、`hook_network_disabled`、`lan_access_enabled`，回 `{ok}`；三者皆未帶時回 400，未編進 LAN access 的 build 帶 `lan_access` 回 403 |
+| `GET`        | `/v1/system/update`     | **local** — 回 `{version, latest, update_available}`，`latest` 為 GitHub latest release 轉址指向的 tag，兩者不同即 `update_available` 為 true；取不到 release 時回 502 `{version, error}` |
+| `POST`       | `/v1/cmd/update`        | **local** — 開啟終端機執行 `agen update`，回 202 `{status:"opened"}`（v1.5.0 之後由 `POST /v1/system/update` 移至此，尚未發版）：macOS 透過 `osascript` 開 Terminal.app，WSL 以 `cmd.exe start wsl.exe` 進入目前的 distro，Linux 使用第一個可用的終端機模擬器（需要 `DISPLAY` 或 `WAYLAND_DISPLAY`，daemon 環境缺少時從 systemd user environment 取得）。更新失敗時視窗保持開啟直到按 Enter。無法開啟終端機時回 501 `[Unavailable] terminal`，請手動執行 `agen update` |
 
 設定路由實際為單一的 `GET`／`POST /v1/config/:target`；未知的 target 回 404 `{"error":"unknown config target"}`，`reply_lang` 只能讀取。
 
@@ -646,7 +651,7 @@ Daemon 綁定 loopback（`127.0.0.1` 與 `[::1]`），讀取 header 逾時 10 �
 |            | `restore_file`                    | 還原紀錄中的某個版本（`file_history` 的 `version`），或把某個 task 動過的檔案全部還原到執行前（`task_id`，可用 `filename` 限定單檔；以 `version` 還原時忽略 `filename`）；一律要求確認 |
 |            | `file_history`                    | 工具改過的每個檔案的版本紀錄（`mode=list\|read`）                                                                                                                                                                                                                                         |
 |            | `write_result`                    | 將長篇成果存為 `report-<時間>.md` 或 `.html`，放在輸出資料夾（`output_dir`；預設 `~/Downloads`，不存在時為 `~/.config/agenvoy/download`）；模型只提供內容，內容以 `<!DOCTYPE html>` 或 `<html>` 開頭時存成 `.html`，其餘存成 `.md`；同一秒內檔名已存在時依序加上 `-1`、`-2`... 流水號。`html` 寫入前會先檢查：inline script 須可解析、每個 `T.init` 目標 id 須存在；有載入 QuickUI（`@pardnchiu/quickui@`）的頁面，`{{ }}` 與 `:if` 不得含運算式（`&&`、`||`、`=>`、三元運算、`.toFixed(`）；任一不符即不寫入並回傳問題清單 |
-| 執行環境   | `run_command`                     | 在工作目錄以沙箱約束執行二進位並等待結束；watcher（`--watch`、`chokidar`，或會啟動 watcher 的 package script，含經 `sh -c` 與 `package.json` 展開者）在啟動前即拒絕，改由 `background_command` 執行。argv 命中唯讀白名單（`configs/jsons/read_only_command.json`，532 條，可用 `read_only_command` 追加）時不需確認，並與其他唯讀呼叫並行執行；`sh -c`／`bash -c` 腳本須每個內層指令都命中，且不含變數賦值、`export`、`printf -v`、算術與參數展開；版本查詢條目（`--version`、`-v`）須整個 argv 相符，git 全域旗標只收明列項；其餘除非命中使用者的 allow 規則、本輪全部允許，或處於 [auto 模式](#權限模式)，否則跳確認。argv 任一參數落在敏感路徑（`sensitive_path.json`）即取消命中，所以 `cat` 雖在清單內，`cat ~/.aws/credentials` 仍會跳確認。條目以 `bin`、`bin sub`、`bin sub sub` 三種形式比對，第四段永不參與比對，更長的形式只能收斂成這三種。沙箱禁網，`git clone`／`fetch`／`push`、`npm install`、`pip install`、`go mod download`、`curl`、`wget` 都會解析不到主機，除非該次呼叫帶 `network: true`；在 `⏸ safe` 下帶了就跳確認，也不再比對唯讀白名單。沙箱只允許寫入 `$HOME`，需寫入其外的絕對路徑時於 `write_paths` 宣告；root 擁有的目標以 argv `['sudo', '<binary>', ...]` 執行（不接受 sudo 參數，也不可放在 `sh -c` 內），會以 `sudo -n` 在沙箱外執行，取消時由 `sudo` 轉送 SIGTERM，root 程序會一併結束；`sandbox: false` 以使用者身分在沙箱外執行（Homebrew 需要，且不可加 sudo）。三者都須經使用者以系統密碼核准。權限錯誤找不到可放行的路徑時，回傳內容會提示改用 `sandbox: false` 重跑。`rm` 改為移至垃圾桶（`sudo rm` 會直接刪除）；macOS 的 `open` 改走 `open_file`。單純抓 URL 走 `fetch_page`／`http_request`；裝系統套件用 `sudo` 加 system prompt Host OS 行列出的套件管理器（該行也列出作業系統版本），或以 `sandbox: false` 執行 `brew` |
+| 執行環境   | `run_command`                     | 在工作目錄以沙箱約束執行二進位並等待結束；watcher（`--watch`、`chokidar`，或會啟動 watcher 的 package script，含經 `sh -c` 與 `package.json` 展開者）在啟動前即拒絕，改由 `background_command` 執行。argv 命中唯讀白名單（`configs/jsons/read_only_command.json`，532 條，可用 `read_only_command` 追加）時不需確認，並與其他唯讀呼叫並行執行；`sh -c`／`bash -c` 腳本須每個內層指令都命中，且不含變數賦值、`export`、`printf -v`、算術與參數展開；版本查詢條目（`--version`、`-v`）須整個 argv 相符，git 全域旗標只收明列項；其餘除非命中使用者的 allow 規則、本輪全部允許，或處於 [auto 模式](#權限模式)，否則跳確認。argv 任一參數落在敏感路徑（`sensitive_path.json`）即取消命中，所以 `cat` 雖在清單內，`cat ~/.aws/credentials` 仍會跳確認。條目以 `bin`、`bin sub`、`bin sub sub` 三種形式比對，第四段永不參與比對，更長的形式只能收斂成這三種。沙箱禁網，`git clone`／`fetch`／`push`、`npm install`、`pip install`、`go mod download`、`curl`、`wget` 都會解析不到主機，除非該次呼叫帶 `network: true`；在 `⏸ safe` 下帶了就跳確認，也不再比對唯讀白名單。沙箱只允許寫入 `$HOME`，需寫入其外的絕對路徑時於 `write_paths` 宣告；root 擁有的目標以 argv `['sudo', '<binary>', ...]` 執行（不接受 sudo 參數，也不可放在 `sh -c` 內），會以 `sudo -n` 在沙箱外執行，取消時由 `sudo` 轉送 SIGTERM，root 程序會一併結束；`sandbox: false` 以使用者身分在沙箱外執行（Homebrew 需要，且不可加 sudo）。三者都須經使用者以系統密碼核准。執行失敗，或輸出看起來是網路或權限錯誤時，回傳內容附上重試提示：`network: true`（Command network 關閉時改為請使用者開啟）、對寫不進的路徑宣告 `write_paths`，最後才是 `sandbox: false`。`rm` 改為移至垃圾桶（`sudo rm` 會直接刪除）；macOS 的 `open` 改走 `open_file`。單純抓 URL 走 `fetch_page`／`http_request`；裝系統套件用 `sudo` 加 system prompt Host OS 行列出的套件管理器（該行也列出作業系統版本），或以 `sandbox: false` 執行 `brew` |
 |            | `open_file`                       | 以系統預設處理程式開啟檔案、URL 或系統設定（如 `x-apple.systempreferences:`）；本機檔案免確認，URL 一律跳確認 |
 |            | `download_file`                   | 將 URL 存到 `output_file`（相對路徑放在輸出目錄下）。預設把原始回應串流寫入暫存檔再改名就位（`timeout` 預設 120 秒，上限 600），回傳 `url`、`output_file`、`size_bytes`，伺服器有送 `X-Sha256` 時另附 `sha256`；`render=true` 以帶使用者 Chrome 登入的瀏覽器渲染頁面，依 `output_type`（markdown／html／json）整頁存檔，不限大小                                                                                                                                                                                                                                                                      |
 | Agent 協調 | `subagents`                       | 將子任務委派到獨立 session（`mode=invoke\|list`）；invoke 必填 `model`（可為 `auto`，未註冊或 `pass` 層級的模型會被拒絕），`reasoning` 預設 `auto`，不合法的值直接報錯；子 session 固定排除 `subagents`、`write_file`、`write_result`、`html_template`、`generate_*`、`open_file`、`schedules`、`store_secret` 等寫檔或有持久副作用的工具 |

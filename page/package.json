@@ -4,7 +4,7 @@
   "private": true,
   "scripts": {
     "build": "chokidar \"src/js/**/*.js\" --initial --command \"npm run build:js\"",
-    "build:js": "terser src/js/*.js --compress --mangle --output public/index.js",
+    "build:js": "terser src/js/common/*.js --compress --mangle --output public/common.js && terser src/js/page/*.js --compress --mangle --output public/page.js && terser src/js/monitor/*.js --compress --mangle --output public/monitor.js && mkdir -p public/monitor public/config && for tab in usage history lessons details daemon; do terser src/js/monitor/$tab/*.js --compress --mangle --output public/monitor/$tab.js || exit 1; done && for tab in model mcp keychain system; do terser src/js/config/$tab/*.js --compress --mangle --output public/config/$tab.js || exit 1; done && mkdir -p public/features && for tab in roles schedule tools skills hooks; do terser src/js/features/$tab/*.js --compress --mangle --output public/features/$tab.js || exit 1; done && terser src/js/*.js --compress --mangle --output public/index.js",
     "sass": "sass src/sass:public --watch --style=compressed --no-source-map"
   },
   "devDependencies": {

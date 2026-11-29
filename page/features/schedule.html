@@ -1,0 +1,187 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <style>
+      body[data-rendered="0"] :is([\:for], [\:if], [\:elif], [\:else], [\:name], [\:href], [\:data-collapsed], [\:data-hint], [\:data-id], [\:data-index], [\:data-selected], [\:data-tab]) {
+        opacity: 0 !important;
+      }
+    </style>
+    <title>Agenvoy</title>
+    <link rel="icon" type="image/svg+xml" href="/public/logo-min.svg" />
+    <link rel="manifest" href="/public/manifest.json" />
+    <link rel="apple-touch-icon" href="/public/icon-192.png" />
+    <meta name="theme-color" content="#f1f3f6" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#0b0d10" media="(prefers-color-scheme: dark)" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-title" content="Agenvoy" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+    <link rel="stylesheet" href="/vendor/fontawesome/css/brands.min.css" />
+    <link rel="stylesheet" href="/vendor/fontawesome/css/fontawesome.min.css" />
+    <link rel="stylesheet" href="/public/index.css" />
+    <script defer src="/vendor/quickui/QuickUI.js"></script>
+    <script defer src="/public/common.js"></script>
+    <script defer src="/public/page.js"></script>
+    <script defer src="/public/features/schedule.js"></script>
+  </head>
+  <body id="app" data-rendered="0">
+    <!---->
+    <section class="left-tab" :data-collapsed="{{collapsed}}">
+      <!---->
+      <header>
+        <img src="/public/logo-min.svg" :alt="i18n.text_logo" />
+        <a href="https://github.com/agenvoy/Agenvoy" target="_blank" rel="noreferrer">Agenvoy</a>
+        <button type="button" @click="show_tab">
+          <span class="material-symbols-outlined"> right_panel_close </span>
+        </button>
+      </header>
+      <!---->
+      <section>
+        <a href="/?page=chat" :name="i18n.label_new_chat" data-tab="New Chat">
+          <span class="material-symbols-outlined"> add_comment </span>
+          <p>{{ i18n.label_new_chat }}</p>
+        </a>
+        <a href="/features/roles" :name="i18n.text_roles" data-tab="Roles">
+          <span class="material-symbols-outlined"> contract </span>
+          <p>{{ i18n.text_roles }}</p>
+        </a>
+        <a href="/features/schedule" :name="i18n.text_schedule" data-tab="Schedule">
+          <span class="material-symbols-outlined"> schedule </span>
+          <p>{{ i18n.text_schedule }}</p>
+        </a>
+      </section>
+      <!---->
+      <section class="chats">
+        <!---->
+        <div class="group" id="left-tab-chats">
+          <div class="chat-filter">
+            <div id="left-tab-chat-mode">
+              <button type="button" data-mode="all" @click="chat_mode">{{ i18n.text_all }}</button>
+              <button type="button" data-mode="chat" @click="chat_mode">{{ i18n.text_chat }}</button>
+            </div>
+            <input id="left-tab-chat-search" type="search" :placeholder="i18n.text_search" @input="chat_search" />
+          </div>
+          <section id="left-tab-chat-list"></section>
+        </div>
+      </section>
+      <!---->
+      <footer>
+        <a id="left-tab-update" :name="i18n.tooltip_see_update" target="_blank" rel="noreferrer" hidden>
+          <span class="material-symbols-outlined"> arrow_circle_up </span>
+          <p>{{ i18n.tooltip_see_update }}</p>
+        </a>
+        <a href="/monitor/usage" :name="i18n.text_monitor" data-tab="Monitor">
+          <span class="material-symbols-outlined"> desktop_windows </span>
+          <p>{{ i18n.text_monitor }}</p>
+        </a>
+        <a href="/config/model" :name="i18n.text_config" data-tab="Config">
+          <span class="material-symbols-outlined"> settings </span>
+          <p>{{ i18n.text_config }}</p>
+        </a>
+      </footer>
+    </section>
+    <!---->    <section class="right-content">
+      <section class="feature">
+        <header data-selected="Schedule">
+          <a href="/features/roles" name="Roles">
+            <span class="material-symbols-outlined"> contract </span>
+            <p>{{ i18n.text_roles }}</p>
+          </a>
+          <a href="/features/schedule" name="Schedule">
+            <span class="material-symbols-outlined"> schedule </span>
+            <p>{{ i18n.text_schedule }}</p>
+          </a>
+          <a href="/features/tools" name="Tools">
+            <span class="material-symbols-outlined"> build </span>
+            <p>{{ i18n.text_tools }}</p>
+          </a>
+          <a href="/features/skills" name="Skills">
+            <span class="material-symbols-outlined"> lightbulb_2 </span>
+            <p>{{ i18n.text_skills }}</p>
+          </a>
+          <a href="/features/hooks" name="Hooks">
+            <span class="material-symbols-outlined"> webhook </span>
+            <p>{{ i18n.text_hooks }}</p>
+          </a>
+          <div></div>
+        </header>
+
+        <section class="editor">
+          <div class="side">
+            <button type="button" class="new" @click="schedule_reset">
+              <span class="material-symbols-outlined"> add_2 </span>
+              <p>{{ i18n.label_add_schedule }}</p>
+            </button>
+            <details class="group" open>
+              <summary>
+                {{ i18n.text_schedule }}
+                <span class="material-symbols-outlined"> keyboard_arrow_down </span>
+              </summary>
+              <div class="list" id="schedule-list">
+                <div :for="s in items" :key="s.name" class="card" :data-name="{{s.name}}" :data-selected="{{s.selected}}" @click="schedule_open">
+                  <strong>{{ s.name }}</strong>
+                  <p>{{ s.detail }}</p>
+                  <button type="button" :data-name="{{s.name}}" @click="schedule_remove">
+                    <span class="material-symbols-outlined">delete</span>
+                  </button>
+                </div>
+              </div>
+            </details>
+          </div>
+          <form id="schedule-form" :data-editing="{{editingFlag}}">
+            <label for="schedule-name">
+              <span>{{ i18n.text_name }}</span>
+              <input :if="editing != empty" id="schedule-name" type="text" maxlength="64" readonly :value="{{editing}}" />
+              <input :else id="schedule-name" type="text" maxlength="64" :placeholder="i18n.placeholder_name_schedule" :model="name" />
+            </label>
+            <nav class="tab" id="schedule-files">
+              <button :for="f in files" :key="f.key" type="button" :data-index="{{f.index}}" :data-selected="{{f.selected}}" @click="schedule_file">{{ f.label }}</button>
+            </nav>
+            <textarea id="schedule-content" rows="16" :placeholder="i18n.placeholder_content_schedule" @input="schedule_content"></textarea>
+            <label for="schedule-session">
+              <span>{{ i18n.text_session }}</span>
+              <select id="schedule-session" @change="schedule_session">
+                <option :if="sessionsEmpty == true" value="">{{ i18n.label_no_session }}</option>
+                <option :for="o in sessions" :key="o.id" :value="{{o.id}}">{{ o.label }}</option>
+              </select>
+            </label>
+            <nav class="tab" id="schedule-type">
+              <button type="button" name="cron" :data-selected="{{typeCron}}" @click="schedule_type">{{ i18n.text_cron }}</button>
+              <button type="button" name="task" :data-selected="{{typeTask}}" @click="schedule_type">{{ i18n.text_task }}</button>
+            </nav>
+            <section class="tools" id="schedule-entries" data-open="1">
+              <strong>{{ typeHint }}</strong>
+              <div :for="e in entries" :key="e.key" class="row">
+                <input :type="{{e.input}}" readonly :value="{{e.value}}" />
+                <button type="button" class="remove" :data-index="{{e.index}}" @click="schedule_entry_remove">{{ i18n.text_delete }}</button>
+              </div>
+              <div class="row">
+                <input id="schedule-draft" :type="{{inputType}}" :placeholder="{{placeholder}}" :model="draft" @keydown="schedule_entry_keydown" />
+                <button type="button" class="submit" @click="schedule_entry_add">{{ i18n.text_add }}</button>
+              </div>
+            </section>
+            <footer>
+              <button type="button" class="remove" @click="schedule_delete">{{ i18n.text_delete }}</button>
+              <button :if="blocked == true" type="button" class="test" disabled>{{ testLabel }}</button>
+              <button :else type="button" class="test" @click="schedule_test">{{ testLabel }}</button>
+              <button :if="blocked == true" type="button" class="submit" disabled>{{ submitLabel }}</button>
+              <button :else type="button" class="submit" @click="schedule_save">{{ submitLabel }}</button>
+            </footer>
+          </form>
+        </section>
+      </section>
+    </section>
+    <!---->
+    <section class="toast" id="toast"></section>
+    <!---->
+    <section class="hint" data-hide="1">
+      <div>
+        <img src="/public/logo-min.svg" :alt="i18n.text_logo" />
+        <p>{{ i18n.error_unreachable }}</p>
+        <p id="hint-retry">{{ i18n.hint_unreachable }}</p>
+      </div>
+    </section>
+  </body>
+</html>

@@ -82,7 +82,11 @@ self.addEventListener("fetch", function (event) {
     return;
   }
   if (request.mode === "navigate") {
-    event.respondWith(fromCache("/", request));
+    if (ASSETS.has(url.pathname)) {
+      event.respondWith(fromCache(url.pathname, request));
+    } else if (!/^\/(monitor|config|features)(\/|$)/.test(url.pathname)) {
+      event.respondWith(fromCache("/", request));
+    }
     return;
   }
   if (ASSETS.has(url.pathname)) {
@@ -97,6 +101,15 @@ func swWorker() (string, error) {
 		return "", utilsmsg.Wrap(utilsmsg.Internal, "page.FS.ReadFile", "", err)
 	}
 	stamp := map[string]string{"/": swSum(raw)}
+	for group, tabs := range PAGE_GROUPS {
+		for _, tab := range tabs {
+			content, err := page.FS.ReadFile(group + "/" + tab + ".html")
+			if err != nil {
+				return "", utilsmsg.Wrap(utilsmsg.Internal, "page.FS.ReadFile", group+"/"+tab+".html", err)
+			}
+			stamp["/"+group+"/"+tab] = swSum(content)
+		}
+	}
 
 	err = fs.WalkDir(page.FS, "public", func(name string, entry fs.DirEntry, err error) error {
 		if err != nil || entry.IsDir() {

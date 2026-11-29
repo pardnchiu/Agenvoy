@@ -9,15 +9,13 @@ Create and edit with `python-pptx`, `python-docx` or `openpyxl`, then save throu
 
 ### 2. Package rules (all three formats)
 
-| Rule | Break it and |
-|---|---|
-| `[Content_Types].xml` is the first zip entry | some readers cannot identify the package |
-| Every part has a type — an `<Override>` for its path or a `<Default>` for its extension | the part is ignored or the file is rejected |
-| Every internal `Target` in a `.rels` file points at a part that exists | load failure |
-| Every `r:id` / `r:embed` / `r:link` used in a part exists in that part's own `.rels` | load failure or blank objects |
-| Every part is reachable from `_rels/.rels` through the relationship chain | orphans get dropped or trigger repair |
-| No duplicate zip entries; entries use deflate or stored | archive rejected |
-| XML text contains no control characters other than tab / LF / CR; `&` and `<` are escaped | parse failure |
+- `[Content_Types].xml` is the first zip entry → else some readers cannot identify the package.
+- Every part has a type (`<Override>` for its path or `<Default>` for its extension) → else the part is ignored or the file rejected.
+- Every internal `Target` in a `.rels` file points at an existing part → else load failure.
+- Every `r:id` / `r:embed` / `r:link` in a part exists in that part's own `.rels` → else load failure or blank objects.
+- Every part is reachable from `_rels/.rels` → orphans get dropped or trigger repair.
+- No duplicate zip entries; deflate or stored only → else the archive is rejected.
+- XML text has no control characters besides tab / LF / CR, and `&` / `<` are escaped → else parse failure.
 
 ### 3. Registration lists per format
 

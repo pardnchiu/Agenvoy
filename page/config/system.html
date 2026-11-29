@@ -1,0 +1,284 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <style>
+      body[data-rendered="0"] :is([\:for], [\:if], [\:elif], [\:else], [\:name], [\:href], [\:data-collapsed], [\:data-hint], [\:data-id], [\:data-index], [\:data-selected], [\:data-tab]) {
+        opacity: 0 !important;
+      }
+    </style>
+    <title>Agenvoy</title>
+    <link rel="icon" type="image/svg+xml" href="/public/logo-min.svg" />
+    <link rel="manifest" href="/public/manifest.json" />
+    <link rel="apple-touch-icon" href="/public/icon-192.png" />
+    <meta name="theme-color" content="#f1f3f6" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#0b0d10" media="(prefers-color-scheme: dark)" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-title" content="Agenvoy" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+    <link rel="stylesheet" href="/vendor/fontawesome/css/brands.min.css" />
+    <link rel="stylesheet" href="/vendor/fontawesome/css/fontawesome.min.css" />
+    <link rel="stylesheet" href="/public/index.css" />
+    <script defer src="/vendor/quickui/QuickUI.js"></script>
+    <script defer src="/public/common.js"></script>
+    <script defer src="/public/page.js"></script>
+    <script defer src="/public/config/system.js"></script>
+  </head>
+  <body id="app" data-rendered="0">
+    <!---->
+    <section class="left-tab" :data-collapsed="{{collapsed}}">
+      <!---->
+      <header>
+        <img src="/public/logo-min.svg" :alt="i18n.text_logo" />
+        <a href="https://github.com/agenvoy/Agenvoy" target="_blank" rel="noreferrer">Agenvoy</a>
+        <button type="button" @click="show_tab">
+          <span class="material-symbols-outlined"> right_panel_close </span>
+        </button>
+      </header>
+      <!---->
+      <section>
+        <a href="/?page=chat" :name="i18n.label_new_chat" data-tab="New Chat">
+          <span class="material-symbols-outlined"> add_comment </span>
+          <p>{{ i18n.label_new_chat }}</p>
+        </a>
+        <a href="/features/roles" :name="i18n.text_roles" data-tab="Roles">
+          <span class="material-symbols-outlined"> contract </span>
+          <p>{{ i18n.text_roles }}</p>
+        </a>
+        <a href="/features/schedule" :name="i18n.text_schedule" data-tab="Schedule">
+          <span class="material-symbols-outlined"> schedule </span>
+          <p>{{ i18n.text_schedule }}</p>
+        </a>
+      </section>
+      <!---->
+      <section class="chats">
+        <!---->
+        <div class="group" id="left-tab-chats">
+          <div class="chat-filter">
+            <div id="left-tab-chat-mode">
+              <button type="button" data-mode="all" @click="chat_mode">{{ i18n.text_all }}</button>
+              <button type="button" data-mode="chat" @click="chat_mode">{{ i18n.text_chat }}</button>
+            </div>
+            <input id="left-tab-chat-search" type="search" :placeholder="i18n.text_search" @input="chat_search" />
+          </div>
+          <section id="left-tab-chat-list"></section>
+        </div>
+      </section>
+      <!---->
+      <footer>
+        <a id="left-tab-update" :name="i18n.tooltip_see_update" target="_blank" rel="noreferrer" hidden>
+          <span class="material-symbols-outlined"> arrow_circle_up </span>
+          <p>{{ i18n.tooltip_see_update }}</p>
+        </a>
+        <a href="/monitor/usage" :name="i18n.text_monitor" data-tab="Monitor">
+          <span class="material-symbols-outlined"> desktop_windows </span>
+          <p>{{ i18n.text_monitor }}</p>
+        </a>
+        <a href="/config/model" :name="i18n.text_config" data-tab="Config">
+          <span class="material-symbols-outlined"> settings </span>
+          <p>{{ i18n.text_config }}</p>
+        </a>
+      </footer>
+    </section>
+    <!---->    <section class="right-content">
+      <section class="config">
+        <header data-selected="System">
+          <a href="/config/model" name="Model">
+            <span class="material-symbols-outlined"> deployed_code </span>
+            <p>{{ i18n.text_model }}</p>
+          </a>
+          <a href="/config/mcp" name="MCP">
+            <span class="material-symbols-outlined"> electrical_services </span>
+            <p>MCP</p>
+          </a>
+          <a href="/config/keychain" name="Keychain">
+            <span class="material-symbols-outlined"> key </span>
+            <p>{{ i18n.text_keychain }}</p>
+          </a>
+          <a href="/config/system" name="System">
+            <span class="material-symbols-outlined"> tune </span>
+            <p>{{ i18n.text_system }}</p>
+          </a>
+          <div></div>
+        </header>
+
+        <section class="editor system">
+          <form id="system-form">
+            <strong class="group">{{ i18n.text_channel }}</strong>
+            <div class="card" id="telegram-card">
+              <div class="label">
+                <strong>{{ i18n.title_telegram_channel }}</strong>
+                <p>{{ i18n.hint_telegram_channel }}</p>
+              </div>
+              <div :if="telegram.enabled == true" class="row" id="telegram-row">
+                <span>{{ telegram.status }}</span>
+                <button type="button" class="submit" data-kind="telegram" @click="channel_manage">{{ i18n.text_manage }}</button>
+              </div>
+              <div :else class="row" id="telegram-row">
+                <input type="password" autocomplete="new-password" data-1p-ignore="true" data-lpignore="true" :placeholder="i18n.placeholder_bot_token" data-kind="telegram" @keydown="channel_keydown" />
+                <button type="button" class="submit" data-kind="telegram" @click="channel_enable">{{ i18n.text_enable }}</button>
+              </div>
+            </div>
+            <div class="card" id="discord-card">
+              <div class="label">
+                <strong>{{ i18n.title_discord_channel }}</strong>
+                <p>{{ i18n.hint_discord_channel }}</p>
+              </div>
+              <div :if="discord.enabled == true" class="row" id="discord-row">
+                <span>{{ discord.status }}</span>
+                <button type="button" class="submit" data-kind="discord" @click="channel_manage">{{ i18n.text_manage }}</button>
+              </div>
+              <div :else class="row" id="discord-row">
+                <input type="password" autocomplete="new-password" data-1p-ignore="true" data-lpignore="true" :placeholder="i18n.placeholder_bot_token" data-kind="discord" @keydown="channel_keydown" />
+                <button type="button" class="submit" data-kind="discord" @click="channel_enable">{{ i18n.text_enable }}</button>
+              </div>
+            </div>
+            <div class="card" id="line-card">
+              <div class="label">
+                <strong>{{ i18n.title_line_channel }}</strong>
+                <p>{{ i18n.hint_line_channel }}</p>
+              </div>
+              <div :if="line.enabled == true" class="row" id="line-row">
+                <span>{{ line.status }}</span>
+                <button type="button" class="submit" data-kind="line" @click="channel_manage">{{ i18n.text_manage }}</button>
+              </div>
+              <div :else class="row" id="line-row">
+                <input type="password" autocomplete="new-password" data-1p-ignore="true" data-lpignore="true" :placeholder="i18n.placeholder_channel_secret" data-kind="line" data-field="secret" @keydown="channel_keydown" />
+                <input type="password" autocomplete="new-password" data-1p-ignore="true" data-lpignore="true" :placeholder="i18n.placeholder_bot_token" data-kind="line" @keydown="channel_keydown" />
+                <button type="button" class="submit" data-kind="line" @click="channel_enable">{{ i18n.text_enable }}</button>
+              </div>
+            </div>
+            <div :if="adminShow == true" class="card" id="admin-card">
+              <div class="label">
+                <strong>{{ i18n.title_admin_channel }}</strong>
+                <p>{{ i18n.hint_admin_channel }}</p>
+              </div>
+              <select id="admin-channel" data-bind="adminChannel" @change="admin_channel">
+                <option value="">{{ i18n.text_off }}</option>
+                <option :for="o in adminOptions" :key="o.value" :value="{{o.value}}">{{ o.label }}</option>
+              </select>
+            </div>
+            <strong class="group">{{ i18n.text_system }}</strong>
+            <div class="card">
+              <div class="label">
+                <strong>{{ i18n.title_launch_on_login }}</strong>
+                <p>{{ i18n.hint_launch_on_login }}</p>
+              </div>
+              <select id="system-startup" data-bind="startup" @change="system_select">
+                <option value="disabled">{{ i18n.text_disabled }}</option>
+                <option value="enabled">{{ i18n.text_enabled }}</option>
+              </select>
+            </div>
+            <div class="card">
+              <div class="label">
+                <strong>{{ i18n.title_reply_language }}</strong>
+                <p>{{ i18n.hint_reply_language }}</p>
+              </div>
+              <select id="system-lang" data-bind="replyLang" @change="system_select">
+                <option :for="l in languages" :key="l.code" :value="{{l.code}}">{{ l.label }}</option>
+              </select>
+            </div>
+            <div class="card">
+              <div class="label">
+                <strong>{{ i18n.title_official_guide }}</strong>
+                <p>{{ i18n.hint_official_guide }}</p>
+              </div>
+              <select id="system-official-guide" data-bind="officialGuide" @change="system_select">
+                <option value="enabled">{{ i18n.text_enabled }}</option>
+                <option value="disabled">{{ i18n.text_disabled }}</option>
+              </select>
+            </div>
+            <div class="card">
+              <div class="label">
+                <strong>{{ i18n.title_output_dir }}</strong>
+                <p>{{ i18n.hint_output_dir }}</p>
+                <a id="system-output-open" @click="system_output_open">{{ i18n.link_open_dir }}</a>
+              </div>
+              <div class="row">
+                <input id="system-output" type="text" :placeholder="{{outputHint}}" :value="{{outputDir}}" :model="outputDir" @keydown="system_output_keydown" />
+                <button type="button" class="submit" @click="system_output">{{ i18n.text_save }}</button>
+              </div>
+            </div>
+            <strong class="group">{{ i18n.text_security }}</strong>
+            <div class="card">
+              <div class="label">
+                <strong>{{ i18n.title_command_network }}</strong>
+                <p>{{ i18n.hint_command_network }}</p>
+              </div>
+              <select id="security-command-network" data-bind="commandNetwork" @change="system_select">
+                <option value="enabled">{{ i18n.text_enabled }}</option>
+                <option value="disabled">{{ i18n.text_disabled }}</option>
+              </select>
+            </div>
+            <div class="card">
+              <div class="label">
+                <strong>{{ i18n.title_hook_network }}</strong>
+                <p>{{ i18n.hint_hook_network }}</p>
+              </div>
+              <select id="security-hook-network" data-bind="hookNetwork" @change="system_select">
+                <option value="enabled">{{ i18n.text_enabled }}</option>
+                <option value="disabled">{{ i18n.text_disabled }}</option>
+              </select>
+            </div>
+            <div :if="lanAvailable == true" class="card">
+              <div class="label">
+                <strong>{{ i18n.title_lan_access }}</strong>
+                <p>{{ i18n.hint_lan_access }}</p>
+              </div>
+              <select id="security-lan-access" data-bind="lanAccess" @change="system_select">
+                <option value="disabled">{{ i18n.text_disabled }}</option>
+                <option value="enabled">{{ i18n.text_enabled }}</option>
+              </select>
+            </div>
+            <strong class="group">{{ i18n.text_other }}</strong>
+            <div class="card">
+              <div class="label">
+                <strong>{{ i18n.text_license }}</strong>
+                <p>&copy; 2026<a href="https://pardn.io/" target="_blank" rel="noreferrer">Pardn Chiu</a>· AGPL-3.0 · {{ i18n.link_no_warranty }}</p>
+                <a href="https://github.com/agenvoy/Agenvoy" target="_blank" rel="noreferrer">{{ i18n.text_source }}</a>
+              </div>
+              <div class="row">
+                <span>AGPL-3.0</span>
+                <a class="submit" href="https://agenvoy.com/docs/license" target="_blank" rel="noreferrer">{{ i18n.text_open }}</a>
+              </div>
+            </div>
+            <div class="card">
+              <div class="label">
+                <strong>{{ i18n.text_doc }}</strong>
+                <p>{{ i18n.hint_doc }}</p>
+              </div>
+              <div class="row">
+                <span>agenvoy.com</span>
+                <a class="submit" href="https://agenvoy.com/docs/" target="_blank" rel="noreferrer">{{ i18n.text_open }}</a>
+              </div>
+            </div>
+            <div :if="update.show == true" class="card" id="system-update-card">
+              <div class="label">
+                <strong id="system-update-title">{{ update.title }}</strong>
+                <p>{{ i18n.hint_update }}</p>
+                <a :if="update.release != empty" id="system-release" :href="{{update.release}}" target="_blank" rel="noreferrer">{{ i18n.link_release_notes }}</a>
+              </div>
+              <div class="row">
+                <span id="system-version">{{ update.version }}</span>
+                <button :if="update.busy == true" id="system-update" type="button" class="submit" disabled>{{ i18n.button_opened_in_terminal }}</button>
+                <button :elif="update.available == true" id="system-update" type="button" class="submit" @click="system_update">{{ i18n.text_update }}</button>
+              </div>
+            </div>
+          </form>
+        </section>
+      </section>
+    </section>
+    <!---->
+    <section class="toast" id="toast"></section>
+    <!---->
+    <section class="hint" data-hide="1">
+      <div>
+        <img src="/public/logo-min.svg" :alt="i18n.text_logo" />
+        <p>{{ i18n.error_unreachable }}</p>
+        <p id="hint-retry">{{ i18n.hint_unreachable }}</p>
+      </div>
+    </section>
+  </body>
+</html>

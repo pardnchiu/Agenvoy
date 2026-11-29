@@ -1,4 +1,3 @@
-const API = window.location.origin;
 const SKIP_EVENTS = [
   "EventConnected",
   "EventSkillResult",
@@ -12,7 +11,6 @@ const SKIP_EVENTS = [
   "EventUsageUpdate",
   "EventPending",
 ];
-let currentSessionId = "";
 
 let HISTORY = [];
 const TASK = {};

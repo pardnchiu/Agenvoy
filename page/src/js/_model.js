@@ -1,21 +1,9 @@
-const SESSION_ID = /^((chat|cli|temp)-[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}|(tg|dc)-[0-9a-f]{64})$/i;
-
-const MODEL_AUTO = "auto";
 
 const MODEL_COOKIE = "agenvoy_model";
 const REASONING_COOKIE = "agenvoy_reasoning";
 
 let modelList = [];
 let currentModel = MODEL_AUTO;
-
-function readCookie(key) {
-  const hit = document.cookie.split("; ").find((one) => one.startsWith(key + "="));
-  return hit ? decodeURIComponent(hit.slice(key.length + 1)) : "";
-}
-
-function writeCookie(key, value) {
-  document.cookie = `${key}=${encodeURIComponent(value)}; path=/; max-age=31536000; samesite=lax`;
-}
 
 function modelLabel(name) {
   return name.slice(name.indexOf("@") + 1) || name;
@@ -36,23 +24,6 @@ function markModel(name) {
   if (text) {
     text.textContent = label;
   }
-}
-
-async function fetchModels() {
-  try {
-    const response = await fetch(`${API}/v1/models`);
-    if (!response.ok) {
-      return null;
-    }
-    return (await response.json()).models || [];
-  } catch (err) {
-    console.error("loadModelList", err);
-    return null;
-  }
-}
-
-function hasRealModel(list) {
-  return Array.isArray(list) && list.some((name) => name !== MODEL_AUTO);
 }
 
 async function getModelList(sessionId, preloaded) {

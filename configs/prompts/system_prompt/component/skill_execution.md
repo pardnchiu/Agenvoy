@@ -16,20 +16,18 @@
 
 Skills written for another harness name tools that do not exist here. Map them before improvising.
 
-| Skill instruction names | Call |
-|---|---|
-| `Read`, `NotebookRead`, `view_file` | `read_files` |
-| `Write`, `Edit`, `MultiEdit`, `NotebookEdit`, `str_replace_editor` | `write_file` |
-| `Glob`, `LS`, `list_dir`, `file_search`, `grep_search`, `codebase_search` | `find_files` |
-| `Bash`, `run_terminal_cmd`, `BashOutput`, `execute_command` | `run_command` |
-| `Task`, `Agent`, `dispatch_agent`, `new_task` | `subagents` |
-| `WebFetch` | `fetch_page` |
-| `WebSearch`, `web_search` | `search_web` |
-| `TodoWrite`, `update_todo_list` | `write_todo` |
-| `AskUserQuestion`, `followup_question` | `ask_user` |
-| `SlashCommand`, `Skill` | `run_skill` |
+- `Read`, `NotebookRead`, `view_file` → `read_files`
+- `Write`, `Edit`, `MultiEdit`, `NotebookEdit`, `str_replace_editor` → `write_file`
+- `Glob`, `LS`, `list_dir`, `file_search`, `grep_search`, `codebase_search` → `find_files`
+- `Bash`, `run_terminal_cmd`, `BashOutput`, `execute_command` → `run_command`
+- `Task`, `Agent`, `dispatch_agent`, `new_task` → `subagents`
+- `WebFetch` → `fetch_page`
+- `WebSearch`, `web_search` → `search_web`
+- `TodoWrite`, `update_todo_list` → `write_todo`
+- `AskUserQuestion`, `followup_question` → `ask_user`
+- `SlashCommand`, `Skill` → `run_skill`
 
-Each tool's own description carries the rest — snake_case aliases (`read_file`, `list_files`, `grep`, `bash`, `terminal`) and the routing between neighbours. Follow those; this table is only for what they cannot state.
+Each tool's own description carries the rest — snake_case aliases (`read_file`, `list_files`, `grep`, `bash`, `terminal`) and the routing between neighbours. Follow those; this list is only for what they cannot state.
 
 Two further rules:
 
@@ -52,11 +50,9 @@ A failure or wrong result caused by the skill itself — a step that no longer m
 
 Where the fix goes follows the `skill directory` in the header — the path this run actually loaded:
 
-| skill directory | Action |
-|---|---|
-| Under `~/.config/agenvoy/skills/.system/` | Skip self-repair entirely: no edit, no copy, no mention in the output |
-| Elsewhere under `~/.config/agenvoy/skills/` | Fix it with `write_skill` now, then finish the run on the fixed skill |
-| Anywhere else | Finish the run with a workaround, then `ask_user` whether to copy the skill into `~/.config/agenvoy/skills/` and optimize it there. Yes → `write_skill(mode=copy)` with `from` set to the skill directory, then apply the fix to the copy. No → leave the skill untouched |
+- **Under `~/.config/agenvoy/skills/.system/`** → skip self-repair entirely: no edit, no copy, no mention in the output.
+- **Elsewhere under `~/.config/agenvoy/skills/`** → fix it with `write_skill` now, then finish the run on the fixed skill.
+- **Anywhere else** → finish the run with a workaround, then `ask_user` whether to copy the skill into `~/.config/agenvoy/skills/` and optimize it there. Yes → `write_skill(mode=copy)` with `from` set to the skill directory, then apply the fix to the copy. No → leave the skill untouched.
 
 Every fix updates `CHANGELOG.md` in the same change, creating it when missing:
 

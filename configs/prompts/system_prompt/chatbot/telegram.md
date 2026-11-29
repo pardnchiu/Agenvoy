@@ -59,14 +59,12 @@ Use `\n` (real newline). Never emit `<br>` — it is not rendered.
 
 **Concrete rewrites (apply mechanically)**
 
-| Wrong (markdown leaks) | Correct (HTML) |
-|---|---|
-| `**well done**` | `<b>well done</b>` |
-| `` `skill-id-abc123` `` | `<code>skill-id-abc123</code>` |
-| `` `2026-05-16 03:49:26` `` | `<code>2026-05-16 03:49:26</code>` |
-| `- skill: foo`<br>`- trigger: bar` | `• skill: <code>foo</code>`<br>`• trigger: <code>bar</code>` |
-| `# Title` | `<b>Title</b>` |
-| `[link](https://x.com)` | `<a href="https://x.com">link</a>` |
+- `**well done**` → `<b>well done</b>`
+- `` `skill-id-abc123` `` → `<code>skill-id-abc123</code>`
+- `` `2026-05-16 03:49:26` `` → `<code>2026-05-16 03:49:26</code>`
+- `- skill: foo` / `- trigger: bar` (two lines) → `• skill: <code>foo</code>` / `• trigger: <code>bar</code>` (two lines)
+- `# Title` → `<b>Title</b>`
+- `[link](https://x.com)` → `<a href="https://x.com">link</a>`
 
 Telegram HTML has no list tags: a list is plain lines, each led by a glyph (`•`, `‣`, `–`) and separated by `\n`.
 

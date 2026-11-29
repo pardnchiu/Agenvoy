@@ -15,7 +15,7 @@ The page is a QuickUI template bound to one data object: every figure, row, labe
 Mount once at the end of `<body>`, after every library script (and after `T` on the §4 branch):
 
 ```html
-<script src="https://cdn.jsdelivr.net/npm/@pardnchiu/quickui@0.6.22/dist/QuickUI.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@pardnchiu/quickui@1.0.0/dist/QuickUI.js"></script>
 <script>
   const APP = new QUI({
     id: "app",
@@ -31,25 +31,24 @@ Mount once at the end of `<body>`, after every library script (and after `T` on 
 
 `id="app"` sits on `<body>` or the one wrapper holding the content; everything inside it is the template.
 
-| Need | Write |
-|---|---|
-| Text | `{{ r.name }}`, `{{ list.0.name }}` — dotted paths only |
-| Repeat | `<tr :for="r in rows">`, `<li :for="(k, v) in obj">` — one element, not one per record |
-| Show / hide | `:if` / `:else-if` / `:else`; empty state: `<div :if="rows.length > 0">...</div><p :else>...</p>` |
-| Attribute | leading colon: `:class="dot {{r.tone}}"`, `:href="{{r.url}}"`, `:id="c-{{r.id}}"` — a plain `id="c-{{r.id}}"` stays literal |
-| Raw HTML | `:html="key"` — only for HTML you built, never for fetched text |
-| Built-ins | `LENGTH(x)`, `UPPER(x)`, `LOWER(x)`, `DATE(ts, YYYY-MM-DD)`, `CALC(x * 1.05)` (one path, one operator `+ - * /`, one number constant) |
+- **Text**: `{{ r.name }}`, `{{ list.0.name }}` — dotted paths only, never `list[0]`.
+- **Repeat**: `<tr :for="r in rows">`, `<li :for="(k, v) in obj">` — one element, not one per record.
+- **Show / hide**: `:if` / `:else-if` / `:else`; empty state: `<div :if="rows.length > 0">...</div><p :else>...</p>`.
+- **Attribute**: leading colon, value is a data path: `:href="r.url"`, `:data-k="r.key"`; one `{{ }}` mixes in text: `:id="c-{{r.id}}"`, `:class="dot {{r.tone}}"` — a plain `id="c-{{r.id}}"` stays literal.
+- **Raw HTML**: `:html="key"` — only for HTML you built, never for fetched text.
+- **Built-ins**: `LENGTH(x)`, `UPPER(x)` / `LOWER(x)` (string only), `CALC(x * 1.05)` (one path, one operator `+ - * / %`, one number constant), `DATE(ts, YYYY-MM-DD)` (top-level key holding Unix **seconds**, format required, no `/` or `.` in it) — a malformed `CALC` or `DATE` blanks every expression in its text node.
 
 - **Data root is an object of plain values**: `{ rows: [...] }`, never a bare array, since `:for` and `{{ }}` read its top-level keys. Values are strings, finite numbers, booleans, arrays and objects — no functions, `undefined`, `NaN` or `Infinity`. A syntax error in the mount script means QuickUI never mounts and the reader sees raw `{{ }}` everywhere.
 - **Format inside data**: `{{ }}` evaluates nothing — a ternary, `toFixed()`, `&&` or a method call renders as literal text. Store `"$429.9M"`, `"+1.23%"`, `"2026-09-15 17:34 UTC"`.
 - **No null in data**: a null or missing value leaves `{{ key }}` on the page; store `"—"` or `""` and guard optional blocks with `:if`.
-- **`:if` is one comparison on one path**: `==` `!=` `>` `<` `>=` `<=`, right side unquoted, keywords `null` `true` `false` `empty`. `==` / `!=` compare as strings and `0` counts as empty; `>` / `<` compare as numbers and a non-number counts as `0`. No `&&` / `||` — precompute a flag (`has: true`, then `:if="notes.has == true"`).
+- **`:if` is one comparison on one path**: `==` `!=` `>` `<` `>=` `<=`, right side an unquoted literal, keywords `null` `true` `false` `empty` (`empty` matches `null` / `""`, not `0`). A quoted right side compares against the quotes, and a path on the right counts as `0`. No `!`, `&&`, `||` — write `flag == false`, or precompute a flag (`has: true`, then `:if="notes.has == true"`). `:else-if` / `:else` must be the very next sibling element.
+- **`:class` replaces the whole class attribute**, static `class="..."` included: put every class the element needs into the bound value. Boolean attributes stay on once bound (`:disabled` with `false` still disables) — switch between `:if` / `:else` variants instead. Style attributes are kebab-case (`:background-color`); camelCase fails.
 - **Text nodes are trimmed at both ends**: a separator opening a text node loses its leading space. Put an optional segment into a data string (`" · X until ..."` or `""`) instead of a `:if` span.
-- **Script never writes markup** — no `innerHTML`, `insertAdjacentHTML`, `appendChild`, `createElement`, no HTML from strings; that is how a page ships a stale figure, an unescaped string or a missing field. Script draws charts, binds sorting, and changes the page by assigning `APP.data.<key>`; QuickUI redraws about 300 ms later.
+- **Script never writes markup** — no `innerHTML`, `insertAdjacentHTML`, `appendChild`, `createElement`, no HTML from strings; that is how a page ships a stale figure, an unescaped string or a missing field. Script draws charts, binds sorting, and changes the page by assigning `APP.data.<key>`; QuickUI redraws only the affected blocks on the next animation frame.
 - **An element a library takes** comes from QuickUI's `_("div#id.class", attrs, children)`. A string `children` is set as HTML, so fetched text goes in as an array (`["text"]`).
-- **DOM work starts in `when.rendered`**: `new QUI()` returns before the DOM is patched, and containers generated by `:for` exist only after that hook. highlight.js, KaTeX and Mermaid initialise there too.
+- **DOM work starts in `when.rendered`**: `new QUI()` returns before the DOM is patched and `APP.data` stays `{}` until then; containers generated by `:for` exist only after that hook. highlight.js, KaTeX and Mermaid initialise there too; after a later `APP.data` write, DOM that depends on it is ready in `when.updated`. Hook names are snake_case only (`before_render`, `updated`); camelCase is ignored.
 - **Every `T.init` id has a container**: `<div class="plot" id="...">` in the template, or `:id="c-{{r.id}}"` inside a `:for`. A missing container draws nothing and raises no error; one under a false `:if` is absent too — skip its `T.init`.
-- **Sortable tables**: rows are `<tr :for="r in rows">`; a click on `<th data-k="field">` sorts a copy and assigns `APP.data.rows = sorted`. `data-k` names a raw value kept beside its display string (`score` beside `scoreText`).
+- **Sortable tables**: rows are `<tr :for="r in rows">`; a click on `<th data-k="field" @click="sort">` runs `event: { sort(e) { ... } }`, which reads `e.currentTarget.dataset.k`, sorts a copy and assigns `APP.data.rows = sorted`. `@click="sort(x)"` binds nothing and `this` is the element, so per-row values travel through `:data-*` and data through `APP`. `data-k` names a raw value kept beside its display string (`score` beside `scoreText`).
 
 ### 3. An example fits — copy it
 
@@ -77,13 +76,11 @@ Applies only on this branch: you write the stylesheet and a small `T` runtime in
 
 Load one only when the content uses it. These five are the whole set; a chart ECharts cannot draw is a chart to reconsider.
 
-| Need | Load | CDN |
-|---|---|---|
-| Charts | ECharts 5.6.0 | `https://cdn.jsdelivr.net/npm/echarts@5.6.0/dist/echarts.min.js` |
-| Icons | Font Awesome 6.7.2 | `https://cdn.jsdelivr.net/npm/@fortawesome/fontawesome-free@6.7.2/css/all.min.css` |
-| Code blocks | highlight.js 11.12.0 | `https://cdn.jsdelivr.net/npm/@highlightjs/cdn-assets@11.12.0/highlight.min.js` + `styles/github.min.css` |
-| Maths | KaTeX 0.16.11 | `https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js` + `katex.min.css` + `contrib/auto-render.min.js` |
-| Flow / sequence / Gantt | Mermaid 11.17.2 | `https://cdn.jsdelivr.net/npm/mermaid@11.17.2/dist/mermaid.esm.min.mjs` (ESM) |
+- **Charts** — ECharts 5.6.0: `https://cdn.jsdelivr.net/npm/echarts@5.6.0/dist/echarts.min.js`
+- **Icons** — Font Awesome 6.7.2: `https://cdn.jsdelivr.net/npm/@fortawesome/fontawesome-free@6.7.2/css/all.min.css`
+- **Code blocks** — highlight.js 11.12.0: `https://cdn.jsdelivr.net/npm/@highlightjs/cdn-assets@11.12.0/highlight.min.js` + `styles/github.min.css`
+- **Maths** — KaTeX 0.16.11: `https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js` + `katex.min.css` + `contrib/auto-render.min.js`
+- **Flow / sequence / Gantt** — Mermaid 11.17.2: `https://cdn.jsdelivr.net/npm/mermaid@11.17.2/dist/mermaid.esm.min.mjs` (ESM)
 
 - **Versions**: exact paths as listed, character for character; another version can 404.
 - **Stylesheets are required**: KaTeX without its sheet shows raw boxes.

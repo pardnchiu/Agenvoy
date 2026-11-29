@@ -241,7 +241,7 @@ func Daemon() {
 
 	syncLAN := func() {
 		cfg, err := config.Load()
-		lan := err == nil && cfg.LANAccess
+		lan := configs.LAN_ENABLED && err == nil && cfg.LANAccess
 		routes.SetLAN(app.SyncLANListeners(server, filesystem.Port, lan))
 	}
 	syncLAN()

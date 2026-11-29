@@ -6,6 +6,7 @@ import (
 
 	tea "github.com/charmbracelet/bubbletea"
 
+	"github.com/pardnchiu/agenvoy/configs"
 	"github.com/pardnchiu/agenvoy/internal/filesystem"
 	"github.com/pardnchiu/agenvoy/internal/session/config"
 	"github.com/pardnchiu/agenvoy/internal/startup"
@@ -72,6 +73,9 @@ func (t TUI) openConfig(focus string) TUI {
 		lanValue,
 	}
 	values := []string{configStartup, configReplyLang, configOutputDir, configAdminChat, configOfficial, configCmdNet, configHookNet, configLAN}
+	if !configs.LAN_ENABLED {
+		names, settings, values = names[:len(names)-1], settings[:len(settings)-1], values[:len(values)-1]
+	}
 	options := optionColumn(names, settings)
 
 	input := newPopupInput("", false)
@@ -128,6 +132,9 @@ func (t TUI) runConfigSelect(key string) (TUI, tea.Cmd) {
 		return t.toggleHookNetwork()
 
 	case configLAN:
+		if !configs.LAN_ENABLED {
+			return t, nil
+		}
 		return t.openLANAccess()
 	}
 	return t, nil
