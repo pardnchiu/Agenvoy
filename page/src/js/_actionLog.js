@@ -372,22 +372,3 @@ function compactDuration(value) {
   }
   return `${Math.floor(sec / 60)}m ${Math.round(sec % 60)}s`;
 }
-
-function compactToken(value) {
-  if (value === null || value === undefined || value === "") {
-    return "";
-  }
-
-  const number = Number(value);
-  if (!Number.isFinite(number)) {
-    return "";
-  }
-
-  if (number < 1_000) {
-    return String(number);
-  }
-  if (number < 1_000_000) {
-    return `${(number / 1_000).toFixed(1)}k`;
-  }
-  return `${(number / 1_000_000).toFixed(1)}m`;
-}
