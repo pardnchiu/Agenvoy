@@ -119,7 +119,9 @@ func update(yes bool) {
 	}
 	tmpPath := f.Name()
 	_, err = f.Write(configs.UpdateShell)
-	f.Close()
+	if closeErr := f.Close(); err == nil {
+		err = closeErr
+	}
 
 	cleanup := func() { _ = os.Remove(tmpPath) }
 	defer cleanup()

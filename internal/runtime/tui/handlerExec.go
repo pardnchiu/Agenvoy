@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"log/slog"
 	"math"
 	"slices"
 	"strings"
@@ -167,7 +168,12 @@ func runExec(f ipc.Frame) {
 			pendingCancel = &pause
 			return
 		}
-		client.Cancel(f.SessionID, taskHash, pause)
+		if err := client.Cancel(f.SessionID, taskHash, pause); err != nil {
+			slog.Warn("ipc.Client.Cancel",
+				slog.String("session", f.SessionID),
+				slog.String("task", taskHash),
+				slog.String("error", err.Error()))
+		}
 	}})
 
 	f.UUID = go_pkg_utils.UUID()
@@ -198,7 +204,12 @@ func runExec(f ipc.Frame) {
 		if ev.TaskHash != "" {
 			mu.Lock()
 			if taskHash == "" && pendingCancel != nil {
-				client.Cancel(f.SessionID, ev.TaskHash, *pendingCancel)
+				if err := client.Cancel(f.SessionID, ev.TaskHash, *pendingCancel); err != nil {
+					slog.Warn("ipc.Client.Cancel",
+						slog.String("session", f.SessionID),
+						slog.String("task", ev.TaskHash),
+						slog.String("error", err.Error()))
+				}
 			}
 			taskHash = ev.TaskHash
 			mu.Unlock()

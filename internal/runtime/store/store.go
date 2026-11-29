@@ -1,7 +1,10 @@
 package historyStore
 
 import (
+	"database/sql"
 	_ "embed"
+	"errors"
+	"log/slog"
 
 	go_sqlkit_core "github.com/pardnchiu/go-sqlkit/core"
 
@@ -82,9 +85,13 @@ func IsExist(sessionID string) bool {
 	}
 
 	var exists bool
-	conn.Read.QueryRow(`
+	if err := conn.Read.QueryRow(`
 	SELECT EXISTS(SELECT 1 FROM messages WHERE session_id = ?)
-	`, sessionID).Scan(&exists)
+	`, sessionID).Scan(&exists); err != nil && !errors.Is(err, sql.ErrNoRows) {
+		slog.Warn("sql.Row Scan",
+			slog.String("session", sessionID),
+			slog.String("error", err.Error()))
+	}
 	return exists
 }
 
@@ -108,10 +115,14 @@ func GetStartAt(sessionID string) int64 {
 	}
 
 	var ts int64
-	conn.Read.QueryRow(`
+	if err := conn.Read.QueryRow(`
 	SELECT start_at
 	FROM message_meta
 	WHERE session_id = ?
-	`, sessionID).Scan(&ts)
+	`, sessionID).Scan(&ts); err != nil && !errors.Is(err, sql.ErrNoRows) {
+		slog.Warn("sql.Row Scan",
+			slog.String("session", sessionID),
+			slog.String("error", err.Error()))
+	}
 	return ts
 }

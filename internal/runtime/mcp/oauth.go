@@ -528,6 +528,8 @@ func oauthCallbackHandler(callbackPath string, result chan<- authCodeResult) fun
 			return
 		}
 		query := r.URL.Query()
+		w.Header().Set("Content-Type", "text/plain; charset=utf-8")
+		w.Header().Set("X-Content-Type-Options", "nosniff")
 
 		fail := func(text string, err error) {
 			fmt.Fprint(w, text)

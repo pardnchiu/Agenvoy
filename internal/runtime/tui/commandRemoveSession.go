@@ -57,7 +57,11 @@ func (t TUI) runRemoveSessionConfirm(msg RemoveSessionConfirm) (TUI, tea.Cmd) {
 	var removed []string
 	for _, sid := range msg.ids {
 		deleteSessionHistKeys(sid)
-		historystore.Clear(sid)
+		if err := historystore.Clear(sid); err != nil {
+			slog.Warn("historystore.Clear",
+				slog.String("session", sid),
+				slog.String("error", err.Error()))
+		}
 		if err := historystore.DeleteSession(context.Background(), sid); err != nil {
 			slog.Warn("historystore.DeleteSession",
 				slog.String("session", sid),
