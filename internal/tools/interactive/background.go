@@ -433,7 +433,11 @@ func SettleBackground(sessionID, parentTask string) {
 		if slices.ContainsFunc(job.Legs, func(leg BackgroundTask) bool { return !leg.Done }) {
 			continue
 		}
-		os.Remove(filesystem.BackgroundJobPath(sessionID, job.ID))
+		if err := os.Remove(filesystem.BackgroundJobPath(sessionID, job.ID)); err != nil && !os.IsNotExist(err) {
+			slog.Warn("os.Remove",
+				slog.String("path", filesystem.BackgroundJobPath(sessionID, job.ID)),
+				slog.String("error", err.Error()))
+		}
 		if slices.ContainsFunc(job.Legs, func(leg BackgroundTask) bool { return !leg.Reported || len(leg.Updates) > 0 }) {
 			ready = append(ready, job)
 		}

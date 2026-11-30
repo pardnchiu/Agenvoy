@@ -298,7 +298,11 @@ func DeletePending(sessionID, taskHash string) {
 		return
 	}
 	pendingMu.Lock()
-	os.Remove(filesystem.PendingMetaPath(sessionID, taskHash))
+	if err := os.Remove(filesystem.PendingMetaPath(sessionID, taskHash)); err != nil && !os.IsNotExist(err) {
+		slog.Warn("os.Remove",
+			slog.String("path", filesystem.PendingMetaPath(sessionID, taskHash)),
+			slog.String("error", err.Error()))
+	}
 	pendingMu.Unlock()
 	SettleBackground(sessionID, taskHash)
 }
@@ -408,7 +412,11 @@ func CleanupPending(sessionID, taskHash string) {
 		return
 	}
 
-	os.Remove(src)
+	if err := os.Remove(src); err != nil && !os.IsNotExist(err) {
+		slog.Warn("os.Remove",
+			slog.String("path", src),
+			slog.String("error", err.Error()))
+	}
 }
 
 var pendingSkipTool = map[string]bool{"write_todo": true}
