@@ -79,7 +79,7 @@ HTML meant to be read → fetch_page; a binary file → download_file; a user-su
 					return cached, nil
 				}
 			}
-			return sendHTTPRequest(ctx, params.URL, params.Method, params.Headers, params.Body, params.ContentType, params.Timeout)
+			return sendHTTPRequest(ctx, e.SessionID, e.WorkDir, params.URL, params.Method, params.Headers, params.Body, params.ContentType, params.Timeout)
 		},
 	})
 }

@@ -203,6 +203,9 @@ func eventArgs(name, mode, raw string, argMap map[string]any, arg func(...string
 	case "read_hook":
 		return arg("name")
 
+	case "validate_skill":
+		return arg("path")
+
 	case "reasoning_guide":
 		return joinStrings(argMap["topics"])
 

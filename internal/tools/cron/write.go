@@ -18,7 +18,7 @@ func writeSchedule(e *tooltypes.Executor, target, when, skill string) (string, e
 		return "", err
 	}
 	if !go_pkg_filesystem_reader.Exists(filesystem.ScheduleSkillPath(skill)) {
-		return "", utilsmsg.New(utilsmsg.NotFound, "skill", "%q not found under %s. mode=write is an internal binding called by the scheduler-skill-creator skill flow. Run scheduler-skill-creator skill which generates a hashed skill name and binds time in one flow. Do not call mode=write with a hand-made name", skill, filesystem.ScheduleSkillPath(skill))
+		return "", utilsmsg.New(utilsmsg.NotFound, "skill", "%q not found under %s. mode=write only binds a skill created by the create_cron flow; call reasoning_guide(topics=['create_cron', 'create_skill']) and follow it. Do not call mode=write with a hand-made name", skill, filesystem.ScheduleSkillPath(skill))
 	}
 
 	switch target {

@@ -3,6 +3,7 @@ package interactive
 import (
 	"context"
 	"errors"
+	"log/slog"
 	"os"
 	"path/filepath"
 	"slices"
@@ -82,7 +83,11 @@ func StopBackground(sessionID, taskHash string) {
 	jobMu.Lock()
 	defer jobMu.Unlock()
 	for _, job := range parentJobs(sessionID, taskHash) {
-		os.Remove(filesystem.BackgroundJobPath(sessionID, job.ID))
+		if err := os.Remove(filesystem.BackgroundJobPath(sessionID, job.ID)); err != nil && !os.IsNotExist(err) {
+			slog.Warn("os.Remove",
+				slog.String("path", filesystem.BackgroundJobPath(sessionID, job.ID)),
+				slog.String("error", err.Error()))
+		}
 	}
 }
 
@@ -129,7 +134,11 @@ func CancelBackgroundLeg(sessionID, jobID, id string) error {
 	if err == nil {
 		job.Legs = slices.DeleteFunc(job.Legs, func(leg BackgroundTask) bool { return leg.ID == id })
 		if len(job.Legs) == 0 {
-			os.Remove(filesystem.BackgroundJobPath(sessionID, jobID))
+			if err := os.Remove(filesystem.BackgroundJobPath(sessionID, jobID)); err != nil && !os.IsNotExist(err) {
+				slog.Warn("os.Remove",
+					slog.String("path", filesystem.BackgroundJobPath(sessionID, jobID)),
+					slog.String("error", err.Error()))
+			}
 		} else {
 			err = writeJob(&job)
 		}

@@ -23,13 +23,17 @@ func Reset(sessionID string, withSummary bool) (int, error) {
 		return 0, utilsmsg.Trace("runtimestore.ClearAction", "", err)
 	}
 
-	os.RemoveAll(filesystem.PendingDir(sessionID))
+	if err := os.RemoveAll(filesystem.PendingDir(sessionID)); err != nil {
+		return 0, utilsmsg.Wrap(utilsmsg.Internal, "os.RemoveAll", filesystem.PendingDir(sessionID), err)
+	}
 
 	if err := os.Remove(filesystem.ActionLogPath(sessionID)); err != nil && !os.IsNotExist(err) {
 		return 0, utilsmsg.Wrap(utilsmsg.Internal, "os.Remove", filesystem.ActionLogPath(sessionID), err)
 	}
 
-	runtimestore.Clear(sessionID)
+	if err := runtimestore.Clear(sessionID); err != nil {
+		return 0, utilsmsg.Trace("runtimestore.Clear", "", err)
+	}
 	sessionhistory.ClearMutex(sessionID)
 
 	if !withSummary {

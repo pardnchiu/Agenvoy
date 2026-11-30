@@ -280,6 +280,12 @@ var GuideFigure string
 //go:embed prompts/guide/hook.md
 var GuideHook string
 
+//go:embed prompts/guide/create_skill.md
+var GuideCreateSkill string
+
+//go:embed prompts/guide/create_cron.md
+var GuideCreateCron string
+
 // * Configs
 
 //go:embed jsons/exclude_list.json

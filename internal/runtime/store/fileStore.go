@@ -2,6 +2,9 @@ package historyStore
 
 import (
 	"context"
+	"database/sql"
+	"errors"
+	"log/slog"
 	"time"
 
 	utilsmsg "github.com/pardnchiu/agenvoy/internal/utils/msg"
@@ -74,13 +77,17 @@ func PruneFile(ctx context.Context) error {
 
 func latestModifyHash(ctx context.Context, dir, name string) string {
 	var action, hash string
-	conn.Read.QueryRowContext(ctx, `
+	if err := conn.Read.QueryRowContext(ctx, `
 	SELECT action, hash
 	FROM file_history
 	WHERE dir = ? AND name = ?
 	ORDER BY changed_at DESC, id DESC
 	LIMIT 1
-	`, dir, name).Scan(&action, &hash)
+	`, dir, name).Scan(&action, &hash); err != nil && !errors.Is(err, sql.ErrNoRows) {
+		slog.Warn("sql.Row Scan",
+			slog.String("path", dir+"/"+name),
+			slog.String("error", err.Error()))
+	}
 
 	if action != ActionModify {
 		return ""

@@ -10,6 +10,7 @@ import (
 	"testing"
 
 	"github.com/pardnchiu/agenvoy/internal/filesystem"
+	toolsfileboundary "github.com/pardnchiu/agenvoy/internal/tools/file/boundary"
 )
 
 func TestMain(m *testing.M) {
@@ -58,7 +59,7 @@ func TestBuildMultipart_Fields(t *testing.T) {
 			"age":  25,
 		},
 	}
-	buf, ct, err := buildMultipart(body)
+	buf, ct, err := buildMultipart("", "", body)
 	if err != nil {
 		t.Fatalf("buildMultipart: %v", err)
 	}
@@ -74,6 +75,12 @@ func TestBuildMultipart_FileUpload(t *testing.T) {
 	tmp := t.TempDir()
 	fpath := filepath.Join(tmp, "test.txt")
 	os.WriteFile(fpath, []byte("hello"), 0644)
+	real, err := filepath.EvalSymlinks(fpath)
+	if err != nil {
+		t.Fatalf("filepath.EvalSymlinks: %v", err)
+	}
+	// NOTE: t.TempDir 在 $HOME 外，需先授權才能通過 ResolveRead
+	toolsfileboundary.Grant("test-session", real)
 
 	body := map[string]any{
 		"files": []any{
@@ -83,7 +90,7 @@ func TestBuildMultipart_FileUpload(t *testing.T) {
 			},
 		},
 	}
-	buf, ct, err := buildMultipart(body)
+	buf, ct, err := buildMultipart("test-session", tmp, body)
 	if err != nil {
 		t.Fatalf("buildMultipart: %v", err)
 	}
@@ -104,7 +111,7 @@ func TestBuildMultipart_MissingFile(t *testing.T) {
 			},
 		},
 	}
-	_, _, err := buildMultipart(body)
+	_, _, err := buildMultipart("", "", body)
 	if err == nil {
 		t.Error("expected error for missing file")
 	}
@@ -119,7 +126,7 @@ func TestBuildMultipart_InvalidFileEntry(t *testing.T) {
 			},
 		},
 	}
-	_, _, err := buildMultipart(body)
+	_, _, err := buildMultipart("", "", body)
 	if err == nil {
 		t.Error("expected error for empty name/path")
 	}
@@ -133,7 +140,7 @@ func TestSendHTTPRequest_GET(t *testing.T) {
 	}))
 	defer srv.Close()
 
-	result, err := sendHTTPRequest(context.Background(), srv.URL+"/test", "GET", nil, nil, "json", 5)
+	result, err := sendHTTPRequest(context.Background(), "", "", srv.URL+"/test", "GET", nil, nil, "json", 5)
 	if err != nil {
 		t.Fatalf("sendHTTPRequest: %v", err)
 	}
@@ -160,7 +167,7 @@ func TestSendHTTPRequest_POST_JSON(t *testing.T) {
 	}))
 	defer srv.Close()
 
-	_, err := sendHTTPRequest(context.Background(), srv.URL, "POST", nil, map[string]any{"key": "val"}, "json", 5)
+	_, err := sendHTTPRequest(context.Background(), "", "", srv.URL, "POST", nil, map[string]any{"key": "val"}, "json", 5)
 	if err != nil {
 		t.Fatalf("sendHTTPRequest: %v", err)
 	}
@@ -176,21 +183,21 @@ func TestSendHTTPRequest_CustomHeaders(t *testing.T) {
 	}))
 	defer srv.Close()
 
-	_, err := sendHTTPRequest(context.Background(), srv.URL, "GET", map[string]string{"X-Custom": "value"}, nil, "", 5)
+	_, err := sendHTTPRequest(context.Background(), "", "", srv.URL, "GET", map[string]string{"X-Custom": "value"}, nil, "", 5)
 	if err != nil {
 		t.Fatalf("sendHTTPRequest: %v", err)
 	}
 }
 
 func TestSendHTTPRequest_InvalidMethod(t *testing.T) {
-	_, err := sendHTTPRequest(context.Background(), "https://example.com", "TRACE", nil, nil, "", 5)
+	_, err := sendHTTPRequest(context.Background(), "", "", "https://example.com", "TRACE", nil, nil, "", 5)
 	if err == nil {
 		t.Error("expected error for TRACE method")
 	}
 }
 
 func TestSendHTTPRequest_EmptyURL(t *testing.T) {
-	_, err := sendHTTPRequest(context.Background(), "", "GET", nil, nil, "", 5)
+	_, err := sendHTTPRequest(context.Background(), "", "", "", "GET", nil, nil, "", 5)
 	if err == nil {
 		t.Error("expected error for empty URL")
 	}
@@ -203,12 +210,12 @@ func TestSendHTTPRequest_TimeoutClamp(t *testing.T) {
 	}))
 	defer srv.Close()
 
-	_, err := sendHTTPRequest(context.Background(), srv.URL, "GET", nil, nil, "", -10)
+	_, err := sendHTTPRequest(context.Background(), "", "", srv.URL, "GET", nil, nil, "", -10)
 	if err != nil {
 		t.Fatalf("sendHTTPRequest with negative timeout: %v", err)
 	}
 
-	_, err = sendHTTPRequest(context.Background(), srv.URL, "GET", nil, nil, "", 999)
+	_, err = sendHTTPRequest(context.Background(), "", "", srv.URL, "GET", nil, nil, "", 999)
 	if err != nil {
 		t.Fatalf("sendHTTPRequest with large timeout: %v", err)
 	}
@@ -224,7 +231,7 @@ func TestSendHTTPRequest_POST_Form(t *testing.T) {
 	}))
 	defer srv.Close()
 
-	_, err := sendHTTPRequest(context.Background(), srv.URL, "POST", nil, map[string]any{"a": "b"}, "form", 5)
+	_, err := sendHTTPRequest(context.Background(), "", "", srv.URL, "POST", nil, map[string]any{"a": "b"}, "form", 5)
 	if err != nil {
 		t.Fatalf("sendHTTPRequest form: %v", err)
 	}

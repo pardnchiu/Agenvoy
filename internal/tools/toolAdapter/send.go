@@ -18,6 +18,7 @@ import (
 	"time"
 
 	"github.com/pardnchiu/agenvoy/internal/filesystem"
+	toolsfileboundary "github.com/pardnchiu/agenvoy/internal/tools/file/boundary"
 	"github.com/pardnchiu/agenvoy/internal/utils"
 	utilsmsg "github.com/pardnchiu/agenvoy/internal/utils/msg"
 )
@@ -32,7 +33,7 @@ var httpMethods = []string{
 	"GET", "POST", "PUT", "DELETE", "PATCH",
 }
 
-func sendHTTPRequest(ctx context.Context, api, method string, headers map[string]string, body map[string]any, contentType string, timeout int) (string, error) {
+func sendHTTPRequest(ctx context.Context, sessionID, workDir, api, method string, headers map[string]string, body map[string]any, contentType string, timeout int) (string, error) {
 	if api == "" {
 		return "", utilsmsg.New(utilsmsg.Invalid, "url", "required")
 	}
@@ -90,7 +91,7 @@ func sendHTTPRequest(ctx context.Context, api, method string, headers map[string
 			req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
 
 		case "multipart":
-			buf, ct, err := buildMultipart(body)
+			buf, ct, err := buildMultipart(sessionID, toolsfileboundary.BaseDir(workDir), body)
 			if err != nil {
 				return "", utilsmsg.Trace("buildMultipart", "", err)
 			}
@@ -155,7 +156,8 @@ func sendHTTPRequest(ctx context.Context, api, method string, headers map[string
 	return string(output), nil
 }
 
-func buildMultipart(body map[string]any) (*bytes.Buffer, string, error) {
+// NOTE: 傳入路徑用於檢查
+func buildMultipart(sessionID, baseDir string, body map[string]any) (*bytes.Buffer, string, error) {
 	var buf bytes.Buffer
 	w := multipart.NewWriter(&buf)
 
@@ -183,7 +185,13 @@ func buildMultipart(body map[string]any) (*bytes.Buffer, string, error) {
 				ct = "application/octet-stream"
 			}
 
-			file, err := os.Open(path)
+			// NOTE: 敏感路徑需經使用者核准
+			absPath, err := toolsfileboundary.ResolveRead(sessionID, baseDir, path)
+			if err != nil {
+				return nil, "", err
+			}
+
+			file, err := os.Open(absPath)
 			if err != nil {
 				return nil, "", utilsmsg.Wrap(utilsmsg.Internal, "os.Open", path, err)
 			}
