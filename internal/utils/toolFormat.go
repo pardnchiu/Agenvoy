@@ -197,7 +197,7 @@ func eventArgs(name, mode, raw string, argMap map[string]any, arg func(...string
 	case "write_skill":
 		return arg("path", "from", "name")
 
-	case "write_tool", "test_tool", "write_hook", "test_hook":
+	case "write_tool", "validate_tool", "test_tool", "write_hook", "test_hook":
 		return arg("name")
 
 	case "read_hook":

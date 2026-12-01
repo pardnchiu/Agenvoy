@@ -42,8 +42,8 @@ func Validate(content, dirName string) []string {
 		issues = append(issues, "name is required")
 	case !validNameRegex.MatchString(name):
 		issues = append(issues, fmt.Sprintf("name %q must be hyphen-case (lowercase letters, digits, single hyphens between them)", name))
-	case len(name) > MAX_NAME_LENGTH:
-		issues = append(issues, fmt.Sprintf("name %q is %d characters, max %d", name, len(name), MAX_NAME_LENGTH))
+	case len(name) > configs.MAX_NAME_LENGTH:
+		issues = append(issues, fmt.Sprintf("name %q is %d characters, max %d", name, len(name), configs.MAX_NAME_LENGTH))
 	case name != dirName:
 		issues = append(issues, fmt.Sprintf("name %q must equal its directory name %q", name, dirName))
 	}
@@ -55,8 +55,8 @@ func Validate(content, dirName string) []string {
 	case strings.ContainsAny(description, "<>"):
 		issues = append(issues, "description cannot contain angle brackets (< or >)")
 	}
-	if count := utf8.RuneCountInString(description); count > MAX_DESCRIPTION_RUNES {
-		issues = append(issues, fmt.Sprintf("description is %d characters, max %d", count, MAX_DESCRIPTION_RUNES))
+	if count := utf8.RuneCountInString(description); count > configs.MAX_DESCRIPTION_RUNES {
+		issues = append(issues, fmt.Sprintf("description is %d characters, max %d", count, configs.MAX_DESCRIPTION_RUNES))
 	}
 	return issues
 }

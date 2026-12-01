@@ -19,7 +19,7 @@ Ask for whatever is missing in one `ask_user` call (both questions together when
 ### 3. Create the skill directory
 
 1. `run_command(argv=["uuidgen"])`; the first 8 hex characters, lowercased, are `<hash8>`. Never invent it.
-2. `<short>`: hyphen-case from the task, no `scheduler-` prefix, no hash; `<short>-<hash8>` stays within 64 characters. Never add a `scheduler-` prefix anywhere: the directory already says it.
+2. `<short>`: hyphen-case from the task, no `scheduler-` prefix, no hash; `<short>-<hash8>` stays within 128 characters. Never add a `scheduler-` prefix anywhere: the directory already says it.
 3. `write_skill(mode=write, path="scheduler/<short>-<hash8>/SKILL.md")` with `name: <short>-<hash8>`, a one-line `description`, and `## 任務` / `## 輸出格式` sections.
 
 To move an existing schedule to a new time, skip this step and reuse its full name (from the earlier reply, or `find_files(mode=list)` on `~/.config/agenvoy/skills/scheduler/`).
