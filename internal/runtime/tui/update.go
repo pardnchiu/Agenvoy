@@ -128,7 +128,7 @@ func (t TUI) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			t.noticeOffset = 0
 			return t, nil
 		case QuotaLoaded:
-			t.quotaModel, t.quotaText = msg.model, msg.text
+			t.quotaModel, t.quotaText, t.quotaLoading = msg.model, msg.text, false
 			return t, nil
 		}
 		return t, nil
@@ -139,7 +139,7 @@ func (t TUI) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		return t.runPopupChild(msg)
 
 	case QuotaLoaded:
-		t.quotaModel, t.quotaText = msg.model, msg.text
+		t.quotaModel, t.quotaText, t.quotaLoading = msg.model, msg.text, false
 		return t, nil
 
 	case tea.WindowSizeMsg:
@@ -765,8 +765,8 @@ func (t TUI) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	case RemoteModelsResult:
 		return t.runRemoteModelsResult(msg)
 
-	case ProviderUsageResult:
-		return t, notice(msgLog("") + " " + strings.Join(msg.lines, " / ") + "\n")
+	case QuotaModelPick:
+		return t.startQuota(msg.model)
 
 	case OAuthInfo:
 		return t.runOAuthInfo(msg)
@@ -1169,7 +1169,7 @@ func (t TUI) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		return t.restartTailer(), nil
 
 	case spinner.TickMsg:
-		if t.running || t.connecting || t.backgroundRunning > 0 {
+		if t.running || t.connecting || t.backgroundRunning > 0 || t.quotaLoading {
 			var cmd tea.Cmd
 			t.spinner, cmd = t.spinner.Update(msg)
 			cmds = append(cmds, cmd)

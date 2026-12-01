@@ -104,12 +104,15 @@ func (t TUI) viewIdle() string {
 
 	status := "  " + fastMode + confirmMode
 	var right string
-	if t.quotaText != "" {
-		right = hintStyle.Render(t.quotaModel+" ") + renderQuotaBadge(t.quotaText)
+	if t.quotaLoading {
+		right = t.spinner.View() + " " + hintStyle.Render("/usage")
+	} else if t.quotaText != "" {
+		right = hintStyle.Render(quotaLabel(t.quotaModel)+" ") + renderQuotaBadge(t.quotaText)
 	}
 	if right != "" {
-		if gap := boxWidth - lipgloss.Width(status) - lipgloss.Width(right); gap >= 1 {
-			status += strings.Repeat(" ", gap) + right
+		if limit := boxWidth - lipgloss.Width(right) - 1; limit > 0 {
+			status = truncate.StringWithTail(status, uint(limit), "...")
+			status += strings.Repeat(" ", boxWidth-lipgloss.Width(status)-lipgloss.Width(right)) + right
 		}
 	}
 
