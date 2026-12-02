@@ -25,7 +25,7 @@
 </p>
 
 <p align="center">
-  <a href="../README.md">English</a> · <strong>繁體中文</strong> · <a href="https://agenvoy.com/zh/">文件</a>
+  <a href="../README.md">English</a> · <strong>繁體中文</strong> · <a href="./README.ja.md">日本語</a> · <a href="./README.ko.md">한국어</a> · <a href="https://agenvoy.com/zh/">文件</a>
 </p>
 
 > [!NOTE]
