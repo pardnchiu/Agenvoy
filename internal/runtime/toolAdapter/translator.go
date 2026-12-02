@@ -11,8 +11,7 @@ import (
 
 	go_pkg_filesystem "github.com/pardnchiu/go-pkg/filesystem"
 	go_pkg_filesystem_reader "github.com/pardnchiu/go-pkg/filesystem/reader"
-
-	utilsmsg "github.com/pardnchiu/agenvoy/internal/utils/msg"
+	"github.com/pardnchiu/go-pkg/utils/msg"
 )
 
 type Translator struct {
@@ -53,7 +52,7 @@ func (t *Translator) Scan(dir string) error {
 		if os.IsNotExist(err) {
 			return nil
 		}
-		return utilsmsg.Wrap(utilsmsg.Internal, "os.ReadDir", "", err)
+		return msg.Wrap(msg.Internal, "os: ReadDir", "", err)
 	}
 
 	for _, entry := range entries {
@@ -146,13 +145,13 @@ func (t *Translator) Timeouts() map[string]int {
 func loadDir(dir string) (*ScriptDoc, string, string, error) {
 	doc, err := go_pkg_filesystem.ReadJSON[ScriptDoc](filepath.Join(dir, "tool.json"))
 	if err != nil {
-		return nil, "", "", utilsmsg.Wrap(utilsmsg.Invalid, "go_pkg_filesystem.ReadJSON", "", err)
+		return nil, "", "", msg.Wrap(msg.Invalid, "go_pkg_filesystem: ReadJSON", "", err)
 	}
 	if strings.TrimSpace(doc.Name) == "" {
-		return nil, "", "", utilsmsg.New(utilsmsg.Invalid, "script tool name", "required")
+		return nil, "", "", msg.New(msg.Invalid, "script tool name", "required")
 	}
 	if strings.Contains(doc.Name, "/") || doc.Name == ".." {
-		return nil, "", "", utilsmsg.New(utilsmsg.Invalid, "script tool name", "%q", doc.Name)
+		return nil, "", "", msg.New(msg.Invalid, "script tool name", "%q", doc.Name)
 	}
 
 	scriptPath, lang, err := findScript(dir)
@@ -173,5 +172,5 @@ func findScript(dir string) (string, string, error) {
 			return p, c.lang, nil
 		}
 	}
-	return "", "", utilsmsg.New(utilsmsg.NotFound, "script", "not found in %s", dir)
+	return "", "", msg.New(msg.NotFound, "script", "not found in %s", dir)
 }

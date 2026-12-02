@@ -7,6 +7,7 @@ import (
 	"strings"
 
 	go_pkg_filesystem_reader "github.com/pardnchiu/go-pkg/filesystem/reader"
+	"github.com/pardnchiu/go-pkg/utils/msg"
 
 	agentsexecallowskill "github.com/pardnchiu/agenvoy/internal/agents/exec/allow/skill"
 	"github.com/pardnchiu/agenvoy/internal/filesystem"
@@ -44,7 +45,7 @@ func revokeSkillTrust(e *tooltypes.Executor, path string) string {
 		}
 		ok, err := agentsexecallowskill.Revoke(name)
 		if err != nil {
-			slog.Warn("[Internal] agents/exec/allow/skill: Revoke",
+			slog.Warn(msg.Text(msg.Internal, "agents/exec/allow/skill: Revoke"),
 				slog.String("skill", name),
 				slog.String("error", err.Error()))
 			continue

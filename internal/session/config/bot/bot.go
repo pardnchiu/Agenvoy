@@ -9,13 +9,13 @@ import (
 	go_llm_router "github.com/pardnchiu/go-llm-router/core"
 	go_pkg_filesystem "github.com/pardnchiu/go-pkg/filesystem"
 	go_pkg_filesystem_reader "github.com/pardnchiu/go-pkg/filesystem/reader"
+	"github.com/pardnchiu/go-pkg/utils/msg"
 
 	"github.com/pardnchiu/agenvoy/configs"
 	"github.com/pardnchiu/agenvoy/internal/filesystem"
 	historystore "github.com/pardnchiu/agenvoy/internal/runtime/store"
 	"github.com/pardnchiu/agenvoy/internal/session/config"
 	"github.com/pardnchiu/agenvoy/internal/utils"
-	utilsmsg "github.com/pardnchiu/agenvoy/internal/utils/msg"
 )
 
 const (
@@ -50,7 +50,7 @@ func read(sessionID string) (historystore.SessionRow, bool) {
 
 func write(row historystore.SessionRow) error {
 	if err := historystore.WriteSession(context.Background(), row); err != nil {
-		return utilsmsg.Trace("historystore.WriteSession", "", err)
+		return msg.Trace("runtime/store: WriteSession", "", err)
 	}
 	return nil
 }
@@ -67,7 +67,7 @@ func GetPersona(sessionID string) (selfID, name, body string) {
 
 func SavePersona(sessionID, selfID, name, body string) error {
 	if sessionID == "" {
-		return utilsmsg.New(utilsmsg.Invalid, "session id", "required")
+		return msg.New(msg.Invalid, "session id", "required")
 	}
 	if err := historystore.ValidSelfID(selfID); err != nil {
 		return err
@@ -133,7 +133,7 @@ func ResetModel(name string) {
 func SetChannel(sessionID string, chatID, guildID, channelID, userID string) error {
 	row, _ := read(sessionID)
 	if row.SessionID == "" {
-		return utilsmsg.New(utilsmsg.Invalid, "session id", "required")
+		return msg.New(msg.Invalid, "session id", "required")
 	}
 	row.ChatID = chatID
 	row.GuildID = guildID
@@ -201,7 +201,7 @@ func SetTitle(sessionID, title string) error {
 
 	row, _ := read(sessionID)
 	if row.SessionID == "" {
-		return utilsmsg.New(utilsmsg.Invalid, "session id", "required")
+		return msg.New(msg.Invalid, "session id", "required")
 	}
 	row.Name = title
 	return write(row)
@@ -209,7 +209,7 @@ func SetTitle(sessionID, title string) error {
 
 func Save(sessionID, name, body string, force bool) error {
 	if sessionID == "" {
-		return utilsmsg.New(utilsmsg.Invalid, "session id", "required")
+		return msg.New(msg.Invalid, "session id", "required")
 	}
 	if body == "" {
 		body = configs.DefaultRule
@@ -227,7 +227,7 @@ func Save(sessionID, name, body string, force bool) error {
 
 	dir := filesystem.SessionDir(sessionID)
 	if err := go_pkg_filesystem.CheckDir(dir, true); err != nil {
-		return utilsmsg.Wrap(utilsmsg.Internal, "go_pkg_filesystem.CheckDir", dir, err)
+		return msg.Wrap(msg.Internal, "go_pkg_filesystem: CheckDir", dir, err)
 	}
 	return nil
 }

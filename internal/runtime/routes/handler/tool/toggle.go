@@ -5,12 +5,13 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/pardnchiu/go-pkg/utils/msg"
+
 	"github.com/gin-gonic/gin"
 	"github.com/pardnchiu/agenvoy/configs"
 	agentsexecallowtool "github.com/pardnchiu/agenvoy/internal/agents/exec/allow/tool"
 	"github.com/pardnchiu/agenvoy/internal/filesystem"
 	runtimetooladapter "github.com/pardnchiu/agenvoy/internal/runtime/toolAdapter"
-	utilsmsg "github.com/pardnchiu/agenvoy/internal/utils/msg"
 )
 
 func Toggle() gin.HandlerFunc {
@@ -19,13 +20,13 @@ func Toggle() gin.HandlerFunc {
 			Name string `json:"name"`
 		}
 		if err := c.ShouldBindJSON(&body); err != nil {
-			c.JSON(http.StatusBadRequest, gin.H{"error": utilsmsg.Wrap(utilsmsg.Invalid, "gin: ShouldBindJSON", "", err).Error()})
+			c.JSON(http.StatusBadRequest, gin.H{"error": msg.Wrap(msg.Invalid, "gin: ShouldBindJSON", "", err).Error()})
 			return
 		}
 
 		name := strings.TrimSpace(body.Name)
 		if name == "" {
-			c.JSON(http.StatusBadRequest, gin.H{"error": utilsmsg.New(utilsmsg.Invalid, "name", "required").Error()})
+			c.JSON(http.StatusBadRequest, gin.H{"error": msg.New(msg.Invalid, "name", "required").Error()})
 			return
 		}
 
@@ -35,11 +36,11 @@ func Toggle() gin.HandlerFunc {
 			return
 		}
 		if !slices.Contains(toolNames(translator), name) {
-			c.JSON(http.StatusNotFound, gin.H{"error": utilsmsg.New(utilsmsg.NotFound, "script tool", "%q", name).Error()})
+			c.JSON(http.StatusNotFound, gin.H{"error": msg.New(msg.NotFound, "script tool", "%q", name).Error()})
 			return
 		}
 		if slices.Contains(translator.AlwaysAllowNames(), name) {
-			c.JSON(http.StatusConflict, gin.H{"error": utilsmsg.New(utilsmsg.Conflict, "script tool "+name, "always_allow is set in its tool.json; edit that file to change it").Error()})
+			c.JSON(http.StatusConflict, gin.H{"error": msg.New(msg.Conflict, "script tool "+name, "always_allow is set in its tool.json; edit that file to change it").Error()})
 			return
 		}
 

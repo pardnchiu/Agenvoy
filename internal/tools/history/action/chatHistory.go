@@ -7,10 +7,11 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/pardnchiu/go-pkg/utils/msg"
+
 	"github.com/pardnchiu/agenvoy/configs"
 	toolregister "github.com/pardnchiu/agenvoy/internal/tools/register"
 	tooltypes "github.com/pardnchiu/agenvoy/internal/tools/types"
-	utilsmsg "github.com/pardnchiu/agenvoy/internal/utils/msg"
 )
 
 const (
@@ -92,7 +93,7 @@ Files in the workspace → read_files; past versions of a file → file_history;
 			}
 			if len(args) > 0 {
 				if err := json.Unmarshal(args, &params); err != nil {
-					return "", utilsmsg.Wrap(utilsmsg.Invalid, "json.Unmarshal", "", err)
+					return "", msg.Wrap(msg.Invalid, "json: Unmarshal", "", err)
 				}
 			}
 
@@ -105,7 +106,7 @@ Files in the workspace → read_files; past versions of a file → file_history;
 			case "full":
 				full = true
 			default:
-				return "", utilsmsg.New(utilsmsg.Invalid, "scope", "unknown %q; available: reference, full", params.Scope)
+				return "", msg.New(msg.Invalid, "scope", "unknown %q; available: reference, full", params.Scope)
 			}
 			if params.Mode == "" {
 				params.Mode = "list"
@@ -128,13 +129,13 @@ Files in the workspace → read_files; past versions of a file → file_history;
 				return toolContent(e, taskIDs, strings.TrimSpace(params.Name), params.Args)
 			case "read":
 				if len(taskIDs) == 0 {
-					return "", utilsmsg.New(utilsmsg.Invalid, "task_id", "required when mode=read")
+					return "", msg.New(msg.Invalid, "task_id", "required when mode=read")
 				}
 				return read(ctx, e, taskIDs, full)
 			case "search":
 				return searchMessages(ctx, e, params.Keyword, params.Match, params.TimeRange, params.Limit)
 			}
-			return "", utilsmsg.New(utilsmsg.Invalid, "mode", "unknown %q; available: list, tool_list, tool, read, search", params.Mode)
+			return "", msg.New(msg.Invalid, "mode", "unknown %q; available: list, tool_list, tool, read, search", params.Mode)
 		},
 	})
 }

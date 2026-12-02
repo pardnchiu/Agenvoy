@@ -9,11 +9,11 @@ import (
 
 	go_pkg_filesystem_reader "github.com/pardnchiu/go-pkg/filesystem/reader"
 	go_pkg_sandbox "github.com/pardnchiu/go-pkg/sandbox"
+	"github.com/pardnchiu/go-pkg/utils/msg"
 
 	"github.com/pardnchiu/agenvoy/configs"
 	"github.com/pardnchiu/agenvoy/internal/session/config"
 	"github.com/pardnchiu/agenvoy/internal/utils"
-	utilsmsg "github.com/pardnchiu/agenvoy/internal/utils/msg"
 )
 
 func call(ctx context.Context, script Script, meta any) (bool, string, error) {
@@ -26,7 +26,7 @@ func call(ctx context.Context, script Script, meta any) (bool, string, error) {
 	if meta != nil {
 		raw, err := json.Marshal(meta)
 		if err != nil {
-			return false, "", utilsmsg.Wrap(utilsmsg.Internal, "json: Marshal", script.Path, err)
+			return false, "", msg.Wrap(msg.Internal, "json: Marshal", script.Path, err)
 		}
 		stdin = raw
 	}
@@ -43,7 +43,7 @@ func call(ctx context.Context, script Script, meta any) (bool, string, error) {
 
 	cmd, err := go_pkg_sandbox.Wrap(hookCtx, script.Runtime, []string{script.Path}, script.WorkDir, sandboxOpt)
 	if err != nil {
-		return false, "", utilsmsg.Wrap(utilsmsg.Denied, "go_pkg_sandbox: Wrap", script.Path, err)
+		return false, "", msg.Wrap(msg.Denied, "go_pkg_sandbox: Wrap", script.Path, err)
 	}
 	if stdin != nil {
 		cmd.Stdin = bytes.NewReader(stdin)
@@ -67,7 +67,7 @@ func call(ctx context.Context, script Script, meta any) (bool, string, error) {
 
 	if err := runErr; err != nil {
 		if hookCtx.Err() == context.DeadlineExceeded {
-			return false, "", utilsmsg.New(utilsmsg.Timeout, "hook "+script.Path, "exceeded %s", configs.HOOK_TIMEOUT)
+			return false, "", msg.New(msg.Timeout, "hook "+script.Path, "exceeded %s", configs.HOOK_TIMEOUT)
 		}
 
 		reason := strings.TrimSpace(stderr.String())
@@ -75,9 +75,9 @@ func call(ctx context.Context, script Script, meta any) (bool, string, error) {
 			reason = err.Error()
 		}
 		if netOff && utils.IsNetworkError(stdout.String()+"\n"+stderr.String()) {
-			return false, "", utilsmsg.New(utilsmsg.Unavailable, "hook "+script.Path, "%s; Hook network is disabled, enable it in /config → Hook network if this hook needs network", reason)
+			return false, "", msg.New(msg.Unavailable, "hook "+script.Path, "%s; Hook network is disabled, enable it in /config → Hook network if this hook needs network", reason)
 		}
-		return false, "", utilsmsg.New(utilsmsg.Upstream, "hook "+script.Path, "%s", reason)
+		return false, "", msg.New(msg.Upstream, "hook "+script.Path, "%s", reason)
 	}
 
 	var out struct {
@@ -86,7 +86,7 @@ func call(ctx context.Context, script Script, meta any) (bool, string, error) {
 		Error   string `json:"error"`
 	}
 	if err := json.Unmarshal([]byte(raw), &out); err != nil || out.Success == nil {
-		return false, "", utilsmsg.New(utilsmsg.Invalid, "hook "+script.Path, `stdout must be {"success": 1|0, "debug": string, "error": string}, got %q`, raw)
+		return false, "", msg.New(msg.Invalid, "hook "+script.Path, `stdout must be {"success": 1|0, "debug": string, "error": string}, got %q`, raw)
 	}
 	if out.Error != "" {
 		return false, out.Error, nil
@@ -100,7 +100,7 @@ func call(ctx context.Context, script Script, meta any) (bool, string, error) {
 func Test(ctx context.Context, name string, input json.RawMessage) (bool, string, error) {
 	script, ok := Load("")[name]
 	if !ok {
-		return false, "", utilsmsg.New(utilsmsg.NotFound, "hook", "%q is not installed", name)
+		return false, "", msg.New(msg.NotFound, "hook", "%q is not installed", name)
 	}
 	return call(ctx, script, input)
 }

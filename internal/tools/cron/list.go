@@ -4,9 +4,10 @@ import (
 	"encoding/json"
 	"strings"
 
+	"github.com/pardnchiu/go-pkg/utils/msg"
+
 	"github.com/pardnchiu/agenvoy/internal/runtime"
 	tooltypes "github.com/pardnchiu/agenvoy/internal/tools/types"
-	utilsmsg "github.com/pardnchiu/agenvoy/internal/utils/msg"
 )
 
 func listSchedule(e *tooltypes.Executor, target string) (string, error) {
@@ -24,7 +25,7 @@ func listSchedule(e *tooltypes.Executor, target string) (string, error) {
 	if target == "task" || target == "all" {
 		tasks, err := runtime.LoadTasks()
 		if err != nil {
-			return "", utilsmsg.Wrap(utilsmsg.Internal, "runtime.LoadTasks", "", err)
+			return "", msg.Wrap(msg.Internal, "runtime: LoadTasks", "", err)
 		}
 		for _, t := range tasks {
 			if strings.TrimSpace(t.SessionID) == sid {
@@ -36,7 +37,7 @@ func listSchedule(e *tooltypes.Executor, target string) (string, error) {
 	if target == "cron" || target == "all" {
 		crons, err := runtime.LoadCrons()
 		if err != nil {
-			return "", utilsmsg.Wrap(utilsmsg.Internal, "runtime.LoadCrons", "", err)
+			return "", msg.Wrap(msg.Internal, "runtime: LoadCrons", "", err)
 		}
 		for _, c := range crons {
 			if strings.TrimSpace(c.SessionID) == sid {
@@ -51,7 +52,7 @@ func listSchedule(e *tooltypes.Executor, target string) (string, error) {
 
 	raw, err := json.Marshal(r)
 	if err != nil {
-		return "", utilsmsg.Wrap(utilsmsg.Internal, "json.Marshal", "", err)
+		return "", msg.Wrap(msg.Internal, "json: Marshal", "", err)
 	}
 	return string(raw), nil
 }

@@ -9,13 +9,13 @@ import (
 	"strings"
 
 	go_pkg_utils "github.com/pardnchiu/go-pkg/utils"
+	"github.com/pardnchiu/go-pkg/utils/msg"
 
 	"github.com/pardnchiu/agenvoy/configs"
 	execsubagent "github.com/pardnchiu/agenvoy/internal/agents/exec/subagent"
 	"github.com/pardnchiu/agenvoy/internal/tools/interactive"
 	toolregister "github.com/pardnchiu/agenvoy/internal/tools/register"
 	tooltypes "github.com/pardnchiu/agenvoy/internal/tools/types"
-	utilsmsg "github.com/pardnchiu/agenvoy/internal/utils/msg"
 )
 
 func registBackgroundSubagents() {
@@ -44,7 +44,7 @@ A leg of a few calls, one whose result decides your next tool call, or a named-a
 		Handler: func(ctx context.Context, e *tooltypes.Executor, args json.RawMessage) (string, error) {
 			var params invokeParams
 			if err := json.Unmarshal(args, &params); err != nil {
-				return "", utilsmsg.Wrap(utilsmsg.Invalid, "json.Unmarshal", "", err)
+				return "", msg.Wrap(msg.Invalid, "json: Unmarshal", "", err)
 			}
 			return invokeSubagent(ctx, e, params, true)
 		},

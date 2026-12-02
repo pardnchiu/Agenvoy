@@ -7,10 +7,11 @@ import (
 	"path/filepath"
 	"strings"
 
+	"github.com/pardnchiu/go-pkg/utils/msg"
+
 	runtimetooladapter "github.com/pardnchiu/agenvoy/internal/runtime/toolAdapter"
 	toolregister "github.com/pardnchiu/agenvoy/internal/tools/register"
 	tooltypes "github.com/pardnchiu/agenvoy/internal/tools/types"
-	utilsmsg "github.com/pardnchiu/agenvoy/internal/utils/msg"
 )
 
 func registValidateTool() {
@@ -36,7 +37,7 @@ Each issue names the field and the rule it breaks (e.g. parameters.required list
 				Name string `json:"name"`
 			}
 			if err := json.Unmarshal(args, &params); err != nil {
-				return "", utilsmsg.Wrap(utilsmsg.Invalid, "json: Unmarshal", "", err)
+				return "", msg.Wrap(msg.Invalid, "json: Unmarshal", "", err)
 			}
 
 			jsonPath, err := toolTarget(params.Name, "json", true)

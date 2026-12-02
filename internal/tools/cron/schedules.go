@@ -5,9 +5,10 @@ import (
 	"encoding/json"
 	"strings"
 
+	"github.com/pardnchiu/go-pkg/utils/msg"
+
 	toolregister "github.com/pardnchiu/agenvoy/internal/tools/register"
 	tooltypes "github.com/pardnchiu/agenvoy/internal/tools/types"
-	utilsmsg "github.com/pardnchiu/agenvoy/internal/utils/msg"
 )
 
 func registSchedules() {
@@ -51,7 +52,7 @@ Creating a schedule → reasoning_guide(topics=['create_cron', 'create_skill']) 
 			}
 			if len(args) > 0 {
 				if err := json.Unmarshal(args, &params); err != nil {
-					return "", utilsmsg.Wrap(utilsmsg.Invalid, "json.Unmarshal", "", err)
+					return "", msg.Wrap(msg.Invalid, "json: Unmarshal", "", err)
 				}
 			}
 
@@ -67,33 +68,33 @@ Creating a schedule → reasoning_guide(topics=['create_cron', 'create_skill']) 
 					target = "all"
 				}
 				if target != "task" && target != "cron" && target != "all" {
-					return "", utilsmsg.New(utilsmsg.Invalid, "target", "must be 'task', 'cron', or 'all' (got %q)", target)
+					return "", msg.New(msg.Invalid, "target", "must be 'task', 'cron', or 'all' (got %q)", target)
 				}
 				return listSchedule(e, target)
 			}
 
 			if skill == "" {
-				return "", utilsmsg.New(utilsmsg.Invalid, "skill_name", "required when mode=%s", mode)
+				return "", msg.New(msg.Invalid, "skill_name", "required when mode=%s", mode)
 			}
 			if target != "task" && target != "cron" {
-				return "", utilsmsg.New(utilsmsg.Invalid, "target", "must be 'task' or 'cron' when mode=%s (got %q)", mode, target)
+				return "", msg.New(msg.Invalid, "target", "must be 'task' or 'cron' when mode=%s (got %q)", mode, target)
 			}
 
 			switch mode {
 			case "write":
 				if strings.TrimSpace(params.Time) == "" {
-					return "", utilsmsg.New(utilsmsg.Invalid, "time", "required when mode=write")
+					return "", msg.New(msg.Invalid, "time", "required when mode=write")
 				}
 				return writeSchedule(e, target, params.Time, skill)
 			case "patch":
 				if strings.TrimSpace(params.Time) == "" {
-					return "", utilsmsg.New(utilsmsg.Invalid, "time", "required when mode=patch")
+					return "", msg.New(msg.Invalid, "time", "required when mode=patch")
 				}
 				return patchSchedule(target, params.Time, skill)
 			case "remove":
 				return removeSchedule(ctx, e, target, skill)
 			}
-			return "", utilsmsg.New(utilsmsg.Invalid, "mode", "unknown mode %q; available: list, patch, remove, write", mode)
+			return "", msg.New(msg.Invalid, "mode", "unknown mode %q; available: list, patch, remove, write", mode)
 		},
 	})
 }

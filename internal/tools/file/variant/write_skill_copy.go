@@ -9,11 +9,11 @@ import (
 
 	go_pkg_filesystem "github.com/pardnchiu/go-pkg/filesystem"
 	go_pkg_filesystem_reader "github.com/pardnchiu/go-pkg/filesystem/reader"
+	"github.com/pardnchiu/go-pkg/utils/msg"
 
 	"github.com/pardnchiu/agenvoy/internal/filesystem"
 	"github.com/pardnchiu/agenvoy/internal/tools/file/boundary"
 	tooltypes "github.com/pardnchiu/agenvoy/internal/tools/types"
-	utilsmsg "github.com/pardnchiu/agenvoy/internal/utils/msg"
 )
 
 var skipCopyNames = map[string]bool{
@@ -25,14 +25,14 @@ var skipCopyNames = map[string]bool{
 func writeSkillCopy(e *tooltypes.Executor, from, name string) (string, error) {
 	from = strings.TrimSpace(from)
 	if from == "" {
-		return "", utilsmsg.New(utilsmsg.Invalid, "from", "required when mode=copy")
+		return "", msg.New(msg.Invalid, "from", "required when mode=copy")
 	}
 	src, err := boundary.ResolveRead(e.SessionID, boundary.BaseDir(e.WorkDir), from)
 	if err != nil {
 		return "", err
 	}
 	if !go_pkg_filesystem_reader.IsFile(filepath.Join(src, "SKILL.md")) {
-		return "", utilsmsg.New(utilsmsg.Invalid, "from", "%s is not a skill directory (no SKILL.md)", src)
+		return "", msg.New(msg.Invalid, "from", "%s is not a skill directory (no SKILL.md)", src)
 	}
 
 	name = strings.TrimSpace(name)
@@ -44,7 +44,7 @@ func writeSkillCopy(e *tooltypes.Executor, from, name string) (string, error) {
 	}
 	dst := filepath.Join(filesystem.SkillsDir, name)
 	if go_pkg_filesystem_reader.Exists(dst) {
-		return "", utilsmsg.New(utilsmsg.Conflict, "skill", "%q already exists; remove it with mode=remove first or pick another name", name)
+		return "", msg.New(msg.Conflict, "skill", "%q already exists; remove it with mode=remove first or pick another name", name)
 	}
 
 	var copied int
@@ -74,7 +74,7 @@ func writeSkillCopy(e *tooltypes.Executor, from, name string) (string, error) {
 			return nil
 		}
 		if err := go_pkg_filesystem.Copy(path, filepath.Join(dst, rel)); err != nil {
-			return utilsmsg.Wrap(utilsmsg.Internal, "go_pkg_filesystem: Copy", rel, err)
+			return msg.Wrap(msg.Internal, "go_pkg_filesystem: Copy", rel, err)
 		}
 		copied++
 		return nil

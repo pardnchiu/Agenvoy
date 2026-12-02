@@ -6,11 +6,11 @@ import (
 	"sync"
 
 	go_pkg_filesystem "github.com/pardnchiu/go-pkg/filesystem"
+	"github.com/pardnchiu/go-pkg/utils/msg"
 
 	"github.com/pardnchiu/agenvoy/configs"
 	"github.com/pardnchiu/agenvoy/internal/filesystem"
 	historystore "github.com/pardnchiu/agenvoy/internal/runtime/store"
-	utilsmsg "github.com/pardnchiu/agenvoy/internal/utils/msg"
 )
 
 var muMap sync.Map
@@ -36,10 +36,10 @@ func Append(sessionID string, delta []Record) error {
 
 	raw, err := json.Marshal(latest)
 	if err != nil {
-		return utilsmsg.Wrap(utilsmsg.Internal, "json.Marshal", "", err)
+		return msg.Wrap(msg.Internal, "json: Marshal", "", err)
 	}
 	if err := go_pkg_filesystem.WriteFile(historyPath, string(raw), 0644); err != nil {
-		return utilsmsg.Wrap(utilsmsg.Internal, "go_pkg_filesystem.WriteFile", historyPath, err)
+		return msg.Wrap(msg.Internal, "go_pkg_filesystem: WriteFile", historyPath, err)
 	}
 
 	if historystore.IsReady() && !historystore.IsExist(sessionID) && len(latest) > len(delta) {

@@ -18,6 +18,7 @@ import (
 
 	go_pkg_sandbox "github.com/pardnchiu/go-pkg/sandbox"
 	go_pkg_utils "github.com/pardnchiu/go-pkg/utils"
+	"github.com/pardnchiu/go-pkg/utils/msg"
 
 	"github.com/pardnchiu/agenvoy/configs"
 	"github.com/pardnchiu/agenvoy/internal/filesystem"
@@ -27,7 +28,6 @@ import (
 	toolregister "github.com/pardnchiu/agenvoy/internal/tools/register"
 	tooltypes "github.com/pardnchiu/agenvoy/internal/tools/types"
 	"github.com/pardnchiu/agenvoy/internal/utils"
-	utilsmsg "github.com/pardnchiu/agenvoy/internal/utils/msg"
 	"github.com/pardnchiu/agenvoy/internal/utils/secret"
 )
 
@@ -46,7 +46,7 @@ A watcher (--watch, chokidar, npm run sass/build/dev), a job likely over %d minu
 		Handler: func(ctx context.Context, e *tooltypes.Executor, args json.RawMessage) (string, error) {
 			var params commandParams
 			if err := json.Unmarshal(args, &params); err != nil {
-				return "", utilsmsg.Wrap(utilsmsg.Invalid, "json.Unmarshal", "", err)
+				return "", msg.Wrap(msg.Invalid, "json: Unmarshal", "", err)
 			}
 			return runCommand(ctx, e, params.Argv, params.WritePaths, params.Network, params.unsandboxed(), nil)
 		},
@@ -90,25 +90,25 @@ func commandProperties() map[string]any {
 }
 
 func deniedCommandErr(binary string) error {
-	return utilsmsg.New(utilsmsg.Denied, "run_command", "%s is on denied_command and can never run; it cannot be approved and retrying changes nothing", binary)
+	return msg.New(msg.Denied, "run_command", "%s is on denied_command and can never run; it cannot be approved and retrying changes nothing", binary)
 }
 
-var errSudoInShell = utilsmsg.New(utilsmsg.Denied, "sudo", "cannot elevate inside sh -c; call run_command with argv ['sudo', '<binary>', ...<args>] instead, which asks the user for the system password and runs outside the sandbox. For %s", systemPackageRoute)
+var errSudoInShell = msg.New(msg.Denied, "sudo", "cannot elevate inside sh -c; call run_command with argv ['sudo', '<binary>', ...<args>] instead, which asks the user for the system password and runs outside the sandbox. For %s", systemPackageRoute)
 
 func sudoArgv(argv []string) ([]string, error) {
 	if len(argv) < 2 {
-		return nil, utilsmsg.New(utilsmsg.Invalid, "sudo", "needs the command to elevate, e.g. ['sudo', 'rm', '/usr/local/bin/tool']")
+		return nil, msg.New(msg.Invalid, "sudo", "needs the command to elevate, e.g. ['sudo', 'rm', '/usr/local/bin/tool']")
 	}
 	target := argv[1]
 	if strings.HasPrefix(target, "-") {
-		return nil, utilsmsg.New(utilsmsg.Invalid, "sudo", "flags are not accepted (%q); pass ['sudo', '<binary>', ...<args>]", target)
+		return nil, msg.New(msg.Invalid, "sudo", "flags are not accepted (%q); pass ['sudo', '<binary>', ...<args>]", target)
 	}
 	binary := filepath.Base(target)
 	if binary != target {
-		return nil, utilsmsg.New(utilsmsg.Invalid, "sudo", "%q must be a bare command name (%q), not a path", target, binary)
+		return nil, msg.New(msg.Invalid, "sudo", "%q must be a bare command name (%q), not a path", target, binary)
 	}
 	if binary == "sudo" || binary == "su" {
-		return nil, utilsmsg.New(utilsmsg.Invalid, "sudo", "%s cannot be nested under sudo", binary)
+		return nil, msg.New(msg.Invalid, "sudo", "%s cannot be nested under sudo", binary)
 	}
 	if slices.Contains(filesystem.DeniedCommand, binary) {
 		return nil, deniedCommandErr(binary)
@@ -116,24 +116,24 @@ func sudoArgv(argv []string) ([]string, error) {
 	return append([]string{"sudo", "-n"}, argv[1:]...), nil
 }
 
-var errOpenCommand = utilsmsg.New(utilsmsg.Denied, "open", "the sandbox has no route to the app-launch service (error -54); call open_file with the file path or URL instead")
+var errOpenCommand = msg.New(msg.Denied, "open", "the sandbox has no route to the app-launch service (error -54); call open_file with the file path or URL instead")
 
 const systemPackageRoute = "a system package → the package manager named on the Host OS line: argv ['sudo', '<manager>', ...] (e.g. ['sudo', 'apt-get', 'install', '-y', '<pkg>']), or ['brew', 'install', '<pkg>'] with sandbox: false and never sudo; only when Host OS names none, find it with command -v"
 
 func runCommand(ctx context.Context, e *tooltypes.Executor, argv, writePaths []string, network, unsandboxed bool, background *backgroundSpec) (string, error) {
 	if len(argv) == 0 {
-		return "", utilsmsg.New(utilsmsg.Invalid, "argv", "requires a non-empty array, e.g. [\"git\", \"status\"]")
+		return "", msg.New(msg.Invalid, "argv", "requires a non-empty array, e.g. [\"git\", \"status\"]")
 	}
 
 	if masked := secret.FindMasked(strings.Join(argv, "\n")); masked != "" {
-		return "", utilsmsg.New(utilsmsg.Invalid, "argv", "contains %q, a redacted value from a tool result, not the real text; read the original inside this command (e.g. . ./.env, security find-generic-password) instead", masked)
+		return "", msg.New(msg.Invalid, "argv", "contains %q, a redacted value from a tool result, not the real text; read the original inside this command (e.g. . ./.env, security find-generic-password) instead", masked)
 	}
 
 	binary := filepath.Base(argv[0])
 	denied := filesystem.DeniedCommand
 
 	if binary != argv[0] {
-		return "", utilsmsg.New(utilsmsg.Invalid, "run_command", "%q must be a bare command name (%q), not a path", argv[0], binary)
+		return "", msg.New(msg.Invalid, "run_command", "%q must be a bare command name (%q), not a path", argv[0], binary)
 	}
 
 	if (binary == "sh" || binary == "bash") && len(argv) >= 3 && argv[1] == "-c" {
@@ -141,14 +141,14 @@ func runCommand(ctx context.Context, e *tooltypes.Executor, argv, writePaths []s
 			return "", deniedCommandErr(binary)
 		}
 		if strings.TrimSpace(argv[2]) == "" {
-			return "", utilsmsg.New(utilsmsg.Invalid, binary+" -c", "requires a non-empty command string")
+			return "", msg.New(msg.Invalid, binary+" -c", "requires a non-empty command string")
 		}
 		if err := validateShellScript(argv[2], denied); err != nil {
 			return "", err
 		}
 	} else {
 		if binary == "cd" {
-			return "", utilsmsg.New(utilsmsg.Invalid, "cd", "the work directory is set by the user and cannot be changed here; pass absolute paths, or ['sh','-c','cd <dir> && <command>'] for a single command")
+			return "", msg.New(msg.Invalid, "cd", "the work directory is set by the user and cannot be changed here; pass absolute paths, or ['sh','-c','cd <dir> && <command>'] for a single command")
 		}
 		if slices.Contains(denied, binary) {
 			return "", deniedCommandErr(binary)
@@ -202,7 +202,7 @@ func runCommand(ctx context.Context, e *tooltypes.Executor, argv, writePaths []s
 
 	cmd, err := go_pkg_sandbox.Wrap(ctx, argv[0], argv[1:], e.WorkDir, sandboxOpt)
 	if err != nil {
-		return "", utilsmsg.Wrap(utilsmsg.Internal, "go_pkg_sandbox.Wrap", "", err)
+		return "", msg.Wrap(msg.Internal, "go_pkg_sandbox: Wrap", "", err)
 	}
 	relaySudoCancel(cmd, argv)
 

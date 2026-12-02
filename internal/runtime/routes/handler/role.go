@@ -7,12 +7,12 @@ import (
 	"strings"
 
 	"github.com/gin-gonic/gin"
+	"github.com/pardnchiu/go-pkg/utils/msg"
 
 	go_pkg_filesystem "github.com/pardnchiu/go-pkg/filesystem"
 	go_pkg_filesystem_reader "github.com/pardnchiu/go-pkg/filesystem/reader"
 
 	"github.com/pardnchiu/agenvoy/internal/filesystem"
-	utilsmsg "github.com/pardnchiu/agenvoy/internal/utils/msg"
 )
 
 func rolePath(name string) (string, error) {
@@ -21,13 +21,13 @@ func rolePath(name string) (string, error) {
 
 	switch {
 	case name == "":
-		return "", utilsmsg.New(utilsmsg.Invalid, "name", "is required")
+		return "", msg.New(msg.Invalid, "name", "is required")
 	case strings.ContainsAny(name, `/\`):
-		return "", utilsmsg.New(utilsmsg.Invalid, "name", "cannot contain a path separator")
+		return "", msg.New(msg.Invalid, "name", "cannot contain a path separator")
 	case name == "." || name == "..":
-		return "", utilsmsg.New(utilsmsg.Invalid, "name", "cannot be a path segment")
+		return "", msg.New(msg.Invalid, "name", "cannot be a path segment")
 	case strings.HasPrefix(name, "."):
-		return "", utilsmsg.New(utilsmsg.Invalid, "name", "cannot start with a dot")
+		return "", msg.New(msg.Invalid, "name", "cannot start with a dot")
 	}
 	return filepath.Join(filesystem.PromptsDir, name+".md"), nil
 }

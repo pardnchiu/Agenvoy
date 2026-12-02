@@ -8,11 +8,11 @@ import (
 
 	go_pkg_filesystem_reader "github.com/pardnchiu/go-pkg/filesystem/reader"
 	go_pkg_sandbox "github.com/pardnchiu/go-pkg/sandbox"
+	"github.com/pardnchiu/go-pkg/utils/msg"
 
 	"github.com/pardnchiu/agenvoy/internal/filesystem"
 	toolregister "github.com/pardnchiu/agenvoy/internal/tools/register"
 	tooltypes "github.com/pardnchiu/agenvoy/internal/tools/types"
-	utilsmsg "github.com/pardnchiu/agenvoy/internal/utils/msg"
 )
 
 func registTestTool() {
@@ -42,7 +42,7 @@ It fails → write_tool(mode=patch), then test again; checking tool.json → val
 				Input string `json:"input"`
 			}
 			if err := json.Unmarshal(args, &params); err != nil {
-				return "", utilsmsg.Wrap(utilsmsg.Invalid, "json: Unmarshal", "", err)
+				return "", msg.Wrap(msg.Invalid, "json: Unmarshal", "", err)
 			}
 			return testToolScript(ctx, params.Name, params.Input)
 		},
@@ -52,7 +52,7 @@ It fails → write_tool(mode=patch), then test again; checking tool.json → val
 func testToolScript(ctx context.Context, name, input string) (string, error) {
 	name = strings.TrimSpace(name)
 	if name == "" {
-		return "", utilsmsg.New(utilsmsg.Invalid, "name", "required")
+		return "", msg.New(msg.Invalid, "name", "required")
 	}
 
 	input = strings.TrimSpace(input)
@@ -65,7 +65,7 @@ func testToolScript(ctx context.Context, name, input string) (string, error) {
 		return "", err
 	}
 	if !go_pkg_filesystem_reader.Exists(scriptPath) {
-		return "", utilsmsg.New(utilsmsg.NotFound, "script", "%s", scriptPath)
+		return "", msg.New(msg.NotFound, "script", "%s", scriptPath)
 	}
 
 	execCtx, cancel := context.WithTimeout(ctx, 60*time.Second)
@@ -73,7 +73,7 @@ func testToolScript(ctx context.Context, name, input string) (string, error) {
 
 	cmd, err := go_pkg_sandbox.Wrap(execCtx, "python3", []string{scriptPath}, filesystem.ScriptToolsDir, nil)
 	if err != nil {
-		return "", utilsmsg.Wrap(utilsmsg.Internal, "go_pkg_sandbox: Wrap", "", err)
+		return "", msg.Wrap(msg.Internal, "go_pkg_sandbox: Wrap", "", err)
 	}
 
 	cmd.Stdin = strings.NewReader(input)
@@ -84,9 +84,9 @@ func testToolScript(ctx context.Context, name, input string) (string, error) {
 
 	if err := go_pkg_sandbox.Run(cmd); err != nil {
 		if stderr.Len() > 0 {
-			return "", utilsmsg.New(utilsmsg.Upstream, "test_tool", "script error: %s", strings.TrimSpace(stderr.String()))
+			return "", msg.New(msg.Upstream, "test_tool", "script error: %s", strings.TrimSpace(stderr.String()))
 		}
-		return "", utilsmsg.Wrap(utilsmsg.Internal, "go_pkg_sandbox: Run", "", err)
+		return "", msg.Wrap(msg.Internal, "go_pkg_sandbox: Run", "", err)
 	}
 
 	return strings.TrimSpace(stdout.String()), nil

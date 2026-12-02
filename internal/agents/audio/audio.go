@@ -12,12 +12,12 @@ import (
 	"github.com/pardnchiu/go-llm-router/core/api_key/openai"
 	"github.com/pardnchiu/go-llm-router/core/api_key/openrouter"
 	"github.com/pardnchiu/go-llm-router/core/router"
+	"github.com/pardnchiu/go-pkg/utils/msg"
 
 	"github.com/pardnchiu/agenvoy/configs"
 	"github.com/pardnchiu/agenvoy/internal/agents/keychain"
 	"github.com/pardnchiu/agenvoy/internal/runtime/torii"
 	"github.com/pardnchiu/agenvoy/internal/session/config"
-	"github.com/pardnchiu/agenvoy/internal/utils/msg"
 )
 
 var Providers = []string{"openai", "gemini", "openrouter"}
@@ -86,7 +86,7 @@ func Options(ctx context.Context, target int) []string {
 				return nil, nil
 			})
 			if err != nil {
-				slog.Debug("audio.Available",
+				slog.Debug(msg.Text(msg.Upstream, "agents/audio: Options"),
 					slog.String("provider", name),
 					slog.String("error", err.Error()))
 				return
@@ -127,16 +127,16 @@ func Prune(ctx context.Context, target int) {
 		cfg.TTSModel = ""
 	}
 	if err := config.Save(cfg); err != nil {
-		slog.Warn("audio.Prune config.Save",
+		slog.Warn(msg.Text(msg.Internal, "session/config: Save"),
 			slog.String("model", name),
 			slog.String("error", err.Error()))
 	}
 }
 
-func new(ctx context.Context, name string) (go_llm_router.Agent, error) {
+func newAgent(ctx context.Context, name string) (go_llm_router.Agent, error) {
 	cfg, err := keychain.Config(ctx, name)
 	if err != nil {
-		return nil, msg.Trace("internal/agents/keychain: Config", name, err)
+		return nil, msg.Trace("agents/keychain: Config", name, err)
 	}
 
 	agent, err := router.New(router.Config{
@@ -148,7 +148,7 @@ func new(ctx context.Context, name string) (go_llm_router.Agent, error) {
 		GatewayID: cfg.GatewayID,
 	})
 	if err != nil {
-		return nil, msg.Wrap(msg.Invalid, "router.New", name, err)
+		return nil, msg.Wrap(msg.Invalid, "router: New", name, err)
 	}
 	return agent, nil
 }

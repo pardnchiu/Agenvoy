@@ -9,8 +9,9 @@ import (
 	"slices"
 	"sync"
 
+	"github.com/pardnchiu/go-pkg/utils/msg"
+
 	"github.com/pardnchiu/agenvoy/internal/filesystem"
-	utilsmsg "github.com/pardnchiu/agenvoy/internal/utils/msg"
 )
 
 var ErrBackgroundCanceled = errors.New("[Canceled] background task: the owning task was canceled")
@@ -110,7 +111,7 @@ func CancelBackgroundLeg(sessionID, jobID, id string) error {
 	job, err := readJob(filesystem.BackgroundJobPath(sessionID, jobID))
 	jobMu.Unlock()
 	if err != nil {
-		return utilsmsg.Trace("readJob", jobID, err)
+		return msg.Trace("readJob", jobID, err)
 	}
 
 	backgroundCancelMu.Lock()
@@ -125,7 +126,7 @@ func CancelBackgroundLeg(sessionID, jobID, id string) error {
 	}
 	backgroundCancelMu.Unlock()
 	if !ok {
-		return utilsmsg.New(utilsmsg.NotFound, "background task", "%q is not running", id)
+		return msg.New(msg.NotFound, "background task", "%q is not running", id)
 	}
 	cancel()
 

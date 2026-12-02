@@ -5,9 +5,10 @@ import (
 	"encoding/json"
 	"strings"
 
+	"github.com/pardnchiu/go-pkg/utils/msg"
+
 	toolregister "github.com/pardnchiu/agenvoy/internal/tools/register"
 	tooltypes "github.com/pardnchiu/agenvoy/internal/tools/types"
-	utilsmsg "github.com/pardnchiu/agenvoy/internal/utils/msg"
 )
 
 func registEditTool() {
@@ -64,7 +65,7 @@ Finding an existing tool → find_tools; after writing tool.json and script.py, 
 				ReplaceAll bool   `json:"replace_all"`
 			}
 			if err := json.Unmarshal(args, &params); err != nil {
-				return "", utilsmsg.Wrap(utilsmsg.Invalid, "json: Unmarshal", "", err)
+				return "", msg.Wrap(msg.Invalid, "json: Unmarshal", "", err)
 			}
 
 			mode := strings.ToLower(strings.TrimSpace(params.Mode))
@@ -75,7 +76,7 @@ Finding an existing tool → find_tools; after writing tool.json and script.py, 
 				case params.OldString != "":
 					mode = "patch"
 				default:
-					return "", utilsmsg.New(utilsmsg.Invalid, "mode", "required; available: write, patch, remove")
+					return "", msg.New(msg.Invalid, "mode", "required; available: write, patch, remove")
 				}
 			}
 
@@ -87,7 +88,7 @@ Finding an existing tool → find_tools; after writing tool.json and script.py, 
 			case "remove":
 				return writeToolRemove(ctx, e, params.Name)
 			}
-			return "", utilsmsg.New(utilsmsg.Invalid, "mode", "unknown %q; available: write, patch, remove", mode)
+			return "", msg.New(msg.Invalid, "mode", "unknown %q; available: write, patch, remove", mode)
 		},
 	})
 }

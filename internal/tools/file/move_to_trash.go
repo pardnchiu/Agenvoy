@@ -7,11 +7,12 @@ import (
 	"log/slog"
 	"strings"
 
+	"github.com/pardnchiu/go-pkg/utils/msg"
+
 	"github.com/pardnchiu/agenvoy/internal/filesystem"
 	historystore "github.com/pardnchiu/agenvoy/internal/runtime/store"
 	"github.com/pardnchiu/agenvoy/internal/tools/file/boundary"
 	tooltypes "github.com/pardnchiu/agenvoy/internal/tools/types"
-	utilsmsg "github.com/pardnchiu/agenvoy/internal/utils/msg"
 )
 
 func MoveToTrash(ctx context.Context, e *tooltypes.Executor, paths []string, tool string) (string, error) {
@@ -19,7 +20,7 @@ func MoveToTrash(ctx context.Context, e *tooltypes.Executor, paths []string, too
 	var errs []error
 	for _, one := range paths {
 		if err := ctx.Err(); err != nil {
-			return "", utilsmsg.New(utilsmsg.Canceled, "remove", "cancelled: %w", err)
+			return "", msg.New(msg.Canceled, "remove", "cancelled: %w", err)
 		}
 		if strings.HasPrefix(one, "-") {
 			continue
@@ -42,7 +43,7 @@ func MoveToTrash(ctx context.Context, e *tooltypes.Executor, paths []string, too
 		moved = append(moved, src)
 		e.RecordFile(src)
 		if err := historystore.RecordDelete(ctx, src, dst, historystore.Meta{SessionID: e.SessionID, TaskID: e.PendingTask, Tool: tool}); err != nil {
-			slog.Debug("[Internal] runtime/store: RecordDelete",
+			slog.Debug(msg.Text(msg.Internal, "runtime/store: RecordDelete"),
 				slog.String("path", src),
 				slog.String("error", err.Error()))
 			unrecorded = append(unrecorded, fmt.Sprintf("%s now at %s (%v)", src, dst, err))
@@ -51,9 +52,9 @@ func MoveToTrash(ctx context.Context, e *tooltypes.Executor, paths []string, too
 
 	switch {
 	case len(moved) == 0 && len(failed) == 0:
-		return "", utilsmsg.New(utilsmsg.Invalid, "paths", "required")
+		return "", msg.New(msg.Invalid, "paths", "required")
 	case len(moved) == 0:
-		return "", utilsmsg.Trace("remove", "", errors.Join(errs...))
+		return "", msg.Trace("remove", "", errors.Join(errs...))
 	}
 
 	report := fmt.Sprintf("moved to %s: %s", filesystem.StoreTempDir, strings.Join(moved, ", "))

@@ -10,6 +10,7 @@ import (
 
 	"github.com/charmbracelet/bubbles/spinner"
 	tea "github.com/charmbracelet/bubbletea"
+	"github.com/pardnchiu/go-pkg/utils/msg"
 
 	"github.com/pardnchiu/go-pkg/filesystem/keychain"
 
@@ -22,10 +23,11 @@ import (
 	"github.com/pardnchiu/agenvoy/internal/session/config"
 	configbot "github.com/pardnchiu/agenvoy/internal/session/config/bot"
 	sessiontui "github.com/pardnchiu/agenvoy/internal/session/tui"
-	utilsmsg "github.com/pardnchiu/agenvoy/internal/utils/msg"
 )
 
 type popupScreenReady struct{}
+
+var errNoPopup = msg.New(msg.Invalid, "pending request", "no popup for this request")
 
 func (t TUI) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	if state, ok := msg.(daemonState); ok {
@@ -438,7 +440,7 @@ func (t TUI) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	case Pending:
 		popup := newPopup(msg)
 		if popup == nil {
-			resolvePending(msg.id, runtime.Reply{Error: utilsmsg.New(utilsmsg.Invalid, "pending request", "no popup for this request")})
+			resolvePending(msg.id, runtime.Reply{Error: errNoPopup})
 			return t, nil
 		}
 

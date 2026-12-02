@@ -10,11 +10,12 @@ import (
 	"strings"
 	"time"
 
+	"github.com/pardnchiu/go-pkg/utils/msg"
+
 	"github.com/pardnchiu/agenvoy/internal/filesystem"
 	toolregister "github.com/pardnchiu/agenvoy/internal/tools/register"
 	tooltypes "github.com/pardnchiu/agenvoy/internal/tools/types"
 	"github.com/pardnchiu/agenvoy/internal/utils"
-	utilsmsg "github.com/pardnchiu/agenvoy/internal/utils/msg"
 )
 
 func registWriteResult() {
@@ -40,20 +41,20 @@ A file at a chosen path, or changing an existing file → write_file; worked HTM
 				Content string `json:"content"`
 			}
 			if err := json.Unmarshal(args, &params); err != nil {
-				return "", utilsmsg.Wrap(utilsmsg.Invalid, "json: Unmarshal", "", err)
+				return "", msg.Wrap(msg.Invalid, "json: Unmarshal", "", err)
 			}
 
 			newContent := strings.TrimSpace(params.Content)
 			if newContent == "" {
-				return "", utilsmsg.New(utilsmsg.Invalid, "content", "required")
+				return "", msg.New(msg.Invalid, "content", "required")
 			}
 
 			ext := "md"
 			if utils.IsHTMLDocument(newContent) {
 				ext = "html"
 				if problems := checkHTML(newContent); len(problems) > 0 {
-					msg := "html check failed, nothing written; fix every item and call write_result again:\n- " + strings.Join(problems, "\n- ")
-					return "", utilsmsg.New(utilsmsg.Invalid, "content", "%s", msg)
+					reason := "html check failed, nothing written; fix every item and call write_result again:\n- " + strings.Join(problems, "\n- ")
+					return "", msg.New(msg.Invalid, "content", "%s", reason)
 				}
 			}
 

@@ -14,13 +14,13 @@ import (
 	"time"
 
 	"github.com/gin-gonic/gin"
+	"github.com/pardnchiu/go-pkg/utils/msg"
 
 	go_pkg_filesystem "github.com/pardnchiu/go-pkg/filesystem"
 
 	"github.com/pardnchiu/agenvoy/internal/filesystem"
 	"github.com/pardnchiu/agenvoy/internal/runtime"
 	"github.com/pardnchiu/agenvoy/internal/utils"
-	utilsmsg "github.com/pardnchiu/agenvoy/internal/utils/msg"
 )
 
 const terminalLaunchTimeout = 10 * time.Second
@@ -90,7 +90,7 @@ func runInTerminal(c *gin.Context, argv []string) {
 	}
 
 	if errors.Is(err, errNoTerminal) {
-		c.JSON(http.StatusNotImplemented, gin.H{"error": utilsmsg.New(utilsmsg.Unavailable, "terminal", "%v; run `%s` in a terminal", err, strings.Join(argv[1:], " ")).Error()})
+		c.JSON(http.StatusNotImplemented, gin.H{"error": msg.New(msg.Unavailable, "terminal", "%v; run `%s` in a terminal", err, strings.Join(argv[1:], " ")).Error()})
 		return
 	}
 	if err != nil {
@@ -115,7 +115,7 @@ func openMacTerminal(ctx context.Context, argv []string) error {
 
 	out, err := exec.CommandContext(ctx, "osascript", "-e", script).CombinedOutput()
 	if err != nil {
-		return utilsmsg.New(utilsmsg.Internal, "osascript", "%w: %s", err, strings.TrimSpace(string(out)))
+		return msg.New(msg.Internal, "osascript", "%w: %s", err, strings.TrimSpace(string(out)))
 	}
 	return nil
 }
@@ -138,7 +138,7 @@ func openWSLTerminal(ctx context.Context, argv []string) error {
 	args = append(append(args, "--exec", "sh", script), argv...)
 
 	if err := exec.CommandContext(ctx, bin, args...).Run(); err != nil {
-		return utilsmsg.Wrap(utilsmsg.Internal, "cmd.exe start", "", err)
+		return msg.Wrap(msg.Internal, "cmd.exe start", "", err)
 	}
 	return nil
 }
@@ -146,7 +146,7 @@ func openWSLTerminal(ctx context.Context, argv []string) error {
 func writeTerminalScript() (string, error) {
 	path := filepath.Join(filesystem.AgenvoyDir, "update-terminal.sh")
 	if err := go_pkg_filesystem.WriteFile(path, terminalScript, 0644); err != nil {
-		return "", utilsmsg.Wrap(utilsmsg.Internal, "go_pkg_filesystem.WriteFile", "", err)
+		return "", msg.Wrap(msg.Internal, "go_pkg_filesystem: WriteFile", "", err)
 	}
 	return path, nil
 }
@@ -154,7 +154,7 @@ func writeTerminalScript() (string, error) {
 func openLinuxTerminal(ctx context.Context, argv []string) error {
 	env := displayEnv(ctx)
 	if envValue(env, "DISPLAY") == "" && envValue(env, "WAYLAND_DISPLAY") == "" {
-		return utilsmsg.New(utilsmsg.Unavailable, "graphical session", "not found (DISPLAY and WAYLAND_DISPLAY unset): %w", errNoTerminal)
+		return msg.New(msg.Unavailable, "graphical session", "not found (DISPLAY and WAYLAND_DISPLAY unset): %w", errNoTerminal)
 	}
 
 	script, err := writeTerminalScript()
@@ -178,7 +178,7 @@ func openLinuxTerminal(ctx context.Context, argv []string) error {
 		cmd := exec.Command(launch[0], launch[1:]...)
 		cmd.Env = env
 		if err := cmd.Start(); err != nil {
-			return utilsmsg.Wrap(utilsmsg.Internal, terminal.bin, "", err)
+			return msg.Wrap(msg.Internal, terminal.bin, "", err)
 		}
 		go func() {
 			if err := cmd.Wait(); err != nil {

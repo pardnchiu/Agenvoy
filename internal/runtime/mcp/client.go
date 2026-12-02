@@ -8,8 +8,7 @@ import (
 	"strings"
 
 	mcpsdk "github.com/modelcontextprotocol/go-sdk/mcp"
-
-	utilsmsg "github.com/pardnchiu/agenvoy/internal/utils/msg"
+	"github.com/pardnchiu/go-pkg/utils/msg"
 )
 
 type Client interface {
@@ -44,7 +43,7 @@ type sdkClient struct {
 func newClient(ctx context.Context, name string, cfg ServerConfig, onToolsChanged func()) (Client, error) {
 	transport, err := cfg.Expand().toTransport(name)
 	if err != nil {
-		return nil, utilsmsg.Trace("server", strconv.Quote(name), err)
+		return nil, msg.Trace("server", strconv.Quote(name), err)
 	}
 
 	var opts *mcpsdk.ClientOptions
@@ -59,7 +58,7 @@ func newClient(ctx context.Context, name string, cfg ServerConfig, onToolsChange
 	client := mcpsdk.NewClient(&mcpsdk.Implementation{Name: "agenvoy", Version: "1.0.0"}, opts)
 	session, err := client.Connect(ctx, transport, nil)
 	if err != nil {
-		return nil, utilsmsg.Wrap(utilsmsg.Unavailable, "connect", strconv.Quote(name), err)
+		return nil, msg.Wrap(msg.Unavailable, "connect", strconv.Quote(name), err)
 	}
 	return &sdkClient{session: session}, nil
 }
@@ -67,7 +66,7 @@ func newClient(ctx context.Context, name string, cfg ServerConfig, onToolsChange
 func (c *sdkClient) List(ctx context.Context) ([]Tool, error) {
 	res, err := c.session.ListTools(ctx, nil)
 	if err != nil {
-		return nil, &SessionError{Err: utilsmsg.Wrap(utilsmsg.Upstream, "tools/list", "", err)}
+		return nil, &SessionError{Err: msg.Wrap(msg.Upstream, "tools/list", "", err)}
 	}
 
 	list := make([]Tool, 0, len(res.Tools))
@@ -92,7 +91,7 @@ func (c *sdkClient) Call(ctx context.Context, name string, args map[string]any) 
 
 	res, err := c.session.CallTool(ctx, &mcpsdk.CallToolParams{Name: name, Arguments: args})
 	if err != nil {
-		return "", &SessionError{Err: utilsmsg.Wrap(utilsmsg.Upstream, "tools/call", strconv.Quote(name), err)}
+		return "", &SessionError{Err: msg.Wrap(msg.Upstream, "tools/call", strconv.Quote(name), err)}
 	}
 
 	var sb strings.Builder
@@ -119,16 +118,16 @@ func (c *sdkClient) Call(ctx context.Context, name string, args map[string]any) 
 		}
 		raw, err := json.Marshal(dic)
 		if err != nil {
-			return "", utilsmsg.Wrap(utilsmsg.Internal, "json.Marshal", "", err)
+			return "", msg.Wrap(msg.Internal, "json: Marshal", "", err)
 		}
 		return string(raw), nil
 	}
 
 	if res.IsError {
 		if sb.Len() == 0 {
-			return "", utilsmsg.New(utilsmsg.Upstream, "tools/call", "tool error")
+			return "", msg.New(msg.Upstream, "tools/call", "tool error")
 		}
-		return "", utilsmsg.New(utilsmsg.Upstream, "tools/call", "tool error: %s", sb.String())
+		return "", msg.New(msg.Upstream, "tools/call", "tool error: %s", sb.String())
 	}
 	if sb.Len() > 0 {
 		return sb.String(), nil
@@ -136,7 +135,7 @@ func (c *sdkClient) Call(ctx context.Context, name string, args map[string]any) 
 
 	raw, err := json.Marshal(res)
 	if err != nil {
-		return "", utilsmsg.Wrap(utilsmsg.Internal, "json.Marshal", "", err)
+		return "", msg.Wrap(msg.Internal, "json: Marshal", "", err)
 	}
 	return string(raw), nil
 }

@@ -16,6 +16,7 @@ import (
 	"github.com/pardnchiu/go-llm-router/core/oauth/binary/agy"
 	"github.com/pardnchiu/go-llm-router/core/oauth/binary/claudecode"
 	go_pkg_keychain "github.com/pardnchiu/go-pkg/filesystem/keychain"
+	"github.com/pardnchiu/go-pkg/utils/msg"
 
 	"github.com/pardnchiu/agenvoy/configs"
 	"github.com/pardnchiu/agenvoy/internal/agents"
@@ -40,7 +41,6 @@ import (
 	usagelog "github.com/pardnchiu/agenvoy/internal/session/usage"
 	"github.com/pardnchiu/agenvoy/internal/tools"
 	"github.com/pardnchiu/agenvoy/internal/tools/interactive"
-	utilsmsg "github.com/pardnchiu/agenvoy/internal/utils/msg"
 )
 
 type ExecuteMeta struct {
@@ -114,7 +114,7 @@ func Execute(ctx context.Context, data ExecuteMeta, session *agenttypes.Session,
 	reasoningRef := &atomic.Pointer[string]{}
 	if session.ID != "" {
 		if err := sessionmanager.AddConcurrent(execCtx, session.ID); err != nil {
-			return utilsmsg.Wrap(utilsmsg.Canceled, "EnterConcurrent", "", err)
+			return msg.Wrap(msg.Canceled, "EnterConcurrent", "", err)
 		}
 		defer sessionmanager.RemoveConcurrent(session.ID)
 		defer markRunning(session.ID)()
@@ -245,7 +245,7 @@ func Execute(ctx context.Context, data ExecuteMeta, session *agenttypes.Session,
 
 	exec, err := tools.NewExecutor(data.WorkDir, session.ID, scanner)
 	if err != nil {
-		return utilsmsg.Trace("tools.NewExecutor", "", err)
+		return msg.Trace("tools: NewExecutor", "", err)
 	}
 
 	emitChangedFiles := func() {
@@ -604,8 +604,8 @@ func Execute(ctx context.Context, data ExecuteMeta, session *agenttypes.Session,
 						slog.String("session", session.ID),
 						slog.String("error", err.Error()),
 						slog.Int("attempts", sendFailCount))
-					msg := fmt.Sprintf("upstream %s context exceeded and nothing left to trim. Start a new session or switch to a larger-context model.", modelName)
-					sendText(events, msg)
+					text := fmt.Sprintf("upstream %s context exceeded and nothing left to trim. Start a new session or switch to a larger-context model.", modelName)
+					sendText(events, text)
 					emitChangedFiles()
 					events <- agenttypes.Event{
 						Type:     agenttypes.EventDone,
@@ -613,8 +613,8 @@ func Execute(ctx context.Context, data ExecuteMeta, session *agenttypes.Session,
 						Usage:    &usage,
 						Duration: time.Since(execStart),
 					}
-					interactive.FinalizePending(session.ID, exec.PendingTask, msg)
-					return utilsmsg.New(utilsmsg.Limit, "data.Agent.Send", "context exceeded, nothing left to trim: %w", err)
+					interactive.FinalizePending(session.ID, exec.PendingTask, text)
+					return msg.New(msg.Limit, "go_llm_router: Agent.Send", "context exceeded, nothing left to trim: %w", err)
 				}
 				sendFailCount++
 				compact.NoteOverflow(modelName, err)
@@ -716,7 +716,7 @@ func Execute(ctx context.Context, data ExecuteMeta, session *agenttypes.Session,
 				OutputElapsed: sendElapsedTotal,
 			}
 			interactive.FinalizePending(session.ID, exec.PendingTask, userMsg)
-			return utilsmsg.Wrap(utilsmsg.Upstream, "data.Agent.Send", "", err)
+			return msg.Wrap(msg.Upstream, "go_llm_router: Agent.Send", "", err)
 		}
 		retryHandler.Clear(data.Agent.Name())
 		sendFailCount = 0
@@ -894,7 +894,7 @@ func Execute(ctx context.Context, data ExecuteMeta, session *agenttypes.Session,
 			continue
 
 		default:
-			return utilsmsg.New(utilsmsg.Upstream, "content type", "unexpected %T", choice.Message.Content)
+			return msg.New(msg.Upstream, "content type", "unexpected %T", choice.Message.Content)
 		}
 
 		emitChangedFiles()

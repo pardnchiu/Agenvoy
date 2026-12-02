@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"github.com/gin-gonic/gin"
+	"github.com/pardnchiu/go-pkg/utils/msg"
 
 	go_pkg_filesystem_reader "github.com/pardnchiu/go-pkg/filesystem/reader"
 
@@ -16,7 +17,6 @@ import (
 	historystore "github.com/pardnchiu/agenvoy/internal/runtime/store"
 	sessionmanager "github.com/pardnchiu/agenvoy/internal/session"
 	toolcron "github.com/pardnchiu/agenvoy/internal/tools/cron"
-	utilsmsg "github.com/pardnchiu/agenvoy/internal/utils/msg"
 )
 
 var scheduleName = regexp.MustCompile(`^[A-Za-z0-9_-]{1,64}$`)
@@ -129,7 +129,7 @@ func scheduleTimes(list []string) ([]time.Time, error) {
 			return nil, err
 		}
 		if !at.After(time.Now()) {
-			return nil, utilsmsg.New(utilsmsg.Invalid, "schedule time", "already gone: %s", one)
+			return nil, msg.New(msg.Invalid, "schedule time", "already gone: %s", one)
 		}
 		out = append(out, at)
 	}

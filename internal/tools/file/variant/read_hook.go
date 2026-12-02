@@ -9,12 +9,12 @@ import (
 
 	go_pkg_filesystem "github.com/pardnchiu/go-pkg/filesystem"
 	go_pkg_filesystem_reader "github.com/pardnchiu/go-pkg/filesystem/reader"
+	"github.com/pardnchiu/go-pkg/utils/msg"
 
 	agentsexechook "github.com/pardnchiu/agenvoy/internal/agents/exec/hook"
 	"github.com/pardnchiu/agenvoy/internal/filesystem"
 	toolregister "github.com/pardnchiu/agenvoy/internal/tools/register"
 	tooltypes "github.com/pardnchiu/agenvoy/internal/tools/types"
-	utilsmsg "github.com/pardnchiu/agenvoy/internal/utils/msg"
 )
 
 func registReadHook() {
@@ -41,20 +41,20 @@ Writing the hook → write_hook.`,
 				Name string `json:"name"`
 			}
 			if err := json.Unmarshal(args, &params); err != nil {
-				return "", utilsmsg.Wrap(utilsmsg.Invalid, "json: Unmarshal", "", err)
+				return "", msg.Wrap(msg.Invalid, "json: Unmarshal", "", err)
 			}
 
 			name := strings.TrimSpace(params.Name)
 			if !slices.Contains(agentsexechook.Names(), name) {
-				return "", utilsmsg.New(utilsmsg.Invalid, "name", "unknown hook %q; available: %s", name, strings.Join(agentsexechook.Names(), ", "))
+				return "", msg.New(msg.Invalid, "name", "unknown hook %q; available: %s", name, strings.Join(agentsexechook.Names(), ", "))
 			}
 			demoPath := filepath.Join(filesystem.HooksDir, "demo", name+".py")
 			if !go_pkg_filesystem_reader.IsFile(demoPath) {
-				return "", utilsmsg.New(utilsmsg.NotFound, "hook demo", "%s", demoPath)
+				return "", msg.New(msg.NotFound, "hook demo", "%s", demoPath)
 			}
 			demo, err := go_pkg_filesystem.ReadText(demoPath)
 			if err != nil {
-				return "", utilsmsg.Wrap(utilsmsg.Internal, "go_pkg_filesystem: ReadText", demoPath, err)
+				return "", msg.Wrap(msg.Internal, "go_pkg_filesystem: ReadText", demoPath, err)
 			}
 
 			current := "(none)"
@@ -65,7 +65,7 @@ Writing the hook → write_hook.`,
 				}
 				text, err := go_pkg_filesystem.ReadText(path)
 				if err != nil {
-					return "", utilsmsg.Wrap(utilsmsg.Internal, "go_pkg_filesystem: ReadText", path, err)
+					return "", msg.Wrap(msg.Internal, "go_pkg_filesystem: ReadText", path, err)
 				}
 				current = path + "\n\n" + text
 				break

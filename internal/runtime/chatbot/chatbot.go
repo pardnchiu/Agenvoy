@@ -12,10 +12,10 @@ import (
 	go_bot_telegram "github.com/pardnchiu/go-bot/core/telegram"
 	go_llm_router "github.com/pardnchiu/go-llm-router/core"
 	"github.com/pardnchiu/go-pkg/filesystem/keychain"
+	"github.com/pardnchiu/go-pkg/utils/msg"
 
 	"github.com/pardnchiu/agenvoy/internal/filesystem"
 	"github.com/pardnchiu/agenvoy/internal/utils"
-	utilsmsg "github.com/pardnchiu/agenvoy/internal/utils/msg"
 )
 
 type Channel int
@@ -43,7 +43,7 @@ func TranscribeSavedAttachments(ctx context.Context, attachments []SavedAttachme
 		}
 		text, err := filesystem.TranscribeMedia(ctx, attachment.Path)
 		if err != nil {
-			return nil, nil, utilsmsg.Trace("transcribe", attachment.Path, err)
+			return nil, nil, msg.Trace("transcribe", attachment.Path, err)
 		}
 		if text = strings.TrimSpace(text); text != "" {
 			transcripts = append(transcripts, text)
@@ -57,33 +57,33 @@ func SendAdminCode(ctx context.Context, ch Channel, targetID, text string) error
 	case Telegram:
 		token := strings.TrimSpace(keychain.Get("TELEGRAM_TOKEN"))
 		if token == "" {
-			return utilsmsg.New(utilsmsg.Denied, "telegram token", "missing")
+			return msg.New(msg.Denied, "telegram token", "missing")
 		}
 		id, err := strconv.ParseInt(strings.TrimSpace(targetID), 10, 64)
 		if err != nil {
-			return utilsmsg.New(utilsmsg.Invalid, "chatID", "parse %q: %w", targetID, err)
+			return msg.New(msg.Invalid, "chatID", "parse %q: %w", targetID, err)
 		}
 		client, err := go_bot_telegram.New(token)
 		if err != nil {
-			return utilsmsg.Wrap(utilsmsg.Upstream, "go_bot_telegram.New", "", err)
+			return msg.Wrap(msg.Upstream, "go_bot_telegram: New", "", err)
 		}
 		if _, err := client.Send(ctx, id, 0, html.EscapeString(text), go_bot_telegram.WithSendType(go_bot_telegram.TypeHTML)); err != nil {
-			return utilsmsg.Wrap(utilsmsg.Upstream, "go_bot_telegram.Send", "", err)
+			return msg.Wrap(msg.Upstream, "go_bot_telegram: Send", "", err)
 		}
 	case Discord:
 		token := strings.TrimSpace(keychain.Get("DISCORD_TOKEN"))
 		if token == "" {
-			return utilsmsg.New(utilsmsg.Denied, "discord token", "missing")
+			return msg.New(msg.Denied, "discord token", "missing")
 		}
 		client, err := go_bot_discord.New(token)
 		if err != nil {
-			return utilsmsg.Wrap(utilsmsg.Upstream, "go_bot_discord.New", "", err)
+			return msg.Wrap(msg.Upstream, "go_bot_discord: New", "", err)
 		}
 		if _, err := client.Send(ctx, strings.TrimSpace(targetID), "", text); err != nil {
-			return utilsmsg.Wrap(utilsmsg.Upstream, "go_bot_discord.Send", "", err)
+			return msg.Wrap(msg.Upstream, "go_bot_discord: Send", "", err)
 		}
 	default:
-		return utilsmsg.New(utilsmsg.Internal, "channel", "unknown %d", ch)
+		return msg.New(msg.Internal, "channel", "unknown %d", ch)
 	}
 	return nil
 }

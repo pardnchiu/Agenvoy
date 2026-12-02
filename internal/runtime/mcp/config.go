@@ -12,13 +12,13 @@ import (
 	"strings"
 
 	mcpsdk "github.com/modelcontextprotocol/go-sdk/mcp"
+	"github.com/pardnchiu/go-pkg/utils/msg"
 
 	go_pkg_filesystem "github.com/pardnchiu/go-pkg/filesystem"
 	go_pkg_filesystem_reader "github.com/pardnchiu/go-pkg/filesystem/reader"
 
 	"github.com/pardnchiu/agenvoy/configs"
 	"github.com/pardnchiu/agenvoy/internal/filesystem"
-	utilsmsg "github.com/pardnchiu/agenvoy/internal/utils/msg"
 )
 
 type ServerConfig struct {
@@ -41,7 +41,7 @@ func Load() (Config, error) {
 	}
 	cfg, err := go_pkg_filesystem.ReadJSON[Config](filesystem.McpPath)
 	if err != nil {
-		return Config{}, utilsmsg.Wrap(utilsmsg.Internal, "go_pkg_filesystem.ReadJSON", "", err)
+		return Config{}, msg.Wrap(msg.Internal, "go_pkg_filesystem: ReadJSON", "", err)
 	}
 	if cfg.Servers == nil {
 		cfg.Servers = map[string]ServerConfig{}
@@ -54,10 +54,10 @@ func Save(cfg Config) error {
 		cfg.Servers = map[string]ServerConfig{}
 	}
 	if err := go_pkg_filesystem.CheckDir(filepath.Dir(filesystem.McpPath), true); err != nil {
-		return utilsmsg.Wrap(utilsmsg.Internal, "go_pkg_filesystem.CheckDir", "", err)
+		return msg.Wrap(msg.Internal, "go_pkg_filesystem: CheckDir", "", err)
 	}
 	if err := go_pkg_filesystem.WriteJSON(filesystem.McpPath, cfg, false); err != nil {
-		return utilsmsg.Wrap(utilsmsg.Internal, "go_pkg_filesystem.WriteJSON", "", err)
+		return msg.Wrap(msg.Internal, "go_pkg_filesystem: WriteJSON", "", err)
 	}
 	return nil
 }
@@ -133,7 +133,7 @@ func (c ServerConfig) toTransport(name string) (mcpsdk.Transport, error) {
 		cmd.Stderr = os.Stderr
 		return &mcpsdk.CommandTransport{Command: cmd}, nil
 	default:
-		return nil, utilsmsg.New(utilsmsg.Invalid, "server config", "neither command nor url")
+		return nil, msg.New(msg.Invalid, "server config", "neither command nor url")
 	}
 }
 
@@ -180,7 +180,7 @@ func (r *jsonrpcStatusRoundTripper) RoundTrip(req *http.Request) (*http.Response
 	raw, readErr := io.ReadAll(io.LimitReader(resp.Body, configs.MAX_DOCUMENT_BYTES*8))
 	resp.Body.Close()
 	if readErr != nil {
-		return nil, utilsmsg.Wrap(utilsmsg.Upstream, "read", "forbidden body", readErr)
+		return nil, msg.Wrap(msg.Upstream, "read", "forbidden body", readErr)
 	}
 	resp.Body = io.NopCloser(bytes.NewReader(raw))
 	resp.ContentLength = int64(len(raw))

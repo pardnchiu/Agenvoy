@@ -7,6 +7,7 @@ import (
 	go_llm_router "github.com/pardnchiu/go-llm-router/core"
 	go_pkg_filesystem_reader "github.com/pardnchiu/go-pkg/filesystem/reader"
 	go_pkg_utils "github.com/pardnchiu/go-pkg/utils"
+	"github.com/pardnchiu/go-pkg/utils/msg"
 
 	"github.com/pardnchiu/agenvoy/configs"
 	"github.com/pardnchiu/agenvoy/internal/agents/decision"
@@ -53,7 +54,7 @@ func unsafeByDecision(ctx context.Context, sessionID string, exec *tooltypes.Exe
 		},
 	})
 	if err != nil {
-		slog.Debug("[Unavailable] tool safety check: keep default rules",
+		slog.Debug(msg.Text(msg.Unavailable, "tool safety check: keep default rules"),
 			slog.String("session", sessionID),
 			slog.String("model", name),
 			slog.String("tool", toolName),

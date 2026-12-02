@@ -9,10 +9,10 @@ import (
 	"time"
 
 	go_llm_router "github.com/pardnchiu/go-llm-router/core"
+	"github.com/pardnchiu/go-pkg/utils/msg"
 
 	"github.com/pardnchiu/agenvoy/configs"
 	"github.com/pardnchiu/agenvoy/internal/agents/decision"
-	utilsmsg "github.com/pardnchiu/agenvoy/internal/utils/msg"
 )
 
 type watchSpec struct {
@@ -145,11 +145,11 @@ func decideWatch(ctx context.Context, spec watchSpec, segment, lastReport string
 
 	answers, err := decision.Decide(ctx, spec.agent, state, questions)
 	if err != nil {
-		return false, utilsmsg.Trace("Decide", spec.model, err)
+		return false, msg.Trace("Decide", spec.model, err)
 	}
 	answer, ok := answers["problem"]
 	if !ok {
-		return false, utilsmsg.New(utilsmsg.Upstream, spec.model, "response has no problem answer")
+		return false, msg.New(msg.Upstream, spec.model, "response has no problem answer")
 	}
 	if !decision.Confident(answer, "yes") {
 		return false, nil
@@ -159,7 +159,7 @@ func decideWatch(ctx context.Context, spec watchSpec, segment, lastReport string
 	}
 	repeat, ok := answers["repeat"]
 	if !ok {
-		return false, utilsmsg.New(utilsmsg.Upstream, spec.model, "response has no repeat answer")
+		return false, msg.New(msg.Upstream, spec.model, "response has no repeat answer")
 	}
 	return decision.Confident(repeat, "new"), nil
 }

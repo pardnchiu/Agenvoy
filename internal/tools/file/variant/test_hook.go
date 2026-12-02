@@ -6,10 +6,11 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/pardnchiu/go-pkg/utils/msg"
+
 	agentsexechook "github.com/pardnchiu/agenvoy/internal/agents/exec/hook"
 	toolregister "github.com/pardnchiu/agenvoy/internal/tools/register"
 	tooltypes "github.com/pardnchiu/agenvoy/internal/tools/types"
-	utilsmsg "github.com/pardnchiu/agenvoy/internal/utils/msg"
 )
 
 func registTestHook() {
@@ -40,19 +41,19 @@ It fails or returns the wrong success → fix with write_hook(mode=patch) and te
 				Input string `json:"input"`
 			}
 			if err := json.Unmarshal(args, &params); err != nil {
-				return "", utilsmsg.Wrap(utilsmsg.Invalid, "json: Unmarshal", "", err)
+				return "", msg.Wrap(msg.Invalid, "json: Unmarshal", "", err)
 			}
 
 			name := strings.TrimSpace(params.Name)
 			if !slices.Contains(agentsexechook.Names(), name) {
-				return "", utilsmsg.New(utilsmsg.Invalid, "name", "unknown hook %q; available: %s", name, strings.Join(agentsexechook.Names(), ", "))
+				return "", msg.New(msg.Invalid, "name", "unknown hook %q; available: %s", name, strings.Join(agentsexechook.Names(), ", "))
 			}
 			input := strings.TrimSpace(params.Input)
 			if input == "" {
 				input = "{}"
 			}
 			if !json.Valid([]byte(input)) {
-				return "", utilsmsg.New(utilsmsg.Invalid, "input", "not valid JSON: %s", input)
+				return "", msg.New(msg.Invalid, "input", "not valid JSON: %s", input)
 			}
 
 			isPass, message, err := agentsexechook.Test(ctx, name, json.RawMessage(input))

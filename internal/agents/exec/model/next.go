@@ -5,6 +5,8 @@ import (
 	"log/slog"
 	"strings"
 
+	"github.com/pardnchiu/go-pkg/utils/msg"
+
 	"github.com/pardnchiu/agenvoy/configs"
 	agenttypes "github.com/pardnchiu/agenvoy/internal/agents/types"
 	configbot "github.com/pardnchiu/agenvoy/internal/session/config/bot"
@@ -46,7 +48,7 @@ func Next(ctx context.Context, sessionID, currentModel string, state *RetryState
 		if ctx.Err() != nil {
 			return nil, ""
 		}
-		slog.Warn("[Unavailable] fallback: all agents failed, starting next round",
+		slog.Warn(msg.Text(msg.Unavailable, "fallback: all agents failed, starting next round"),
 			slog.Int("round", state.Round+1),
 			slog.Int("max", configs.MAX_RETRY_TIMES+1))
 	}
@@ -72,7 +74,7 @@ func getFallback(ctx context.Context, poolAgents []agenttypes.Agent) (agent agen
 			return e, e.Name()
 		}
 		if ctx.Err() == nil {
-			slog.Debug("[Unavailable] fallback: health check failed",
+			slog.Debug(msg.Text(msg.Unavailable, "fallback: health check failed"),
 				slog.String("name", e.Name()),
 				slog.Duration("timeout", configs.HEALTH_CHECK_TIMEOUT))
 		}

@@ -5,11 +5,12 @@ import (
 	"encoding/json"
 	"strings"
 
+	"github.com/pardnchiu/go-pkg/utils/msg"
+
 	"github.com/pardnchiu/agenvoy/internal/tools/file/boundary"
 	filehistory "github.com/pardnchiu/agenvoy/internal/tools/history/file"
 	toolregister "github.com/pardnchiu/agenvoy/internal/tools/register"
 	tooltypes "github.com/pardnchiu/agenvoy/internal/tools/types"
-	utilsmsg "github.com/pardnchiu/agenvoy/internal/utils/msg"
 )
 
 func registRestoreFile() {
@@ -43,19 +44,19 @@ Finding the version to restore → file_history; any other change → write_file
 				Filename string `json:"filename"`
 			}
 			if err := json.Unmarshal(args, &params); err != nil {
-				return "", utilsmsg.Wrap(utilsmsg.Invalid, "json: Unmarshal", "", err)
+				return "", msg.Wrap(msg.Invalid, "json: Unmarshal", "", err)
 			}
 
 			taskID := strings.TrimSpace(params.TaskID)
 			if taskID == "" && params.Version == 0 {
-				return "", utilsmsg.New(utilsmsg.Invalid, "task_id/version", "either task_id or version must be set")
+				return "", msg.New(msg.Invalid, "task_id/version", "either task_id or version must be set")
 			}
 
 			var narrow []string
 			if params.Version == 0 && params.Filename != "" {
 				absPath, err := boundary.ResolveWriteIn(e.SessionID, e.WorkDir, params.Filename)
 				if err != nil {
-					return "", utilsmsg.Trace("tools/file/boundary: ResolveWriteIn", "", err)
+					return "", msg.Trace("tools/file/boundary: ResolveWriteIn", "", err)
 				}
 				narrow = []string{absPath}
 			}

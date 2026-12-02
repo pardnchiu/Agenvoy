@@ -14,6 +14,7 @@ import (
 	"github.com/charmbracelet/bubbles/textarea"
 	tea "github.com/charmbracelet/bubbletea"
 	"github.com/charmbracelet/lipgloss"
+	"github.com/pardnchiu/go-pkg/utils/msg"
 
 	"github.com/pardnchiu/go-pkg/filesystem/keychain"
 	go_pkg_filesystem_reader "github.com/pardnchiu/go-pkg/filesystem/reader"
@@ -140,7 +141,7 @@ func checkLatestRelease(ctx context.Context) tea.Cmd {
 	return func() tea.Msg {
 		latest, err := runtime.LatestRelease(ctx)
 		if err != nil {
-			slog.Debug("[Unavailable] tui: checkLatestRelease", slog.String("error", err.Error()))
+			slog.Debug(msg.Text(msg.Unavailable, "tui: checkLatestRelease"), slog.String("error", err.Error()))
 			return nil
 		}
 		if latest == runtime.CurrentVersion {

@@ -8,10 +8,10 @@ import (
 	"sync"
 
 	go_pkg_utils "github.com/pardnchiu/go-pkg/utils"
+	"github.com/pardnchiu/go-pkg/utils/msg"
 
 	"github.com/pardnchiu/agenvoy/internal/agents/decision"
 	tooltypes "github.com/pardnchiu/agenvoy/internal/tools/types"
-	utilsmsg "github.com/pardnchiu/agenvoy/internal/utils/msg"
 )
 
 const withheldObjectiveRunes = 200
@@ -58,7 +58,7 @@ func read(ctx context.Context, e *tooltypes.Executor, taskIDs []string, full boo
 	wg.Wait()
 
 	if len(blocks) == 0 {
-		return "", utilsmsg.New(utilsmsg.NotFound, "task", "no finished task with id %s in this session", strings.Join(missing, ", "))
+		return "", msg.New(msg.NotFound, "task", "no finished task with id %s in this session", strings.Join(missing, ", "))
 	}
 	out := strings.Join(blocks, "\n\n---\n\n")
 	if len(missing) > 0 {

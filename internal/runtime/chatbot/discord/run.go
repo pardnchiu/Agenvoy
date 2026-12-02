@@ -8,6 +8,7 @@ import (
 	"time"
 
 	go_bot_discord "github.com/pardnchiu/go-bot/core/discord"
+	"github.com/pardnchiu/go-pkg/utils/msg"
 
 	"github.com/pardnchiu/agenvoy/internal/agents/audio"
 	"github.com/pardnchiu/agenvoy/internal/agents/exec"
@@ -18,7 +19,6 @@ import (
 	sessiondiscord "github.com/pardnchiu/agenvoy/internal/session/discord"
 	sessionhistory "github.com/pardnchiu/agenvoy/internal/session/history"
 	"github.com/pardnchiu/agenvoy/internal/utils"
-	utilsmsg "github.com/pardnchiu/agenvoy/internal/utils/msg"
 )
 
 func channelName(in go_bot_discord.Input) string {
@@ -124,7 +124,7 @@ func run(ctx context.Context, b *Bot, in go_bot_discord.Input) error {
 		if p, ok := pending.Get(in.ChannelID); ok {
 			if content == p.Code {
 				if err := authorizeChannel(in); err != nil {
-					return utilsmsg.Trace("authorizeChannel", "", err)
+					return msg.Trace("authorizeChannel", "", err)
 				}
 				pending.Clear(in.ChannelID)
 				deleteMsg(p.PromptMsgID, "prompt")
@@ -143,7 +143,7 @@ func run(ctx context.Context, b *Bot, in go_bot_discord.Input) error {
 
 		code, err := utils.GenerateAuthCode()
 		if err != nil {
-			return utilsmsg.Trace("utils.GenerateAuthCode", "", err)
+			return msg.Trace("utils: GenerateAuthCode", "", err)
 		}
 		slog.Info("Discord Verification Code",
 			slog.String("name", channelName(in)),
@@ -204,7 +204,7 @@ func run(ctx context.Context, b *Bot, in go_bot_discord.Input) error {
 
 	discordSessionID, err := sessiondiscord.New(in.GuildID, in.ChannelID, in.UserID)
 	if err != nil {
-		return utilsmsg.Trace("session.GetDiscordSession", "", err)
+		return msg.Trace("session/discord: New", "", err)
 	}
 
 	if cmd, ok := chatbot.SessionCommand(discordSessionID, content); ok {

@@ -7,6 +7,7 @@ import (
 	"strings"
 
 	"github.com/pardnchiu/go-pkg/filesystem/keychain"
+	"github.com/pardnchiu/go-pkg/utils/msg"
 
 	agenttypes "github.com/pardnchiu/agenvoy/internal/agents/types"
 	"github.com/pardnchiu/agenvoy/internal/locale"
@@ -14,7 +15,6 @@ import (
 	"github.com/pardnchiu/agenvoy/internal/session/config"
 	toolregister "github.com/pardnchiu/agenvoy/internal/tools/register"
 	tooltypes "github.com/pardnchiu/agenvoy/internal/tools/types"
-	utilsmsg "github.com/pardnchiu/agenvoy/internal/utils/msg"
 )
 
 func registStoreSecret() {
@@ -45,12 +45,12 @@ Credentials travel only through this tool's masked input; keep the value out of 
 				Question string `json:"question"`
 			}
 			if err := json.Unmarshal(args, &params); err != nil {
-				return "", utilsmsg.Wrap(utilsmsg.Invalid, "json.Unmarshal", "", err)
+				return "", msg.Wrap(msg.Invalid, "json: Unmarshal", "", err)
 			}
 
 			key := strings.TrimSpace(params.Key)
 			if key == "" {
-				return "", utilsmsg.New(utilsmsg.Invalid, "key", "required")
+				return "", msg.New(msg.Invalid, "key", "required")
 			}
 
 			question := strings.TrimSpace(params.Question)
@@ -60,23 +60,23 @@ Credentials travel only through this tool's masked input; keep the value out of 
 
 			value, err := SecretPrompt(ctx, e.SessionID, question)
 			if err != nil {
-				return "", utilsmsg.Trace("SecretPrompt", "", err)
+				return "", msg.Trace("SecretPrompt", "", err)
 			}
 			if value == "" {
-				return "", utilsmsg.New(utilsmsg.Invalid, key, "empty")
+				return "", msg.New(msg.Invalid, key, "empty")
 			}
 
 			if err := keychain.Set(key, value); err != nil {
-				return "", utilsmsg.Wrap(utilsmsg.Internal, "keychain.Set", key, err)
+				return "", msg.Wrap(msg.Internal, "keychain: Set", key, err)
 			}
 
 			if err := config.SaveKey(key); err != nil {
-				return "", utilsmsg.Trace("config.SaveKey", key, err)
+				return "", msg.Trace("session/config: SaveKey", key, err)
 			}
 
 			raw, err := json.Marshal(map[string]any{"ok": true, "key": key})
 			if err != nil {
-				return "", utilsmsg.Wrap(utilsmsg.Internal, "json.Marshal", "", err)
+				return "", msg.Wrap(msg.Internal, "json: Marshal", "", err)
 			}
 			return string(raw), nil
 		},
@@ -86,7 +86,7 @@ Credentials travel only through this tool's masked input; keep the value out of 
 func SecretPrompt(ctx context.Context, sessionID, question string) (string, error) {
 	origin := originFor(ctx, sessionID)
 	if agenttypes.AutoModeFrom(ctx) != agenttypes.AutoModeOff || !runtime.HasListener(ctx, origin) {
-		return "", utilsmsg.New(utilsmsg.Unavailable, "store_secret", "requires an interactive channel (TUI / Telegram / Discord)")
+		return "", msg.New(msg.Unavailable, "store_secret", "requires an interactive channel (TUI / Telegram / Discord)")
 	}
 
 	reply, err := runtime.Ask(ctx, runtime.Request{
@@ -100,18 +100,18 @@ func SecretPrompt(ctx context.Context, sessionID, question string) (string, erro
 		},
 	})
 	if err != nil {
-		return "", utilsmsg.Trace("runtime.Ask", "", err)
+		return "", msg.Trace("runtime: Ask", "", err)
 	}
 	if reply.Error != nil {
-		return "", utilsmsg.Trace("runtime.Ask", "", reply.Error)
+		return "", msg.Trace("runtime: Ask", "", reply.Error)
 	}
 	if len(reply.Answers) == 0 {
-		return "", utilsmsg.New(utilsmsg.Internal, "runtime.Ask", "no answers")
+		return "", msg.New(msg.Internal, "runtime: Ask", "no answers")
 	}
 
 	str, ok := reply.Answers[0].(string)
 	if !ok {
-		return "", utilsmsg.New(utilsmsg.Internal, "runtime.Ask", "non-string answer: %T", reply.Answers[0])
+		return "", msg.New(msg.Internal, "runtime: Ask", "non-string answer: %T", reply.Answers[0])
 	}
 	return str, nil
 }

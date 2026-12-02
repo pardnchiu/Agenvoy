@@ -17,10 +17,11 @@ import (
 	"strings"
 	"time"
 
+	"github.com/pardnchiu/go-pkg/utils/msg"
+
 	"github.com/pardnchiu/agenvoy/internal/filesystem"
 	toolsfileboundary "github.com/pardnchiu/agenvoy/internal/tools/file/boundary"
 	"github.com/pardnchiu/agenvoy/internal/utils"
-	utilsmsg "github.com/pardnchiu/agenvoy/internal/utils/msg"
 )
 
 type httpResponse struct {
@@ -35,7 +36,7 @@ var httpMethods = []string{
 
 func sendHTTPRequest(ctx context.Context, sessionID, workDir, api, method string, headers map[string]string, body map[string]any, contentType string, timeout int) (string, error) {
 	if api == "" {
-		return "", utilsmsg.New(utilsmsg.Invalid, "url", "required")
+		return "", msg.New(msg.Invalid, "url", "required")
 	}
 	if err := checkSSRF(api); err != nil {
 		return "", err
@@ -50,7 +51,7 @@ func sendHTTPRequest(ctx context.Context, sessionID, workDir, api, method string
 	method = strings.ToUpper(method)
 
 	if !slices.Contains(httpMethods, method) {
-		return "", utilsmsg.New(utilsmsg.Invalid, "method", "unsupported %s", method)
+		return "", msg.New(msg.Invalid, "method", "unsupported %s", method)
 	}
 
 	if contentType == "" {
@@ -73,7 +74,7 @@ func sendHTTPRequest(ctx context.Context, sessionID, workDir, api, method string
 	case "GET", "DELETE":
 		req, err = http.NewRequestWithContext(reqCtx, method, api, nil)
 		if err != nil {
-			return "", utilsmsg.Wrap(utilsmsg.Invalid, "http.NewRequestWithContext", "", err)
+			return "", msg.Wrap(msg.Invalid, "http: NewRequestWithContext", "", err)
 		}
 
 	case "POST", "PUT", "PATCH":
@@ -86,30 +87,30 @@ func sendHTTPRequest(ctx context.Context, sessionID, workDir, api, method string
 
 			req, err = http.NewRequestWithContext(reqCtx, method, api, strings.NewReader(requestBody.Encode()))
 			if err != nil {
-				return "", utilsmsg.Wrap(utilsmsg.Invalid, "http.NewRequestWithContext", "", err)
+				return "", msg.Wrap(msg.Invalid, "http: NewRequestWithContext", "", err)
 			}
 			req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
 
 		case "multipart":
 			buf, ct, err := buildMultipart(sessionID, toolsfileboundary.BaseDir(workDir), body)
 			if err != nil {
-				return "", utilsmsg.Trace("buildMultipart", "", err)
+				return "", msg.Trace("buildMultipart", "", err)
 			}
 			req, err = http.NewRequestWithContext(reqCtx, method, api, buf)
 			if err != nil {
-				return "", utilsmsg.Wrap(utilsmsg.Invalid, "http.NewRequestWithContext", "", err)
+				return "", msg.Wrap(msg.Invalid, "http: NewRequestWithContext", "", err)
 			}
 			req.Header.Set("Content-Type", ct)
 
 		default:
 			requestBody, err := json.Marshal(body)
 			if err != nil {
-				return "", utilsmsg.Wrap(utilsmsg.Invalid, "json.Marshal", "body", err)
+				return "", msg.Wrap(msg.Invalid, "json: Marshal", "body", err)
 			}
 
 			req, err = http.NewRequestWithContext(reqCtx, method, api, strings.NewReader(string(requestBody)))
 			if err != nil {
-				return "", utilsmsg.Wrap(utilsmsg.Invalid, "http.NewRequestWithContext", "", err)
+				return "", msg.Wrap(msg.Invalid, "http: NewRequestWithContext", "", err)
 			}
 			req.Header.Set("Content-Type", "application/json")
 		}
@@ -126,13 +127,13 @@ func sendHTTPRequest(ctx context.Context, sessionID, workDir, api, method string
 	}
 	resp, err := client.Do(req)
 	if err != nil {
-		return "", utilsmsg.Wrap(utilsmsg.Upstream, "client.Do", api, err)
+		return "", msg.Wrap(msg.Upstream, "http: Client.Do", api, err)
 	}
 	defer resp.Body.Close()
 
 	respBody, err := io.ReadAll(io.LimitReader(resp.Body, 2<<20))
 	if err != nil {
-		return "", utilsmsg.Wrap(utilsmsg.Upstream, "io.ReadAll", api, err)
+		return "", msg.Wrap(msg.Upstream, "io: ReadAll", api, err)
 	}
 
 	respHeaders := make(map[string]string)
@@ -150,7 +151,7 @@ func sendHTTPRequest(ctx context.Context, sessionID, workDir, api, method string
 
 	output, err := utils.MarshalPlain(result)
 	if err != nil {
-		return "", utilsmsg.Wrap(utilsmsg.Internal, "utils.MarshalPlain", "", err)
+		return "", msg.Wrap(msg.Internal, "utils: MarshalPlain", "", err)
 	}
 
 	return string(output), nil
@@ -164,7 +165,7 @@ func buildMultipart(sessionID, baseDir string, body map[string]any) (*bytes.Buff
 	if fields, ok := body["fields"].(map[string]any); ok {
 		for k, v := range fields {
 			if err := w.WriteField(k, fmt.Sprint(v)); err != nil {
-				return nil, "", utilsmsg.Wrap(utilsmsg.Internal, "multipart.WriteField", k, err)
+				return nil, "", msg.Wrap(msg.Internal, "multipart: WriteField", k, err)
 			}
 		}
 	}
@@ -173,12 +174,12 @@ func buildMultipart(sessionID, baseDir string, body map[string]any) (*bytes.Buff
 		for i, f := range files {
 			fmap, ok := f.(map[string]any)
 			if !ok {
-				return nil, "", utilsmsg.New(utilsmsg.Invalid, "files", "[%d] is not an object", i)
+				return nil, "", msg.New(msg.Invalid, "files", "[%d] is not an object", i)
 			}
 			name, _ := fmap["name"].(string)
 			path, _ := fmap["path"].(string)
 			if name == "" || path == "" {
-				return nil, "", utilsmsg.New(utilsmsg.Invalid, "files", "[%d] requires name and path", i)
+				return nil, "", msg.New(msg.Invalid, "files", "[%d] requires name and path", i)
 			}
 			ct, _ := fmap["content_type"].(string)
 			if ct == "" {
@@ -193,7 +194,7 @@ func buildMultipart(sessionID, baseDir string, body map[string]any) (*bytes.Buff
 
 			file, err := os.Open(absPath)
 			if err != nil {
-				return nil, "", utilsmsg.Wrap(utilsmsg.Internal, "os.Open", path, err)
+				return nil, "", msg.Wrap(msg.Internal, "os: Open", path, err)
 			}
 
 			h := make(textproto.MIMEHeader)
@@ -203,18 +204,18 @@ func buildMultipart(sessionID, baseDir string, body map[string]any) (*bytes.Buff
 			part, err := w.CreatePart(h)
 			if err != nil {
 				file.Close()
-				return nil, "", utilsmsg.Wrap(utilsmsg.Internal, "multipart.CreatePart", name, err)
+				return nil, "", msg.Wrap(msg.Internal, "multipart: CreatePart", name, err)
 			}
 			if _, err := io.Copy(part, file); err != nil {
 				file.Close()
-				return nil, "", utilsmsg.Wrap(utilsmsg.Internal, "io.Copy", path, err)
+				return nil, "", msg.Wrap(msg.Internal, "io: Copy", path, err)
 			}
 			file.Close()
 		}
 	}
 
 	if err := w.Close(); err != nil {
-		return nil, "", utilsmsg.Wrap(utilsmsg.Internal, "multipart.Writer.Close", "", err)
+		return nil, "", msg.Wrap(msg.Internal, "multipart: Writer.Close", "", err)
 	}
 
 	return &buf, w.FormDataContentType(), nil
@@ -234,14 +235,14 @@ var privateNets = []net.IPNet{
 func checkSSRF(rawURL string) error {
 	u, err := url.Parse(rawURL)
 	if err != nil {
-		return utilsmsg.Wrap(utilsmsg.Invalid, "url.Parse", "", err)
+		return msg.Wrap(msg.Invalid, "url: Parse", "", err)
 	}
 	host := u.Hostname()
 	if host == "" {
-		return utilsmsg.New(utilsmsg.Invalid, "url", "no host")
+		return msg.New(msg.Invalid, "url", "no host")
 	}
 	if strings.EqualFold(u.Scheme, "file") || strings.EqualFold(u.Scheme, "ftp") {
-		return utilsmsg.New(utilsmsg.Denied, "scheme", "%q not allowed", u.Scheme)
+		return msg.New(msg.Denied, "scheme", "%q not allowed", u.Scheme)
 	}
 	if slices.Contains(filesystem.NetWhiteList, strings.ToLower(host)) {
 		return nil
@@ -249,15 +250,15 @@ func checkSSRF(rawURL string) error {
 
 	ips, err := net.LookupIP(host)
 	if err != nil {
-		return utilsmsg.Wrap(utilsmsg.Unavailable, "net.LookupIP", host, err)
+		return msg.Wrap(msg.Unavailable, "net: LookupIP", host, err)
 	}
 	for _, ip := range ips {
 		if ip.IsLoopback() || ip.IsLinkLocalUnicast() || ip.IsLinkLocalMulticast() || ip.IsUnspecified() {
-			return utilsmsg.New(utilsmsg.Denied, "host", "%q resolves to non-routable address %s", host, ip)
+			return msg.New(msg.Denied, "host", "%q resolves to non-routable address %s", host, ip)
 		}
 		for _, pn := range privateNets {
 			if pn.Contains(ip) {
-				return utilsmsg.New(utilsmsg.Denied, "host", "%q resolves to private address %s", host, ip)
+				return msg.New(msg.Denied, "host", "%q resolves to private address %s", host, ip)
 			}
 		}
 	}

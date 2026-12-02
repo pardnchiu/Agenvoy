@@ -8,9 +8,9 @@ import (
 
 	go_pkg_filesystem "github.com/pardnchiu/go-pkg/filesystem"
 	go_pkg_filesystem_reader "github.com/pardnchiu/go-pkg/filesystem/reader"
+	"github.com/pardnchiu/go-pkg/utils/msg"
 
 	"github.com/pardnchiu/agenvoy/configs"
-	utilsmsg "github.com/pardnchiu/agenvoy/internal/utils/msg"
 	"github.com/pardnchiu/agenvoy/page"
 )
 
@@ -19,7 +19,7 @@ const chromePath = "/Applications/Google Chrome.app"
 func Install(ctx context.Context) (string, error) {
 	home, err := os.UserHomeDir()
 	if err != nil {
-		return "", utilsmsg.Wrap(utilsmsg.Internal, "os.UserHomeDir", "", err)
+		return "", msg.Wrap(msg.Internal, "os: UserHomeDir", "", err)
 	}
 
 	bundle := filepath.Join(home, "Applications", configs.APP_NAME+".app")
@@ -28,35 +28,35 @@ func Install(ctx context.Context) (string, error) {
 	}
 
 	if !go_pkg_filesystem_reader.Exists(chromePath) {
-		return "", utilsmsg.New(utilsmsg.NotFound, chromePath, "not installed")
+		return "", msg.New(msg.NotFound, chromePath, "not installed")
 	}
 
 	icns, err := page.FS.ReadFile("public/icon.icns")
 	if err != nil {
-		return "", utilsmsg.Wrap(utilsmsg.Internal, "page.FS.ReadFile", "", err)
+		return "", msg.Wrap(msg.Internal, "page: FS.ReadFile", "", err)
 	}
 
 	binDir := filepath.Join(bundle, "Contents", "MacOS")
 	resDir := filepath.Join(bundle, "Contents", "Resources")
 	for _, dir := range []string{binDir, resDir} {
 		if err := go_pkg_filesystem.CheckDir(dir, true); err != nil {
-			return "", utilsmsg.Wrap(utilsmsg.Internal, "go_pkg_filesystem.CheckDir", "", err)
+			return "", msg.Wrap(msg.Internal, "go_pkg_filesystem: CheckDir", "", err)
 		}
 	}
 
 	if err := go_pkg_filesystem.WriteFile(filepath.Join(resDir, configs.APP_NAME+".icns"), string(icns), 0644); err != nil {
-		return "", utilsmsg.Wrap(utilsmsg.Internal, "go_pkg_filesystem.WriteFile", "", err)
+		return "", msg.Wrap(msg.Internal, "go_pkg_filesystem: WriteFile", "", err)
 	}
 	if err := go_pkg_filesystem.WriteFile(filepath.Join(bundle, "Contents", "Info.plist"), infoPlist(), 0644); err != nil {
-		return "", utilsmsg.Wrap(utilsmsg.Internal, "go_pkg_filesystem.WriteFile", "", err)
+		return "", msg.Wrap(msg.Internal, "go_pkg_filesystem: WriteFile", "", err)
 	}
 	if err := go_pkg_filesystem.WriteFile(filepath.Join(binDir, configs.APP_NAME), launcher(), 0755); err != nil {
-		return "", utilsmsg.Wrap(utilsmsg.Internal, "go_pkg_filesystem.WriteFile", "", err)
+		return "", msg.Wrap(msg.Internal, "go_pkg_filesystem: WriteFile", "", err)
 	}
 
 	now := time.Now()
 	if err := os.Chtimes(bundle, now, now); err != nil {
-		return "", utilsmsg.Wrap(utilsmsg.Internal, "os.Chtimes", "", err)
+		return "", msg.Wrap(msg.Internal, "os: Chtimes", "", err)
 	}
 	return bundle, nil
 }

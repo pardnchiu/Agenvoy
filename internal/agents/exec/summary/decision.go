@@ -11,6 +11,7 @@ import (
 
 	go_llm_router "github.com/pardnchiu/go-llm-router/core"
 	go_pkg_utils "github.com/pardnchiu/go-pkg/utils"
+	"github.com/pardnchiu/go-pkg/utils/msg"
 
 	"github.com/pardnchiu/agenvoy/configs"
 	"github.com/pardnchiu/agenvoy/internal/agents/decision"
@@ -121,7 +122,7 @@ func dropNoise(ctx context.Context, agent go_llm_router.DecisionAgent, sessionID
 		}
 		answers, err := decision.Decide(ctx, agent, map[string]any{"summary": dic, "exchanges": exchangeState(list, batch)}, questions)
 		if err != nil {
-			slog.Debug("[Unavailable] summary noise check: keep batch",
+			slog.Debug(msg.Text(msg.Unavailable, "summary noise check: keep batch"),
 				slog.String("session", sessionID),
 				slog.String("model", name),
 				slog.String("error", err.Error()))
@@ -174,7 +175,7 @@ func dropStale(ctx context.Context, agent go_llm_router.DecisionAgent, sessionID
 	for _, batch := range batchExchanges(list, budget) {
 		answers, err := decision.Decide(ctx, agent, map[string]any{"summary": dic, "exchanges": exchangeState(list, batch)}, questions)
 		if err != nil {
-			slog.Debug("[Unavailable] summary stale check: keep entries",
+			slog.Debug(msg.Text(msg.Unavailable, "summary stale check: keep entries"),
 				slog.String("session", sessionID),
 				slog.String("model", name),
 				slog.String("error", err.Error()))

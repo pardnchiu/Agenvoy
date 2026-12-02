@@ -7,10 +7,11 @@ import (
 	"strings"
 	"time"
 
+	"github.com/pardnchiu/go-pkg/utils/msg"
+
 	"github.com/pardnchiu/agenvoy/configs"
 	toolregister "github.com/pardnchiu/agenvoy/internal/tools/register"
 	tooltypes "github.com/pardnchiu/agenvoy/internal/tools/types"
-	utilsmsg "github.com/pardnchiu/agenvoy/internal/utils/msg"
 )
 
 func Register() {
@@ -93,7 +94,7 @@ Legs very likely over %[2]d minutes, or "take your time", "let me know when it's
 			var params invokeParams
 			if len(args) > 0 {
 				if err := json.Unmarshal(args, &params); err != nil {
-					return "", utilsmsg.Wrap(utilsmsg.Invalid, "json.Unmarshal", "", err)
+					return "", msg.Wrap(msg.Invalid, "json: Unmarshal", "", err)
 				}
 			}
 
@@ -110,11 +111,11 @@ Legs very likely over %[2]d minutes, or "take your time", "let me know when it's
 				return invokeSubagent(ctx, e, params, false)
 			case "list":
 				if strings.TrimSpace(params.SelfID) == "" {
-					return "", utilsmsg.New(utilsmsg.Invalid, "self_id", "required when mode=list")
+					return "", msg.New(msg.Invalid, "self_id", "required when mode=list")
 				}
 				return listSessions(params.SelfID), nil
 			}
-			return "", utilsmsg.New(utilsmsg.Invalid, "mode", "unknown mode %q; available: invoke, list", mode)
+			return "", msg.New(msg.Invalid, "mode", "unknown mode %q; available: invoke, list", mode)
 		},
 	})
 }

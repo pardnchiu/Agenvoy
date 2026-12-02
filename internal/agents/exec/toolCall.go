@@ -15,6 +15,7 @@ import (
 
 	go_llm_router "github.com/pardnchiu/go-llm-router/core"
 	go_pkg_utils "github.com/pardnchiu/go-pkg/utils"
+	"github.com/pardnchiu/go-pkg/utils/msg"
 
 	"github.com/pardnchiu/agenvoy/configs"
 	agentsexecallowtool "github.com/pardnchiu/agenvoy/internal/agents/exec/allow/tool"
@@ -35,7 +36,6 @@ import (
 	toolregister "github.com/pardnchiu/agenvoy/internal/tools/register"
 	"github.com/pardnchiu/agenvoy/internal/tools/toolcache"
 	tooltypes "github.com/pardnchiu/agenvoy/internal/tools/types"
-	utilsmsg "github.com/pardnchiu/agenvoy/internal/utils/msg"
 	"github.com/pardnchiu/agenvoy/internal/utils/secret"
 )
 
@@ -538,7 +538,7 @@ func toolCall(ctx context.Context, exec *tooltypes.Executor, hooks map[string]ag
 					if exec.CancelExecution != nil {
 						exec.CancelExecution()
 					}
-					return sessionData, alreadyCall, utilsmsg.New(utilsmsg.Timeout, "tool confirmation", "timed out after %s; resume from pending to continue", configs.CONFIRM_TIMEOUT)
+					return sessionData, alreadyCall, msg.New(msg.Timeout, "tool confirmation", "timed out after %s; resume from pending to continue", configs.CONFIRM_TIMEOUT)
 				}
 				if errors.Is(err, context.Canceled) {
 					if errors.Is(context.Cause(ctx), runtime.ErrUserCanceled) {
@@ -809,7 +809,7 @@ func runToolExec(ctx context.Context, exec *tooltypes.Executor, hooks map[string
 		slog.Error("runToolExec panic recovered",
 			slog.String("tool", s.name),
 			slog.Any("panic", r))
-		failToolEvent(exec, s, events, utilsmsg.New(utilsmsg.Internal, "tool "+s.name, "panicked: %v", r))
+		failToolEvent(exec, s, events, msg.New(msg.Internal, "tool "+s.name, "panicked: %v", r))
 	}()
 	events <- agenttypes.Event{
 		Type:     agenttypes.EventToolCall,
@@ -908,19 +908,19 @@ func unwrapRunTool(exec *tooltypes.Executor, args string) (string, string, error
 		Args map[string]any `json:"args"`
 	}
 	if err := json.Unmarshal([]byte(args), &params); err != nil {
-		return "", "", utilsmsg.Wrap(utilsmsg.Invalid, "json.Unmarshal", "run_tool args", err)
+		return "", "", msg.Wrap(msg.Invalid, "json: Unmarshal", "run_tool args", err)
 	}
 
 	name := strings.TrimSpace(params.Name)
 	switch {
 	case name == "":
-		return "", "", utilsmsg.New(utilsmsg.Invalid, "run_tool name", "required")
+		return "", "", msg.New(msg.Invalid, "run_tool name", "required")
 	case name == "run_tool":
-		return "", "", utilsmsg.New(utilsmsg.Invalid, "run_tool name", "run_tool cannot run itself")
+		return "", "", msg.New(msg.Invalid, "run_tool name", "run_tool cannot run itself")
 	case exec.ExcludeTools[name]:
-		return "", "", utilsmsg.New(utilsmsg.Denied, "tool", "%s is not available in this session", name)
+		return "", "", msg.New(msg.Denied, "tool", "%s is not available in this session", name)
 	case !slices.ContainsFunc(exec.AllTools, func(t go_llm_router.Tool) bool { return t.Function.Name == name }):
-		return "", "", utilsmsg.New(utilsmsg.NotFound, "tool", "not exist: %s; look it up with find_tools", name)
+		return "", "", msg.New(msg.NotFound, "tool", "not exist: %s; look it up with find_tools", name)
 	}
 
 	if params.Args == nil {
@@ -928,7 +928,7 @@ func unwrapRunTool(exec *tooltypes.Executor, args string) (string, string, error
 	}
 	raw, err := json.Marshal(params.Args)
 	if err != nil {
-		return "", "", utilsmsg.Wrap(utilsmsg.Internal, "json.Marshal", "run_tool args", err)
+		return "", "", msg.Wrap(msg.Internal, "json: Marshal", "run_tool args", err)
 	}
 	return name, string(raw), nil
 }
@@ -1076,7 +1076,7 @@ func outsideHome(paths []string) []string {
 
 func hookToolStop(state agentsexechook.State, toolName, message string) error {
 	if message == "" {
-		return utilsmsg.New(utilsmsg.Denied, "hook "+state.String(), "tool %s stopped", toolName)
+		return msg.New(msg.Denied, "hook "+state.String(), "tool %s stopped", toolName)
 	}
-	return utilsmsg.New(utilsmsg.Denied, "hook "+state.String(), "tool %s stopped: %s", toolName, message)
+	return msg.New(msg.Denied, "hook "+state.String(), "tool %s stopped: %s", toolName, message)
 }

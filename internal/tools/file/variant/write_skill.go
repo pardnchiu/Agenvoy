@@ -5,9 +5,10 @@ import (
 	"encoding/json"
 	"strings"
 
+	"github.com/pardnchiu/go-pkg/utils/msg"
+
 	toolregister "github.com/pardnchiu/agenvoy/internal/tools/register"
 	tooltypes "github.com/pardnchiu/agenvoy/internal/tools/types"
-	utilsmsg "github.com/pardnchiu/agenvoy/internal/utils/msg"
 )
 
 func registEditSkill() {
@@ -67,7 +68,7 @@ Running a skill → run_skill; building a new skill from scratch → reasoning_g
 				From       string `json:"from"`
 			}
 			if err := json.Unmarshal(args, &params); err != nil {
-				return "", utilsmsg.Wrap(utilsmsg.Invalid, "json: Unmarshal", "", err)
+				return "", msg.Wrap(msg.Invalid, "json: Unmarshal", "", err)
 			}
 
 			mode := strings.ToLower(strings.TrimSpace(params.Mode))
@@ -82,7 +83,7 @@ Running a skill → run_skill; building a new skill from scratch → reasoning_g
 				case strings.TrimSpace(params.Name) != "":
 					mode = "remove"
 				default:
-					return "", utilsmsg.New(utilsmsg.Invalid, "mode", "required; available: write, patch, remove, copy")
+					return "", msg.New(msg.Invalid, "mode", "required; available: write, patch, remove, copy")
 				}
 			}
 
@@ -96,7 +97,7 @@ Running a skill → run_skill; building a new skill from scratch → reasoning_g
 			case "copy":
 				return writeSkillCopy(e, params.From, params.Name)
 			}
-			return "", utilsmsg.New(utilsmsg.Invalid, "mode", "unknown %q; available: write, patch, remove, copy", mode)
+			return "", msg.New(msg.Invalid, "mode", "unknown %q; available: write, patch, remove, copy", mode)
 		},
 	})
 }

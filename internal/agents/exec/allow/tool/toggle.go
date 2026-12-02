@@ -8,22 +8,22 @@ import (
 
 	go_pkg_filesystem "github.com/pardnchiu/go-pkg/filesystem"
 	go_pkg_utils "github.com/pardnchiu/go-pkg/utils"
+	"github.com/pardnchiu/go-pkg/utils/msg"
 
 	"github.com/pardnchiu/agenvoy/internal/filesystem"
-	utilsmsg "github.com/pardnchiu/agenvoy/internal/utils/msg"
 )
 
 // add/remove form list
 func Toggle(toolName, toolArgs string, workDir ...string) (bool, error) {
 	name := strings.TrimSpace(toolName)
 	if name == "" {
-		return false, utilsmsg.New(utilsmsg.Invalid, "tool name", "empty")
+		return false, msg.New(msg.Invalid, "tool name", "empty")
 	}
 
 	dir := ""
 	if len(workDir) > 0 {
 		if strings.TrimSpace(workDir[0]) == "" {
-			return false, utilsmsg.New(utilsmsg.Invalid, "work dir", "empty")
+			return false, msg.New(msg.Invalid, "work dir", "empty")
 		}
 		dir = go_pkg_utils.AbsPath("", workDir[0])
 	}
@@ -52,7 +52,7 @@ func Toggle(toolName, toolArgs string, workDir ...string) (bool, error) {
 func ToggleMCP(prefix string, entries []string) error {
 	// not mcp, then skip
 	if strings.TrimSpace(prefix) == "" {
-		return utilsmsg.New(utilsmsg.Invalid, "prefix", "empty")
+		return msg.New(msg.Invalid, "prefix", "empty")
 	}
 
 	set := Read()
@@ -72,7 +72,7 @@ func ToggleMCP(prefix string, entries []string) error {
 
 func write(path string, allowMap map[string]bool) error {
 	if err := go_pkg_filesystem.CheckDir(filepath.Dir(path), true); err != nil {
-		return utilsmsg.Wrap(utilsmsg.Internal, "github.com/pardnchiu/go-pkg/filesystem > CheckDir", filepath.Dir(path), err)
+		return msg.Wrap(msg.Internal, "go_pkg_filesystem: CheckDir", filepath.Dir(path), err)
 	}
 
 	lines := make([]string, 0, len(allowMap))
@@ -95,7 +95,7 @@ func write(path string, allowMap map[string]bool) error {
 		sb.WriteByte('\n')
 	}
 	if err := go_pkg_filesystem.WriteFile(path, sb.String(), 0644); err != nil {
-		return utilsmsg.Wrap(utilsmsg.Internal, "github.com/pardnchiu/go-pkg/filesystem > WriteFile", path, err)
+		return msg.Wrap(msg.Internal, "go_pkg_filesystem: WriteFile", path, err)
 	}
 	return nil
 }

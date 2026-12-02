@@ -7,10 +7,11 @@ import (
 	"log/slog"
 	"strconv"
 
+	"github.com/pardnchiu/go-pkg/utils/msg"
+
 	"github.com/pardnchiu/agenvoy/internal/filesystem"
 	configbot "github.com/pardnchiu/agenvoy/internal/session/config/bot"
 	"github.com/pardnchiu/agenvoy/internal/utils"
-	utilsmsg "github.com/pardnchiu/agenvoy/internal/utils/msg"
 )
 
 func New(chatID int64) (string, error) {
@@ -28,14 +29,14 @@ func New(chatID int64) (string, error) {
 		configbot.ReplaceDefault(sessionID, botName)
 	}
 	if err := configbot.SetChannel(sessionID, strconv.FormatInt(chatID, 10), "", "", ""); err != nil {
-		return "", utilsmsg.Trace("configbot.SetChannel", "", err)
+		return "", msg.Trace("session/config/bot: SetChannel", "", err)
 	}
 	return sessionID, nil
 }
 
 func GetChat(sessionID string) (string, error) {
 	if sessionID == "" {
-		return "", utilsmsg.New(utilsmsg.Invalid, "session id", "required")
+		return "", msg.New(msg.Invalid, "session id", "required")
 	}
 
 	chatID, _, _, _ := configbot.GetChannel(sessionID)

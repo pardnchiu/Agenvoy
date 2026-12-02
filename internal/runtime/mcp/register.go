@@ -6,10 +6,11 @@ import (
 	"fmt"
 	"strings"
 
+	"github.com/pardnchiu/go-pkg/utils/msg"
+
 	"github.com/pardnchiu/agenvoy/configs"
 	toolregister "github.com/pardnchiu/agenvoy/internal/tools/register"
 	tooltypes "github.com/pardnchiu/agenvoy/internal/tools/types"
-	utilsmsg "github.com/pardnchiu/agenvoy/internal/utils/msg"
 )
 
 func (t Tool) getDef(server string, m *MCP) (toolregister.Def, bool) {
@@ -41,7 +42,7 @@ func (t Tool) getDef(server string, m *MCP) (toolregister.Def, bool) {
 			var argMap map[string]any
 			if len(args) > 0 {
 				if err := json.Unmarshal(args, &argMap); err != nil {
-					return "", utilsmsg.Wrap(utilsmsg.Invalid, "json.Unmarshal", "", err)
+					return "", msg.Wrap(msg.Invalid, "json: Unmarshal", "", err)
 				}
 			}
 

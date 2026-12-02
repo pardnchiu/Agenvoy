@@ -7,13 +7,13 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/pardnchiu/go-pkg/utils/msg"
 	"mvdan.cc/sh/v3/syntax"
 
 	go_pkg_filesystem "github.com/pardnchiu/go-pkg/filesystem"
 	go_pkg_filesystem_reader "github.com/pardnchiu/go-pkg/filesystem/reader"
 
 	"github.com/pardnchiu/agenvoy/configs"
-	utilsmsg "github.com/pardnchiu/agenvoy/internal/utils/msg"
 )
 
 var watchBinaries = map[string]bool{
@@ -25,7 +25,7 @@ var packageRunners = map[string]bool{
 }
 
 func watchCommandErr(command string) error {
-	return utilsmsg.New(utilsmsg.Invalid, "run_command", "%q starts a file watcher that never exits; a foreground call would hang until the %s timeout. Re-run it with background_command and timeout_min set to how long it should watch, or run a one-shot build instead (the same tool without --watch, or the package script that builds once)", command, configs.RUN_COMMAND_TIMEOUT)
+	return msg.New(msg.Invalid, "run_command", "%q starts a file watcher that never exits; a foreground call would hang until the %s timeout. Re-run it with background_command and timeout_min set to how long it should watch, or run a one-shot build instead (the same tool without --watch, or the package script that builds once)", command, configs.RUN_COMMAND_TIMEOUT)
 }
 
 func isWatchFlag(arg string) bool {
@@ -62,7 +62,7 @@ func checkWatchArgs(args []string, dir string, depth int, seen map[string]bool) 
 	}
 	seen[key] = true
 	if err := checkWatchScript(script, pkgDir, depth+1, seen); err != nil {
-		return utilsmsg.Trace(fmt.Sprintf("%q runs package script %q (%s)", strings.Join(args, " "), name, script), "", err)
+		return msg.Trace(fmt.Sprintf("%q runs package script %q (%s)", strings.Join(args, " "), name, script), "", err)
 	}
 	return nil
 }

@@ -7,11 +7,11 @@ import (
 
 	go_pkg_filesystem_reader "github.com/pardnchiu/go-pkg/filesystem/reader"
 	go_pkg_utils "github.com/pardnchiu/go-pkg/utils"
+	"github.com/pardnchiu/go-pkg/utils/msg"
 
 	"github.com/pardnchiu/agenvoy/internal/filesystem"
 	historystore "github.com/pardnchiu/agenvoy/internal/runtime/store"
 	configbot "github.com/pardnchiu/agenvoy/internal/session/config/bot"
-	utilsmsg "github.com/pardnchiu/agenvoy/internal/utils/msg"
 )
 
 type NamedSession struct {
@@ -24,7 +24,7 @@ type NamedSession struct {
 func New(prefix string) (string, error) {
 	uuid := go_pkg_utils.UUID()
 	if uuid == "" {
-		return "", utilsmsg.New(utilsmsg.Internal, "go_pkg_utils.UUID", "no UUID generated")
+		return "", msg.New(msg.Internal, "go_pkg_utils: UUID", "no UUID generated")
 	}
 
 	sessionID := prefix + uuid

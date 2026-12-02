@@ -3,9 +3,10 @@ package toolSkill
 import (
 	"encoding/json"
 
+	"github.com/pardnchiu/go-pkg/utils/msg"
+
 	toolregister "github.com/pardnchiu/agenvoy/internal/tools/register"
 	tooltypes "github.com/pardnchiu/agenvoy/internal/tools/types"
-	utilsmsg "github.com/pardnchiu/agenvoy/internal/utils/msg"
 )
 
 func listTools(e *tooltypes.Executor) (string, error) {
@@ -24,7 +25,7 @@ func listTools(e *tooltypes.Executor) (string, error) {
 
 	raw, err := json.Marshal(list)
 	if err != nil {
-		return "", utilsmsg.Wrap(utilsmsg.Internal, "json.Marshal", "", err)
+		return "", msg.Wrap(msg.Internal, "json: Marshal", "", err)
 	}
 	return string(raw), nil
 }

@@ -6,11 +6,12 @@ import (
 	"log/slog"
 	"os"
 
+	"github.com/pardnchiu/go-pkg/utils/msg"
+
 	"github.com/pardnchiu/agenvoy/configs"
 	"github.com/pardnchiu/agenvoy/internal/filesystem"
 	runtimetooladapter "github.com/pardnchiu/agenvoy/internal/runtime/toolAdapter"
 	toolregister "github.com/pardnchiu/agenvoy/internal/tools/register"
-	utilsmsg "github.com/pardnchiu/agenvoy/internal/utils/msg"
 )
 
 type builtinHandler func(ctx context.Context, args json.RawMessage) (string, error)
@@ -70,7 +71,7 @@ func (b *toolbox) dispatch(ctx context.Context, name string, args json.RawMessag
 	case b.extScript.IsExist(name):
 		return b.extScript.Execute(ctx, name, args, workDir)
 	default:
-		return "", utilsmsg.New(utilsmsg.NotFound, "tool", "%s", name)
+		return "", msg.New(msg.NotFound, "tool", "%s", name)
 	}
 }
 

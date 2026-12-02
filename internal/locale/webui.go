@@ -5,31 +5,32 @@ import (
 	"maps"
 	"strings"
 
+	"github.com/pardnchiu/go-pkg/utils/msg"
+
 	"github.com/pardnchiu/agenvoy/configs"
 	"github.com/pardnchiu/agenvoy/internal/filesystem"
-	utilsmsg "github.com/pardnchiu/agenvoy/internal/utils/msg"
 )
 
 var webUIDic = func() map[string]map[string]string {
 	entries, err := configs.I18nFS.ReadDir("jsons/locale/i18n")
 	if err != nil {
-		panic(utilsmsg.Wrap(utilsmsg.Internal, "configs.I18nFS: ReadDir", "jsons/locale/i18n", err))
+		panic(msg.Wrap(msg.Internal, "configs: I18nFS: ReadDir", "jsons/locale/i18n", err))
 	}
 	dic := make(map[string]map[string]string, len(entries))
 	for _, entry := range entries {
 		name := "jsons/locale/i18n/" + entry.Name()
 		raw, err := configs.I18nFS.ReadFile(name)
 		if err != nil {
-			panic(utilsmsg.Wrap(utilsmsg.Internal, "configs.I18nFS: ReadFile", name, err))
+			panic(msg.Wrap(msg.Internal, "configs: I18nFS: ReadFile", name, err))
 		}
 		var one map[string]string
 		if err := json.Unmarshal(raw, &one); err != nil {
-			panic(utilsmsg.Wrap(utilsmsg.Internal, "json: Unmarshal", name, err))
+			panic(msg.Wrap(msg.Internal, "json: Unmarshal", name, err))
 		}
 		dic[filesystem.CanonicalReplyLang(strings.TrimSuffix(entry.Name(), ".json"))] = one
 	}
 	if dic["en"] == nil {
-		panic(utilsmsg.New(utilsmsg.Internal, "jsons/locale/i18n", "missing en.json"))
+		panic(msg.New(msg.Internal, "jsons/locale/i18n", "missing en.json"))
 	}
 	return dic
 }()

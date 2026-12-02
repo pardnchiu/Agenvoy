@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"github.com/fsnotify/fsnotify"
+	"github.com/pardnchiu/go-pkg/utils/msg"
 
 	gocron "github.com/pardnchiu/go-scheduler"
 
@@ -18,7 +19,6 @@ import (
 	historystore "github.com/pardnchiu/agenvoy/internal/runtime/store"
 	sessionhistory "github.com/pardnchiu/agenvoy/internal/session/history"
 	usagelog "github.com/pardnchiu/agenvoy/internal/session/usage"
-	utilsmsg "github.com/pardnchiu/agenvoy/internal/utils/msg"
 )
 
 type Runner func(ctx context.Context, sessionID, skillName string) (string, error)
@@ -54,7 +54,7 @@ func NewScheduler() error {
 	once.Do(func() {
 		c, err := gocron.New(gocron.Config{})
 		if err != nil {
-			initErr = utilsmsg.Wrap(utilsmsg.Internal, "gocron.New", "", err)
+			initErr = msg.Wrap(msg.Internal, "gocron: New", "", err)
 			return
 		}
 		c.Start()
@@ -139,13 +139,13 @@ func addDefaultCrons() {
 func AddSystemCron(spec string, fn func()) error {
 	st := get()
 	if st == nil {
-		return utilsmsg.New(utilsmsg.Unavailable, "scheduler", "not initialized")
+		return msg.New(msg.Unavailable, "scheduler", "not initialized")
 	}
 	fn()
 	st.mu.Lock()
 	defer st.mu.Unlock()
 	if _, err := st.cron.Add(spec, fn); err != nil {
-		return utilsmsg.Wrap(utilsmsg.Invalid, "cron.Add", "", err)
+		return msg.Wrap(msg.Invalid, "gocron: Add", "", err)
 	}
 	return nil
 }
@@ -179,16 +179,16 @@ func get() *state {
 func reload() error {
 	st := get()
 	if st == nil {
-		return utilsmsg.New(utilsmsg.Unavailable, "scheduler", "not initialized")
+		return msg.New(msg.Unavailable, "scheduler", "not initialized")
 	}
 
 	tasks, err := LoadTasks()
 	if err != nil {
-		return utilsmsg.Wrap(utilsmsg.Internal, "LoadTasks", "", err)
+		return msg.Wrap(msg.Internal, "LoadTasks", "", err)
 	}
 	crons, err := LoadCrons()
 	if err != nil {
-		return utilsmsg.Wrap(utilsmsg.Internal, "LoadCrons", "", err)
+		return msg.Wrap(msg.Internal, "LoadCrons", "", err)
 	}
 
 	diskTaskKeys := make(map[string]TaskEntry, len(tasks))
@@ -261,7 +261,7 @@ func reload() error {
 			fire(entryCopy.SessionID, entryCopy.Skill)
 		})
 		if err != nil {
-			slog.Warn("cron.Add",
+			slog.Warn("gocron: Add",
 				slog.String("session", entry.SessionID),
 				slog.String("error", err.Error()))
 			continue
@@ -275,7 +275,7 @@ func reload() error {
 func Fire(sessionID, skillName string) (string, error) {
 	fn := runnerFn.Load()
 	if fn == nil || *fn == nil {
-		return "", utilsmsg.New(utilsmsg.Unavailable, "scheduler runner", "not initialized")
+		return "", msg.New(msg.Unavailable, "scheduler runner", "not initialized")
 	}
 	return (*fn)(context.Background(), sessionID, skillName)
 }

@@ -10,7 +10,7 @@ import (
 	"os"
 	"sync"
 
-	utilsmsg "github.com/pardnchiu/agenvoy/internal/utils/msg"
+	"github.com/pardnchiu/go-pkg/utils/msg"
 )
 
 const protocolVersion = "2024-11-05"
@@ -92,7 +92,7 @@ func (s *Server) Run(ctx context.Context) error {
 	}
 
 	if err := scanner.Err(); err != nil {
-		return utilsmsg.Wrap(utilsmsg.Internal, "stdin scanner", "", err)
+		return msg.Wrap(msg.Internal, "stdin scanner", "", err)
 	}
 	return nil
 }

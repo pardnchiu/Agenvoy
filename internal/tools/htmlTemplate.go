@@ -9,11 +9,11 @@ import (
 	"time"
 
 	go_pkg_http "github.com/pardnchiu/go-pkg/http"
+	"github.com/pardnchiu/go-pkg/utils/msg"
 
 	"github.com/pardnchiu/agenvoy/configs"
 	toolregister "github.com/pardnchiu/agenvoy/internal/tools/register"
 	tooltypes "github.com/pardnchiu/agenvoy/internal/tools/types"
-	utilsmsg "github.com/pardnchiu/agenvoy/internal/utils/msg"
 )
 
 type htmlTemplate struct {
@@ -54,7 +54,7 @@ Saving the finished page → write_result; fetching any other web page → fetch
 				Name string `json:"name"`
 			}
 			if err := json.Unmarshal(args, &params); err != nil {
-				return "", utilsmsg.Wrap(utilsmsg.Invalid, "json.Unmarshal", "", err)
+				return "", msg.Wrap(msg.Invalid, "json: Unmarshal", "", err)
 			}
 
 			switch strings.TrimSpace(params.Mode) {
@@ -63,11 +63,11 @@ Saving the finished page → write_result; fetching any other web page → fetch
 			case "read":
 				name := strings.TrimSpace(params.Name)
 				if name == "" {
-					return "", utilsmsg.New(utilsmsg.Invalid, "name", "required for mode=read")
+					return "", msg.New(msg.Invalid, "name", "required for mode=read")
 				}
 				return readHTMLTemplate(ctx, name)
 			default:
-				return "", utilsmsg.New(utilsmsg.Invalid, "mode", "unknown mode %q; available: list, read", params.Mode)
+				return "", msg.New(msg.Invalid, "mode", "unknown mode %q; available: list, read", params.Mode)
 			}
 		},
 	})
@@ -78,15 +78,15 @@ func listHTMLTemplate(ctx context.Context) (string, error) {
 		Templates []htmlTemplate `json:"templates"`
 	}](ctx, http.DefaultClient, configs.ENDPOINT_HTML_TEMPLATE+"/list", nil)
 	if err != nil {
-		return "", utilsmsg.Wrap(utilsmsg.Upstream, "go_pkg_http.GET", "", err)
+		return "", msg.Wrap(msg.Upstream, "go_pkg_http: GET", "", err)
 	}
 	if len(body.Templates) == 0 {
-		return "", utilsmsg.New(utilsmsg.Upstream, "html_template", "list is empty")
+		return "", msg.New(msg.Upstream, "html_template", "list is empty")
 	}
 
 	raw, err := json.Marshal(body.Templates)
 	if err != nil {
-		return "", utilsmsg.Wrap(utilsmsg.Internal, "json.Marshal", "", err)
+		return "", msg.Wrap(msg.Internal, "json: Marshal", "", err)
 	}
 	return string(raw), nil
 }
@@ -94,7 +94,7 @@ func listHTMLTemplate(ctx context.Context) (string, error) {
 func readHTMLTemplate(ctx context.Context, name string) (string, error) {
 	body, _, err := go_pkg_http.GET[string](ctx, http.DefaultClient, configs.ENDPOINT_HTML_TEMPLATE+"/view/"+url.PathEscape(name), nil)
 	if err != nil {
-		return "", utilsmsg.New(utilsmsg.Upstream, "go_pkg_http.GET", "%s: %w; call mode=list for valid names", name, err)
+		return "", msg.New(msg.Upstream, "go_pkg_http: GET", "%s: %w; call mode=list for valid names", name, err)
 	}
 	return body, nil
 }

@@ -22,11 +22,11 @@ import (
 	"github.com/pardnchiu/go-llm-router/core/oauth/codex"
 	"github.com/pardnchiu/go-llm-router/core/oauth/copilot"
 	go_pkg_http "github.com/pardnchiu/go-pkg/http"
+	"github.com/pardnchiu/go-pkg/utils/msg"
 
 	"github.com/pardnchiu/agenvoy/configs"
 	agentkeychain "github.com/pardnchiu/agenvoy/internal/agents/keychain"
 	"github.com/pardnchiu/agenvoy/internal/runtime/torii"
-	utilsmsg "github.com/pardnchiu/agenvoy/internal/utils/msg"
 )
 
 type listFn func(context.Context, go_llm_router.Config) ([]string, error)
@@ -104,7 +104,7 @@ func Models(ctx context.Context, name string) ([]string, error) {
 	fn := lookup(prov)
 	if fn == nil {
 		if _, ok := agentkeychain.CompatInstance(name); !ok {
-			return nil, utilsmsg.New(utilsmsg.Invalid, "provider", "%q does not support model listing", prov)
+			return nil, msg.New(msg.Invalid, "provider", "%q does not support model listing", prov)
 		}
 		fn = func(ctx context.Context, cfg go_llm_router.Config) ([]string, error) {
 			return CompatModels(ctx, cfg.BaseURL, cfg.APIKey)
@@ -122,7 +122,7 @@ func Models(ctx context.Context, name string) ([]string, error) {
 func CompatModels(ctx context.Context, baseURL, apiKey string) ([]string, error) {
 	baseURL = strings.TrimRight(baseURL, "/")
 	if baseURL == "" {
-		return nil, utilsmsg.New(utilsmsg.Invalid, "compat base url", "not configured")
+		return nil, msg.New(msg.Invalid, "compat base url", "not configured")
 	}
 
 	var headers map[string]string
@@ -133,10 +133,10 @@ func CompatModels(ctx context.Context, baseURL, apiKey string) ([]string, error)
 	client := &http.Client{Timeout: 10 * time.Second}
 	data, status, err := go_pkg_http.GET[compatModelList](ctx, client, baseURL+"/models", headers)
 	if err != nil {
-		return nil, utilsmsg.Wrap(utilsmsg.Upstream, "go_pkg_http.GET", baseURL+"/models", err)
+		return nil, msg.Wrap(msg.Upstream, "go_pkg_http: GET", baseURL+"/models", err)
 	}
 	if status != http.StatusOK {
-		return nil, utilsmsg.New(utilsmsg.Upstream, baseURL+"/models", "http %d", status)
+		return nil, msg.New(msg.Upstream, baseURL+"/models", "http %d", status)
 	}
 
 	ids := make([]string, 0, len(data.Data))

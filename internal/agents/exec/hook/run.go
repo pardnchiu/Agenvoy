@@ -5,6 +5,8 @@ import (
 	"log/slog"
 	"time"
 
+	"github.com/pardnchiu/go-pkg/utils/msg"
+
 	agenttypes "github.com/pardnchiu/agenvoy/internal/agents/types"
 )
 
@@ -71,7 +73,7 @@ func Run(ctx context.Context, scriptDic map[string]Script, state State, meta Met
 		return true, err.Error()
 	}
 	if !isPass {
-		slog.Debug("[Denied] hook "+state.String()+": stop action", details...)
+		slog.Debug(msg.Text(msg.Denied, "hook "+state.String()+": stop action"), details...)
 	} else if debug != "" {
 		slog.Debug("hook "+state.String()+": passed", append(details, "debug", debug)...)
 		if meta.Events != nil {

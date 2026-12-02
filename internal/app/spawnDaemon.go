@@ -5,26 +5,27 @@ import (
 	"syscall"
 	"time"
 
+	"github.com/pardnchiu/go-pkg/utils/msg"
+
 	"github.com/pardnchiu/agenvoy/internal/filesystem"
 	"github.com/pardnchiu/agenvoy/internal/runtime"
-	utilsmsg "github.com/pardnchiu/agenvoy/internal/utils/msg"
 )
 
 func SpawnDaemon() error {
 	exe, err := os.Executable()
 	if err != nil {
-		return utilsmsg.Wrap(utilsmsg.Internal, "os.Executable", "", err)
+		return msg.Wrap(msg.Internal, "os: Executable", "", err)
 	}
 
 	logFile, err := os.OpenFile(filesystem.DaemonLogPath, os.O_APPEND|os.O_CREATE|os.O_WRONLY, 0600)
 	if err != nil {
-		return utilsmsg.Wrap(utilsmsg.Internal, "os.OpenFile", filesystem.DaemonLogPath, err)
+		return msg.Wrap(msg.Internal, "os: OpenFile", filesystem.DaemonLogPath, err)
 	}
 	defer logFile.Close()
 
 	devNull, err := os.OpenFile(os.DevNull, os.O_RDONLY, 0)
 	if err != nil {
-		return utilsmsg.Wrap(utilsmsg.Internal, "os.OpenFile", os.DevNull, err)
+		return msg.Wrap(msg.Internal, "os: OpenFile", os.DevNull, err)
 	}
 	defer devNull.Close()
 
@@ -34,10 +35,10 @@ func SpawnDaemon() error {
 		Sys:   &syscall.SysProcAttr{Setsid: true},
 	})
 	if err != nil {
-		return utilsmsg.Wrap(utilsmsg.Internal, "os.StartProcess", exe, err)
+		return msg.Wrap(msg.Internal, "os: StartProcess", exe, err)
 	}
 	if err := proc.Release(); err != nil {
-		return utilsmsg.Wrap(utilsmsg.Internal, "proc.Release", "", err)
+		return msg.Wrap(msg.Internal, "os: Process.Release", "", err)
 	}
 
 	deadline := time.Now().Add(10 * time.Second)
@@ -47,5 +48,5 @@ func SpawnDaemon() error {
 		}
 		time.Sleep(100 * time.Millisecond)
 	}
-	return utilsmsg.New(utilsmsg.Timeout, "daemon", "did not become ready within 10s; check %s", filesystem.DaemonLogPath)
+	return msg.New(msg.Timeout, "daemon", "did not become ready within 10s; check %s", filesystem.DaemonLogPath)
 }

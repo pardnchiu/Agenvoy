@@ -6,12 +6,13 @@ import (
 	"strings"
 	"time"
 
+	"github.com/pardnchiu/go-pkg/utils/msg"
+
 	"github.com/pardnchiu/agenvoy/configs"
 	historystore "github.com/pardnchiu/agenvoy/internal/runtime/store"
 	actionhistory "github.com/pardnchiu/agenvoy/internal/tools/history/action"
 	tooltypes "github.com/pardnchiu/agenvoy/internal/tools/types"
 	"github.com/pardnchiu/agenvoy/internal/utils"
-	utilsmsg "github.com/pardnchiu/agenvoy/internal/utils/msg"
 )
 
 func list(ctx context.Context, e *tooltypes.Executor, rawPath, taskID, from, to string, limit int) (string, error) {
@@ -38,7 +39,7 @@ func list(ctx context.Context, e *tooltypes.Executor, rawPath, taskID, from, to 
 
 	list, err := historystore.List(ctx, filter)
 	if err != nil {
-		return "", utilsmsg.Trace("historystore.List", "", err)
+		return "", msg.Trace("runtime/store: List", "", err)
 	}
 	if len(list) == 0 {
 		return "no recorded changes", nil
@@ -66,7 +67,7 @@ func list(ctx context.Context, e *tooltypes.Executor, rawPath, taskID, from, to 
 
 	raw, err := utils.MarshalPlain(out)
 	if err != nil {
-		return "", utilsmsg.Wrap(utilsmsg.Internal, "json.Marshal", "", err)
+		return "", msg.Wrap(msg.Internal, "utils: MarshalPlain", "", err)
 	}
 	return string(raw), nil
 }

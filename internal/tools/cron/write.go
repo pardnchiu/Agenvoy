@@ -6,11 +6,11 @@ import (
 	"time"
 
 	go_pkg_filesystem_reader "github.com/pardnchiu/go-pkg/filesystem/reader"
+	"github.com/pardnchiu/go-pkg/utils/msg"
 
 	"github.com/pardnchiu/agenvoy/internal/filesystem"
 	"github.com/pardnchiu/agenvoy/internal/runtime"
 	tooltypes "github.com/pardnchiu/agenvoy/internal/tools/types"
-	utilsmsg "github.com/pardnchiu/agenvoy/internal/utils/msg"
 )
 
 func writeSchedule(e *tooltypes.Executor, target, when, skill string) (string, error) {
@@ -18,7 +18,7 @@ func writeSchedule(e *tooltypes.Executor, target, when, skill string) (string, e
 		return "", err
 	}
 	if !go_pkg_filesystem_reader.Exists(filesystem.ScheduleSkillPath(skill)) {
-		return "", utilsmsg.New(utilsmsg.NotFound, "skill", "%q not found under %s. mode=write only binds a skill created by the create_cron flow; call reasoning_guide(topics=['create_cron', 'create_skill']) and follow it. Do not call mode=write with a hand-made name", skill, filesystem.ScheduleSkillPath(skill))
+		return "", msg.New(msg.NotFound, "skill", "%q not found under %s. mode=write only binds a skill created by the create_cron flow; call reasoning_guide(topics=['create_cron', 'create_skill']) and follow it. Do not call mode=write with a hand-made name", skill, filesystem.ScheduleSkillPath(skill))
 	}
 
 	switch target {
@@ -28,7 +28,7 @@ func writeSchedule(e *tooltypes.Executor, target, when, skill string) (string, e
 			return "", err
 		}
 		if !at.After(time.Now()) {
-			return "", utilsmsg.New(utilsmsg.Invalid, "time", "already gone: %s", at.Local().Format("2006-01-02 15:04:05"))
+			return "", msg.New(msg.Invalid, "time", "already gone: %s", at.Local().Format("2006-01-02 15:04:05"))
 		}
 		entry := runtime.TaskEntry{
 			At:        at.UTC(),
@@ -56,5 +56,5 @@ func writeSchedule(e *tooltypes.Executor, target, when, skill string) (string, e
 		}
 		return fmt.Sprintf("cron scheduled: %s for %s", expression, skill), nil
 	}
-	return "", utilsmsg.New(utilsmsg.Invalid, "target", "must be 'task' or 'cron' (got %q)", target)
+	return "", msg.New(msg.Invalid, "target", "must be 'task' or 'cron' (got %q)", target)
 }

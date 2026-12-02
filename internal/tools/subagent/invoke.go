@@ -12,6 +12,7 @@ import (
 	go_pkg_filesystem "github.com/pardnchiu/go-pkg/filesystem"
 	go_pkg_filesystem_reader "github.com/pardnchiu/go-pkg/filesystem/reader"
 	go_pkg_utils "github.com/pardnchiu/go-pkg/utils"
+	"github.com/pardnchiu/go-pkg/utils/msg"
 
 	"github.com/pardnchiu/agenvoy/configs"
 	"github.com/pardnchiu/agenvoy/internal/agents"
@@ -21,7 +22,6 @@ import (
 	"github.com/pardnchiu/agenvoy/internal/session/config"
 	configbot "github.com/pardnchiu/agenvoy/internal/session/config/bot"
 	tooltypes "github.com/pardnchiu/agenvoy/internal/tools/types"
-	utilsmsg "github.com/pardnchiu/agenvoy/internal/utils/msg"
 )
 
 var reasoningLevels = func() []string {
@@ -51,7 +51,7 @@ type invokeParams struct {
 func invokeSubagent(ctx context.Context, e *tooltypes.Executor, params invokeParams, background bool) (string, error) {
 	task := strings.TrimSpace(params.Task)
 	if task == "" {
-		return "", utilsmsg.New(utilsmsg.Invalid, "task", "required")
+		return "", msg.New(msg.Invalid, "task", "required")
 	}
 
 	sessionID := ""
@@ -61,7 +61,7 @@ func invokeSubagent(ctx context.Context, e *tooltypes.Executor, params invokePar
 
 	model := strings.TrimSpace(params.Model)
 	if model == "" {
-		return "", utilsmsg.New(utilsmsg.Invalid, "model", "required")
+		return "", msg.New(msg.Invalid, "model", "required")
 	}
 	if model != configbot.DefaultModel {
 		if err := checkLegModel(model); err != nil {
@@ -75,7 +75,7 @@ func invokeSubagent(ctx context.Context, e *tooltypes.Executor, params invokePar
 	}
 	if reasoning != configs.REASONING_AUTO {
 		if _, ok := go_llm_router.ParseReasoning(reasoning); !ok {
-			return "", utilsmsg.New(utilsmsg.Invalid, "reasoning", "%q; use one of %s", reasoning, strings.Join(reasoningLevels, ", "))
+			return "", msg.New(msg.Invalid, "reasoning", "%q; use one of %s", reasoning, strings.Join(reasoningLevels, ", "))
 		}
 	}
 
@@ -114,7 +114,7 @@ func saveReport(output, reportName string) (string, error) {
 	}
 
 	if err := go_pkg_filesystem.WriteFile(path, body+"\n", 0644); err != nil {
-		return "", utilsmsg.Wrap(utilsmsg.Internal, "go_pkg_filesystem.WriteFile", path, err)
+		return "", msg.Wrap(msg.Internal, "go_pkg_filesystem: WriteFile", path, err)
 	}
 	return fmt.Sprintf("%s\nreport: %s\nThe leg's full report is in that file — read_files it before relaying or synthesizing.", header, path), nil
 }
@@ -154,5 +154,5 @@ func checkLegModel(model string) error {
 	if _, ok := registry.Registry[model]; ok {
 		reason = "is pass tier and cannot run a subagent leg"
 	}
-	return utilsmsg.New(utilsmsg.Invalid, "model", "%q %s; available: %s", model, reason, strings.Join(allowed, ", "))
+	return msg.New(msg.Invalid, "model", "%q %s; available: %s", model, reason, strings.Join(allowed, ", "))
 }

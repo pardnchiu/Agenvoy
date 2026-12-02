@@ -13,12 +13,12 @@ import (
 	go_bot_telegram "github.com/pardnchiu/go-bot/core/telegram"
 	go_pkg_filesystem "github.com/pardnchiu/go-pkg/filesystem"
 	"github.com/pardnchiu/go-pkg/filesystem/keychain"
+	"github.com/pardnchiu/go-pkg/utils/msg"
 
 	"github.com/pardnchiu/agenvoy/internal/filesystem"
 	"github.com/pardnchiu/agenvoy/internal/runtime"
 	"github.com/pardnchiu/agenvoy/internal/session/config"
 	"github.com/pardnchiu/agenvoy/internal/utils"
-	utilsmsg "github.com/pardnchiu/agenvoy/internal/utils/msg"
 )
 
 const Key = "TELEGRAM_TOKEN"
@@ -46,7 +46,7 @@ func New() (*Bot, error) {
 		go_bot_telegram.WithHTTPClient(&http.Client{Timeout: 5 * time.Minute}),
 	)
 	if err != nil {
-		return nil, utilsmsg.Wrap(utilsmsg.Upstream, "go_bot_telegram.New", "", err)
+		return nil, msg.Wrap(msg.Upstream, "go_bot_telegram: New", "", err)
 	}
 
 	bot := &Bot{client: client, fileGroup: newFileGroupBuffer()}
@@ -67,7 +67,7 @@ func New() (*Bot, error) {
 	ctx, cancel := context.WithCancel(context.Background())
 	if err := client.Start(ctx); err != nil {
 		cancel()
-		return nil, utilsmsg.Wrap(utilsmsg.Upstream, "go_bot_telegram.Start", "", err)
+		return nil, msg.Wrap(msg.Upstream, "go_bot_telegram: Start", "", err)
 	}
 	bot.cancel = cancel
 	cmdCtx, cmdCancel := context.WithTimeout(ctx, 10*time.Second)
@@ -79,7 +79,7 @@ func New() (*Bot, error) {
 		{Name: "stop", Description: "Pick a running task to stop"},
 		{Name: "compact", Description: "Compact this chat history after confirming"},
 	}); err != nil {
-		slog.Warn("[Upstream] telegram commands: register failed",
+		slog.Warn(msg.Text(msg.Upstream, "telegram commands: register failed"),
 			slog.String("error", err.Error()))
 	}
 	cmdCancel()
@@ -119,14 +119,14 @@ var pending = utils.NewPendingRegistry[int64, int]()
 func authorizeChat(in go_bot_telegram.Input) error {
 	path := filesystem.TelegramAuthPath
 	if err := go_pkg_filesystem.CheckDir(filepath.Dir(path), true); err != nil {
-		return utilsmsg.Wrap(utilsmsg.Internal, "go_pkg_filesystem.CheckDir", "", err)
+		return msg.Wrap(msg.Internal, "go_pkg_filesystem: CheckDir", "", err)
 	}
 	line := strconv.FormatInt(in.ChatID, 10)
 	if name := strings.TrimSpace(strings.NewReplacer("\n", " ", "\r", " ", "\t", " ").Replace(chatName(in))); name != "" {
 		line = line + "-" + name
 	}
 	if err := go_pkg_filesystem.AppendText(path, line+"\n"); err != nil {
-		return utilsmsg.Wrap(utilsmsg.Internal, "go_pkg_filesystem.AppendText", "", err)
+		return msg.Wrap(msg.Internal, "go_pkg_filesystem: AppendText", "", err)
 	}
 	return nil
 }

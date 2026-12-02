@@ -6,6 +6,7 @@ import (
 	"strings"
 
 	go_pkg_utils "github.com/pardnchiu/go-pkg/utils"
+	"github.com/pardnchiu/go-pkg/utils/msg"
 
 	"github.com/pardnchiu/agenvoy/internal/agents/exec"
 	"github.com/pardnchiu/agenvoy/internal/agents/exec/fast"
@@ -14,7 +15,6 @@ import (
 	"github.com/pardnchiu/agenvoy/internal/runtime"
 	"github.com/pardnchiu/agenvoy/internal/runtime/pubsub"
 	sessionconfigbot "github.com/pardnchiu/agenvoy/internal/session/config/bot"
-	utilsmsg "github.com/pardnchiu/agenvoy/internal/utils/msg"
 )
 
 func (c *conn) run(ctx context.Context, f Frame) {
@@ -65,7 +65,7 @@ func (c *conn) run(ctx context.Context, f Frame) {
 	events, wait := exec.Stream(execCtx, sessionID, 64, func(stream chan<- agentstypes.Event) (err error) {
 		defer func() {
 			if r := recover(); r != nil {
-				err = utilsmsg.New(utilsmsg.Internal, "exec.Run", "panic: %v", r)
+				err = msg.New(msg.Internal, "agents/exec: Run", "panic: %v", r)
 			}
 		}()
 		return exec.Run(execCtx, data, stream, false)

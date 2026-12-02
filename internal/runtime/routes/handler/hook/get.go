@@ -7,13 +7,13 @@ import (
 	"strings"
 
 	"github.com/gin-gonic/gin"
+	"github.com/pardnchiu/go-pkg/utils/msg"
 
 	go_pkg_filesystem "github.com/pardnchiu/go-pkg/filesystem"
 	go_pkg_filesystem_reader "github.com/pardnchiu/go-pkg/filesystem/reader"
 
 	agentsexechook "github.com/pardnchiu/agenvoy/internal/agents/exec/hook"
 	"github.com/pardnchiu/agenvoy/internal/filesystem"
-	utilsmsg "github.com/pardnchiu/agenvoy/internal/utils/msg"
 )
 
 var hookExts = []string{"py", "js"}
@@ -30,7 +30,7 @@ func Get() gin.HandlerFunc {
 	return func(c *gin.Context) {
 		name := strings.Trim(c.Param("name"), "/")
 		if !slices.Contains(agentsexechook.Names(), name) {
-			c.JSON(http.StatusNotFound, gin.H{"error": utilsmsg.New(utilsmsg.NotFound, "hook", "%q", name).Error()})
+			c.JSON(http.StatusNotFound, gin.H{"error": msg.New(msg.NotFound, "hook", "%q", name).Error()})
 			return
 		}
 		label := agentsexechook.State(slices.Index(agentsexechook.Names(), name)).String()

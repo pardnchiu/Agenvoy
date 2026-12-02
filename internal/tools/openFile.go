@@ -10,11 +10,12 @@ import (
 	"strings"
 	"time"
 
+	"github.com/pardnchiu/go-pkg/utils/msg"
+
 	"github.com/pardnchiu/agenvoy/internal/tools/file/boundary"
 	toolregister "github.com/pardnchiu/agenvoy/internal/tools/register"
 	tooltypes "github.com/pardnchiu/agenvoy/internal/tools/types"
 	"github.com/pardnchiu/agenvoy/internal/utils"
-	utilsmsg "github.com/pardnchiu/agenvoy/internal/utils/msg"
 )
 
 func registOpenFile() {
@@ -41,7 +42,7 @@ run_command cannot do this: its sandbox has no route to the app-launch service. 
 				Path string `json:"path"`
 			}
 			if err := json.Unmarshal(args, &params); err != nil {
-				return "", utilsmsg.Wrap(utilsmsg.Invalid, "json.Unmarshal", "", err)
+				return "", msg.Wrap(msg.Invalid, "json: Unmarshal", "", err)
 			}
 			return OpenFile(ctx, e.WorkDir, e.SessionID, params.Path)
 		},
@@ -61,7 +62,7 @@ func OpenFile(ctx context.Context, workDir, sessionID, path string) (string, err
 	} else {
 		resolved, err := boundary.ResolveIn(sessionID, workDir, path)
 		if err != nil {
-			return "", utilsmsg.Trace("tools/file/boundary: ResolveIn", "", err)
+			return "", msg.Trace("tools/file/boundary: ResolveIn", "", err)
 		}
 		absPath = resolved
 	}
@@ -73,13 +74,13 @@ func OpenFile(ctx context.Context, workDir, sessionID, path string) (string, err
 	case "linux":
 		bin, args, cmdErr := linuxOpenCmd(ctx, absPath)
 		if cmdErr != nil {
-			return "", utilsmsg.Trace("open_file", "", cmdErr)
+			return "", msg.Trace("open_file", "", cmdErr)
 		}
 		cmd = exec.CommandContext(ctx, bin, args...)
 	case "windows":
 		cmd = exec.CommandContext(ctx, "explorer", absPath)
 	default:
-		return "", utilsmsg.New(utilsmsg.Unavailable, "open_file", "unsupported platform %s", runtime.GOOS)
+		return "", msg.New(msg.Unavailable, "open_file", "unsupported platform %s", runtime.GOOS)
 	}
 
 	output, err := cmd.CombinedOutput()
@@ -104,7 +105,7 @@ func linuxOpenCmd(ctx context.Context, target string) (string, []string, error) 
 	if bin, err := exec.LookPath("xdg-open"); err == nil {
 		return bin, []string{target}, nil
 	}
-	return "", nil, utilsmsg.New(utilsmsg.Unavailable, "opener", "no opener available (cmd.exe/wslview/xdg-open not found)")
+	return "", nil, msg.New(msg.Unavailable, "opener", "no opener available (cmd.exe/wslview/xdg-open not found)")
 }
 
 func wslToWindowsPath(ctx context.Context, path string) (string, error) {

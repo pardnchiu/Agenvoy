@@ -5,8 +5,7 @@ import (
 	"strings"
 
 	go_llm_router "github.com/pardnchiu/go-llm-router/core"
-
-	utilsmsg "github.com/pardnchiu/agenvoy/internal/utils/msg"
+	"github.com/pardnchiu/go-pkg/utils/msg"
 )
 
 type Message struct {
@@ -23,7 +22,7 @@ func Write(sessionID string, list []Message) error {
 
 	tx, err := conn.Write.Begin()
 	if err != nil {
-		return utilsmsg.Wrap(utilsmsg.Internal, "sql.Tx Begin", "", err)
+		return msg.Wrap(msg.Internal, "sql: Tx.Begin", "", err)
 	}
 	defer tx.Rollback()
 
@@ -31,7 +30,7 @@ func Write(sessionID string, list []Message) error {
 	INSERT INTO messages (session_id, send_at, role, content, sender)
 	VALUES (?, ?, ?, ?, ?)`)
 	if err != nil {
-		return utilsmsg.Wrap(utilsmsg.Internal, "sql.Tx Prepare", "[INSERT messages]", err)
+		return msg.Wrap(msg.Internal, "sql: Tx.Prepare", "[INSERT messages]", err)
 	}
 	defer stmt.Close()
 
@@ -50,7 +49,7 @@ func Write(sessionID string, list []Message) error {
 		}
 
 		if _, err := stmt.Exec(sessionID, ts, row.Role, row.Content, row.Sender); err != nil {
-			return utilsmsg.Wrap(utilsmsg.Internal, "sql.Stmt Exec", "", err)
+			return msg.Wrap(msg.Internal, "sql: Stmt.Exec", "", err)
 		}
 	}
 
@@ -103,14 +102,14 @@ func Clear(sessionID string) error {
 	DELETE FROM messages
 	WHERE session_id = ?
 	`, sessionID); err != nil {
-		return utilsmsg.Wrap(utilsmsg.Internal, "sql.DB Exec", "[DELETE messages]", err)
+		return msg.Wrap(msg.Internal, "sql: DB.Exec", "[DELETE messages]", err)
 	}
 
 	if _, err := conn.Exec(`
 	DELETE FROM message_meta
 	WHERE session_id = ?
 	`, sessionID); err != nil {
-		return utilsmsg.Wrap(utilsmsg.Internal, "sql.DB Exec", "[DELETE message_meta]", err)
+		return msg.Wrap(msg.Internal, "sql: DB.Exec", "[DELETE message_meta]", err)
 	}
 	return nil
 }

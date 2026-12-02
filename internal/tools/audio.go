@@ -5,10 +5,11 @@ import (
 	"context"
 	"encoding/json"
 
+	"github.com/pardnchiu/go-pkg/utils/msg"
+
 	agentaudio "github.com/pardnchiu/agenvoy/internal/agents/audio"
 	toolregister "github.com/pardnchiu/agenvoy/internal/tools/register"
 	tooltypes "github.com/pardnchiu/agenvoy/internal/tools/types"
-	utilsmsg "github.com/pardnchiu/agenvoy/internal/utils/msg"
 )
 
 func registAudio() {
@@ -43,7 +44,7 @@ Transcribing an existing recording → read_files.`,
 				OutputFile string `json:"output_file"`
 			}
 			if err := json.Unmarshal(args, &params); err != nil {
-				return "", utilsmsg.Wrap(utilsmsg.Invalid, "json.Unmarshal", "", err)
+				return "", msg.Wrap(msg.Invalid, "json: Unmarshal", "", err)
 			}
 
 			workDir := ""

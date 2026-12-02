@@ -9,13 +9,13 @@ import (
 
 	go_pkg_filesystem "github.com/pardnchiu/go-pkg/filesystem"
 	go_pkg_filesystem_reader "github.com/pardnchiu/go-pkg/filesystem/reader"
+	"github.com/pardnchiu/go-pkg/utils/msg"
 
 	"github.com/pardnchiu/agenvoy/internal/filesystem"
 	"github.com/pardnchiu/agenvoy/internal/filesystem/skill"
 	"github.com/pardnchiu/agenvoy/internal/tools/file/boundary"
 	toolregister "github.com/pardnchiu/agenvoy/internal/tools/register"
 	tooltypes "github.com/pardnchiu/agenvoy/internal/tools/types"
-	utilsmsg "github.com/pardnchiu/agenvoy/internal/utils/msg"
 )
 
 func registValidateSkill() {
@@ -41,12 +41,12 @@ Each issue names the field and the rule it breaks (e.g. name "My_Skill" must be 
 				Path string `json:"path"`
 			}
 			if err := json.Unmarshal(args, &params); err != nil {
-				return "", utilsmsg.Wrap(utilsmsg.Invalid, "json: Unmarshal", "", err)
+				return "", msg.Wrap(msg.Invalid, "json: Unmarshal", "", err)
 			}
 
 			path := strings.TrimSpace(params.Path)
 			if path == "" {
-				return "", utilsmsg.New(utilsmsg.Invalid, "path", "required")
+				return "", msg.New(msg.Invalid, "path", "required")
 			}
 
 			var dir string
@@ -69,11 +69,11 @@ Each issue names the field and the rule it breaks (e.g. name "My_Skill" must be 
 
 			skillFile := filepath.Join(dir, "SKILL.md")
 			if !go_pkg_filesystem_reader.IsFile(skillFile) {
-				return "", utilsmsg.New(utilsmsg.NotFound, "SKILL.md", "%s", skillFile)
+				return "", msg.New(msg.NotFound, "SKILL.md", "%s", skillFile)
 			}
 			content, err := go_pkg_filesystem.ReadText(skillFile)
 			if err != nil {
-				return "", utilsmsg.Wrap(utilsmsg.Internal, "go_pkg_filesystem: ReadText", skillFile, err)
+				return "", msg.Wrap(msg.Internal, "go_pkg_filesystem: ReadText", skillFile, err)
 			}
 
 			issues := skill.Validate(content, filepath.Base(dir))

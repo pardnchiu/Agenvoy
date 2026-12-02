@@ -4,11 +4,12 @@ import (
 	"context"
 	"strings"
 
+	"github.com/pardnchiu/go-pkg/utils/msg"
+
 	"github.com/pardnchiu/agenvoy/internal/filesystem"
 	"github.com/pardnchiu/agenvoy/internal/runtime"
 	sessiondiscord "github.com/pardnchiu/agenvoy/internal/session/discord"
 	"github.com/pardnchiu/agenvoy/internal/utils"
-	utilsmsg "github.com/pardnchiu/agenvoy/internal/utils/msg"
 )
 
 type discordTransport struct {
@@ -29,11 +30,11 @@ func newPendingListener(bot *Bot) *runtime.Listener[string, string] {
 func (t *discordTransport) LookupChatID(sessionID string) (string, error) {
 	channelID, err := sessiondiscord.GetChannel(sessionID)
 	if err != nil {
-		return "", utilsmsg.Trace("GetChannelID", "", err)
+		return "", msg.Trace("GetChannelID", "", err)
 	}
 	channelID = strings.TrimSpace(channelID)
 	if channelID == "" {
-		return "", utilsmsg.New(utilsmsg.NotFound, "channelID", "empty for session %s", sessionID)
+		return "", msg.New(msg.NotFound, "channelID", "empty for session %s", sessionID)
 	}
 	return channelID, nil
 }

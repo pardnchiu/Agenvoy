@@ -11,12 +11,11 @@ import (
 
 	go_llm_router "github.com/pardnchiu/go-llm-router/core"
 	go_pkg_filesystem "github.com/pardnchiu/go-pkg/filesystem"
-
-	"github.com/pardnchiu/go-pkg/filesystem/reader"
+	go_pkg_filesystem_reader "github.com/pardnchiu/go-pkg/filesystem/reader"
+	"github.com/pardnchiu/go-pkg/utils/msg"
 
 	"github.com/pardnchiu/agenvoy/internal/filesystem"
 	"github.com/pardnchiu/agenvoy/internal/tools/file/boundary"
-	"github.com/pardnchiu/agenvoy/internal/utils/msg"
 )
 
 var mimeExt = map[string]string{
@@ -64,7 +63,7 @@ func Generate(ctx context.Context, req Request) (string, error) {
 
 	raw, err := base64.StdEncoding.DecodeString(result.B64)
 	if err != nil {
-		return "", msg.Wrap(msg.Upstream, "base64.Decode", name, err)
+		return "", msg.Wrap(msg.Upstream, "base64: DecodeString", name, err)
 	}
 
 	path := outputPath(req, result.MimeType)
@@ -72,10 +71,10 @@ func Generate(ctx context.Context, req Request) (string, error) {
 		return "", err
 	}
 	if err := go_pkg_filesystem.CheckDir(filepath.Dir(path), true); err != nil {
-		return "", msg.Wrap(msg.Internal, "go_pkg_filesystem.CheckDir", filepath.Dir(path), err)
+		return "", msg.Wrap(msg.Internal, "go_pkg_filesystem: CheckDir", filepath.Dir(path), err)
 	}
 	if err := os.WriteFile(path, raw, 0600); err != nil {
-		return "", msg.Wrap(msg.Internal, "os.WriteFile", path, err)
+		return "", msg.Wrap(msg.Internal, "os: WriteFile", path, err)
 	}
 
 	out := fmt.Sprintf("saved: %s\nmodel: %s\nbytes: %d", path, name, len(raw))
@@ -89,12 +88,12 @@ func readReference(path string) (string, string, error) {
 	if !filepath.IsAbs(path) {
 		return "", "", msg.New(msg.Invalid, "reference", "not an absolute path; pass the full path to the png/jpg/webp file")
 	}
-	if !reader.Exists(path) {
+	if !go_pkg_filesystem_reader.Exists(path) {
 		return "", "", msg.New(msg.NotFound, path, "reference image does not exist; check the path, or leave reference blank to generate from the prompt alone")
 	}
 	raw, err := os.ReadFile(path)
 	if err != nil {
-		return "", "", msg.Wrap(msg.Internal, "os.ReadFile", path, err)
+		return "", "", msg.Wrap(msg.Internal, "os: ReadFile", path, err)
 	}
 
 	mime := "image/png"
@@ -116,7 +115,7 @@ func generateSend(ctx context.Context, prompt string, opts go_llm_router.ImageOp
 		name += "@"
 	}
 
-	agent, err := new(ctx, name)
+	agent, err := newAgent(ctx, name)
 	if err != nil {
 		return nil, name, err
 	}
@@ -128,7 +127,7 @@ func generateSend(ctx context.Context, prompt string, opts go_llm_router.ImageOp
 
 	result, err := img.GenerateImage(ctx, prompt, opts)
 	if err != nil {
-		return nil, name, msg.Wrap(msg.Upstream, "GenerateImage", name, err)
+		return nil, name, msg.Wrap(msg.Upstream, "go_llm_router: GenerateImage", name, err)
 	}
 	return result, name, nil
 }

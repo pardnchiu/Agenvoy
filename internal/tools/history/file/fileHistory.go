@@ -5,9 +5,10 @@ import (
 	"encoding/json"
 	"strings"
 
+	"github.com/pardnchiu/go-pkg/utils/msg"
+
 	toolregister "github.com/pardnchiu/agenvoy/internal/tools/register"
 	tooltypes "github.com/pardnchiu/agenvoy/internal/tools/types"
-	utilsmsg "github.com/pardnchiu/agenvoy/internal/utils/msg"
 )
 
 const (
@@ -75,7 +76,7 @@ Putting a version back → restore_file; what a whole run did → chat_history.`
 			}
 			if len(args) > 0 {
 				if err := json.Unmarshal(args, &params); err != nil {
-					return "", utilsmsg.Wrap(utilsmsg.Invalid, "json.Unmarshal", "", err)
+					return "", msg.Wrap(msg.Invalid, "json: Unmarshal", "", err)
 				}
 			}
 
@@ -94,7 +95,7 @@ Putting a version back → restore_file; what a whole run did → chat_history.`
 					path = params.Paths[0]
 				}
 				if path == "" && len(params.Paths) > 1 {
-					return "", utilsmsg.New(utilsmsg.Invalid, "paths", "mode=list takes one path; pass them as paths with mode=read, or call once per file")
+					return "", msg.New(msg.Invalid, "paths", "mode=list takes one path; pass them as paths with mode=read, or call once per file")
 				}
 				return list(ctx, e, path, params.TaskID, params.From, params.To, params.Limit)
 			case "read":
@@ -103,11 +104,11 @@ Putting a version back → restore_file; what a whole run did → chat_history.`
 					paths = []string{params.Path}
 				}
 				if len(paths) == 0 {
-					return "", utilsmsg.New(utilsmsg.Invalid, "paths", "required when mode=read")
+					return "", msg.New(msg.Invalid, "paths", "required when mode=read")
 				}
 				return read(ctx, e, paths)
 			}
-			return "", utilsmsg.New(utilsmsg.Invalid, "mode", "unknown %q; available: list, read", params.Mode)
+			return "", msg.New(msg.Invalid, "mode", "unknown %q; available: list, read", params.Mode)
 		},
 	})
 }

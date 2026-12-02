@@ -6,10 +6,10 @@ import (
 
 	tea "github.com/charmbracelet/bubbletea"
 	"github.com/charmbracelet/lipgloss"
+	"github.com/pardnchiu/go-pkg/utils/msg"
 
 	"github.com/pardnchiu/agenvoy/internal/runtime"
 	"github.com/pardnchiu/agenvoy/internal/runtime/ipc"
-	utilsmsg "github.com/pardnchiu/agenvoy/internal/utils/msg"
 )
 
 var (
@@ -81,7 +81,7 @@ func Run(ctx context.Context) error {
 	go newDaemonLog(ctx)
 
 	if _, err := prog.Run(); err != nil {
-		return utilsmsg.Wrap(utilsmsg.Internal, "prog.Run", "", err)
+		return msg.Wrap(msg.Internal, "tea: Program.Run", "", err)
 	}
 	return nil
 }

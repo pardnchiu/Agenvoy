@@ -6,11 +6,12 @@ import (
 	"strconv"
 	"strings"
 
+	"github.com/pardnchiu/go-pkg/utils/msg"
+
 	"github.com/pardnchiu/agenvoy/configs"
 	"github.com/pardnchiu/agenvoy/internal/session/config"
 	toolregister "github.com/pardnchiu/agenvoy/internal/tools/register"
 	tooltypes "github.com/pardnchiu/agenvoy/internal/tools/types"
-	utilsmsg "github.com/pardnchiu/agenvoy/internal/utils/msg"
 )
 
 var topicNames = []string{"tool_generate", "tool_error", "web_search", "market_analysis", "targeted_read", "ask_user", "subagent_dispatch", "write_todo", "html_render", "office", "figure", "hook", "create_skill", "create_cron"}
@@ -70,7 +71,7 @@ func registReasoningGuide() {
 				Topics []string `json:"topics"`
 			}
 			if err := json.Unmarshal(args, &params); err != nil {
-				return "", utilsmsg.Wrap(utilsmsg.Invalid, "json.Unmarshal", "", err)
+				return "", msg.Wrap(msg.Invalid, "json: Unmarshal", "", err)
 			}
 
 			selection := ""
@@ -83,7 +84,7 @@ func registReasoningGuide() {
 				}
 				guide, ok := topicGuides[topic]
 				if !ok {
-					return "", utilsmsg.New(utilsmsg.Invalid, "topics", "unknown topic %q; available: %s", topic, strings.Join(topicNames, ", "))
+					return "", msg.New(msg.Invalid, "topics", "unknown topic %q; available: %s", topic, strings.Join(topicNames, ", "))
 				}
 				if topic == "subagent_dispatch" && e != nil && e.ExcludeTools["subagents"] {
 					seen[topic] = true
@@ -113,7 +114,7 @@ func registReasoningGuide() {
 				guides = append(guides, "## "+topic+"\n\n"+strings.TrimSpace(guide))
 			}
 			if len(guides) == 0 {
-				return "", utilsmsg.New(utilsmsg.Invalid, "topics", "required; available: %s", strings.Join(topicNames, ", "))
+				return "", msg.New(msg.Invalid, "topics", "required; available: %s", strings.Join(topicNames, ", "))
 			}
 			return strings.Join(guides, "\n\n"), nil
 		},

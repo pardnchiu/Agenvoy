@@ -8,9 +8,9 @@ import (
 
 	go_pkg_filesystem "github.com/pardnchiu/go-pkg/filesystem"
 	go_pkg_utils "github.com/pardnchiu/go-pkg/utils"
+	"github.com/pardnchiu/go-pkg/utils/msg"
 
 	"github.com/pardnchiu/agenvoy/internal/filesystem"
-	utilsmsg "github.com/pardnchiu/agenvoy/internal/utils/msg"
 )
 
 type pathSet struct {
@@ -64,17 +64,17 @@ func isGranted(sessionID, absPath string) bool {
 func resolveRaw(baseDir, path string) (string, error) {
 	abs := go_pkg_utils.AbsPath(baseDir, path)
 	if abs == "" {
-		return "", utilsmsg.New(utilsmsg.Invalid, "path", "empty with no base directory")
+		return "", msg.New(msg.Invalid, "path", "empty with no base directory")
 	}
 	return go_pkg_filesystem.RealPath(abs)
 }
 
 func deniedErr(absPath string) error {
-	return utilsmsg.New(utilsmsg.Denied, "path", "%s is on denied_path and is permanently off limits for both reads and writes; it cannot be approved and retrying the same path fails the same way", absPath)
+	return msg.New(msg.Denied, "path", "%s is on denied_path and is permanently off limits for both reads and writes; it cannot be approved and retrying the same path fails the same way", absPath)
 }
 
 func readOnlyErr(absPath string) error {
-	return utilsmsg.New(utilsmsg.Denied, "path", "%s is read-only: it can be read but never written, moved or removed; it cannot be approved and retrying the same path fails the same way", absPath)
+	return msg.New(msg.Denied, "path", "%s is read-only: it can be read but never written, moved or removed; it cannot be approved and retrying the same path fails the same way", absPath)
 }
 
 func ResolveWriteIn(sessionID, workDir, path string) (string, error) {
@@ -87,7 +87,7 @@ func ResolveWrite(sessionID, baseDir, path string) (string, error) {
 		return "", err
 	}
 	if abs == "" {
-		return "", utilsmsg.New(utilsmsg.Invalid, "path", "required")
+		return "", msg.New(msg.Invalid, "path", "required")
 	}
 	if err := CheckWrite(abs); err != nil {
 		return "", err
@@ -119,7 +119,7 @@ func ResolveIn(sessionID, workDir, path string) (string, error) {
 		return "", err
 	}
 	if absPath == "" {
-		return "", utilsmsg.New(utilsmsg.Invalid, "path", "required")
+		return "", msg.New(msg.Invalid, "path", "required")
 	}
 	return absPath, nil
 }
@@ -147,9 +147,9 @@ func Resolve(sessionID, baseDir, path string) (string, error) {
 		return restricted, nil
 	}
 	if homeErr != nil {
-		return "", utilsmsg.New(utilsmsg.Denied, "path", "%w; the user was not asked or did not approve this path, so retrying the same path fails the same way", homeErr)
+		return "", msg.New(msg.Denied, "path", "%w; the user was not asked or did not approve this path, so retrying the same path fails the same way", homeErr)
 	}
-	return "", utilsmsg.New(utilsmsg.Denied, "path", "%s holds credentials or key material; the user was not asked or did not approve this path, so retrying the same path fails the same way", restricted)
+	return "", msg.New(msg.Denied, "path", "%s holds credentials or key material; the user was not asked or did not approve this path, so retrying the same path fails the same way", restricted)
 }
 
 // NOTE: 針對唯讀的放行
@@ -203,7 +203,7 @@ func WriteBinds(sessionID, baseDir string, list []string) ([]string, error) {
 			continue
 		}
 		if !filepath.IsAbs(one) && !strings.HasPrefix(one, "~") {
-			return nil, utilsmsg.New(utilsmsg.Invalid, "write_paths", "needs absolute paths, got %q", one)
+			return nil, msg.New(msg.Invalid, "write_paths", "needs absolute paths, got %q", one)
 		}
 		if home, err := go_pkg_filesystem.AbsPath(baseDir, one, go_pkg_filesystem.AbsPathOption{HomeOnly: true}); err == nil {
 			if filesystem.IsDeniedPath(home) {
@@ -217,7 +217,7 @@ func WriteBinds(sessionID, baseDir string, list []string) ([]string, error) {
 
 		abs, err := resolveRaw(baseDir, one)
 		if err != nil {
-			return nil, utilsmsg.New(utilsmsg.Invalid, "write_paths", "%q: %w", one, err)
+			return nil, msg.New(msg.Invalid, "write_paths", "%q: %w", one, err)
 		}
 		if filesystem.IsDeniedPath(abs) {
 			return nil, deniedErr(abs)
@@ -226,7 +226,7 @@ func WriteBinds(sessionID, baseDir string, list []string) ([]string, error) {
 			return nil, readOnlyErr(abs)
 		}
 		if !isGranted(sessionID, abs) {
-			return nil, utilsmsg.New(utilsmsg.Denied, "write_paths", "write path %s was not approved — it has to be approved in this call's prompt; retrying without that changes nothing", abs)
+			return nil, msg.New(msg.Denied, "write_paths", "write path %s was not approved — it has to be approved in this call's prompt; retrying without that changes nothing", abs)
 		}
 		if seen[abs] {
 			continue

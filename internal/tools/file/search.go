@@ -9,10 +9,10 @@ import (
 	"strings"
 
 	go_pkg_filesystem_reader "github.com/pardnchiu/go-pkg/filesystem/reader"
+	"github.com/pardnchiu/go-pkg/utils/msg"
 
 	"github.com/pardnchiu/agenvoy/internal/tools/file/boundary"
 	tooltypes "github.com/pardnchiu/agenvoy/internal/tools/types"
-	utilsmsg "github.com/pardnchiu/agenvoy/internal/utils/msg"
 )
 
 const (
@@ -81,7 +81,7 @@ func searchBatch(ctx context.Context, e *tooltypes.Executor, queries []findQuery
 	case "content":
 		contextLines = max(contextLines, 0)
 	default:
-		return "", utilsmsg.New(utilsmsg.Invalid, "output", "unknown %q; available: files, content", output)
+		return "", msg.New(msg.Invalid, "output", "unknown %q; available: files, content", output)
 	}
 
 	seen := make(map[string]struct{})
@@ -141,7 +141,7 @@ func searchFilesPage(merged []go_pkg_filesystem_reader.File, offset, limit int) 
 
 	raw, err := json.Marshal(list)
 	if err != nil {
-		return "", utilsmsg.Wrap(utilsmsg.Internal, "json: Marshal", "", err)
+		return "", msg.Wrap(msg.Internal, "json: Marshal", "", err)
 	}
 	return string(raw) + page.notice("files"), nil
 }
@@ -234,7 +234,7 @@ func searchContentPage(merged []go_pkg_filesystem_reader.File, offset, limit, co
 
 	raw, err := json.Marshal(list)
 	if err != nil {
-		return "", utilsmsg.Wrap(utilsmsg.Internal, "json: Marshal", "", err)
+		return "", msg.Wrap(msg.Internal, "json: Marshal", "", err)
 	}
 	return string(raw) + page.notice("lines"), nil
 }
@@ -242,13 +242,13 @@ func searchContentPage(merged []go_pkg_filesystem_reader.File, offset, limit, co
 func searchOne(ctx context.Context, e *tooltypes.Executor, dir, pattern, filePattern string, contextLines int, multiline bool) ([]go_pkg_filesystem_reader.File, error) {
 	pattern = strings.TrimSpace(pattern)
 	if pattern == "" {
-		return nil, utilsmsg.New(utilsmsg.Invalid, "pattern", "required")
+		return nil, msg.New(msg.Invalid, "pattern", "required")
 	}
 
 	dir = strings.TrimSpace(dir)
 	absPath, err := boundary.ResolveRead(e.SessionID, boundary.BaseDir(e.WorkDir), dir)
 	if err != nil {
-		return nil, utilsmsg.Trace("tools/file/boundary: ResolveRead", "", err)
+		return nil, msg.Trace("tools/file/boundary: ResolveRead", "", err)
 	}
 
 	var filePatterns []string
@@ -264,7 +264,7 @@ func searchOne(ctx context.Context, e *tooltypes.Executor, dir, pattern, filePat
 			Multiline:       multiline,
 		})
 	if err != nil {
-		return nil, utilsmsg.Wrap(utilsmsg.Internal, "go_pkg_filesystem_reader: SearchFiles", "", err)
+		return nil, msg.Wrap(msg.Internal, "go_pkg_filesystem_reader: SearchFiles", "", err)
 	}
 	if err := ctx.Err(); err != nil {
 		return nil, err

@@ -9,12 +9,12 @@ import (
 	"time"
 
 	go_llm_router "github.com/pardnchiu/go-llm-router/core"
+	"github.com/pardnchiu/go-pkg/utils/msg"
 
 	"github.com/pardnchiu/agenvoy/configs"
 	agenttypes "github.com/pardnchiu/agenvoy/internal/agents/types"
 	"github.com/pardnchiu/agenvoy/internal/runtime/torii"
 	sessionhistory "github.com/pardnchiu/agenvoy/internal/session/history"
-	utilsmsg "github.com/pardnchiu/agenvoy/internal/utils/msg"
 )
 
 func saveNewHistory(ctx context.Context, choice go_llm_router.OutputChoices, session *agenttypes.Session) error {
@@ -50,7 +50,7 @@ func saveNewHistory(ctx context.Context, choice go_llm_router.OutputChoices, ses
 	}
 
 	if err := sessionhistory.Append(session.ID, delta); err != nil {
-		return utilsmsg.Trace("sessionhistory.Append", "", err)
+		return msg.Trace("session/history: Append", "", err)
 	}
 
 	writeSessionHistEntry(ctx, session.ID, choice.Message)

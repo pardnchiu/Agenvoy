@@ -5,9 +5,9 @@ import (
 	"strings"
 
 	go_llm_router "github.com/pardnchiu/go-llm-router/core"
+	"github.com/pardnchiu/go-pkg/utils/msg"
 
 	"github.com/pardnchiu/agenvoy/configs"
-	"github.com/pardnchiu/agenvoy/internal/utils/msg"
 )
 
 type STTRequest struct {
@@ -21,7 +21,7 @@ func Transcribe(ctx context.Context, req STTRequest) (string, error) {
 		return "", msg.New(msg.Unavailable, "speech-to-text model", "not configured; ask the user to select one")
 	}
 
-	agent, err := new(ctx, name)
+	agent, err := newAgent(ctx, name)
 	if err != nil {
 		return "", err
 	}
@@ -37,7 +37,7 @@ func Transcribe(ctx context.Context, req STTRequest) (string, error) {
 		MimeType: req.MimeType,
 	})
 	if err != nil {
-		return "", msg.Wrap(msg.Upstream, "Transcribe", name, err)
+		return "", msg.Wrap(msg.Upstream, "go_llm_router: Transcribe", name, err)
 	}
 	return result.Text, nil
 }

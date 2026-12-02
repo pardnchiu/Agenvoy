@@ -7,17 +7,16 @@ import (
 	"sync"
 
 	go_llm_router "github.com/pardnchiu/go-llm-router/core"
-	go_pkg_utils "github.com/pardnchiu/go-pkg/utils"
-
 	"github.com/pardnchiu/go-llm-router/core/api_key/openrouter"
 	"github.com/pardnchiu/go-llm-router/core/api_key/typesafe"
 	"github.com/pardnchiu/go-llm-router/core/router"
+	go_pkg_utils "github.com/pardnchiu/go-pkg/utils"
+	"github.com/pardnchiu/go-pkg/utils/msg"
 
 	"github.com/pardnchiu/agenvoy/configs"
 	"github.com/pardnchiu/agenvoy/internal/agents/keychain"
 	"github.com/pardnchiu/agenvoy/internal/runtime/torii"
 	"github.com/pardnchiu/agenvoy/internal/session/config"
-	"github.com/pardnchiu/agenvoy/internal/utils/msg"
 )
 
 var Providers = []string{"typesafe", "openrouter"}
@@ -63,7 +62,7 @@ func Available(ctx context.Context) []string {
 				return openrouter.Models(ctx, base, go_llm_router.ModelFilter{DecisionOnly: true})
 			})
 			if err != nil {
-				slog.Debug("decision.Available",
+				slog.Debug(msg.Text(msg.Upstream, "agents/decision: Available"),
 					slog.String("provider", name),
 					slog.String("error", err.Error()))
 				return
@@ -77,11 +76,11 @@ func Available(ctx context.Context) []string {
 	}
 	wg.Wait()
 
-	var out []string
-	for _, list := range found {
-		out = append(out, list...)
+	var list []string
+	for _, models := range found {
+		list = append(list, models...)
 	}
-	return out
+	return list
 }
 
 func Agent(ctx context.Context) (go_llm_router.DecisionAgent, string, error) {
@@ -91,11 +90,11 @@ func Agent(ctx context.Context) (go_llm_router.DecisionAgent, string, error) {
 	}
 	cfg, err := keychain.Config(ctx, name)
 	if err != nil {
-		return nil, name, msg.Trace("internal/agents/keychain: Config", name, err)
+		return nil, name, msg.Trace("agents/keychain: Config", name, err)
 	}
 	agent, err := router.NewDecision(router.Config{Name: name, APIKey: cfg.APIKey})
 	if err != nil {
-		return nil, name, msg.Trace("router.NewDecision", name, err)
+		return nil, name, msg.Trace("router: NewDecision", name, err)
 	}
 	return agent, name, nil
 }
@@ -104,7 +103,7 @@ func Ready(ctx context.Context, attrs ...any) (go_llm_router.DecisionAgent, stri
 	agent, name, err := Agent(ctx)
 	if err != nil {
 		if name != "" {
-			slog.Debug("decision.Agent", append(attrs, slog.String("error", err.Error()))...)
+			slog.Debug(msg.Text(msg.Unavailable, "agents/decision: Agent"), append(attrs, slog.String("error", err.Error()))...)
 		}
 		return nil, name, false
 	}

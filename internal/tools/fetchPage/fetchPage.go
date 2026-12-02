@@ -15,11 +15,11 @@ import (
 	go_browser "github.com/pardnchiu/go-browser/core"
 	go_pkg_filesystem "github.com/pardnchiu/go-pkg/filesystem"
 	go_pkg_utils "github.com/pardnchiu/go-pkg/utils"
+	"github.com/pardnchiu/go-pkg/utils/msg"
 
 	toolregister "github.com/pardnchiu/agenvoy/internal/tools/register"
 	"github.com/pardnchiu/agenvoy/internal/tools/toolcache"
 	tooltypes "github.com/pardnchiu/agenvoy/internal/tools/types"
-	utilsmsg "github.com/pardnchiu/agenvoy/internal/utils/msg"
 )
 
 const (
@@ -97,12 +97,12 @@ No URL yet → search_web; saving a page or file to disk → download_file; a JS
 				Scroll      *int   `json:"scroll"`
 			}
 			if err := json.Unmarshal(args, &params); err != nil {
-				return "", utilsmsg.Wrap(utilsmsg.Invalid, "json.Unmarshal", "", err)
+				return "", msg.Wrap(msg.Invalid, "json: Unmarshal", "", err)
 			}
 
 			link := strings.TrimSpace(params.Link)
 			if link == "" {
-				return "", utilsmsg.New(utilsmsg.Invalid, "link", "required")
+				return "", msg.New(msg.Invalid, "link", "required")
 			}
 
 			outType, err := outputType(params.OutputType)
@@ -178,7 +178,7 @@ func handler(ctx context.Context, link string, keepLinks, sameSession, headless 
 	link = parsed.String()
 
 	if hit, _, _ := isSkipped(link); hit && !force {
-		return "", utilsmsg.New(utilsmsg.Unavailable, link, "blocked")
+		return "", msg.New(msg.Unavailable, link, "blocked")
 	}
 
 	opt := &go_browser.Option{
@@ -202,7 +202,7 @@ func handler(ctx context.Context, link string, keepLinks, sameSession, headless 
 		return "", err
 	}
 	if errors.Is(err, go_browser.ErrChallenge) {
-		return "", utilsmsg.New(utilsmsg.Timeout, link, "verification was not completed in the browser window within %s; ask the user to retry and complete it", challengeWait)
+		return "", msg.New(msg.Timeout, link, "verification was not completed in the browser window within %s; ask the user to retry and complete it", challengeWait)
 	}
 	if err != nil {
 		var fetchErr *go_browser.Error
@@ -210,7 +210,7 @@ func handler(ctx context.Context, link string, keepLinks, sameSession, headless 
 			slog.Debug("go_browser.Fetch",
 				slog.String("url", link),
 				slog.String("error", err.Error()))
-			return "", utilsmsg.Trace("fetch_page "+link, "", err)
+			return "", msg.Trace("fetch_page "+link, "", err)
 		}
 
 		title := ""
@@ -219,11 +219,11 @@ func handler(ctx context.Context, link string, keepLinks, sameSession, headless 
 		}
 		// NOTE: 加入 map 方便後續直接跳過
 		addToSkippedMap(link, fetchErr.Status, title)
-		return "", utilsmsg.New(utilsmsg.Upstream, link, "fetch failed [%d]", fetchErr.Status)
+		return "", msg.New(msg.Upstream, link, "fetch failed [%d]", fetchErr.Status)
 	}
 
 	if saveTo == nil && outType == go_browser.TypeHTML && len(result.Content) > maxFetchLength {
-		return "", utilsmsg.New(utilsmsg.Limit, link, "html content is over the 1 MiB limit; use output_type=markdown, or %s", fullPageHint)
+		return "", msg.New(msg.Limit, link, "html content is over the 1 MiB limit; use output_type=markdown, or %s", fullPageHint)
 	}
 
 	var tree []json.RawMessage
@@ -233,7 +233,7 @@ func handler(ctx context.Context, link string, keepLinks, sameSession, headless 
 			Tree  []json.RawMessage
 		}
 		if err := json.Unmarshal([]byte(result.Content), &serialized); err != nil {
-			return "", utilsmsg.Wrap(utilsmsg.Upstream, "json.Unmarshal", link, err)
+			return "", msg.Wrap(msg.Upstream, "json: Unmarshal", link, err)
 		}
 		result.Title = serialized.Title
 		tree = serialized.Tree
@@ -241,11 +241,11 @@ func handler(ctx context.Context, link string, keepLinks, sameSession, headless 
 
 	if result.Status >= 400 || go_browser.IsErrorPageTitle(result.Title) {
 		addToSkippedMap(link, result.Status, result.Title)
-		tag := utilsmsg.NotFound
+		tag := msg.NotFound
 		if result.Status >= 400 && result.Status != 404 && result.Status != 410 {
-			tag = utilsmsg.Upstream
+			tag = msg.Upstream
 		}
-		return "", utilsmsg.New(tag, link, "fetch failed [%d]: %q", result.Status, result.Title)
+		return "", msg.New(tag, link, "fetch failed [%d]: %q", result.Status, result.Title)
 	}
 
 	var full string
@@ -253,7 +253,7 @@ func handler(ctx context.Context, link string, keepLinks, sameSession, headless 
 	case go_browser.TypeMarkdown:
 		if strings.TrimSpace(result.Content) == "" {
 			addToSkippedMap(link, 0, result.Title)
-			return "", utilsmsg.New(utilsmsg.Upstream, link, "empty content")
+			return "", msg.New(msg.Upstream, link, "empty content")
 		}
 		if !keepLinks && saveTo == nil && len(result.Content) <= maxFetchLength {
 			result.Content = removeNoise(ctx, link, result.Content)
@@ -262,7 +262,7 @@ func handler(ctx context.Context, link string, keepLinks, sameSession, headless 
 	case go_browser.TypeJSON:
 		if len(tree) == 0 {
 			addToSkippedMap(link, 0, result.Title)
-			return "", utilsmsg.New(utilsmsg.Upstream, link, "empty content")
+			return "", msg.New(msg.Upstream, link, "empty content")
 		}
 		var page any = tree
 		if saveTo == nil {
@@ -270,23 +270,23 @@ func handler(ctx context.Context, link string, keepLinks, sameSession, headless 
 		}
 		raw, err := json.Marshal(page)
 		if err != nil {
-			return "", utilsmsg.Wrap(utilsmsg.Internal, "json.Marshal", "tree", err)
+			return "", msg.Wrap(msg.Internal, "json: Marshal", "tree", err)
 		}
 		full = string(raw)
 	default:
 		if strings.TrimSpace(result.Content) == "" {
 			addToSkippedMap(link, 0, result.Title)
-			return "", utilsmsg.New(utilsmsg.Upstream, link, "empty content")
+			return "", msg.New(msg.Upstream, link, "empty content")
 		}
 		full = result.Content
 	}
 
 	if saveTo != nil {
 		if err := go_pkg_filesystem.CheckDir(filepath.Dir(*saveTo), true); err != nil {
-			return "", utilsmsg.Wrap(utilsmsg.Internal, "go_pkg_filesystem.CheckDir", filepath.Dir(*saveTo), err)
+			return "", msg.Wrap(msg.Internal, "go_pkg_filesystem: CheckDir", filepath.Dir(*saveTo), err)
 		}
 		if err := go_pkg_filesystem.WriteFile(*saveTo, full, 0644); err != nil {
-			return "", utilsmsg.Wrap(utilsmsg.Internal, "go_pkg_filesystem.WriteFile", *saveTo, err)
+			return "", msg.Wrap(msg.Internal, "go_pkg_filesystem: WriteFile", *saveTo, err)
 		}
 		return fmt.Sprintf("Downloaded %d chars to %s", len(full), *saveTo), nil
 	}
@@ -312,7 +312,7 @@ func outputType(s string) (int, error) {
 	case "json":
 		return go_browser.TypeJSON, nil
 	default:
-		return 0, utilsmsg.New(utilsmsg.Invalid, "output_type", "%q: want markdown|html|json", s)
+		return 0, msg.New(msg.Invalid, "output_type", "%q: want markdown|html|json", s)
 	}
 }
 

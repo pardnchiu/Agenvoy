@@ -5,10 +5,11 @@ import (
 	"encoding/json"
 	"strings"
 
+	"github.com/pardnchiu/go-pkg/utils/msg"
+
 	"github.com/pardnchiu/agenvoy/internal/agents/exec/memory"
 	toolregister "github.com/pardnchiu/agenvoy/internal/tools/register"
 	tooltypes "github.com/pardnchiu/agenvoy/internal/tools/types"
-	utilsmsg "github.com/pardnchiu/agenvoy/internal/utils/msg"
 )
 
 const (
@@ -63,7 +64,7 @@ Storing a fix once it is confirmed working → write_error; a past run's own ste
 			}
 			if len(args) > 0 {
 				if err := json.Unmarshal(args, &params); err != nil {
-					return "", utilsmsg.Wrap(utilsmsg.Invalid, "json.Unmarshal", "", err)
+					return "", msg.Wrap(msg.Invalid, "json: Unmarshal", "", err)
 				}
 			}
 
@@ -80,7 +81,7 @@ Storing a fix once it is confirmed working → write_error; a past run's own ste
 			case "search":
 				keyword := strings.TrimSpace(params.Keyword)
 				if keyword == "" {
-					return "", utilsmsg.New(utilsmsg.Invalid, "keyword", "required when mode=search")
+					return "", msg.New(msg.Invalid, "keyword", "required when mode=search")
 				}
 				limit := params.Limit
 				if limit <= 0 {
@@ -90,11 +91,11 @@ Storing a fix once it is confirmed working → write_error; a past run's own ste
 
 			case "read":
 				if params.Hash == "" {
-					return "", utilsmsg.New(utilsmsg.Invalid, "hash", "required when mode=read")
+					return "", msg.New(msg.Invalid, "hash", "required when mode=read")
 				}
 				return memory.Read(params.Hash), nil
 			}
-			return "", utilsmsg.New(utilsmsg.Invalid, "mode", "unknown %q; available: search, read", params.Mode)
+			return "", msg.New(msg.Invalid, "mode", "unknown %q; available: search, read", params.Mode)
 		},
 	})
 }

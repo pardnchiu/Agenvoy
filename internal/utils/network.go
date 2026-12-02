@@ -4,14 +4,15 @@ import (
 	"encoding/json"
 	"strings"
 
+	"github.com/pardnchiu/go-pkg/utils/msg"
+
 	"github.com/pardnchiu/agenvoy/configs"
-	utilsmsg "github.com/pardnchiu/agenvoy/internal/utils/msg"
 )
 
 var networkErrors = func() []string {
 	var list []string
 	if err := json.Unmarshal(configs.NetworkError, &list); err != nil {
-		panic(utilsmsg.Wrap(utilsmsg.Internal, "json: Unmarshal", "network_error.json", err))
+		panic(msg.Wrap(msg.Internal, "json: Unmarshal", "network_error.json", err))
 	}
 	return list
 }()

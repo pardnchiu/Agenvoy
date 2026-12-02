@@ -6,6 +6,7 @@ import (
 	"sync"
 
 	go_pkg_filesystem_reader "github.com/pardnchiu/go-pkg/filesystem/reader"
+	"github.com/pardnchiu/go-pkg/utils/msg"
 
 	"github.com/pardnchiu/agenvoy/internal/filesystem"
 )
@@ -27,7 +28,7 @@ func warnLegacyAPITools() {
 				if file.IsDir || filepath.Ext(file.Name) != ".json" {
 					continue
 				}
-				slog.Warn("[Invalid] api tool: no longer loaded; rewrite as a script tool or call the endpoint with http_request",
+				slog.Warn(msg.Text(msg.Invalid, "api tool: no longer loaded; rewrite as a script tool or call the endpoint with http_request"),
 					slog.String("path", file.Path))
 			}
 		}

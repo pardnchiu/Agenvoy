@@ -10,10 +10,10 @@ import (
 
 	go_llm_router "github.com/pardnchiu/go-llm-router/core"
 	go_pkg_filesystem "github.com/pardnchiu/go-pkg/filesystem"
+	"github.com/pardnchiu/go-pkg/utils/msg"
 
 	"github.com/pardnchiu/agenvoy/internal/filesystem"
 	"github.com/pardnchiu/agenvoy/internal/tools/file/boundary"
-	"github.com/pardnchiu/agenvoy/internal/utils/msg"
 )
 
 var mimeExt = map[string]string{
@@ -57,10 +57,10 @@ func Speak(ctx context.Context, req TTSRequest) (string, error) {
 		return "", err
 	}
 	if err := go_pkg_filesystem.CheckDir(filepath.Dir(path), true); err != nil {
-		return "", msg.Wrap(msg.Internal, "go_pkg_filesystem.CheckDir", filepath.Dir(path), err)
+		return "", msg.Wrap(msg.Internal, "go_pkg_filesystem: CheckDir", filepath.Dir(path), err)
 	}
 	if err := os.WriteFile(path, result.Audio, 0600); err != nil {
-		return "", msg.Wrap(msg.Internal, "os.WriteFile", path, err)
+		return "", msg.Wrap(msg.Internal, "os: WriteFile", path, err)
 	}
 	return fmt.Sprintf("saved: %s\nmodel: %s\nbytes: %d", path, modelName, len(result.Audio)), nil
 }
@@ -71,7 +71,7 @@ func speakSend(ctx context.Context, text string, opts go_llm_router.TTSOptions) 
 		return nil, "", msg.New(msg.Unavailable, "text-to-speech model", "not configured; ask the user to select one")
 	}
 
-	agent, err := new(ctx, name)
+	agent, err := newAgent(ctx, name)
 	if err != nil {
 		return nil, name, err
 	}
@@ -84,7 +84,7 @@ func speakSend(ctx context.Context, text string, opts go_llm_router.TTSOptions) 
 
 	result, err := tts.Speak(ctx, text, opts)
 	if err != nil {
-		return nil, name, msg.Wrap(msg.Upstream, "Speak", name, err)
+		return nil, name, msg.Wrap(msg.Upstream, "go_llm_router: Speak", name, err)
 	}
 	return result, name, nil
 }

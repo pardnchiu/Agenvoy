@@ -7,12 +7,13 @@ import (
 	"os"
 	"sync"
 
+	"github.com/pardnchiu/go-pkg/utils/msg"
+
 	"github.com/pardnchiu/agenvoy/internal/filesystem"
 	"github.com/pardnchiu/agenvoy/internal/tools/file/boundary"
 	toolregister "github.com/pardnchiu/agenvoy/internal/tools/register"
 	tooltypes "github.com/pardnchiu/agenvoy/internal/tools/types"
 	"github.com/pardnchiu/agenvoy/internal/utils"
-	utilsmsg "github.com/pardnchiu/agenvoy/internal/utils/msg"
 )
 
 const (
@@ -87,10 +88,10 @@ Locating a file → find_files; opening it in an app → open_file; past version
 				} `json:"files"`
 			}
 			if err := json.Unmarshal(args, &params); err != nil {
-				return "", utilsmsg.Wrap(utilsmsg.Invalid, "json: Unmarshal", "", err)
+				return "", msg.Wrap(msg.Invalid, "json: Unmarshal", "", err)
 			}
 			if len(params.Files) == 0 {
-				return "", utilsmsg.New(utilsmsg.Invalid, "files", "required")
+				return "", msg.New(msg.Invalid, "files", "required")
 			}
 
 			baseDir := boundary.BaseDir(e.WorkDir)
@@ -129,7 +130,7 @@ Locating a file → find_files; opening it in an app → open_file; past version
 
 			raw, err := utils.MarshalPlain(dic)
 			if err != nil {
-				return "", utilsmsg.Wrap(utilsmsg.Internal, "utils: MarshalPlain", "", err)
+				return "", msg.Wrap(msg.Internal, "utils: MarshalPlain", "", err)
 			}
 			return string(raw), nil
 		},
@@ -139,10 +140,10 @@ Locating a file → find_files; opening it in an app → open_file; past version
 func readFile(ctx context.Context, e *tooltypes.Executor, baseDir, path string, offset, limit int, lines []int, contextLines int) (string, error) {
 	absPath, err := boundary.ResolveRead(e.SessionID, baseDir, path)
 	if err != nil {
-		return "", utilsmsg.Trace("tools/file/boundary: ResolveRead", "", err)
+		return "", msg.Trace("tools/file/boundary: ResolveRead", "", err)
 	}
 	if absPath == "" {
-		return "", utilsmsg.New(utilsmsg.Invalid, "path", "required")
+		return "", msg.New(msg.Invalid, "path", "required")
 	}
 
 	offset = max(offset, 1)

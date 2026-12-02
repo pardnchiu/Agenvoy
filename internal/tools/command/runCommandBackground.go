@@ -12,13 +12,13 @@ import (
 
 	go_pkg_sandbox "github.com/pardnchiu/go-pkg/sandbox"
 	go_pkg_utils "github.com/pardnchiu/go-pkg/utils"
+	"github.com/pardnchiu/go-pkg/utils/msg"
 
 	"github.com/pardnchiu/agenvoy/configs"
 	"github.com/pardnchiu/agenvoy/internal/filesystem"
 	"github.com/pardnchiu/agenvoy/internal/tools/interactive"
 	toolregister "github.com/pardnchiu/agenvoy/internal/tools/register"
 	tooltypes "github.com/pardnchiu/agenvoy/internal/tools/types"
-	utilsmsg "github.com/pardnchiu/agenvoy/internal/utils/msg"
 )
 
 func registRunCommandBackground() {
@@ -59,7 +59,7 @@ Anything shorter, or a test or build whose failures you fix next → run_command
 				Next       string   `json:"next"`
 			}
 			if err := json.Unmarshal(args, &params); err != nil {
-				return "", utilsmsg.Wrap(utilsmsg.Invalid, "json.Unmarshal", "", err)
+				return "", msg.Wrap(msg.Invalid, "json: Unmarshal", "", err)
 			}
 			return runCommand(ctx, e, params.Argv, params.WritePaths, params.Network, params.unsandboxed(), &backgroundSpec{
 				timeoutMin: params.TimeoutMin,
@@ -88,7 +88,7 @@ func startBackgroundCommand(ctx context.Context, e *tooltypes.Executor, argv, bi
 
 		cmd, err := go_pkg_sandbox.Wrap(ctx, argv[0], argv[1:], e.WorkDir, sandboxOpt)
 		if err != nil {
-			return "failed: " + utilsmsg.Wrap(utilsmsg.Internal, "go_pkg_sandbox.Wrap", "", err).Error()
+			return "failed: " + msg.Wrap(msg.Internal, "go_pkg_sandbox: Wrap", "", err).Error()
 		}
 		relaySudoCancel(cmd, argv)
 		sink := &tailWriter{limit: configs.MAX_PENDING_RESULT_BYTES - tailHeadroom}

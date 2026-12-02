@@ -7,6 +7,7 @@ import (
 	"strings"
 
 	go_llm_router "github.com/pardnchiu/go-llm-router/core"
+	"github.com/pardnchiu/go-pkg/utils/msg"
 
 	"github.com/pardnchiu/agenvoy/configs"
 	"github.com/pardnchiu/agenvoy/internal/agents/exec/fast"
@@ -85,7 +86,7 @@ func selectWithLLM(ctx context.Context, meta SelectMeta, selectionPrompt string,
 		// * use fallback in the list, item by item
 		next := retryHandler.Check(nil, meta.ModelSet)
 		if ctx.Err() == nil && !rateLimited {
-			slog.Debug("[Unavailable] dispatcher: routing failed, switching to next",
+			slog.Debug(msg.Text(msg.Unavailable, "dispatcher: routing failed, switching to next"),
 				slog.String("name", agent.Name()),
 				slog.String("error", err.Error()))
 		}

@@ -9,12 +9,12 @@ import (
 
 	go_pkg_filesystem "github.com/pardnchiu/go-pkg/filesystem"
 	go_pkg_filesystem_reader "github.com/pardnchiu/go-pkg/filesystem/reader"
+	"github.com/pardnchiu/go-pkg/utils/msg"
 
 	agenttypes "github.com/pardnchiu/agenvoy/internal/agents/types"
 	"github.com/pardnchiu/agenvoy/internal/filesystem"
 	toolregister "github.com/pardnchiu/agenvoy/internal/tools/register"
 	tooltypes "github.com/pardnchiu/agenvoy/internal/tools/types"
-	utilsmsg "github.com/pardnchiu/agenvoy/internal/utils/msg"
 )
 
 type todoInput struct {
@@ -67,10 +67,10 @@ Smalltalk, or one lookup answered straight from one call → skip it.`,
 				Todos []todoInput `json:"todos"`
 			}
 			if err := json.Unmarshal(args, &params); err != nil {
-				return "", utilsmsg.Wrap(utilsmsg.Invalid, "json.Unmarshal", "", err)
+				return "", msg.Wrap(msg.Invalid, "json: Unmarshal", "", err)
 			}
 			if len(params.Todos) == 0 {
-				return "", utilsmsg.New(utilsmsg.Invalid, "todos", "must contain at least one item")
+				return "", msg.New(msg.Invalid, "todos", "must contain at least one item")
 			}
 
 			todos := make([]agenttypes.TodoItem, 0, len(params.Todos))
@@ -78,7 +78,7 @@ Smalltalk, or one lookup answered straight from one call → skip it.`,
 			for i, in := range params.Todos {
 				content := strings.TrimSpace(in.Content)
 				if content == "" {
-					return "", utilsmsg.New(utilsmsg.Invalid, "todos", "#%d has empty content", i+1)
+					return "", msg.New(msg.Invalid, "todos", "#%d has empty content", i+1)
 				}
 				status := strings.TrimSpace(in.Status)
 				switch status {
@@ -90,7 +90,7 @@ Smalltalk, or one lookup answered straight from one call → skip it.`,
 					status = agenttypes.TodoPending
 					pending++
 				default:
-					return "", utilsmsg.New(utilsmsg.Invalid, "todos", "#%d has invalid status %q (want pending / in_progress / completed)", i+1, in.Status)
+					return "", msg.New(msg.Invalid, "todos", "#%d has invalid status %q (want pending / in_progress / completed)", i+1, in.Status)
 				}
 				todos = append(todos, agenttypes.TodoItem{
 					Content:    content,
@@ -99,7 +99,7 @@ Smalltalk, or one lookup answered straight from one call → skip it.`,
 				})
 			}
 			if doing > 1 {
-				return "", utilsmsg.New(utilsmsg.Invalid, "todos", "only one may be in_progress at a time, got %d", doing)
+				return "", msg.New(msg.Invalid, "todos", "only one may be in_progress at a time, got %d", doing)
 			}
 
 			sessionID, taskHash := "", ""
@@ -108,7 +108,7 @@ Smalltalk, or one lookup answered straight from one call → skip it.`,
 			}
 			if taskHash != "" {
 				if err := WriteTodos(sessionID, taskHash, todos); err != nil {
-					return "", utilsmsg.Trace("WriteTodos", "", err)
+					return "", msg.Trace("WriteTodos", "", err)
 				}
 			}
 
@@ -148,7 +148,7 @@ func WriteTodos(sessionID, taskHash string, todos []agenttypes.TodoItem) error {
 	}
 	meta.Todos = todos
 	if writeErr := writePending(sessionID, taskHash, &meta); writeErr != nil {
-		return utilsmsg.Trace("writePending", "", writeErr)
+		return msg.Trace("writePending", "", writeErr)
 	}
 	return nil
 }
