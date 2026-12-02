@@ -77,7 +77,7 @@ agen
 | `make build`                            | 建置（`HEAD` 剛好落在 tag 上時以該 tag 為版本，否則為 `(dev)`）、安裝到 `/usr/local/bin/agen`、更新內建 skill |
 | `make build ENABLE_LAN=1`               | 同 `make build`，另編進 LAN access（build tag `lan`）；預設 build 無法對區網開放 API |
 | `make app`                              | `stop` → `build` → 啟動 TUI                                                   |
-| `make dev`                              | `stop` → `build` → 以 `--enable-claude-code` 啟動 TUI，`page/` 直接讀磁碟（`AGENVOY_PAGE_DIR`），前端改動免重建 |
+| `make dev`                              | `stop` → `build` → 啟動 TUI，`page/` 直接讀磁碟（`AGENVOY_PAGE_DIR`），前端改動免重建 |
 | `make stop`                             | 停止 daemon                                                                   |
 | `make update`                           | 執行內嵌在 binary 中的更新腳本                                                |
 | `make test`                             | `go test -v -count=1 ./...`                                                   |
@@ -97,7 +97,7 @@ Agenvoy 使用 `~/.config/agenvoy/` 保存執行期資料，並將憑證存放�
 | Keychain 項目                                        | 用途                                               |
 | ---------------------------------------------------- | -------------------------------------------------- |
 | `OPENAI_API_KEY`                                     | OpenAI 與 OpenAI 音訊模型                          |
-| `CLAUDE_API_KEY`、`GROK_API_KEY`、`DEEPSEEK_API_KEY`、`MISTRAL_API_KEY`、`NVIDIA_API_KEY` | 對應模型供應商 |
+| `CLAUDE_API_KEY`、`XAI_API_KEY`、`DEEPSEEK_API_KEY`、`MISTRAL_API_KEY`、`NVIDIA_API_KEY` | 對應模型供應商（`xai` 仍會讀取舊版存成 `GROK_API_KEY` 的金鑰） |
 | `OPENROUTER_API_KEY` | OpenRouter 模型與 OpenRouter 音訊模型 |
 | `TYPESAFE_API_KEY` | TypeSafe decision model；於 [TypeSafe Console](https://console.typesafe.ai/keys) 建立 |
 | `CLOUDFLARE_API_KEY`、`CLOUDFLARE_ACCOUNT_ID` | Cloudflare（兩者皆必填；`CLOUDFLARE_GATEWAY_ID` 選填） |
@@ -106,7 +106,9 @@ Agenvoy 使用 `~/.config/agenvoy/` 保存執行期資料，並將憑證存放�
 | `OLLAMA-CLOUD_API_KEY`                               | Ollama Cloud（連字號是名稱的一部分）               |
 | `COMPAT_<NAME>_API_KEY`                              | 名為 `<NAME>` 的本機／自訂 OpenAI 相容端點（選填） |
 
-`copilot`、`codex` 與 `grok-oauth` 不使用 API key，而是從 `/model add` 發起 OAuth 登入。登入視窗會倒數 10 分鐘時限，按 `Esc` 會取消登入並關閉視窗。只有在有圖形介面時才自動開啟瀏覽器（SSH 不開；Linux 需有 `DISPLAY`／`WAYLAND_DISPLAY`，或在 WSL 且有可用的開啟程式），無 GUI 的機器改把連結拿到另一台裝置：`codex` 同時進行瀏覽器登入與 device code 登入，並顯示 device URL 與使用者代碼；`grok-oauth` 可在同一視窗貼回 xAI 顯示的授權碼或 callback URL。`claude-code` 改用本機 `claude` CLI，同樣不需 API key，且須以 `agen --enable-claude-code` 啟動（daemon 必須先停止）才會出現。
+`copilot`、`codex` 與 `grok` 不使用 API key，而是從 `/model add` 發起 OAuth 登入。登入視窗會倒數 10 分鐘時限，按 `Esc` 會取消登入並關閉視窗。只有在有圖形介面時才自動開啟瀏覽器（SSH 不開；Linux 需有 `DISPLAY`／`WAYLAND_DISPLAY`，或在 WSL 且有可用的開啟程式），無 GUI 的機器改把連結拿到另一台裝置：`codex` 同時進行瀏覽器登入與 device code 登入，並顯示 device URL 與使用者代碼；`grok` 可在同一視窗貼回 xAI 顯示的授權碼或 callback URL。`claude-code` 與 `agy`（Antigravity）改用本機的 `claude` 與 `agy` CLI，同樣不需 API key；CLI 在 `PATH` 中時才會出現在 `/model add`、模型清單與 Web UI。
+
+自 v1.6.0 起，xAI 的 provider 前綴對齊 go-llm-router v1.0.0：API key 為 `xai`（原 `grok`），Grok Build OAuth 為 `grok`（原 `grok-oauth`）。`config.json` 中既有的模型名稱不會自動轉換；請先把 `grok@` 改成 `xai@`，再把 `grok-oauth@` 改成 `grok@`，因為 router 只依前綴選擇 provider。
 
 憑證依序從作業系統 keychain（service `agenvoy`）、Linux 的 `~/.config/agenvoy/.secrets`（`secret-tool` 不可用時的備援，權限 0600）與同名環境變數讀取，先找到者生效。
 
@@ -174,7 +176,7 @@ Agenvoy 目前支援 Telegram 與 Discord。兩者都由本機 daemon 主動向�
 
 ### TUI 執行模式
 
-目前 runtime 內建 13 個模型供應商（含 Ollama Cloud），以 `--enable-claude-code` 啟動時另有 `claude-code`；另有 `compat` 項目可接本機或自訂的 OpenAI 相容端點（Ollama、LM Studio、自架 gateway）。
+目前 runtime 內建 13 個模型供應商（含 Ollama Cloud），`claude` 或 `agy` CLI 在 `PATH` 中時另有 `claude-code` 與 `agy`（Antigravity）；另有 `compat` 項目可接本機或自訂的 OpenAI 相容端點（Ollama、LM Studio、自架 gateway）。
 
 `/model add` 會以 `GET /models` 偵測本機的 Ollama（`http://localhost:11434/v1`）與 llama.cpp（`http://localhost:8080/v1`），有回應的會以 **Ollama Local**／**Llama.cpp Local** 附加在 `/model add` 的 **Custom** 分頁末端（偵測逾時 500ms），選取後直接進入模型挑選，不再詢問網址或 key。這兩個端點是內建的（`configs/jsons/local_compat.json`），不會寫入任何設定。其他 port 或主機走 **Local/Custom** 新增，網址會記錄到 `config.json` 的 `compats`。兩種情況的模型清單都由端點自己的 `GET /models` 取得。端點模型以 `<name>@<model>` 註冊，端點名稱轉小寫（`ollama@gemma3:4b`）；舊的 `compat[NAME]@<model>` 寫法仍可使用，`config.json` 每次載入或儲存時會改寫成新格式。
 
@@ -200,7 +202,7 @@ compat 通道只送 request body 與 `Authorization: Bearer <key>`，不夾帶�
 
 在 TUI 的 `/model` 對模型列按 `t`，或在 **Config › Model › Fallback Priority** 每張卡片的 tier 按鈕設定。tier 每次請求都重新讀取，改完不需重啟。
 
-session 固定了模型就不排序也不 fallback；但 session reasoning 為 `auto` 時仍會呼叫 selector 取得 reasoning 等級。否則 dispatcher 會收到每個已註冊模型解析後的 tier；沒設 tier 的模型依名稱判斷（`claude-opus` 為 S、`claude-sonnet` 為 A、`claude-haiku` 為 B、`*-mini` 與 `gemma*`／`qwen*` 等開源模型為 C 等）。排序依工作類型決定：寫程式或明確要求深度、精確 → S 優先；從多個來源蒐集再綜整的研究 → S 優先；審閱、規劃、撰寫與其餘工作 → A 優先；打招呼、短答、閒聊、翻譯 → B 優先；用工具取資料並原樣回傳 → C 優先。LLM dispatcher、decision model 與 subagent planner 共用同一張工作類型表與同一套名稱規則，排序結果一致。同一 tier 內，訂閱制 provider `claude-code`、其次 `codex` 的模型排在其他 provider 之前。同一個模型註冊在多個 provider 時，順序為 `claude-code`、`codex`／`grok-oauth`、`copilot`、直接 API、`openrouter`（比對時 `openrouter` 的模型名去掉 vendor 前綴）；點名或延續的模型維持在最前面，只重排其後的候選。`copilot` 轉售的 context window 較小，長輸入或 `research` 類工作會優先選其他 provider。`pass` 同時由 prompt 與 fallback 規範：dispatcher 被要求一律不回傳 `pass` 模型，selector 回傳的 `pass` 名稱也會被剔除；fallback 依優先順序嘗試其他已註冊模型（排除 `pass`），跳過失敗模型的 provider，並逐一以健康檢查（10 秒）確認可用；整輪皆失敗時最多重試 4 輪才失敗。串流沒有回應時，由 go-llm-router 的串流 idle 逾時結束該次請求；同一模型重試最多 3 次後才切換到下一個模型。context 上限取自 `llm-io.agenvoy.com`，快取 1 小時；`copilot@` 模型會非同步向 GitHub Copilot models API 暖機專用模型限制快取，最多每 24 小時刷新一次；若 chat 模型有回報 `max_context_window_tokens`，就採用該值。未知 Copilot 模型與其他未列模型使用一般 128K 輸入上限。TUI 顯示目前 context token 相對於解析出的輸入上限；歷史達上限 80% 時開始 compact。
+session 固定了模型就不排序也不 fallback；但 session reasoning 為 `auto` 時仍會呼叫 selector 取得 reasoning 等級。否則 dispatcher 會收到每個已註冊模型解析後的 tier；沒設 tier 的模型依名稱判斷（`claude-opus` 為 S、`claude-sonnet` 為 A、`claude-haiku` 為 B、`*-mini` 與 `gemma*`／`qwen*` 等開源模型為 C 等）。排序依工作類型決定：寫程式或明確要求深度、精確 → S 優先；從多個來源蒐集再綜整的研究 → S 優先；審閱、規劃、撰寫與其餘工作 → A 優先；打招呼、短答、閒聊、翻譯 → B 優先；用工具取資料並原樣回傳 → C 優先。LLM dispatcher、decision model 與 subagent planner 共用同一張工作類型表與同一套名稱規則，排序結果一致。同一 tier 內，訂閱制 provider `claude-code`、其次 `codex` 的模型排在其他 provider 之前。同一個模型註冊在多個 provider 時，順序為 `claude-code`、`codex`／`grok`／`agy`、`copilot`、直接 API、`openrouter`（比對時 `openrouter` 的模型名去掉 vendor 前綴）；點名或延續的模型維持在最前面，只重排其後的候選。`copilot` 轉售的 context window 較小，長輸入或 `research` 類工作會優先選其他 provider。`pass` 同時由 prompt 與 fallback 規範：dispatcher 被要求一律不回傳 `pass` 模型，selector 回傳的 `pass` 名稱也會被剔除；fallback 依優先順序嘗試其他已註冊模型（排除 `pass`），跳過失敗模型的 provider，並逐一以健康檢查（10 秒）確認可用；整輪皆失敗時最多重試 4 輪才失敗。串流沒有回應時，由 go-llm-router 的串流 idle 逾時結束該次請求；同一模型重試最多 3 次後才切換到下一個模型。context 上限取自 `llm-io.agenvoy.com`，快取 1 小時；`copilot@` 模型會非同步向 GitHub Copilot models API 暖機專用模型限制快取，最多每 24 小時刷新一次；若 chat 模型有回報 `max_context_window_tokens`，就採用該值。未知 Copilot 模型與其他未列模型使用一般 128K 輸入上限。TUI 顯示目前 context token 相對於解析出的輸入上限；歷史達上限 80% 時開始 compact。
 
 主 agent 一旦分派，只負責拆分任務、呼叫 leg 與綜整結果；每條 leg 只做一種工作——collect、analyze、compare、review、transform 或 code。`reasoning_guide` 的 `subagent_dispatch` 主題會把同一套 tier 整體降一階（S→A、A→B、B→C）提供給主 agent 參考：collect → fetch（C>B>A>S）、transform → chat（C>B>A>S）、analyze／compare／review → work（B>A>C>S）、程式碼或高精確工作 → code（A>B>C>S）；這是給主 agent 的選模建議，程式本身不強制。每條 leg 的 `model` 為必填，以即時的 registry 驗證，啟動後新增的模型也能使用，未註冊或 `pass` 模型會被拒絕。明確指定的模型會覆蓋 `self_id` session 自己固定的模型；傳 `auto` 時先沿用該 session 固定的模型，沒有才由 dispatcher 依 leg 的任務選模。`reasoning` 預設 `auto`（沿用 session 設定，仍為 `auto` 時由 selector 決定），不合法的值直接回傳錯誤並列出可用等級。最多同時執行 `MAX_CONCURRENT_SUBAGENTS` 條 leg，報告寫入 `~/.config/agenvoy/download/temp-<report_name>.md`。
 
@@ -236,7 +238,7 @@ decision model 以不到一秒的時間回答型別化的問題（從選項中�
 | `research` | 從多個來源蒐集並下結論：研究、分析、比較、報告 | S>A>B>C | `high` |
 | `work` | 規劃、review、起草或整理使用者手上的內容，及其他 | A>S>B>C | `medium` |
 
-Grok 文字模型（`imagine` 圖片模型以外的所有 `grok-*`）在帶工具的請求中都會附上 xAI 伺服器端的 `x_search` 工具，可自行搜尋 X 的貼文、帳號與串文（由 xAI 依抓取的貼文與帳號數計費）。有註冊這類、且不是 `pass` 的 `grok` 或 `grok-oauth` 模型時，dispatcher prompt 另會要求：凡是與 X 相關的請求，不論工作類型都優先選這些模型。
+Grok 文字模型（`imagine` 圖片模型以外的所有 `grok-*`）在帶工具的請求中都會附上 xAI 伺服器端的 `x_search` 工具，可自行搜尋 X 的貼文、帳號與串文（由 xAI 依抓取的貼文與帳號數計費）。有註冊這類、且不是 `pass` 的 `grok` 或 `xai` 模型時，dispatcher prompt 另會要求：凡是與 X 相關的請求，不論工作類型都優先選這些模型。同樣地，有註冊不是 `pass` 的 `agy` 模型時，需要網路搜尋且與 X 無關的請求會優先選它，因為 Antigravity 原生支援網路搜尋。
 
 tier 取自 `model_tag`，沒設定的依模型名稱判斷；`pass` 模型不參與此排序，也不進入 fallback，請求點名也不選；只有指定給某個 session 時才會使用。預設 dispatcher 的 prompt 使用同樣五種工作類型與 tier 順序：第一行回工作類型、第二行回模型名單，因此不需要 decision model 也能取得上表的 reasoning 等級。三件事各自獨立：**用哪個 selector**（已設定 decision model → decision model 與 dispatcher 模型同時執行，否則只用 dispatcher 模型）、**用哪個模型**（session 模型為 `auto` 時才採用 selector 的排序，指定模型則維持）、**用哪個 reasoning 等級**（session reasoning 為 `auto` 時才採用 selector 的等級，selector 沒給時退回 `medium`，其他等級維持）。請求自帶的等級（例如 `reasoning_effort`）仍優先於兩者。新 session（含 `temp-`）預設 reasoning 為 `medium`，需改為 `auto` 才會採用 selector 的等級。
 
@@ -385,7 +387,7 @@ agen
 | `Shift+W` / `Shift+S` | 反向／正向切換 session 模型 |
 | `Shift+A` / `Shift+D` | 切換 reasoning 等級（含 `auto`） |
 | `Shift+F`             | 切換 fast mode              |
-| `Shift+U`             | 查看 provider 額度與餘額    |
+| `Shift+U`             | 在狀態列右下角顯示目前 session 模型所屬 provider 的額度（載入時顯示 spinner）；模型為 `auto` 或沒有額度來源時，跳出可查額度的 provider 選單，`agy` 分為 `agy`（Gemini 模型）與 `agy-claude`（其他模型） |
 | `Shift+G`             | 切換是否載入工作目錄的 `CLAUDE.md`／`AGENTS.md` 專案指引；開啟時狀態列顯示檔名 |
 | `Shift+Tab`           | 切換 `⏵⏵ auto`／`⏸ safe`（見[權限模式](#權限模式)）；只要沒有任務在執行且未開啟指令選單即可使用 |
 
@@ -495,7 +497,7 @@ LAN access 只編進以 `make build ENABLE_LAN=1` 建置的 binary（build tag `
 | `GET`           | `/v1/models`                    | 列出已註冊模型（OpenAI `{object:"list", data:[...]}` 格式，另附 `models` 名稱陣列，含 `auto`） |
 | `GET`           | `/v1/models/*id`                | 讀取單一已註冊模型                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
 | `POST` `DELETE` | `/v1/models` `/v1/models/*name` | **local** — `POST` 收 `{prefix, models}`，以 `models` 整組取代該 prefix 底下的已註冊模型（未列出的會被移除），回 `{ok, added, removed}`；`prefix` 須為 `GET /v1/providers` 的 provider id，或本機／自訂端點的名稱（`ollama`、`llama.cpp`，或經 `POST /v1/provider/compat/key` 記錄的名稱）。`DELETE` 移除單一模型，不存在回 404，使用中的 session 重設為 `auto` |
-| `GET` `POST`    | `/v1/model`                     | **local** — 讀取或設定模型路由：`dispatcher`、`summary`、`image`、`decision`、`stt`、`tts`；讀取時另回傳 `image_options`、`image_providers`、`decision_options`、`audio_providers`。`dispatcher` 與 `summary` 使用已註冊模型名稱（`prefix@model`）；`image` 使用 provider 名稱（`openai`、`codex`、`grok`、`grok-oauth`、`gemini`、`openrouter`）；`decision` 必須是 `decision_options` 中的模型；`stt`、`tts` 必須是 `GET /v1/model/audio` 回傳的可用選項。`POST` 為部分更新，未帶或 `null` 不變，空字串清除設定，`off` 僅可作為清除 `image` 的別名。無效模型、provider 或音訊選項會被拒絕，且不會寫入。`dispatcher_beta` 為布林值；尚未設定 decision model 卻設為 `true` 時回 400。 |
+| `GET` `POST`    | `/v1/model`                     | **local** — 讀取或設定模型路由：`dispatcher`、`summary`、`image`、`decision`、`stt`、`tts`；讀取時另回傳 `image_options`、`image_providers`、`decision_options`、`audio_providers`。`dispatcher` 與 `summary` 使用已註冊模型名稱（`prefix@model`）；`image` 使用 provider 名稱（`openai`、`codex`、`xai`、`grok`、`gemini`、`openrouter`）；`decision` 必須是 `decision_options` 中的模型；`stt`、`tts` 必須是 `GET /v1/model/audio` 回傳的可用選項。`POST` 為部分更新，未帶或 `null` 不變，空字串清除設定，`off` 僅可作為清除 `image` 的別名。無效模型、provider 或音訊選項會被拒絕，且不會寫入。`dispatcher_beta` 為布林值；尚未設定 decision model 卻設為 `true` 時回 400。 |
 | `GET`           | `/v1/model/audio`               | **local** — 列出由已設定 OpenAI、Gemini 與 OpenRouter provider 取得的 `stt_options`、`tts_options`；各清單快取 15 分鐘。                                                                                                                                                                                                                                                                                                                                                                                                                     |
 | `GET` `POST`    | `/v1/model/priority`            | **local** — 讀取／調整已註冊模型的順序。順序決定 fallback 優先度，選中的模型失敗後，其餘模型由上而下依序嘗試（排除 `pass`），最後一個非 `pass` 模型為最後防線。`GET` 另回傳 `tiers`（`{model: tier}`）與 `tier_options`（`[{tier, detail}]`，空 tier 排在第一個）。`POST` `{models}` 依序把列出的名稱移到最前面，其餘接在後面；未知名稱回 400                                                                                                                                                                                            |
 | `POST`          | `/v1/model/tier`                | **local** — `{model, tier}` 設定單一模型的 tier（`S` `A` `B` `C` `pass`）；`""` 清除。未註冊的模型或未知 tier 回 400                                                                                                                                                                                                                                                                                                                                                                                         |
@@ -545,15 +547,14 @@ LAN access 只編進以 `make build ENABLE_LAN=1` 建置的 binary（build tag `
 | Method   | Path                             | 說明                                                                                                                                                                                                                                                                                                                                                                     |
 | -------- | -------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | `GET`    | `/v1/providers`                  | **local** — 列出 provider 及其可用操作                                                                                                                                                                                                                                                                                                                                   |
-| `GET`    | `/v1/providers/quota`            | **local** — `claude-code`（解析 `claude -p /usage`，不打 API）、`codex`、`grok-oauth`、`copilot` 的剩餘額度與 `openrouter`、`deepseek` 的剩餘餘額，回 `{quota:{<id>:{remaining:{five_hour?,week?,total?,balance?}}}}`，平行取得，上限 10 秒。成功的結果在 ToriiDB 快取 3 分鐘並帶 `cached:true`；`?refresh=1` 清除快取重讀，存入 API key 或完成 OAuth 也會自動清掉該 provider 的快取。取不到的 provider 回 `error` 而非 `remaining`，且不進快取 |
+| `GET`    | `/v1/providers/quota`            | **local** — `claude-code`（解析 `claude -p /usage`，不打 API）、`agy` 與 `agy-claude`（Antigravity 的 Gemini 與其他模型兩組，解析 `agy -p /usage`）、`codex`、`grok`、`copilot` 的剩餘額度與 `openrouter`、`deepseek` 的剩餘餘額，回 `{quota:{<id>:{remaining:{five_hour?,week?,total?,balance?}}}}`，平行取得，上限 10 秒。成功的結果在 ToriiDB 快取 3 分鐘並帶 `cached:true`；`?refresh=1` 清除快取重讀，存入 API key 或完成 OAuth 也會自動清掉該 provider 的快取。取不到的 provider 回 `error` 而非 `remaining`，且不進快取 |
 | `GET`    | `/v1/model/quota?model=<name>`   | **local** — 單一模型所屬 provider 的最新剩餘額度，每次呼叫都重新查詢（逾時 15 秒）：`{"quota":"61%/40%"}`（5h／週／總額度百分比以 `/` 串接，餘額型為 `$12.34`），provider 不提供額度時回 `""`。Web 聊天在每次完成後呼叫 |
 | `POST`   | `/v1/provider/:provider/key`     | **local** — 設定 API key。其他 provider 的 body 為 `{api_key}`，存為 `<PROVIDER>_API_KEY`；`cloudflare` 另需 `account_id`（可選 `gateway_id`）；`compat` 的 body 為 `{name, url, api_key?}`：網址記錄到 `compats`，有帶 key 時存為 `COMPAT_<NAME>_API_KEY`；不支援 API key 的 provider 回 400                                                                                                                                                                                                                                     |
-| `GET`    | `/v1/provider/:provider/oauth`   | **local** — SSE OAuth 登入：`copilot` 為 device code（送 `{url, user_code}`）；`codex` 送瀏覽器 `{url}`，並由同時進行的 device code 登入送 `{device_url, user_code}`；`grok-oauth` 送瀏覽器 `{url}`；`claude-code` 只檢查 `claude` 執行檔；結束送 `{done, ok, error?}`，不支援 OAuth 的 provider 回 400 |
-| `POST`   | `/v1/provider/:provider/oauth/code` | **local** — `{code}`，僅 `grok-oauth`。瀏覽器連不到 loopback listener 時，以 xAI 顯示的授權碼或 callback URL 完成等待中的登入；其他 provider、空值或驗證失敗回 400 |
-| `DELETE` | `/v1/provider/:provider/oauth`   | **local** — 清除已儲存的 provider 登入（`codex`、`copilot`、`grok-oauth`）。token 的 keychain 鍵名由 OAuth 套件自己持有（`CODEX_OAUTH_TOKEN` 與各自的舊名）,因此改走它們的 `ClearToken`,而非 `DELETE /v1/key`                                                                                                                                                            |
-| `GET`    | `/v1/provider/:provider/models`  | **local** — 以該 provider 的憑證向其官方端點列出可用模型（`claude-code` 透過本機 `claude` CLI），回 `{models, windows}`；`windows` 為 model id 對 `{in, out}` context 大小的對照，取自 `llm-io.agenvoy.com`，查無資料的模型不會出現。本機／自訂端點名稱（`ollama`、`llama.cpp` 或已記錄的名稱）會向該端點的 `GET /models` 查詢。上游失敗回 502，不支援列模型的 provider 回 400；清單快取 15 分鐘 |
+| `GET`    | `/v1/provider/:provider/oauth`   | **local** — SSE OAuth 登入：`copilot` 為 device code（送 `{url, user_code}`）；`codex` 送瀏覽器 `{url}`，並由同時進行的 device code 登入送 `{device_url, user_code}`；`grok` 送瀏覽器 `{url}`；`claude-code` 與 `agy` 只檢查各自的執行檔；結束送 `{done, ok, error?}`，不支援 OAuth 的 provider 回 400 |
+| `POST`   | `/v1/provider/:provider/oauth/code` | **local** — `{code}`，僅 `grok`。瀏覽器連不到 loopback listener 時，以 xAI 顯示的授權碼或 callback URL 完成等待中的登入；其他 provider、空值或驗證失敗回 400 |
+| `DELETE` | `/v1/provider/:provider/oauth`   | **local** — 清除已儲存的 provider 登入（`codex`、`copilot`、`grok`）。token 的 keychain 鍵名由 OAuth 套件自己持有（`CODEX_OAUTH_TOKEN` 與各自的舊名）,因此改走它們的 `ClearToken`,而非 `DELETE /v1/key`                                                                                                                                                            |
+| `GET`    | `/v1/provider/:provider/models`  | **local** — 以該 provider 的憑證向其官方端點列出可用模型（`claude-code` 與 `agy` 透過各自的本機 CLI），回 `{models, windows}`；`windows` 為 model id 對 `{in, out}` context 大小的對照，取自 `llm-io.agenvoy.com`，查無資料的模型不會出現。本機／自訂端點名稱（`ollama`、`llama.cpp` 或已記錄的名稱）會向該端點的 `GET /models` 查詢。上游失敗回 502，不支援列模型的 provider 回 400；清單快取 15 分鐘 |
 | `GET`    | `/v1/provider/:provider/console` | **local** — 以 302 導向 provider 的主控台：`?page=key` 為 API key 頁、`plan` 為訂閱方案頁；provider 有方案頁時預設 `plan`，否則 `key`；該頁不存在時回 404                                                                                                                                                                                                                |
-| `POST`   | `/v1/cmd/claude/login`           | **local** — 開啟終端機執行 `claude auth login`（**Config › Model** 中 Claude Code 卡片的 **Login** 按鈕），回 202 `{status:"opened"}`；`PATH` 找不到 `claude` CLI 時回 404 `[Not found] claude`，無法開啟終端機時回 501 |
 
 **MCP**
 
@@ -617,7 +618,7 @@ LAN access 只編進以 `make build ENABLE_LAN=1` 建置的 binary（build tag `
 | `GET` `POST` | `/v1/config/skill_source` | **local** — 讀取／設定外部 skill 來源。`GET` 回 `{sources, disabled}`；`POST` `{disabled:[...]}`，未知來源回 400，儲存後重新掃描 skill |
 | `GET` `POST` | `/v1/config/security` | **local** — 讀取／設定 Security 開關。`GET` 回 `{command_network, hook_network, lan_access, lan_available}`（`true` 表示允許網路／開啟 LAN；`lan_available` 表示此 build 是否編進 LAN access，未編進時 `lan_access` 恆為 `false`）。`POST` 可帶三個布林值中的任意幾個，寫入 `config.json` 的 `command_network_disabled`、`hook_network_disabled`、`lan_access_enabled`，回 `{ok}`；三者皆未帶時回 400，未編進 LAN access 的 build 帶 `lan_access` 回 403 |
 | `GET`        | `/v1/system/update`     | **local** — 回 `{version, latest, update_available}`，`latest` 為 GitHub latest release 轉址指向的 tag，兩者不同即 `update_available` 為 true；取不到 release 時回 502 `{version, error}` |
-| `POST`       | `/v1/cmd/update`        | **local** — 開啟終端機執行 `agen update`，回 202 `{status:"opened"}`（v1.5.0 之後由 `POST /v1/system/update` 移至此，尚未發版）：macOS 透過 `osascript` 開 Terminal.app，WSL 以 `cmd.exe start wsl.exe` 進入目前的 distro，Linux 使用第一個可用的終端機模擬器（需要 `DISPLAY` 或 `WAYLAND_DISPLAY`，daemon 環境缺少時從 systemd user environment 取得）。更新失敗時視窗保持開啟直到按 Enter。無法開啟終端機時回 501 `[Unavailable] terminal`，請手動執行 `agen update` |
+| `POST`       | `/v1/cmd/update`        | **local** — 開啟終端機執行 `agen update`，回 202 `{status:"opened"}`（v1.5.1 起由 `POST /v1/system/update` 移至此）：macOS 透過 `osascript` 開 Terminal.app，WSL 以 `cmd.exe start wsl.exe` 進入目前的 distro，Linux 使用第一個可用的終端機模擬器（需要 `DISPLAY` 或 `WAYLAND_DISPLAY`，daemon 環境缺少時從 systemd user environment 取得）。更新失敗時視窗保持開啟直到按 Enter。無法開啟終端機時回 501 `[Unavailable] terminal`，請手動執行 `agen update` |
 
 設定路由實際為單一的 `GET`／`POST /v1/config/:target`；未知的 target 回 404 `{"error":"unknown config target"}`，`reply_lang` 只能讀取。
 
@@ -638,6 +639,7 @@ LAN access 只編進以 `make build ENABLE_LAN=1` 建置的 binary（build tag `
 | 工具系統   | `find_tools`                      | 發現既有工具並以工具回傳交付其 schema（`mode=search\|list`） |
 |            | `run_tool`                        | 依名稱與 args 執行 TurnContext 工具清單中的工具（呼叫前先以 `find_tools` 取 schema）；`claude-code` provider 不提供 |
 |            | `write_tool`                      | 在 `~/.config/agenvoy/tools/script` 建立、修正或丟棄 script 工具的 `tool.json`／`script.py`（`mode=write\|patch\|remove`）。`⏸ safe` 下需確認 |
+|            | `validate_tool`                   | 不執行即檢查 script 工具的 `tool.json` 與 `script.py` 格式 |
 |            | `test_tool`                       | 上線前在沙箱內執行 script 工具                                                                                                                                                                                                                                                            |
 | Skill      | `run_skill`                       | 載入具名 skill 的參考素材                                                                                                                                                                                                                                                                 |
 |            | `write_skill`                     | 修改 `~/.config/agenvoy/skills` 的唯一途徑：寫入、修改或丟棄 skill（`mode=write\|patch\|remove`），或從其他位置整個複製含 `SKILL.md` 的 skill 目錄進來，含二進位檔（`mode=copy`；略過 symlink 與敏感檔，名稱已存在時拒絕）。改到已 trust 的 skill 會撤銷其 trust。`⏸ safe` 下需確認 |
