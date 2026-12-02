@@ -56,9 +56,12 @@ func Config(ctx context.Context, name string) (go_llm_router.Config, error) {
 		return go_llm_router.Config{APIKey: apiKey}, nil
 
 	case "xai":
-		apiKey := go_pkg_keychain.Get("GROK_API_KEY")
+		apiKey := go_pkg_keychain.Get("XAI_API_KEY")
 		if apiKey == "" {
-			return go_llm_router.Config{}, utilsmsg.New(utilsmsg.Denied, "keychain GROK_API_KEY", "not set; ask the user to add it with `/model add`")
+			apiKey = go_pkg_keychain.Get("GROK_API_KEY")
+		}
+		if apiKey == "" {
+			return go_llm_router.Config{}, utilsmsg.New(utilsmsg.Denied, "keychain XAI_API_KEY", "not set; ask the user to add it with `/model add`")
 		}
 		return go_llm_router.Config{APIKey: apiKey}, nil
 
