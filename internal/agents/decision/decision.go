@@ -7,16 +7,17 @@ import (
 	"sync"
 
 	go_llm_router "github.com/pardnchiu/go-llm-router/core"
-	openrouter "github.com/pardnchiu/go-llm-router/core/api_key/openrouter"
-	"github.com/pardnchiu/go-llm-router/core/api_key/typesafe"
-	"github.com/pardnchiu/go-llm-router/core/router"
 	go_pkg_utils "github.com/pardnchiu/go-pkg/utils"
 
+	"github.com/pardnchiu/go-llm-router/core/api_key/openrouter"
+	"github.com/pardnchiu/go-llm-router/core/api_key/typesafe"
+	"github.com/pardnchiu/go-llm-router/core/router"
+
 	"github.com/pardnchiu/agenvoy/configs"
-	agentkeychain "github.com/pardnchiu/agenvoy/internal/agents/keychain"
+	"github.com/pardnchiu/agenvoy/internal/agents/keychain"
 	"github.com/pardnchiu/agenvoy/internal/runtime/torii"
 	"github.com/pardnchiu/agenvoy/internal/session/config"
-	utilsmsg "github.com/pardnchiu/agenvoy/internal/utils/msg"
+	"github.com/pardnchiu/agenvoy/internal/utils/msg"
 )
 
 var Providers = []string{"typesafe", "openrouter"}
@@ -50,7 +51,7 @@ func Available(ctx context.Context) []string {
 	var wg sync.WaitGroup
 	for i, name := range Providers {
 		wg.Go(func() {
-			cfg, err := agentkeychain.Config(ctx, name+"@")
+			cfg, err := keychain.Config(ctx, name+"@")
 			if err != nil {
 				return
 			}
@@ -86,15 +87,15 @@ func Available(ctx context.Context) []string {
 func Agent(ctx context.Context) (go_llm_router.DecisionAgent, string, error) {
 	name := Selected()
 	if name == Off {
-		return nil, "", utilsmsg.New(utilsmsg.Unavailable, "decision model", "off; set it in /model decision")
+		return nil, "", msg.New(msg.Unavailable, "decision model", "off; set it in /model decision")
 	}
-	cfg, err := agentkeychain.Config(ctx, name)
+	cfg, err := keychain.Config(ctx, name)
 	if err != nil {
-		return nil, name, utilsmsg.Trace("internal/agents/keychain: Config", name, err)
+		return nil, name, msg.Trace("internal/agents/keychain: Config", name, err)
 	}
 	agent, err := router.NewDecision(router.Config{Name: name, APIKey: cfg.APIKey})
 	if err != nil {
-		return nil, name, utilsmsg.Trace("router.NewDecision", name, err)
+		return nil, name, msg.Trace("router.NewDecision", name, err)
 	}
 	return agent, name, nil
 }

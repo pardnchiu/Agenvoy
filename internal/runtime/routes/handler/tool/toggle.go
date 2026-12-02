@@ -30,7 +30,10 @@ func Toggle() gin.HandlerFunc {
 		}
 
 		translator := runtimetooladapter.New(configs.SCRIPT_TOOL_PREFIX)
-		translator.Scan(filesystem.ScriptToolsDir)
+		if err := translator.Scan(filesystem.ScriptToolsDir); err != nil {
+			c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+			return
+		}
 		if !slices.Contains(toolNames(translator), name) {
 			c.JSON(http.StatusNotFound, gin.H{"error": utilsmsg.New(utilsmsg.NotFound, "script tool", "%q", name).Error()})
 			return

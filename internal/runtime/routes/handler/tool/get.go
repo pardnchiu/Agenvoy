@@ -23,7 +23,10 @@ func Get() gin.HandlerFunc {
 		}
 
 		translator := runtimetooladapter.New(configs.SCRIPT_TOOL_PREFIX)
-		translator.Scan(filesystem.ScriptToolsDir)
+		if err := translator.Scan(filesystem.ScriptToolsDir); err != nil {
+			c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+			return
+		}
 		doc, dir, ok := translator.Lookup(name)
 		if !ok || !slices.Contains(toolNames(translator), name) {
 			c.JSON(http.StatusNotFound, gin.H{"error": utilsmsg.New(utilsmsg.NotFound, "script tool", "%q", name).Error()})
@@ -45,7 +48,10 @@ func Get() gin.HandlerFunc {
 func List() gin.HandlerFunc {
 	return func(c *gin.Context) {
 		translator := runtimetooladapter.New(configs.SCRIPT_TOOL_PREFIX)
-		translator.Scan(filesystem.ScriptToolsDir)
+		if err := translator.Scan(filesystem.ScriptToolsDir); err != nil {
+			c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+			return
+		}
 		alwaysAllowNames := translator.AlwaysAllowNames()
 		allowed := agentsexecallowtool.Read()
 

@@ -1,4 +1,3 @@
-// * last modified: 26/11/18
 package audio
 
 import (
@@ -11,14 +10,14 @@ import (
 	go_llm_router "github.com/pardnchiu/go-llm-router/core"
 	"github.com/pardnchiu/go-llm-router/core/api_key/gemini"
 	"github.com/pardnchiu/go-llm-router/core/api_key/openai"
-	openrouter "github.com/pardnchiu/go-llm-router/core/api_key/openrouter"
+	"github.com/pardnchiu/go-llm-router/core/api_key/openrouter"
 	"github.com/pardnchiu/go-llm-router/core/router"
 
 	"github.com/pardnchiu/agenvoy/configs"
-	agentkeychain "github.com/pardnchiu/agenvoy/internal/agents/keychain"
+	"github.com/pardnchiu/agenvoy/internal/agents/keychain"
 	"github.com/pardnchiu/agenvoy/internal/runtime/torii"
 	"github.com/pardnchiu/agenvoy/internal/session/config"
-	utilsmsg "github.com/pardnchiu/agenvoy/internal/utils/msg"
+	"github.com/pardnchiu/agenvoy/internal/utils/msg"
 )
 
 var Providers = []string{"openai", "gemini", "openrouter"}
@@ -66,7 +65,7 @@ func Options(ctx context.Context, target int) []string {
 	for i, name := range Providers {
 		wg.Go(func() {
 			// NOTE: 檢查 keychain 是否存在
-			cfg, err := agentkeychain.Config(ctx, name+"@")
+			cfg, err := keychain.Config(ctx, name+"@")
 			if err != nil {
 				return
 			}
@@ -77,8 +76,10 @@ func Options(ctx context.Context, target int) []string {
 				switch name {
 				case "openai":
 					return openai.Models(ctx, base, filter)
+
 				case "gemini":
 					return gemini.Models(ctx, base, filter)
+
 				case "openrouter":
 					return openrouter.Models(ctx, base, filter)
 				}
@@ -133,9 +134,9 @@ func Prune(ctx context.Context, target int) {
 }
 
 func new(ctx context.Context, name string) (go_llm_router.Agent, error) {
-	cfg, err := agentkeychain.Config(ctx, name)
+	cfg, err := keychain.Config(ctx, name)
 	if err != nil {
-		return nil, utilsmsg.Trace("internal/agents/keychain: Config", name, err)
+		return nil, msg.Trace("internal/agents/keychain: Config", name, err)
 	}
 
 	agent, err := router.New(router.Config{
@@ -147,7 +148,7 @@ func new(ctx context.Context, name string) (go_llm_router.Agent, error) {
 		GatewayID: cfg.GatewayID,
 	})
 	if err != nil {
-		return nil, utilsmsg.Wrap(utilsmsg.Invalid, "router.New", name, err)
+		return nil, msg.Wrap(msg.Invalid, "router.New", name, err)
 	}
 	return agent, nil
 }
