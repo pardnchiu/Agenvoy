@@ -97,7 +97,7 @@ Agenvoy stores runtime data in `~/.config/agenvoy/` and keeps credentials in the
 | Keychain entry                                       | Used by                                                                     |
 | ---------------------------------------------------- | --------------------------------------------------------------------------- |
 | `OPENAI_API_KEY`                                     | OpenAI and OpenAI audio models                                              |
-| `CLAUDE_API_KEY`, `GROK_API_KEY`, `DEEPSEEK_API_KEY`, `MISTRAL_API_KEY`, `NVIDIA_API_KEY` | The matching model providers (`GROK_API_KEY` is the `xai` provider) |
+| `CLAUDE_API_KEY`, `XAI_API_KEY`, `DEEPSEEK_API_KEY`, `MISTRAL_API_KEY`, `NVIDIA_API_KEY` | The matching model providers (`xai` still reads a key stored as `GROK_API_KEY`) |
 | `OPENROUTER_API_KEY` | OpenRouter models and OpenRouter audio models |
 | `TYPESAFE_API_KEY` | TypeSafe decision models; create one in the [TypeSafe Console](https://console.typesafe.ai/keys) |
 | `CLOUDFLARE_API_KEY`, `CLOUDFLARE_ACCOUNT_ID` | Cloudflare (both required; `CLOUDFLARE_GATEWAY_ID` is optional) |

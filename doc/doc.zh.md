@@ -97,7 +97,7 @@ Agenvoy 使用 `~/.config/agenvoy/` 保存執行期資料，並將憑證存放�
 | Keychain 項目                                        | 用途                                               |
 | ---------------------------------------------------- | -------------------------------------------------- |
 | `OPENAI_API_KEY`                                     | OpenAI 與 OpenAI 音訊模型                          |
-| `CLAUDE_API_KEY`、`GROK_API_KEY`、`DEEPSEEK_API_KEY`、`MISTRAL_API_KEY`、`NVIDIA_API_KEY` | 對應模型供應商（`GROK_API_KEY` 對應 `xai` provider） |
+| `CLAUDE_API_KEY`、`XAI_API_KEY`、`DEEPSEEK_API_KEY`、`MISTRAL_API_KEY`、`NVIDIA_API_KEY` | 對應模型供應商（`xai` 仍會讀取舊版存成 `GROK_API_KEY` 的金鑰） |
 | `OPENROUTER_API_KEY` | OpenRouter 模型與 OpenRouter 音訊模型 |
 | `TYPESAFE_API_KEY` | TypeSafe decision model；於 [TypeSafe Console](https://console.typesafe.ai/keys) 建立 |
 | `CLOUDFLARE_API_KEY`、`CLOUDFLARE_ACCOUNT_ID` | Cloudflare（兩者皆必填；`CLOUDFLARE_GATEWAY_ID` 選填） |
