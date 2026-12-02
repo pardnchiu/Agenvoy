@@ -42,7 +42,7 @@
    The installer opens the TUI and starts the daemon when it finishes; run `agen` to open it again later.
 2. **Add a model** — type `/model add` and sign in with a subscription you already have (Copilot, ChatGPT, Claude) or paste an API key.
 
-Then just ask. New here? [From Copilot sign-in to first answer in 5 minutes](https://agenvoy.com/quickstart).
+Then just ask. New here? [From Copilot sign-in to first answer in 5 minutes](https://agenvoy.com/quickstart-install).
 
 <details>
 <summary><strong>macOS</strong></summary>
@@ -293,7 +293,7 @@ OpenClaw, Hermes Agent, DeepSeek Harness and pi are TypeScript or Python project
 | Secret masking | Keys and tokens in tool output are masked before the model or logs see them |
 | Transcription & images | Audio and video to text; image generation through a configured provider |
 
-**39 built-in tools**: related actions sit behind one name and a `mode` argument, and only seven schemas ride along with every run — the rest are fetched on demand, so the prompt cache survives the whole session. See [Built-in Tools](https://agenvoy.com/built-in-tools).
+**41 built-in tools**: related actions sit behind one name and a `mode` argument, and only seven schemas ride along with every run — the rest are fetched on demand, so the prompt cache survives the whole session. See [Built-in Tools](https://agenvoy.com/built-in-tools-overview).
 
 ## Talk to your agent anywhere
 
@@ -317,16 +317,16 @@ See the [Web UI comparison (old / new, light / dark)](doc/diff/README.md) for th
 
 ## Providers
 
-Eleven model providers behind one interface, plus as many OpenAI-compatible endpoints as you want. Subscription routes — Claude Code, Codex, Copilot, xAI — sign in with the plan you already pay for instead of an API key.
+Eleven model providers behind one interface, plus as many OpenAI-compatible endpoints as you want. Subscription routes — Claude Code, Codex, Copilot, Grok Build, Antigravity — sign in with the plan you already pay for instead of an API key.
 
 | Provider | Models / route |
 | :-- | :-- |
 | Anthropic | Opus · Sonnet · Claude Code |
 | OpenAI | GPT-5.x · Codex OAuth |
-| Gemini | Pro · Flash |
+| Gemini | Pro · Flash · Antigravity |
 | GitHub Copilot | GitHub OAuth |
 | NVIDIA NIM | NIM API |
-| xAI Grok | API key · xAI OAuth · searches X directly |
+| xAI Grok | API key (`xai`) · Grok Build OAuth (`grok`) · searches X directly |
 | DeepSeek | Flash · Pro |
 | Mistral | API key |
 | Ollama Cloud | API key |
@@ -356,7 +356,7 @@ A cost-effective model setup to get started:
    - OpenAI ChatGPT Plus ($20/mo)
    - SuperGrok ($30/mo)
 
-2. **Strongly recommended:** Add TypeSafe's Jev as the decision model: create a key in the [TypeSafe Console](https://console.typesafe.ai/keys), add it with `/model add` → **API Key** → **TypeSafe**, then pick `typesafe@jev-latest` under `/model` → **decision**. It is billed only on input tokens ($42 per billion, output free, per [TypeSafe's model page](https://docs.typesafe.ai/models) on 2026-11-11) and keeps irrelevant skills, memory entries, search results, page boilerplate, and unrelated file and history reads out of each turn; on the author's machine it left 95.8% of skill entries out of the turn context. Setup and measurements: [Quickstart](https://agenvoy.com/quickstart); measured page and file filtering: [fetch_page](doc/decision/fetchPage.md), [read_files](doc/decision/readFiles.md).
+2. **Strongly recommended:** Add TypeSafe's Jev as the decision model: create a key in the [TypeSafe Console](https://console.typesafe.ai/keys), add it with `/model add` → **API Key** → **TypeSafe**, then pick `typesafe@jev-latest` under `/model` → **decision**. It is billed only on input tokens ($42 per billion, output free, per [TypeSafe's model page](https://docs.typesafe.ai/models) on 2026-11-11) and keeps irrelevant skills, memory entries, search results, page boilerplate, and unrelated file and history reads out of each turn; on the author's machine it left 95.8% of skill entries out of the turn context. Setup and measurements: [Quickstart](https://agenvoy.com/quickstart-decision); measured page and file filtering: [fetch_page](doc/decision/fetchPage.md), [read_files](doc/decision/readFiles.md).
 
 ## Who it's for
 
@@ -392,15 +392,15 @@ Agenvoy has already implemented the design directions below, and other teams hav
 
 Full documentation at **[agenvoy.com](https://agenvoy.com/)**
 
-- [Getting Started](https://agenvoy.com/quickstart)
+- [Getting Started](https://agenvoy.com/quickstart-install)
 - [Sessions & Agents](https://agenvoy.com/sessions)
 - [Providers](https://agenvoy.com/providers)
-- [Built-in Tools](https://agenvoy.com/built-in-tools)
+- [Built-in Tools](https://agenvoy.com/built-in-tools-overview)
 - [MCP Server](https://agenvoy.com/mcp-server)
 - [MCP Client](https://agenvoy.com/mcp-client)
-- [Memory System](https://agenvoy.com/memory-system)
+- [Memory System](https://agenvoy.com/memory-system-overview)
 - [Skill System](https://agenvoy.com/skill-basics)
-- [Sandbox](https://agenvoy.com/sandbox)
+- [Sandbox](https://agenvoy.com/sandbox-overview)
 - [Architecture](https://agenvoy.com/architecture)
 
 ## License
