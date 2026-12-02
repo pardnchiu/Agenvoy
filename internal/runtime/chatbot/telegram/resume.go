@@ -18,7 +18,11 @@ func (b *Bot) resumeFromPending(sessionID, taskHash string, answers []any) {
 	full, history, err := interactive.LoadResumeMessage(sessionID, taskHash, answers)
 	if err != nil {
 		if chatID, chErr := lookupChatID(sessionID); chErr == nil {
-			b.client.Send(context.Background(), chatID, 0, locale.GetChatbotCode().PendingResolved, nil)
+			if _, err := b.client.Send(context.Background(), chatID, 0, locale.GetChatbotCode().PendingResolved, nil); err != nil {
+				slog.Warn("go_bot_telegram.Bot.Send",
+					slog.String("session", sessionID),
+					slog.String("error", err.Error()))
+			}
 		}
 		return
 	}

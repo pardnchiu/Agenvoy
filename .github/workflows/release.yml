@@ -78,7 +78,8 @@ jobs:
           set -euo pipefail
           stage="$(mktemp -d)"
           install -m 0755 agen "$stage/agen"
-          cp -R extensions/skills "$stage/skills"
+          mkdir -p "$stage/skills"
+          if [ -d extensions/skills ]; then cp -R extensions/skills/. "$stage/skills/"; fi
           find "$stage/skills" -name __pycache__ -prune -exec rm -rf {} +
           mkdir -p "$stage/hooks"
           cp -R configs/hooks/demo "$stage/hooks/demo"

@@ -99,7 +99,7 @@ func ListProviderQuota() gin.HandlerFunc {
 				defer wg.Done()
 
 				entry := gin.H{}
-				cfg, err := agentkeychain.Config(ctx, source.ID)
+				cfg, err := agentkeychain.Config(ctx, source.Provider())
 				if err == nil {
 					var remaining go_llm_router.UsageRemaining
 					if remaining, err = source.Fn(ctx, cfg); err == nil {

@@ -95,6 +95,7 @@ After reading the guide: write_tool(mode=write) -> test_tool -> call the new too
 var bridgedTools = []string{
 	"public_api_list",
 	"write_tool",
+	"validate_tool",
 	"test_tool",
 	"store_secret",
 }

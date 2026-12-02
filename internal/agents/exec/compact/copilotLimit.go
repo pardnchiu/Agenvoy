@@ -8,7 +8,7 @@ import (
 	"sync"
 	"time"
 
-	oauthcopilot "github.com/pardnchiu/go-llm-router/core/oauth/copilot"
+	oauthcopilot "github.com/pardnchiu/go-llm-router/core/oauth/login/copilot"
 	go_pkg_http "github.com/pardnchiu/go-pkg/http"
 
 	utilsmsg "github.com/pardnchiu/agenvoy/internal/utils/msg"

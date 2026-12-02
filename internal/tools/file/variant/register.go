@@ -16,10 +16,12 @@ import (
 
 func Register() {
 	registEditSkill()
+	registValidateSkill()
 	registWriteHook()
 	registReadHook()
 	registTestHook()
 	registEditTool()
+	registValidateTool()
 	registTestTool()
 }
 
@@ -57,21 +59,33 @@ func metaOf(e *tooltypes.Executor, tool string) historystore.Meta {
 }
 
 func patch(path, old, new string, replaceAll bool) error {
+	updated, err := patched(path, old, new, replaceAll)
+	if err != nil {
+		return err
+	}
+
+	if err := go_pkg_filesystem.WriteFile(path, updated, 0644); err != nil {
+		return utilsmsg.Wrap(utilsmsg.Internal, "go_pkg_filesystem: WriteFile", path, err)
+	}
+	return nil
+}
+
+func patched(path, old, new string, replaceAll bool) (string, error) {
 	info, err := os.Stat(path)
 	if err != nil {
-		return utilsmsg.Wrap(utilsmsg.Internal, "os: Stat", path, err)
+		return "", utilsmsg.Wrap(utilsmsg.Internal, "os: Stat", path, err)
 	}
 	if info.Size() > configs.MAX_DOCUMENT_BYTES {
-		return utilsmsg.New(utilsmsg.Limit, "file", "too large (%d bytes, max %d MiB)", info.Size(), configs.MAX_DOCUMENT_BYTES>>20)
+		return "", utilsmsg.New(utilsmsg.Limit, "file", "too large (%d bytes, max %d MiB)", info.Size(), configs.MAX_DOCUMENT_BYTES>>20)
 	}
 
 	content, err := go_pkg_filesystem.ReadText(path)
 	if err != nil {
-		return utilsmsg.Wrap(utilsmsg.Internal, "go_pkg_filesystem: ReadText", path, err)
+		return "", utilsmsg.Wrap(utilsmsg.Internal, "go_pkg_filesystem: ReadText", path, err)
 	}
 
 	if !strings.Contains(content, old) {
-		return utilsmsg.New(utilsmsg.NotFound, "old_string", "%s is not found in %s", old, path)
+		return "", utilsmsg.New(utilsmsg.NotFound, "old_string", "%s is not found in %s", old, path)
 	}
 
 	search := old
@@ -85,8 +99,5 @@ func patch(path, old, new string, replaceAll bool) error {
 		updated = strings.Replace(content, search, new, 1)
 	}
 
-	if err := go_pkg_filesystem.WriteFile(path, updated, 0644); err != nil {
-		return utilsmsg.Wrap(utilsmsg.Internal, "go_pkg_filesystem: WriteFile", path, err)
-	}
-	return nil
+	return updated, nil
 }

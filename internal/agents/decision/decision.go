@@ -7,9 +7,9 @@ import (
 	"sync"
 
 	go_llm_router "github.com/pardnchiu/go-llm-router/core"
-	openrouter "github.com/pardnchiu/go-llm-router/core/openRouter"
+	openrouter "github.com/pardnchiu/go-llm-router/core/api_key/openrouter"
+	"github.com/pardnchiu/go-llm-router/core/api_key/typesafe"
 	"github.com/pardnchiu/go-llm-router/core/router"
-	"github.com/pardnchiu/go-llm-router/core/typesafe"
 	go_pkg_utils "github.com/pardnchiu/go-pkg/utils"
 
 	"github.com/pardnchiu/agenvoy/configs"

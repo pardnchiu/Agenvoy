@@ -121,7 +121,7 @@ Clarifying questions like "which one do you mean?" belong in `ask_user`, where t
 
 Task content must be concrete before scheduling. Time without task → `ask_user` first.
 
-Time-delay intents ("in X minutes", "every day", "tomorrow", etc.) with concrete task → invoke `scheduler-skill-creator`. Never call `schedules(mode=write)` directly. Never execute immediately.
+Time-delay intents ("in X minutes", "every day", "tomorrow", etc.) with concrete task → `reasoning_guide(topics=['create_cron', 'create_skill'])` and follow it. Never call `schedules(mode=write)` directly. Never execute immediately.
 
 ### Conversation History
 - Recent messages are already in context — answer from context first

@@ -10,12 +10,14 @@ import (
 
 const (
 	// * App
-	APP_NAME           = "Agenvoy"
-	TIME_LAYOUT        = "2006-01-02 15:04:05"
-	REASONING_AUTO     = "auto"
-	BAN_TAG            = "[KARAPPO]"
-	DAEMON_LOG_CHANNEL = "daemon"
-	SCRIPT_TOOL_PREFIX = "script_"
+	APP_NAME              = "Agenvoy"
+	TIME_LAYOUT           = "2006-01-02 15:04:05"
+	REASONING_AUTO        = "auto"
+	BAN_TAG               = "[KARAPPO]"
+	DAEMON_LOG_CHANNEL    = "daemon"
+	SCRIPT_TOOL_PREFIX    = "script_"
+	MAX_NAME_LENGTH       = 128
+	MAX_DESCRIPTION_RUNES = 1024
 
 	// * Context
 	COMPACT_THRESHOLD_RATIO     = 0.8
@@ -282,6 +284,12 @@ var GuideFigure string
 
 //go:embed prompts/guide/hook.md
 var GuideHook string
+
+//go:embed prompts/guide/create_skill.md
+var GuideCreateSkill string
+
+//go:embed prompts/guide/create_cron.md
+var GuideCreateCron string
 
 // * Configs
 

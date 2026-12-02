@@ -270,6 +270,18 @@ func rawPaths(toolName, toolArgs string) []string {
 		}
 		return []string{p.Path}
 
+	case "validate_skill":
+		var p struct {
+			Path string `json:"path"`
+		}
+		if json.Unmarshal([]byte(toolArgs), &p) != nil {
+			return nil
+		}
+		if path := strings.TrimSpace(p.Path); filepath.IsAbs(path) || strings.HasPrefix(path, "~") {
+			return []string{path}
+		}
+		return nil
+
 	case "write_file", "restore_file":
 		var p struct {
 			Filename string `json:"filename"`
@@ -313,6 +325,26 @@ func rawPaths(toolName, toolArgs string) []string {
 			return nil
 		}
 		return append(p.WritePaths, RemoveTargets(p.Argv)...)
+
+	// NOTE: multipart 上傳要路徑檢查檔案路徑
+	case "http_request":
+		var p struct {
+			ContentType string `json:"content_type"`
+			Body        struct {
+				Files []struct {
+					Path string `json:"path"`
+				} `json:"files"`
+			} `json:"body"`
+		}
+		if json.Unmarshal([]byte(toolArgs), &p) != nil || p.ContentType != "multipart" {
+			return nil
+		}
+
+		out := make([]string, 0, len(p.Body.Files))
+		for _, f := range p.Body.Files {
+			out = append(out, f.Path)
+		}
+		return out
 
 	}
 	return nil

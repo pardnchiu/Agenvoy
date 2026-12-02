@@ -272,7 +272,7 @@ func skillListBlock(scanner *runtime.SkillScanner, excludeSkills []string) strin
 		if excluded[n] {
 			continue
 		}
-		desc := go_pkg_utils.TruncateString(scanner.Skills.ByName[n].Description, 256)
+		desc := go_pkg_utils.TruncateString(scanner.Skills.ByName[n].Description, configs.MAX_DESCRIPTION_RUNES)
 		b.WriteString("- ")
 		b.WriteString(n)
 		if desc != "" {

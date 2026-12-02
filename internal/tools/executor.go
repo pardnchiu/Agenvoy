@@ -28,10 +28,18 @@ func NewExecutor(workPath, sessionID string, scanner *runtime.SkillScanner) (*to
 	warnLegacyAPITools()
 
 	scriptToolbox := runtimetooladapter.New(configs.SCRIPT_TOOL_PREFIX)
-	scriptToolbox.Scan(filesystem.ScriptToolsDir)
+	if err := scriptToolbox.Scan(filesystem.ScriptToolsDir); err != nil {
+		slog.Warn("runtimetooladapter.Translator.Scan",
+			slog.String("dir", filesystem.ScriptToolsDir),
+			slog.String("error", err.Error()))
+	}
 
 	extScriptToolbox := runtimetooladapter.New("ext_")
-	extScriptToolbox.Scan(filesystem.ExtensionScriptToolsDir)
+	if err := extScriptToolbox.Scan(filesystem.ExtensionScriptToolsDir); err != nil {
+		slog.Warn("runtimetooladapter.Translator.Scan",
+			slog.String("dir", filesystem.ExtensionScriptToolsDir),
+			slog.String("error", err.Error()))
+	}
 
 	for _, tb := range []*runtimetooladapter.Translator{scriptToolbox, extScriptToolbox} {
 		for _, tool := range tb.GetTools() {

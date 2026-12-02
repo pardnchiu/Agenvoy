@@ -14,6 +14,8 @@ function modelError(text) {
 }
 
 
+const providerConsoleName = { gemini: "Google AI Studio" };
+
 function providerConsoleLink(id, page) {
   return `${API}/v1/provider/${encodeURIComponent(id)}/console?page=${page}`;
 }
@@ -582,7 +584,7 @@ function startProviderOAuth(id) {
         openOAuthPopup(id);
       } else {
         window.open(event.url, "_blank", "noreferrer");
-        if (id === "grok-oauth") {
+        if (id === "grok") {
           openOAuthPastePopup(id);
         }
       }
@@ -722,7 +724,7 @@ function catalogCard(provider, added) {
     hint = "custom";
   }
   let form = method === "oauth" ? "oauth" : "api_key";
-  if (provider.id === "claude-code") {
+  if (provider.id === "claude-code" || provider.id === "agy") {
     form = "claude";
   } else if (method === "oauth" && modelOAuth.id === provider.id) {
     form = "waiting";
@@ -736,7 +738,7 @@ function catalogCard(provider, added) {
     label: provider.label,
     added: added ? "1" : "0",
     hint: hint,
-    keyPrefix: i18n("label_create_key_prefix", provider.label),
+    keyPrefix: i18n("label_create_key_prefix", providerConsoleName[provider.id] || provider.label),
     keyUrl: providerConsoleLink(provider.id, "key"),
     planPrefix: i18n("label_subscribe_prefix", provider.label),
     planUrl: providerConsoleLink(provider.id, "plan"),
@@ -875,7 +877,13 @@ async function loadModelSettings(registering) {
 
 function quotaFields(prefix) {
   const quota = quotaLabel((providerQuota || {})[prefix]);
-  return { quota: quota ? quota.text : "", quotaState: quota ? quota.state : "" };
+  const sub = prefix === "agy" ? quotaLabel((providerQuota || {})["agy-claude"]) : null;
+  return {
+    quota: quota ? (prefix === "agy" ? `m: ${quota.text}` : quota.text) : "",
+    quotaState: quota ? quota.state : "",
+    quotaSub: sub ? `s: ${sub.text}` : "",
+    quotaSubState: sub ? sub.state : "",
+  };
 }
 
 async function refreshModel() {
@@ -1025,17 +1033,4 @@ function providerCredentials(button) {
     return { api_key: read("api_key"), account_id: read("account_id"), gateway_id: read("gateway_id") };
   }
   return { api_key: read("api_key") };
-}
-
-async function claudeLogin() {
-  try {
-    const response = await fetch(`${API}/v1/cmd/claude/login`, { method: "POST" });
-    if (!response.ok) {
-      const detail = await response.json().catch(() => ({}));
-      alert(detail.error || `HTTP ${response.status}`);
-    }
-  } catch (err) {
-    console.error("claudeLogin", err);
-    alert(err.message || i18n("text_failed"));
-  }
 }

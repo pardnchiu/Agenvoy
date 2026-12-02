@@ -109,7 +109,6 @@ func New() *gin.Engine {
 	r.GET("/v1/provider/:provider/oauth", localhostOnly(), handler.ProviderOAuth())
 	r.POST("/v1/provider/:provider/oauth/code", localhostOnly(), handler.SubmitProviderOAuthCode())
 	r.DELETE("/v1/provider/:provider/oauth", localhostOnly(), handler.ClearProviderOAuth())
-	r.POST("/v1/cmd/claude/login", localhostOnly(), handler.ClaudeLogin())
 	r.GET("/v1/provider/:provider/models", localhostOnly(), handler.ListProviderModels())
 	r.GET("/v1/provider/:provider/console", localhostOnly(), handler.ProviderConsole())
 

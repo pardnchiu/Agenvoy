@@ -6,8 +6,6 @@ import (
 
 	tea "github.com/charmbracelet/bubbletea"
 
-	"github.com/pardnchiu/go-llm-router/core/claudeCode"
-
 	agenttypes "github.com/pardnchiu/agenvoy/internal/agents/types"
 	"github.com/pardnchiu/agenvoy/internal/session/config"
 	configbot "github.com/pardnchiu/agenvoy/internal/session/config/bot"
@@ -25,9 +23,9 @@ func dispatcherOptions() (options, values []string, cursor int) {
 		return nil, nil, 0
 	}
 
-	skipClaudeCode := !agenttypes.ClaudeCodeEnabled()
+	missingBinary := agenttypes.MissingBinary()
 	for _, m := range cfg.Models {
-		if skipClaudeCode && claudeCode.Is(m.Name) {
+		if missingBinary(m.Name) {
 			continue
 		}
 		label := m.Name
@@ -54,9 +52,9 @@ func (t TUI) cycleDispatcher(forward bool) (TUI, tea.Cmd) {
 
 	candidates := make([]string, 0, len(cfg.Models)+1)
 	candidates = append(candidates, configbot.DefaultModel)
-	skipClaudeCode := !agenttypes.ClaudeCodeEnabled()
+	missingBinary := agenttypes.MissingBinary()
 	for _, m := range cfg.Models {
-		if skipClaudeCode && claudeCode.Is(m.Name) {
+		if missingBinary(m.Name) {
 			continue
 		}
 		candidates = append(candidates, m.Name)

@@ -6,10 +6,11 @@ import (
 	"strings"
 
 	go_llm_router "github.com/pardnchiu/go-llm-router/core"
-	"github.com/pardnchiu/go-llm-router/core/claudeCode"
-	oauthcodex "github.com/pardnchiu/go-llm-router/core/oauth/codex"
-	oauthcopilot "github.com/pardnchiu/go-llm-router/core/oauth/copilot"
-	oauthgrok "github.com/pardnchiu/go-llm-router/core/oauth/grok"
+	"github.com/pardnchiu/go-llm-router/core/oauth/binary/agy"
+	"github.com/pardnchiu/go-llm-router/core/oauth/binary/claudecode"
+	oauthcodex "github.com/pardnchiu/go-llm-router/core/oauth/login/codex"
+	oauthcopilot "github.com/pardnchiu/go-llm-router/core/oauth/login/copilot"
+	oauthgrok "github.com/pardnchiu/go-llm-router/core/oauth/login/grok"
 	go_pkg_keychain "github.com/pardnchiu/go-pkg/filesystem/keychain"
 
 	sessionconfig "github.com/pardnchiu/agenvoy/internal/session/config"
@@ -22,7 +23,13 @@ func Config(ctx context.Context, name string) (go_llm_router.Config, error) {
 
 	switch prov {
 	case "claude-code":
-		if err := claudeCode.CheckBinary(); err != nil {
+		if err := claudecode.CheckBinary(); err != nil {
+			return go_llm_router.Config{}, err
+		}
+		return go_llm_router.Config{}, nil
+
+	case "agy":
+		if err := agy.CheckBinary(); err != nil {
 			return go_llm_router.Config{}, err
 		}
 		return go_llm_router.Config{}, nil
@@ -48,7 +55,7 @@ func Config(ctx context.Context, name string) (go_llm_router.Config, error) {
 		}
 		return go_llm_router.Config{APIKey: apiKey}, nil
 
-	case "grok":
+	case "xai":
 		apiKey := go_pkg_keychain.Get("GROK_API_KEY")
 		if apiKey == "" {
 			return go_llm_router.Config{}, utilsmsg.New(utilsmsg.Denied, "keychain GROK_API_KEY", "not set; ask the user to add it with `/model add`")
@@ -140,17 +147,17 @@ func Config(ctx context.Context, name string) (go_llm_router.Config, error) {
 		}
 		return go_llm_router.Config{APIKey: token.AccessToken, AccountID: token.AccountID, Token: token}, nil
 
-	case "grok-oauth":
+	case "grok":
 		token, err := oauthgrok.Load()
 		if err != nil {
 			return go_llm_router.Config{}, utilsmsg.Wrap(utilsmsg.Internal, "oauthgrok.Load", "", err)
 		}
 		if token == nil {
-			return go_llm_router.Config{}, utilsmsg.New(utilsmsg.Denied, "grok-oauth token", "missing; run `agen model add` to authenticate")
+			return go_llm_router.Config{}, utilsmsg.New(utilsmsg.Denied, "grok token", "missing; run `agen model add` to authenticate")
 		}
 		token, err = oauthgrok.EnsureFresh(ctx, token)
 		if err != nil {
-			return go_llm_router.Config{}, utilsmsg.New(utilsmsg.Upstream, "grok-oauth token", "expired and refresh failed: %w; run `agen model add` to re-authenticate", err)
+			return go_llm_router.Config{}, utilsmsg.New(utilsmsg.Upstream, "grok token", "expired and refresh failed: %w; run `agen model add` to re-authenticate", err)
 		}
 		return go_llm_router.Config{APIKey: token.AccessToken, Token: token}, nil
 

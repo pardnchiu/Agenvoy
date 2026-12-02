@@ -9,11 +9,10 @@ import (
 	"sync"
 
 	go_llm_router "github.com/pardnchiu/go-llm-router/core"
-	"github.com/pardnchiu/go-llm-router/core/gemini"
+	"github.com/pardnchiu/go-llm-router/core/api_key/gemini"
+	"github.com/pardnchiu/go-llm-router/core/api_key/openai"
+	"github.com/pardnchiu/go-llm-router/core/api_key/openrouter"
 	"github.com/pardnchiu/go-llm-router/core/grok"
-	grokoauth "github.com/pardnchiu/go-llm-router/core/grokOauth"
-	openrouter "github.com/pardnchiu/go-llm-router/core/openRouter"
-	"github.com/pardnchiu/go-llm-router/core/openai"
 	"github.com/pardnchiu/go-llm-router/core/router"
 
 	"github.com/pardnchiu/agenvoy/configs"
@@ -23,7 +22,7 @@ import (
 	utilsmsg "github.com/pardnchiu/agenvoy/internal/utils/msg"
 )
 
-var Providers = []string{"openai", "codex", "grok", "grok-oauth", "gemini", "openrouter"}
+var Providers = []string{"openai", "codex", "xai", "grok", "gemini", "openrouter"}
 
 func Model() string {
 	cfg, err := config.Load()
@@ -62,10 +61,10 @@ func Options(ctx context.Context) []string {
 				switch name {
 				case "openai":
 					return openai.Models(ctx, base, filter)
+				case "xai":
+					return grok.Models(ctx, base, filter)
 				case "grok":
 					return grok.Models(ctx, base, filter)
-				case "grok-oauth":
-					return grokoauth.Models(ctx, base, filter)
 				case "gemini":
 					return gemini.Models(ctx, base, filter)
 				case "openrouter":

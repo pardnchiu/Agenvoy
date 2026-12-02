@@ -18,7 +18,11 @@ func (b *Bot) resumeFromPending(sessionID, taskHash string, answers []any) {
 	if err != nil {
 		channelID, chErr := sessiondiscord.GetChannel(sessionID)
 		if chErr == nil && strings.TrimSpace(channelID) != "" {
-			b.client.Send(context.Background(), strings.TrimSpace(channelID), "", locale.GetChatbotCode().PendingResolved)
+			if _, err := b.client.Send(context.Background(), strings.TrimSpace(channelID), "", locale.GetChatbotCode().PendingResolved); err != nil {
+				slog.Warn("go_bot_discord.Bot.Send",
+					slog.String("session", sessionID),
+					slog.String("error", err.Error()))
+			}
 		}
 		return
 	}
