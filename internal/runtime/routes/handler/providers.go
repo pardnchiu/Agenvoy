@@ -10,6 +10,7 @@ import (
 
 	"github.com/gin-gonic/gin"
 
+	"github.com/pardnchiu/go-llm-router/core/oauth/binary/agy"
 	"github.com/pardnchiu/go-llm-router/core/oauth/binary/claudecode"
 	oauthcodex "github.com/pardnchiu/go-llm-router/core/oauth/login/codex"
 	oauthcopilot "github.com/pardnchiu/go-llm-router/core/oauth/login/copilot"
@@ -53,6 +54,7 @@ var providerConsole = map[string]map[string]string{
 	"typesafe":     {"key": "https://console.typesafe.ai/keys"},
 	"cloudflare":   {"key": "https://dash.cloudflare.com/profile/api-tokens", "billing": "https://dash.cloudflare.com/profile/api-tokens"},
 	"claude-code":  {"plan": "https://claude.com/pricing"},
+	"agy":          {"plan": "https://antigravity.google/"},
 	"codex":        {"plan": "https://chatgpt.com/pricing"},
 	"grok":         {"plan": "https://grok.com/plans"},
 	"copilot":      {"plan": "https://github.com/features/copilot/plans"},
@@ -60,17 +62,18 @@ var providerConsole = map[string]map[string]string{
 
 var providerCatalog = []providerInfo{
 	{"openai", "OpenAI", map[string]string{"api_key": "pay per token"}},
-	{"codex", "OpenAI Codex", map[string]string{"oauth": "Codex subscription"}},
+	{"codex", "Codex", map[string]string{"oauth": "Codex subscription"}},
 	{"claude", "Claude", map[string]string{"api_key": "pay per token"}},
 	{"gemini", "Gemini", map[string]string{"api_key": "pay per token"}},
-	{"xai", "Grok", map[string]string{"api_key": "pay per token"}},
-	{"grok", "Grok (xAI)", map[string]string{"oauth": "xAI subscription"}},
+	{"xai", "xAI", map[string]string{"api_key": "pay per token"}},
+	{"grok", "Grok Build", map[string]string{"oauth": "xAI subscription"}},
 	{"copilot", "GitHub Copilot", map[string]string{"oauth": "GitHub subscription"}},
 	{"claude-code", "Claude Code", map[string]string{"oauth": "Claude subscription via claude -p"}},
+	{"agy", "Antigravity", map[string]string{"oauth": "Google subscription via agy"}},
 	{"deepseek", "DeepSeek", map[string]string{"api_key": "pay per token"}},
 	{"mistral", "Mistral", map[string]string{"api_key": "pay per token"}},
-	{"nvidia", "NVIDIA NIM", map[string]string{"api_key": "pay per token"}},
-	{"ollama-cloud", "Ollama Cloud", map[string]string{"api_key": "API key"}},
+	{"nvidia", "NVIDIA NIM", map[string]string{"api_key": "free to use"}},
+	{"ollama-cloud", "Ollama Cloud", map[string]string{"api_key": "pay per token"}},
 	{"openrouter", "OpenRouter", map[string]string{"api_key": "pay per token"}},
 	{"typesafe", "TypeSafe", map[string]string{"api_key": "decision model"}},
 	{"cloudflare", "Cloudflare", map[string]string{"api_key": "Workers AI · API token + account ID"}},
@@ -90,6 +93,8 @@ func providerLoggedIn(id string) bool {
 	switch id {
 	case "claude-code":
 		return agenttypes.ClaudeCodeEnabled()
+	case "agy":
+		return agy.CheckBinary() == nil
 	case "codex":
 		return oauthcodex.HasToken()
 	case "copilot":
@@ -108,7 +113,7 @@ func ListProviders() gin.HandlerFunc {
 				providerInfo: provider,
 				LoggedIn:     providerLoggedIn(provider.ID),
 				Console:      slices.Sorted(maps.Keys(providerConsole[provider.ID])),
-				Hidden:       provider.ID == "claude-code" && !agenttypes.ClaudeCodeEnabled(),
+				Hidden:       (provider.ID == "claude-code" || provider.ID == "agy") && !providerLoggedIn(provider.ID),
 				Decision:     provider.ID == "typesafe",
 			})
 		}
@@ -267,6 +272,8 @@ func ProviderOAuth() gin.HandlerFunc {
 		switch prov {
 		case "claude-code":
 			err = claudecode.CheckBinary()
+		case "agy":
+			err = agy.CheckBinary()
 		case "copilot":
 			_, err = oauthcopilot.LoginWithCallback(ctx, func(code *oauthcopilot.DeviceCode) {
 				emit(gin.H{"url": code.VerificationURI, "user_code": code.UserCode})

@@ -59,6 +59,17 @@ var QuotaSources = []QuotaSource{
 		}
 		return agy.Usage(ctx, cfg)
 	}},
+	{"agy-claude", func(ctx context.Context, cfg go_llm_router.Config) (go_llm_router.UsageRemaining, error) {
+		cfg.Model = "claude"
+		return agy.Usage(ctx, cfg)
+	}},
+}
+
+func (s QuotaSource) Provider() string {
+	if s.ID == "agy-claude" {
+		return "agy"
+	}
+	return s.ID
 }
 
 func FormatQuota(remaining go_llm_router.UsageRemaining) string {

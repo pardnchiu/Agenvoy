@@ -119,7 +119,10 @@
                 <div :for="p in providers" :key="p.id" class="card" :data-name="{{p.id}}" :data-selected="{{p.selected}}" @click="provider_open">
                   <strong>{{ p.label }}</strong>
                   <p>{{ p.count }}</p>
-                  <span :if="p.quota != empty" class="quota" :data-state="{{p.quotaState}}">{{ p.quota }}</span>
+                  <span :if="p.quota != empty" class="quota">
+                    <span :data-state="{{p.quotaState}}">{{ p.quota }}</span>
+                    <span :if="p.quotaSub != empty" :data-state="{{p.quotaSubState}}">{{ p.quotaSub }}</span>
+                  </span>
                   <button type="button" :data-id="{{p.id}}" @click="provider_delete">
                     <span class="material-symbols-outlined">delete</span>
                   </button>
@@ -128,7 +131,10 @@
                 <div :for="p in emptyProviders" :key="p.id" class="card" :data-name="{{p.id}}" :data-selected="{{p.selected}}" @click="provider_open">
                   <strong>{{ p.label }}</strong>
                   <p>{{ p.count }}</p>
-                  <span :if="p.quota != empty" class="quota" :data-state="{{p.quotaState}}">{{ p.quota }}</span>
+                  <span :if="p.quota != empty" class="quota">
+                    <span :data-state="{{p.quotaState}}">{{ p.quota }}</span>
+                    <span :if="p.quotaSub != empty" :data-state="{{p.quotaSubState}}">{{ p.quotaSub }}</span>
+                  </span>
                   <button type="button" :data-id="{{p.id}}" @click="provider_delete">
                     <span class="material-symbols-outlined">delete</span>
                   </button>
@@ -151,8 +157,7 @@
                   <p :elif="c.hint == custom">{{ i18n.hint_custom }}</p>
                 </div>
                 <div :if="c.form == claude" class="row end">
-                  <button type="button" class="submit" @click="claude_login">{{ i18n.text_login }}</button>
-                  <button :if="c.added == 0" type="button" class="submit" :data-id="{{c.id}}" @click="provider_open">{{ i18n.text_add }}</button>
+                  <button type="button" class="submit" :data-id="{{c.id}}" @click="provider_open">{{ i18n.text_add }}</button>
                 </div>
                 <div :elif="c.form == waiting" class="row">
                   <p>{{ i18n.label_waiting }}</p>

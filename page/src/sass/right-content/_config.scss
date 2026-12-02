@@ -167,18 +167,21 @@ body section.right-content section.config {
     transform: translateY(-50%);
     font-size: small;
     font-weight: 500;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
     color: var(--gray-3);
     transition: 0.15s var(--ease);
 
-    &[data-state="okay"] {
+    > span[data-state="okay"] {
       color: var(--okay);
     }
 
-    &[data-state="caution"] {
+    > span[data-state="caution"] {
       color: var(--caution);
     }
 
-    &[data-state="error"] {
+    > span[data-state="error"] {
       color: var(--error);
     }
   }
