@@ -8,12 +8,13 @@ import (
 	"time"
 
 	go_llm_router "github.com/pardnchiu/go-llm-router/core"
-	"github.com/pardnchiu/go-llm-router/core/claudeCode"
-	"github.com/pardnchiu/go-llm-router/core/copilot"
-	"github.com/pardnchiu/go-llm-router/core/deepseek"
-	grokoauth "github.com/pardnchiu/go-llm-router/core/grokOauth"
-	openrouter "github.com/pardnchiu/go-llm-router/core/openRouter"
-	openaicodex "github.com/pardnchiu/go-llm-router/core/openaiCodex"
+	"github.com/pardnchiu/go-llm-router/core/api_key/deepseek"
+	"github.com/pardnchiu/go-llm-router/core/api_key/openrouter"
+	"github.com/pardnchiu/go-llm-router/core/grok"
+	"github.com/pardnchiu/go-llm-router/core/oauth/binary/agy"
+	"github.com/pardnchiu/go-llm-router/core/oauth/binary/claudecode"
+	"github.com/pardnchiu/go-llm-router/core/oauth/codex"
+	"github.com/pardnchiu/go-llm-router/core/oauth/copilot"
 	go_pkg_utils "github.com/pardnchiu/go-pkg/utils"
 
 	agentkeychain "github.com/pardnchiu/agenvoy/internal/agents/keychain"
@@ -46,12 +47,29 @@ type QuotaSource struct {
 }
 
 var QuotaSources = []QuotaSource{
-	{"codex", openaicodex.Usage},
-	{"grok-oauth", grokoauth.Usage},
+	{"codex", codex.Usage},
+	{"grok", grok.Usage},
 	{"copilot", copilot.Usage},
 	{"openrouter", openrouter.Usage},
 	{"deepseek", deepseek.Usage},
-	{"claude-code", claudeCode.Usage},
+	{"claude-code", claudecode.Usage},
+	{"agy", func(ctx context.Context, cfg go_llm_router.Config) (go_llm_router.UsageRemaining, error) {
+		if cfg.Model == "" {
+			cfg.Model = "gemini"
+		}
+		return agy.Usage(ctx, cfg)
+	}},
+	{"agy-claude", func(ctx context.Context, cfg go_llm_router.Config) (go_llm_router.UsageRemaining, error) {
+		cfg.Model = "claude"
+		return agy.Usage(ctx, cfg)
+	}},
+}
+
+func (s QuotaSource) Provider() string {
+	if s.ID == "agy-claude" {
+		return "agy"
+	}
+	return s.ID
 }
 
 func FormatQuota(remaining go_llm_router.UsageRemaining) string {
@@ -68,7 +86,7 @@ func FormatQuota(remaining go_llm_router.UsageRemaining) string {
 }
 
 func ModelQuota(ctx context.Context, model string) string {
-	prefix, _, ok := strings.Cut(strings.TrimSpace(model), "@")
+	prefix, name, ok := strings.Cut(strings.TrimSpace(model), "@")
 	if !ok {
 		return ""
 	}
@@ -87,6 +105,7 @@ func ModelQuota(ctx context.Context, model string) string {
 	if err != nil {
 		return ""
 	}
+	cfg.Model = name
 	remaining, err := source.Fn(ctx, cfg)
 	if err != nil {
 		return ""

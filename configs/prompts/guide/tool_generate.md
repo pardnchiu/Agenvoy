@@ -147,15 +147,14 @@ if __name__ == "__main__":
 - No writes to sensitive directories (.ssh, .aws, .env)
 
 #### Script tool checklist
-1. tool.json is valid JSON; every entry in "required" exists in "properties"
-2. "name" in tool.json matches the directory name passed to write_tool(mode=write)
-3. Script reads stdin JSON as first action: json.loads(sys.stdin.read() or "{}")
-4. All success paths output JSON via json.dumps()
-5. All error paths write stderr + exit non-zero
-6. Every required parameter has a missing-value guard in the script
-7. Default values match between tool.json and script code
-8. No hardcoded secrets; all credentials via get_key()
-9. test_tool passed with exit 0 + valid JSON stdout
+1. validate_tool(name) returns valid (tool.json keys, name = directory, parameters schema, script present)
+2. Script reads stdin JSON as first action: json.loads(sys.stdin.read() or "{}")
+3. All success paths output JSON via json.dumps()
+4. All error paths write stderr + exit non-zero
+5. Every required parameter has a missing-value guard in the script
+6. Default values match between tool.json and script code
+7. No hardcoded secrets; all credentials via get_key()
+8. test_tool passed with exit 0 + valid JSON stdout
 
 ---
 
@@ -163,9 +162,10 @@ if __name__ == "__main__":
 
 1. `write_tool(mode=write, name, tag="json", content)` = full tool.json
 2. `write_tool(mode=write, name, tag="script", content)` = full script.py
-3. `test_tool(name, input)` with a JSON string matching the tool's parameters
-4. On failure: `write_tool(mode=patch, name, tag, old_string, new_string)` → re-test (max 3 retries)
-5. Call the new tool to answer the user's original request
+3. `validate_tool(name)`; every listed issue → `write_tool(mode=patch)` → validate again until valid
+4. `test_tool(name, input)` with a JSON string matching the tool's parameters
+5. On failure: `write_tool(mode=patch, name, tag, old_string, new_string)` → re-test (max 3 retries)
+6. Call the new tool to answer the user's original request
 
 All steps are tool calls. Text output only at the final step. `name` without prefix (runtime adds it). A key the API needs: `get_key()` in the script, `store_secret` when it is missing.
 

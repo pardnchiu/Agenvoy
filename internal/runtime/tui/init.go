@@ -66,6 +66,7 @@ type TUI struct {
 	currentModel       string
 	quotaModel         string
 	quotaText          string
+	quotaLoading       bool
 	currentSessionID   string
 	currentSessionName string
 	activity           string

@@ -16,9 +16,6 @@ document.addEventListener("DOMContentLoaded", function () {
         e.stopPropagation();
         deleteProvider(this.dataset.id);
       },
-      claude_login: function () {
-        claudeLogin();
-      },
       provider_login: function () {
         startProviderOAuth(this.dataset.id);
       },

@@ -2,6 +2,7 @@ package tui
 
 import (
 	"fmt"
+	"log/slog"
 	"slices"
 
 	tea "github.com/charmbracelet/bubbletea"
@@ -25,7 +26,11 @@ func toolPopup() *Popup {
 	}
 	popup.onEnter = func(p *Popup, chosen string) tea.Cmd {
 		translator := runtimetooladapter.New(configs.SCRIPT_TOOL_PREFIX)
-		translator.Scan(filesystem.ScriptToolsDir)
+		if err := translator.Scan(filesystem.ScriptToolsDir); err != nil {
+			slog.Warn("runtimetooladapter.Translator.Scan",
+				slog.String("dir", filesystem.ScriptToolsDir),
+				slog.String("error", err.Error()))
+		}
 		if slices.Contains(translator.AlwaysAllowNames(), chosen) {
 			p.subtitle = warnStyle.Render(chosen + " sets always_allow in its tool.json; edit that file to change it")
 			return nil
@@ -43,7 +48,11 @@ func toolPopup() *Popup {
 
 func fillAllowTools(p *Popup) {
 	translator := runtimetooladapter.New(configs.SCRIPT_TOOL_PREFIX)
-	translator.Scan(filesystem.ScriptToolsDir)
+	if err := translator.Scan(filesystem.ScriptToolsDir); err != nil {
+		slog.Warn("runtimetooladapter.Translator.Scan",
+			slog.String("dir", filesystem.ScriptToolsDir),
+			slog.String("error", err.Error()))
+	}
 	fixed := translator.AlwaysAllowNames()
 	allowed := agentsexecallowtool.Read()
 

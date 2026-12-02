@@ -18,23 +18,23 @@ import (
 	tea "github.com/charmbracelet/bubbletea"
 
 	go_llm_router "github.com/pardnchiu/go-llm-router/core"
-	"github.com/pardnchiu/go-llm-router/core/claude"
-	"github.com/pardnchiu/go-llm-router/core/claudeCode"
-	"github.com/pardnchiu/go-llm-router/core/cloudflare"
-	"github.com/pardnchiu/go-llm-router/core/copilot"
-	"github.com/pardnchiu/go-llm-router/core/deepseek"
-	"github.com/pardnchiu/go-llm-router/core/gemini"
+	"github.com/pardnchiu/go-llm-router/core/api_key/claude"
+	"github.com/pardnchiu/go-llm-router/core/api_key/cloudflare"
+	"github.com/pardnchiu/go-llm-router/core/api_key/deepseek"
+	"github.com/pardnchiu/go-llm-router/core/api_key/gemini"
+	"github.com/pardnchiu/go-llm-router/core/api_key/mistral"
+	"github.com/pardnchiu/go-llm-router/core/api_key/nvidia"
+	"github.com/pardnchiu/go-llm-router/core/api_key/ollamacloud"
+	"github.com/pardnchiu/go-llm-router/core/api_key/openai"
+	"github.com/pardnchiu/go-llm-router/core/api_key/openrouter"
 	"github.com/pardnchiu/go-llm-router/core/grok"
-	grokoauth "github.com/pardnchiu/go-llm-router/core/grokOauth"
-	"github.com/pardnchiu/go-llm-router/core/mistral"
-	"github.com/pardnchiu/go-llm-router/core/nvidia"
-	oauthcodex "github.com/pardnchiu/go-llm-router/core/oauth/codex"
-	oauthcopilot "github.com/pardnchiu/go-llm-router/core/oauth/copilot"
-	oauthgrok "github.com/pardnchiu/go-llm-router/core/oauth/grok"
-	ollamacloud "github.com/pardnchiu/go-llm-router/core/ollamaCloud"
-	openrouter "github.com/pardnchiu/go-llm-router/core/openRouter"
-	"github.com/pardnchiu/go-llm-router/core/openai"
-	openaicodex "github.com/pardnchiu/go-llm-router/core/openaiCodex"
+	"github.com/pardnchiu/go-llm-router/core/oauth/binary/agy"
+	"github.com/pardnchiu/go-llm-router/core/oauth/binary/claudecode"
+	"github.com/pardnchiu/go-llm-router/core/oauth/codex"
+	"github.com/pardnchiu/go-llm-router/core/oauth/copilot"
+	oauthcodex "github.com/pardnchiu/go-llm-router/core/oauth/login/codex"
+	oauthcopilot "github.com/pardnchiu/go-llm-router/core/oauth/login/copilot"
+	oauthgrok "github.com/pardnchiu/go-llm-router/core/oauth/login/grok"
 	"github.com/pardnchiu/go-pkg/filesystem/keychain"
 
 	"github.com/pardnchiu/agenvoy/internal/agents"
@@ -113,21 +113,22 @@ var modelAddProviders = []struct {
 	methods []modelAddMethod
 }{
 	{"OAuth", []modelAddMethod{
-		{"OpenAI Codex", "Codex subscription", "codex"},
+		{"Codex", "Codex subscription", "codex"},
 		{"Claude Code", "Claude subscription via claude -p", "claude-code"},
-		{"Grok (xAI)", "xAI subscription", "grok-oauth"},
+		{"Antigravity", "Google subscription via agy", "agy"},
+		{"Grok Build", "xAI subscription", "grok"},
 		{"GitHub Copilot", "GitHub subscription", "copilot"},
 	}},
 	{"API Key", []modelAddMethod{
 		{"OpenAI", "pay per token", "openai"},
 		{"Claude", "pay per token", "claude"},
-		{"Grok", "pay per token", "grok"},
+		{"xAI", "pay per token", "xai"},
 		{"Gemini", "pay per token", "gemini"},
 		{"DeepSeek", "pay per token", "deepseek"},
 		{"Mistral", "pay per token", "mistral"},
 		{"OpenRouter", "pay per token", "openrouter"},
-		{"Ollama Cloud", "API key", "ollama-cloud"},
-		{"NVIDIA NIM", "pay per token", "nvidia"},
+		{"Ollama Cloud", "pay per token", "ollama-cloud"},
+		{"NVIDIA NIM", "free to use", "nvidia"},
 		{"TypeSafe", "decision model", "typesafe"},
 	}},
 	{"Custom", []modelAddMethod{
@@ -192,7 +193,7 @@ func (t TUI) commandModelAdd() (TUI, tea.Cmd, bool) {
 		details := make([]string, 0, len(methods))
 		values := make([]string, 0, len(methods))
 		for _, m := range methods {
-			if m.value == "claude-code" && !agenttypes.ClaudeCodeEnabled() {
+			if (m.value == "claude-code" && !agenttypes.ClaudeCodeEnabled()) || (m.value == "agy" && !agenttypes.AgyEnabled()) {
 				continue
 			}
 			keys = append(keys, m.key)
@@ -240,12 +241,18 @@ func (t TUI) runModelAddProviderPick(name string) (TUI, tea.Cmd) {
 	switch name {
 	case "cloudflare":
 		return t.openModelAddAccountID()
-	case "copilot", "codex", "grok-oauth":
+	case "copilot", "codex", "grok":
 		return t.modelAddViaOAuth()
 	case "compat":
 		return t.openModelAddCompatURL()
 	case "claude-code":
-		if err := claudeCode.CheckBinary(); err != nil {
+		if err := claudecode.CheckBinary(); err != nil {
+			t.modelAdd = nil
+			return t, notice(msgError(err.Error()) + "\n")
+		}
+		return t.openModelAddModelPick()
+	case "agy":
+		if err := agy.CheckBinary(); err != nil {
 			t.modelAdd = nil
 			return t, notice(msgError(err.Error()) + "\n")
 		}
@@ -263,7 +270,7 @@ func (t TUI) modelAddViaOAuth() (TUI, tea.Cmd) {
 		hasToken = oauthcopilot.HasToken()
 	case "codex":
 		hasToken = oauthcodex.HasToken()
-	case "grok-oauth":
+	case "grok":
 		hasToken = oauthgrok.HasToken()
 	}
 	if hasToken {
@@ -293,11 +300,11 @@ func (t TUI) startOAuthPopup() (TUI, tea.Cmd) {
 		oauth: &oauthState{
 			provider:  prov,
 			cancel:    cancel,
-			codeInput: prov == "grok-oauth",
+			codeInput: prov == "grok",
 			deadline:  time.Now().Add(oauthLoginTimeout),
 		},
 	}
-	if prov == "grok-oauth" {
+	if prov == "grok" {
 		t.popup.input = newPopupInput("", false)
 	}
 
@@ -331,7 +338,7 @@ func runOAuthFlow(ctx context.Context, prov string) {
 		}, func(code *oauthcodex.DeviceCode) {
 			send(OAuthInfo{deviceURL: code.VerificationURI, userCode: code.UserCode})
 		})
-	case "grok-oauth":
+	case "grok":
 		_, err = oauthgrok.LoginWithCallback(ctx, func(url string) {
 			send(OAuthInfo{url: url})
 		})
@@ -924,21 +931,24 @@ func (t TUI) runCompatModelsResult(msg CompatModelsResult) (TUI, tea.Cmd) {
 }
 
 var modelsProviders = map[string]func(context.Context, go_llm_router.Config, go_llm_router.ModelFilter) ([]string, error){
-	"codex":        openaicodex.Models,
-	"grok-oauth":   grokoauth.Models,
+	"codex":        codex.Models,
+	"grok":         grok.Models,
 	"copilot":      copilot.Models,
 	"cloudflare":   cloudflare.Models,
 	"openai":       openai.Models,
 	"claude":       claude.Models,
 	"gemini":       gemini.Models,
 	"ollama-cloud": ollamacloud.Models,
-	"grok":         grok.Models,
+	"xai":          grok.Models,
 	"deepseek":     deepseek.Models,
 	"mistral":      mistral.Models,
 	"nvidia":       nvidia.Models,
 	"openrouter":   openrouter.Models,
 	"claude-code": func(ctx context.Context, cfg go_llm_router.Config, _ go_llm_router.ModelFilter) ([]string, error) {
-		return claudeCode.Models(ctx, cfg)
+		return claudecode.Models(ctx, cfg)
+	},
+	"agy": func(ctx context.Context, cfg go_llm_router.Config, _ go_llm_router.ModelFilter) ([]string, error) {
+		return agy.Models(ctx, cfg)
 	},
 }
 

@@ -10,10 +10,11 @@ import (
 
 	"github.com/gin-gonic/gin"
 
-	"github.com/pardnchiu/go-llm-router/core/claudeCode"
-	oauthcodex "github.com/pardnchiu/go-llm-router/core/oauth/codex"
-	oauthcopilot "github.com/pardnchiu/go-llm-router/core/oauth/copilot"
-	oauthgrok "github.com/pardnchiu/go-llm-router/core/oauth/grok"
+	"github.com/pardnchiu/go-llm-router/core/oauth/binary/agy"
+	"github.com/pardnchiu/go-llm-router/core/oauth/binary/claudecode"
+	oauthcodex "github.com/pardnchiu/go-llm-router/core/oauth/login/codex"
+	oauthcopilot "github.com/pardnchiu/go-llm-router/core/oauth/login/copilot"
+	oauthgrok "github.com/pardnchiu/go-llm-router/core/oauth/login/grok"
 	"github.com/pardnchiu/go-pkg/filesystem/keychain"
 
 	"github.com/pardnchiu/agenvoy/internal/agents/audio"
@@ -44,7 +45,7 @@ var providerConsole = map[string]map[string]string{
 	"openai":       {"key": "https://platform.openai.com/api-keys", "billing": "https://platform.openai.com/settings/organization/billing"},
 	"claude":       {"key": "https://platform.claude.com/settings/keys", "billing": "https://console.anthropic.com/settings/billing"},
 	"gemini":       {"key": "https://aistudio.google.com/apikey", "billing": "https://aistudio.google.com/apikey"},
-	"grok":         {"key": "https://console.x.ai/", "billing": "https://console.x.ai/"},
+	"xai":          {"key": "https://console.x.ai/", "billing": "https://console.x.ai/"},
 	"deepseek":     {"key": "https://platform.deepseek.com/api_keys", "billing": "https://platform.deepseek.com/top_up"},
 	"mistral":      {"key": "https://console.mistral.ai/api-keys", "billing": "https://console.mistral.ai/billing"},
 	"nvidia":       {"key": "https://build.nvidia.com/settings/api-keys", "billing": "https://build.nvidia.com/settings/api-keys"},
@@ -53,24 +54,26 @@ var providerConsole = map[string]map[string]string{
 	"typesafe":     {"key": "https://console.typesafe.ai/keys"},
 	"cloudflare":   {"key": "https://dash.cloudflare.com/profile/api-tokens", "billing": "https://dash.cloudflare.com/profile/api-tokens"},
 	"claude-code":  {"plan": "https://claude.com/pricing"},
+	"agy":          {"plan": "https://antigravity.google/"},
 	"codex":        {"plan": "https://chatgpt.com/pricing"},
-	"grok-oauth":   {"plan": "https://grok.com/plans"},
+	"grok":         {"plan": "https://grok.com/plans"},
 	"copilot":      {"plan": "https://github.com/features/copilot/plans"},
 }
 
 var providerCatalog = []providerInfo{
 	{"openai", "OpenAI", map[string]string{"api_key": "pay per token"}},
-	{"codex", "OpenAI Codex", map[string]string{"oauth": "Codex subscription"}},
+	{"codex", "Codex", map[string]string{"oauth": "Codex subscription"}},
 	{"claude", "Claude", map[string]string{"api_key": "pay per token"}},
 	{"gemini", "Gemini", map[string]string{"api_key": "pay per token"}},
-	{"grok", "Grok", map[string]string{"api_key": "pay per token"}},
-	{"grok-oauth", "Grok (xAI)", map[string]string{"oauth": "xAI subscription"}},
+	{"xai", "xAI", map[string]string{"api_key": "pay per token"}},
+	{"grok", "Grok Build", map[string]string{"oauth": "xAI subscription"}},
 	{"copilot", "GitHub Copilot", map[string]string{"oauth": "GitHub subscription"}},
 	{"claude-code", "Claude Code", map[string]string{"oauth": "Claude subscription via claude -p"}},
+	{"agy", "Antigravity", map[string]string{"oauth": "Google subscription via agy"}},
 	{"deepseek", "DeepSeek", map[string]string{"api_key": "pay per token"}},
 	{"mistral", "Mistral", map[string]string{"api_key": "pay per token"}},
-	{"nvidia", "NVIDIA NIM", map[string]string{"api_key": "pay per token"}},
-	{"ollama-cloud", "Ollama Cloud", map[string]string{"api_key": "API key"}},
+	{"nvidia", "NVIDIA NIM", map[string]string{"api_key": "free to use"}},
+	{"ollama-cloud", "Ollama Cloud", map[string]string{"api_key": "pay per token"}},
 	{"openrouter", "OpenRouter", map[string]string{"api_key": "pay per token"}},
 	{"typesafe", "TypeSafe", map[string]string{"api_key": "decision model"}},
 	{"cloudflare", "Cloudflare", map[string]string{"api_key": "Workers AI · API token + account ID"}},
@@ -90,11 +93,13 @@ func providerLoggedIn(id string) bool {
 	switch id {
 	case "claude-code":
 		return agenttypes.ClaudeCodeEnabled()
+	case "agy":
+		return agy.CheckBinary() == nil
 	case "codex":
 		return oauthcodex.HasToken()
 	case "copilot":
 		return oauthcopilot.HasToken()
-	case "grok-oauth":
+	case "grok":
 		return oauthgrok.HasToken()
 	}
 	return false
@@ -108,7 +113,7 @@ func ListProviders() gin.HandlerFunc {
 				providerInfo: provider,
 				LoggedIn:     providerLoggedIn(provider.ID),
 				Console:      slices.Sorted(maps.Keys(providerConsole[provider.ID])),
-				Hidden:       provider.ID == "claude-code" && !agenttypes.ClaudeCodeEnabled(),
+				Hidden:       (provider.ID == "claude-code" || provider.ID == "agy") && !providerLoggedIn(provider.ID),
 				Decision:     provider.ID == "typesafe",
 			})
 		}
@@ -266,7 +271,9 @@ func ProviderOAuth() gin.HandlerFunc {
 		var err error
 		switch prov {
 		case "claude-code":
-			err = claudeCode.CheckBinary()
+			err = claudecode.CheckBinary()
+		case "agy":
+			err = agy.CheckBinary()
 		case "copilot":
 			_, err = oauthcopilot.LoginWithCallback(ctx, func(code *oauthcopilot.DeviceCode) {
 				emit(gin.H{"url": code.VerificationURI, "user_code": code.UserCode})
@@ -277,7 +284,7 @@ func ProviderOAuth() gin.HandlerFunc {
 			}, func(code *oauthcodex.DeviceCode) {
 				emit(gin.H{"device_url": code.VerificationURI, "user_code": code.UserCode})
 			})
-		case "grok-oauth":
+		case "grok":
 			_, err = oauthgrok.LoginWithCallback(ctx, func(url string) {
 				emit(gin.H{"url": url})
 			})
@@ -295,8 +302,8 @@ func ProviderOAuth() gin.HandlerFunc {
 // NOTE: 送出
 func SubmitProviderOAuthCode() gin.HandlerFunc {
 	return func(c *gin.Context) {
-		if c.Param("provider") != "grok-oauth" {
-			c.JSON(http.StatusBadRequest, gin.H{"error": "[Invalid] provider: only grok-oauth accepts a pasted code"})
+		if c.Param("provider") != "grok" {
+			c.JSON(http.StatusBadRequest, gin.H{"error": "[Invalid] provider: only grok accepts a pasted code"})
 			return
 		}
 		var body struct {
@@ -329,7 +336,7 @@ func ClearProviderOAuth() gin.HandlerFunc {
 			err = oauthcodex.ClearToken()
 		case "copilot":
 			err = oauthcopilot.ClearToken()
-		case "grok-oauth":
+		case "grok":
 			err = oauthgrok.ClearToken()
 		}
 		if err != nil {

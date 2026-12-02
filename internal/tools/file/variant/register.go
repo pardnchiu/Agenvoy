@@ -21,6 +21,7 @@ func Register() {
 	registReadHook()
 	registTestHook()
 	registEditTool()
+	registValidateTool()
 	registTestTool()
 }
 

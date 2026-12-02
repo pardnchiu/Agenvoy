@@ -1,145 +1,77 @@
 package tui
 
 import (
-	"context"
-	"fmt"
+	"slices"
 	"strings"
-	"sync"
-	"time"
 
 	tea "github.com/charmbracelet/bubbletea"
-	"github.com/charmbracelet/lipgloss"
-
-	go_llm_router "github.com/pardnchiu/go-llm-router/core"
-	"github.com/pardnchiu/go-llm-router/core/claudeCode"
-	"github.com/pardnchiu/go-llm-router/core/copilot"
-	"github.com/pardnchiu/go-llm-router/core/deepseek"
-	grokoauth "github.com/pardnchiu/go-llm-router/core/grokOauth"
-	openrouter "github.com/pardnchiu/go-llm-router/core/openRouter"
-	openaicodex "github.com/pardnchiu/go-llm-router/core/openaiCodex"
 
 	execmodel "github.com/pardnchiu/agenvoy/internal/agents/exec/model"
-	agentkeychain "github.com/pardnchiu/agenvoy/internal/agents/keychain"
+	configbot "github.com/pardnchiu/agenvoy/internal/session/config/bot"
+	"github.com/pardnchiu/agenvoy/internal/utils"
 )
 
-type ProviderUsageResult struct {
-	lines []string
+type QuotaModelPick struct {
+	model string
 }
 
 func (t TUI) commandProviderUsage() (TUI, tea.Cmd, bool) {
-	hasCodex := false
-	hasGrokOauth := false
-	hasCopilot := false
-	hasDeepseek := false
-	hasOpenRouter := false
-	hasClaudeCode := false
-	for _, e := range execmodel.List() {
-		prov, _, _ := strings.Cut(e.Name, "@")
-		switch prov {
-		case "codex":
-			hasCodex = true
-		case "grok-oauth":
-			hasGrokOauth = true
-		case "copilot":
-			hasCopilot = true
-		case "deepseek":
-			hasDeepseek = true
-		case "openrouter":
-			hasOpenRouter = true
-		case "claude-code":
-			hasClaudeCode = true
-		}
+	model := configbot.DefaultModel
+	if t.currentSessionID != "" {
+		model, _ = configbot.GetModel(t.currentSessionID)
 	}
-	if !hasCodex && !hasGrokOauth && !hasCopilot && !hasDeepseek && !hasOpenRouter && !hasClaudeCode {
+	if hasQuotaSource(model) {
+		next, cmd := t.startQuota(model)
+		return next, cmd, true
+	}
+
+	labels := []string{}
+	values := []string{}
+	for _, e := range execmodel.List() {
+		if !hasQuotaSource(e.Name) {
+			continue
+		}
+		label := quotaLabel(e.Name)
+		if slices.Contains(labels, label) {
+			continue
+		}
+		labels = append(labels, label)
+		values = append(values, e.Name)
+	}
+	if len(labels) == 0 {
 		return t, nil, true
 	}
 
-	go func() {
-		ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
-		defer cancel()
-
-		lines := make([]string, 7)
-		var wg sync.WaitGroup
-
-		fetch := func(idx int, run func() string) {
-			defer wg.Done()
-			lines[idx] = run()
-		}
-
-		if hasCodex {
-			wg.Add(1)
-			go fetch(1, func() string { return fetchProviderUsage(ctx, "Codex", "codex", openaicodex.Usage) })
-		}
-		if hasGrokOauth {
-			wg.Add(1)
-			go fetch(2, func() string { return fetchProviderUsage(ctx, "Grok", "grok-oauth", grokoauth.Usage) })
-		}
-		if hasCopilot {
-			wg.Add(1)
-			go fetch(3, func() string { return fetchProviderUsage(ctx, "Copilot", "copilot", copilot.Usage) })
-		}
-		if hasOpenRouter {
-			wg.Add(1)
-			go fetch(5, func() string { return fetchProviderUsage(ctx, "OpenRouter", "openrouter", openrouter.Usage) })
-		}
-		if hasDeepseek {
-			wg.Add(1)
-			go fetch(6, func() string { return fetchProviderUsage(ctx, "DeepSeek", "deepseek", deepseek.Usage) })
-		}
-		if hasClaudeCode {
-			wg.Add(1)
-			go fetch(0, func() string { return fetchProviderUsage(ctx, "Claude Code", "claude-code", claudeCode.Usage) })
-		}
-		wg.Wait()
-
-		result := make([]string, 0, len(lines))
-		for _, line := range lines {
-			if line != "" {
-				result = append(result, line)
-			}
-		}
-		send(ProviderUsageResult{lines: result})
-	}()
-
+	t.popup = &Popup{
+		kind:    popupSingleSelect,
+		title:   "usage",
+		options: labels,
+		values:  values,
+		onConfirm: func(chosen string) any {
+			return QuotaModelPick{model: chosen}
+		},
+	}
 	return t, nil, true
 }
 
-func fetchProviderUsage(ctx context.Context, label, prov string, fn func(context.Context, go_llm_router.Config) (go_llm_router.UsageRemaining, error)) string {
-	cfg, err := agentkeychain.Config(ctx, prov)
-	if err == nil {
-		var remaining go_llm_router.UsageRemaining
-		remaining, err = fn(ctx, cfg)
-		if err == nil {
-			return textStyle.Render(label+": ") + renderRemaining(remaining)
-		}
+func (t TUI) startQuota(model string) (TUI, tea.Cmd) {
+	ticking := t.running || t.connecting || t.backgroundRunning > 0 || t.quotaLoading
+	t.quotaLoading = true
+	if ticking {
+		return t, loadQuota(model)
 	}
-	return textStyle.Render(label+": ") + errorStyle.Render("failed")
+	return t, tea.Batch(loadQuota(model), t.spinner.Tick)
 }
 
-func renderRemaining(remaining go_llm_router.UsageRemaining) string {
-	if remaining.Balance != nil {
-		style := okayStyle
-		if *remaining.Balance <= 0 {
-			style = errorStyle
-		}
-		return style.Render(fmt.Sprintf("$%.2f", *remaining.Balance))
+func quotaLabel(model string) string {
+	prov, name, _ := strings.Cut(model, "@")
+	if prov == "agy" && !strings.HasPrefix(name, "gemini") {
+		return "agy-claude"
 	}
-	list := []string{}
-	for _, value := range []*float64{remaining.FiveHour, remaining.Week, remaining.Total} {
-		if value != nil {
-			list = append(list, remainingPctStyle(*value).Render(fmt.Sprintf("%.0f%%", *value)))
-		}
-	}
-	return strings.Join(list, hintStyle.Render("/"))
+	return prov
 }
 
-func remainingPctStyle(remaining float64) lipgloss.Style {
-	switch {
-	case remaining < 20:
-		return errorStyle
-	case remaining < 50:
-		return skillStyle
-	default:
-		return okayStyle
-	}
+func hasQuotaSource(model string) bool {
+	prov, _, _ := strings.Cut(model, "@")
+	return slices.ContainsFunc(utils.QuotaSources, func(source utils.QuotaSource) bool { return source.ID == prov })
 }

@@ -8,6 +8,7 @@ import (
 
 	go_pkg_utils "github.com/pardnchiu/go-pkg/utils"
 
+	"github.com/pardnchiu/agenvoy/configs"
 	"github.com/pardnchiu/agenvoy/internal/runtime"
 	toolregister "github.com/pardnchiu/agenvoy/internal/tools/register"
 	tooltypes "github.com/pardnchiu/agenvoy/internal/tools/types"
@@ -76,7 +77,7 @@ func availableList(scanner *runtime.SkillScanner) string {
 	for _, skill := range skills {
 		sb.WriteString("- ")
 		sb.WriteString(skill)
-		if desc := go_pkg_utils.TruncateString(scanner.Skills.ByName[skill].Description, 512); desc != "" {
+		if desc := go_pkg_utils.TruncateString(scanner.Skills.ByName[skill].Description, configs.MAX_DESCRIPTION_RUNES); desc != "" {
 			sb.WriteString(": ")
 			sb.WriteString(desc)
 		}

@@ -25,7 +25,7 @@ func registValidateSkill() {
 		Concurrent:  true,
 		Description: `Checks one skill directory's SKILL.md frontmatter (name format and match with the directory, description presence and length, no keys besides name and description) and returns valid or every issue found.
 Use after creating or restructuring a skill, or for "is this skill valid", "check this SKILL.md".
-Fixing the issues → write_skill.`,
+Each issue names the field and the rule it breaks (e.g. name "My_Skill" must be hyphen-case): fix every one yourself from that reason with write_skill (write_file outside the Agenvoy skills directory), then validate again until it returns valid; no need to ask the user.`,
 		Parameters: map[string]any{
 			"type": "object",
 			"properties": map[string]any{

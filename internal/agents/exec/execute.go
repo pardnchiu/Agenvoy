@@ -13,7 +13,8 @@ import (
 	"time"
 
 	go_llm_router "github.com/pardnchiu/go-llm-router/core"
-	"github.com/pardnchiu/go-llm-router/core/claudeCode"
+	"github.com/pardnchiu/go-llm-router/core/oauth/binary/agy"
+	"github.com/pardnchiu/go-llm-router/core/oauth/binary/claudecode"
 	go_pkg_keychain "github.com/pardnchiu/go-pkg/filesystem/keychain"
 
 	"github.com/pardnchiu/agenvoy/configs"
@@ -321,7 +322,7 @@ func Execute(ctx context.Context, data ExecuteMeta, session *agenttypes.Session,
 			"list_chatbot", "send_to_chatbot")
 	}
 
-	if claudeCode.Is(data.Agent.Name()) {
+	if claudecode.Is(data.Agent.Name()) || agy.Is(data.Agent.Name()) {
 		exec.Tools = slices.DeleteFunc(slices.Clone(exec.AllTools), func(t go_llm_router.Tool) bool {
 			return t.Function.Name == "run_tool"
 		})
@@ -395,7 +396,7 @@ func Execute(ctx context.Context, data ExecuteMeta, session *agenttypes.Session,
 		exec.Tools = append(exec.Tools, t)
 	}
 
-	if claudeCode.Is(data.Agent.Name()) {
+	if claudecode.Is(data.Agent.Name()) || agy.Is(data.Agent.Name()) {
 		for _, t := range exec.Tools {
 			if name := t.Function.Name; name != "find_tools" && !clientTools[name] {
 				exec.UnmarkedTools[name] = true

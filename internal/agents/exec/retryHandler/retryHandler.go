@@ -14,8 +14,8 @@ var (
 	providerPriority = map[string]int{
 		"codex":      0,
 		"copilot":    1,
-		"grok-oauth": 2,
-		"grok":       3,
+		"grok":       2,
+		"xai":        3,
 		"openrouter": 4,
 		"deepseek":   5,
 		"claude":     6,

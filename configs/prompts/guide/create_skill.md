@@ -24,8 +24,8 @@ description: <what it does; when to use it: the user's phrasings, file types, ta
 <steps, tools, output format>
 ```
 
-- `name`: lowercase letters, digits and hyphens, at most 64 characters, equal to the directory name; normalize the user's wording (`Plan Mode` → `plan-mode`), verb-led.
-- `description`: at most 256 characters; it is the only trigger, so every "when to use" goes here, not in the body. No other frontmatter fields.
+- `name`: lowercase letters, digits and hyphens, at most 128 characters, equal to the directory name; normalize the user's wording (`Plan Mode` → `plan-mode`), verb-led.
+- `description`: at most 1024 characters; it is the only trigger, so every "when to use" goes here, not in the body. No other frontmatter fields.
 - Body: imperative steps. Low-freedom (exact script and arguments) for fragile or order-dependent operations, plain guidance where several approaches work.
 - Keep the body under 500 lines. Variant-specific detail goes to `references/<topic>.md`, linked one level deep from `SKILL.md` with when to read it; a reference over 100 lines starts with a table of contents. Each fact lives in one place.
 - `scripts/`: deterministic code rewritten each time. `run_command` runs in the user's work directory, so `SKILL.md` calls scripts by absolute path (`~/.config/agenvoy/skills/<name>/scripts/x.py`), never `scripts/x.py`.

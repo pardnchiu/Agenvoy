@@ -6,7 +6,7 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/pardnchiu/go-llm-router/core/xai"
+	"github.com/pardnchiu/go-llm-router/core/grok"
 
 	"github.com/pardnchiu/agenvoy/configs"
 )
@@ -144,7 +144,8 @@ const smallWindowProvider = "copilot"
 var providerRank = map[string]int{
 	"claude-code": 0,
 	"codex":       1,
-	"grok-oauth":  1,
+	"grok":        1,
+	"agy":         1,
 	"copilot":     2,
 	"openrouter":  4,
 }
@@ -269,7 +270,7 @@ func SelectionPrompt(cfg *Config, isSubagent bool) string {
 	xSearch := ""
 	var xModels []string
 	for _, m := range cfg.Models {
-		if prov, model, _ := strings.Cut(m.Name, "@"); (prov == "grok-oauth" || prov == "grok") && xai.SupportsXSearch(model) && ModelTier(cfg.ModelTag, m.Name) != ModelTagPass {
+		if prov, model, _ := strings.Cut(m.Name, "@"); (prov == "grok" || prov == "xai") && grok.SupportsXSearch(model) && ModelTier(cfg.ModelTag, m.Name) != ModelTagPass {
 			xModels = append(xModels, m.Name)
 		}
 	}
@@ -277,9 +278,21 @@ func SelectionPrompt(cfg *Config, isSubagent bool) string {
 		xSearch = fmt.Sprintf("\n\nA request about X (Twitter), its posts, accounts, threads or what people say there, puts these models first whatever the kind of work, since only they search X directly: %s.", strings.Join(xModels, ", "))
 	}
 
+	webSearch := ""
+	var webModels []string
+	for _, m := range cfg.Models {
+		if prov, _, _ := strings.Cut(m.Name, "@"); prov == "agy" && ModelTier(cfg.ModelTag, m.Name) != ModelTagPass {
+			webModels = append(webModels, m.Name)
+		}
+	}
+	if len(webModels) > 0 {
+		webSearch = fmt.Sprintf("\n\nA request that needs a web search (recent news, releases, prices, docs or anything to look up online), and is not about X, puts these models first whatever the kind of work, since they search the web natively: %s.", strings.Join(webModels, ", "))
+	}
+
 	return strings.NewReplacer(
 		"{{.ModelTier}}", modelTier,
 		"{{.WorkTiers}}", strings.Join(workLines, "\n"),
 		"{{.XSearch}}", xSearch,
+		"{{.WebSearch}}", webSearch,
 	).Replace(strings.TrimSpace(configs.ModelSelection))
 }
