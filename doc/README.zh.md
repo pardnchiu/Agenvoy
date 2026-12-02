@@ -317,16 +317,16 @@ v1.3.4 介面改版前後的比較（old / new、淺色 / 深色）請見 [Web U
 
 ## 供應商
 
-11 家模型供應商共用統一介面，另可接任意數量的 OpenAI 相容端點。Claude Code、Codex、Copilot、xAI 等訂閱可直接用既有方案登入，不必另買 API key。
+11 家模型供應商共用統一介面，另可接任意數量的 OpenAI 相容端點。Claude Code、Codex、Copilot、Grok Build、Antigravity 等訂閱可直接用既有方案登入，不必另買 API key。
 
 | 供應商 | 模型／驗證方式 |
 | :-- | :-- |
 | Anthropic | Opus · Sonnet · Claude Code |
 | OpenAI | GPT-5.x · Codex OAuth |
-| Gemini | Pro · Flash |
+| Gemini | Pro · Flash · Antigravity |
 | GitHub Copilot | GitHub OAuth |
 | NVIDIA NIM | NIM API |
-| xAI Grok | API 金鑰 · xAI OAuth · 可直接搜尋 X |
+| xAI Grok | API 金鑰（`xai`）· Grok Build OAuth（`grok`）· 可直接搜尋 X |
 | DeepSeek | Flash · Pro |
 | Mistral | API 金鑰 |
 | Ollama Cloud | API 金鑰 |

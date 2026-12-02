@@ -317,16 +317,16 @@ See the [Web UI comparison (old / new, light / dark)](doc/diff/README.md) for th
 
 ## Providers
 
-Eleven model providers behind one interface, plus as many OpenAI-compatible endpoints as you want. Subscription routes — Claude Code, Codex, Copilot, xAI — sign in with the plan you already pay for instead of an API key.
+Eleven model providers behind one interface, plus as many OpenAI-compatible endpoints as you want. Subscription routes — Claude Code, Codex, Copilot, Grok Build, Antigravity — sign in with the plan you already pay for instead of an API key.
 
 | Provider | Models / route |
 | :-- | :-- |
 | Anthropic | Opus · Sonnet · Claude Code |
 | OpenAI | GPT-5.x · Codex OAuth |
-| Gemini | Pro · Flash |
+| Gemini | Pro · Flash · Antigravity |
 | GitHub Copilot | GitHub OAuth |
 | NVIDIA NIM | NIM API |
-| xAI Grok | API key · xAI OAuth · searches X directly |
+| xAI Grok | API key (`xai`) · Grok Build OAuth (`grok`) · searches X directly |
 | DeepSeek | Flash · Pro |
 | Mistral | API key |
 | Ollama Cloud | API key |
