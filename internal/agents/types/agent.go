@@ -5,7 +5,8 @@ import (
 	"encoding/json"
 
 	go_llm_router "github.com/pardnchiu/go-llm-router/core"
-	"github.com/pardnchiu/go-llm-router/core/claudeCode"
+	"github.com/pardnchiu/go-llm-router/core/oauth/binary/agy"
+	"github.com/pardnchiu/go-llm-router/core/oauth/binary/claudecode"
 )
 
 type Agent = go_llm_router.Agent
@@ -138,5 +139,17 @@ type Session struct {
 }
 
 func ClaudeCodeEnabled() bool {
-	return claudeCode.CheckBinary() == nil
+	return claudecode.CheckBinary() == nil
+}
+
+func AgyEnabled() bool {
+	return agy.CheckBinary() == nil
+}
+
+func MissingBinary() func(name string) bool {
+	skipClaudeCode := !ClaudeCodeEnabled()
+	skipAgy := !AgyEnabled()
+	return func(name string) bool {
+		return (skipClaudeCode && claudecode.Is(name)) || (skipAgy && agy.Is(name))
+	}
 }

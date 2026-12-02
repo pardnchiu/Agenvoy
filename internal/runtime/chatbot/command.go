@@ -8,7 +8,6 @@ import (
 	"sync"
 	"unicode"
 
-	"github.com/pardnchiu/go-llm-router/core/claudeCode"
 	go_pkg_utils "github.com/pardnchiu/go-pkg/utils"
 
 	"github.com/pardnchiu/agenvoy/internal/agents/exec"
@@ -204,9 +203,9 @@ func availableModels() []string {
 	if err != nil || cfg == nil {
 		return list
 	}
-	skipClaudeCode := !agenttypes.ClaudeCodeEnabled()
+	missingBinary := agenttypes.MissingBinary()
 	for _, m := range cfg.Models {
-		if skipClaudeCode && claudeCode.Is(m.Name) {
+		if missingBinary(m.Name) {
 			continue
 		}
 		list = append(list, m.Name)

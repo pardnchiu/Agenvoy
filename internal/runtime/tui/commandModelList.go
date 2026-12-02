@@ -8,8 +8,6 @@ import (
 
 	tea "github.com/charmbracelet/bubbletea"
 
-	"github.com/pardnchiu/go-llm-router/core/claudeCode"
-
 	"github.com/pardnchiu/agenvoy/internal/agents"
 	agenttypes "github.com/pardnchiu/agenvoy/internal/agents/types"
 	"github.com/pardnchiu/agenvoy/internal/session/config"
@@ -44,9 +42,9 @@ func registeredModelOptions(sid string) (options, values []string, cursor int) {
 	options = append(options, auto)
 	values = append(values, sessionModelPrefix+configbot.DefaultModel)
 
-	skipClaudeCode := !agenttypes.ClaudeCodeEnabled()
+	missingBinary := agenttypes.MissingBinary()
 	for _, m := range cfg.Models {
-		if skipClaudeCode && claudeCode.Is(m.Name) {
+		if missingBinary(m.Name) {
 			continue
 		}
 		label := m.Name

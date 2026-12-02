@@ -7,20 +7,20 @@ import (
 	"time"
 
 	go_llm_router "github.com/pardnchiu/go-llm-router/core"
-	"github.com/pardnchiu/go-llm-router/core/claude"
-	"github.com/pardnchiu/go-llm-router/core/claudeCode"
-	"github.com/pardnchiu/go-llm-router/core/cloudflare"
-	"github.com/pardnchiu/go-llm-router/core/copilot"
-	"github.com/pardnchiu/go-llm-router/core/deepseek"
-	"github.com/pardnchiu/go-llm-router/core/gemini"
+	"github.com/pardnchiu/go-llm-router/core/api_key/claude"
+	"github.com/pardnchiu/go-llm-router/core/api_key/cloudflare"
+	"github.com/pardnchiu/go-llm-router/core/api_key/deepseek"
+	"github.com/pardnchiu/go-llm-router/core/api_key/gemini"
+	"github.com/pardnchiu/go-llm-router/core/api_key/mistral"
+	"github.com/pardnchiu/go-llm-router/core/api_key/nvidia"
+	"github.com/pardnchiu/go-llm-router/core/api_key/ollamacloud"
+	"github.com/pardnchiu/go-llm-router/core/api_key/openai"
+	"github.com/pardnchiu/go-llm-router/core/api_key/openrouter"
 	"github.com/pardnchiu/go-llm-router/core/grok"
-	grokoauth "github.com/pardnchiu/go-llm-router/core/grokOauth"
-	"github.com/pardnchiu/go-llm-router/core/mistral"
-	"github.com/pardnchiu/go-llm-router/core/nvidia"
-	ollamacloud "github.com/pardnchiu/go-llm-router/core/ollamaCloud"
-	openrouter "github.com/pardnchiu/go-llm-router/core/openRouter"
-	"github.com/pardnchiu/go-llm-router/core/openai"
-	openaicodex "github.com/pardnchiu/go-llm-router/core/openaiCodex"
+	"github.com/pardnchiu/go-llm-router/core/oauth/binary/agy"
+	"github.com/pardnchiu/go-llm-router/core/oauth/binary/claudecode"
+	"github.com/pardnchiu/go-llm-router/core/oauth/codex"
+	"github.com/pardnchiu/go-llm-router/core/oauth/copilot"
 	go_pkg_http "github.com/pardnchiu/go-pkg/http"
 
 	"github.com/pardnchiu/agenvoy/configs"
@@ -35,14 +35,16 @@ func lookup(prov string) listFn {
 	filter := go_llm_router.ModelFilter{TextOnly: true}
 	switch prov {
 	case "claude-code":
-		return claudeCode.Models
+		return claudecode.Models
+	case "agy":
+		return agy.Models
 	case "openai":
 		return func(ctx context.Context, cfg go_llm_router.Config) ([]string, error) {
 			return openai.Models(ctx, cfg, filter)
 		}
 	case "codex":
 		return func(ctx context.Context, cfg go_llm_router.Config) ([]string, error) {
-			return openaicodex.Models(ctx, cfg, filter)
+			return codex.Models(ctx, cfg, filter)
 		}
 	case "claude":
 		return func(ctx context.Context, cfg go_llm_router.Config) ([]string, error) {
@@ -52,13 +54,13 @@ func lookup(prov string) listFn {
 		return func(ctx context.Context, cfg go_llm_router.Config) ([]string, error) {
 			return gemini.Models(ctx, cfg, filter)
 		}
-	case "grok":
+	case "xai":
 		return func(ctx context.Context, cfg go_llm_router.Config) ([]string, error) {
 			return grok.Models(ctx, cfg, filter)
 		}
-	case "grok-oauth":
+	case "grok":
 		return func(ctx context.Context, cfg go_llm_router.Config) ([]string, error) {
-			return grokoauth.Models(ctx, cfg, filter)
+			return grok.Models(ctx, cfg, filter)
 		}
 	case "copilot":
 		return func(ctx context.Context, cfg go_llm_router.Config) ([]string, error) {

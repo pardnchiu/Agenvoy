@@ -46,8 +46,8 @@ var providerVendor = map[string]string{
 	"claude":      "claude",
 	"claude-code": "claude",
 	"gemini":      "gemini",
+	"xai":         "grok",
 	"grok":        "grok",
-	"grok-oauth":  "grok",
 	"mistral":     "mistral",
 	"deepseek":    "deepseek",
 }
@@ -56,6 +56,12 @@ var providerVendor = map[string]string{
 var fixedLimit = map[string]map[string]modelLimit{
 	"deepseek": {
 		"deepseek-flash": {In: 1048576, Out: 393216},
+	},
+	// NOTE: 先寫死，因為 openrouter 清單沒有
+	"gemini": {
+		"gemini-pro-orchestrator":       {In: 1048576, Out: 943718},
+		"gemini-pro-orchestrator-neon":  {In: 1048576, Out: 943718},
+		"gemini-pro-orchestrator-argon": {In: 1048576, Out: 943718},
 	},
 }
 
@@ -80,6 +86,14 @@ func limitPair(modelName string) (string, string) {
 			vendor = alias
 		}
 		return vendor, claudeVersion(vendor, rest)
+	}
+
+	if prefix == "agy" {
+		vendor, _, _ := strings.Cut(model, "-")
+		if vendor != "gemini" && vendor != "claude" {
+			return "", ""
+		}
+		return vendor, claudeVersion(vendor, model)
 	}
 
 	vendor, ok := providerVendor[prefix]

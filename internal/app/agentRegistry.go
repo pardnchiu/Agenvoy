@@ -5,7 +5,8 @@ import (
 	"log/slog"
 
 	go_llm_router "github.com/pardnchiu/go-llm-router/core"
-	"github.com/pardnchiu/go-llm-router/core/claudeCode"
+	"github.com/pardnchiu/go-llm-router/core/oauth/binary/agy"
+	"github.com/pardnchiu/go-llm-router/core/oauth/binary/claudecode"
 	"github.com/pardnchiu/go-llm-router/core/router"
 
 	"github.com/pardnchiu/agenvoy/configs"
@@ -38,7 +39,7 @@ func (a *resolvedAgent) Send(ctx context.Context, messages []go_llm_router.Messa
 	if err != nil {
 		return nil, 0, err
 	}
-	if claudeCode.Is(a.name) {
+	if claudecode.Is(a.name) || agy.Is(a.name) {
 		ctx = claudeCodeContext(ctx)
 	}
 	return inner.Send(ctx, messages, toolDefs, reasoning, mode)
@@ -69,7 +70,7 @@ func routerConfig(ctx context.Context, name string) (router.Config, error) {
 		GatewayID: cfg.GatewayID,
 		BaseURL:   cfg.BaseURL,
 
-		EnableClaude: true,
+		EnableBinary: true,
 		StateDir:     filesystem.SessionsDir,
 	}, nil
 }
@@ -93,9 +94,9 @@ func NewAgentRegistry() agenttypes.ModelSet {
 		Registry: make(map[string]agenttypes.Agent, len(agentEntries)),
 		Order:    make([]agenttypes.ModelEntry, 0, len(agentEntries)),
 	}
-	skipClaudeCode := !agenttypes.ClaudeCodeEnabled()
+	missingBinary := agenttypes.MissingBinary()
 	for _, e := range agentEntries {
-		if skipClaudeCode && claudeCode.Is(e.Name) {
+		if missingBinary(e.Name) {
 			continue
 		}
 		a := &resolvedAgent{name: e.Name}

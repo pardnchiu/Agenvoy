@@ -7,8 +7,6 @@ import (
 
 	tea "github.com/charmbracelet/bubbletea"
 
-	"github.com/pardnchiu/go-llm-router/core/claudeCode"
-
 	"github.com/pardnchiu/agenvoy/internal/agents/audio"
 	"github.com/pardnchiu/agenvoy/internal/agents/decision"
 	agentimage "github.com/pardnchiu/agenvoy/internal/agents/image"
@@ -45,9 +43,9 @@ func summaryOptions() (options, values []string, cursor int) {
 	options = append(options, auto)
 	values = append(values, summaryPrefix)
 
-	skipClaudeCode := !agenttypes.ClaudeCodeEnabled()
+	missingBinary := agenttypes.MissingBinary()
 	for _, m := range cfg.Models {
-		if skipClaudeCode && claudeCode.Is(m.Name) {
+		if missingBinary(m.Name) {
 			continue
 		}
 		label := m.Name

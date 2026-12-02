@@ -15,7 +15,7 @@ import (
 	tea "github.com/charmbracelet/bubbletea"
 	"github.com/charmbracelet/lipgloss"
 	"github.com/charmbracelet/x/ansi"
-	oauthgrok "github.com/pardnchiu/go-llm-router/core/oauth/grok"
+	oauthgrok "github.com/pardnchiu/go-llm-router/core/oauth/login/grok"
 
 	"github.com/pardnchiu/agenvoy/internal/locale"
 	"github.com/pardnchiu/agenvoy/internal/runtime"

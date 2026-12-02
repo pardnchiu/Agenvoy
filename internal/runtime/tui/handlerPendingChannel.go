@@ -1,6 +1,8 @@
 package tui
 
 import (
+	"log/slog"
+
 	"github.com/pardnchiu/agenvoy/internal/runtime"
 )
 
@@ -15,5 +17,9 @@ func resolvePending(id string, reply runtime.Reply) {
 }
 
 func resolvePendingWithPassword(id string, reply runtime.Reply, password string) {
-	ipcClient.Load().Reply(id, reply, password)
+	if err := ipcClient.Load().Reply(id, reply, password); err != nil {
+		slog.Warn("ipc.Client.Reply",
+			slog.String("id", id),
+			slog.String("error", err.Error()))
+	}
 }

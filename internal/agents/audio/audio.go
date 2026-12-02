@@ -9,9 +9,9 @@ import (
 	"sync"
 
 	go_llm_router "github.com/pardnchiu/go-llm-router/core"
-	"github.com/pardnchiu/go-llm-router/core/gemini"
-	openrouter "github.com/pardnchiu/go-llm-router/core/openRouter"
-	"github.com/pardnchiu/go-llm-router/core/openai"
+	"github.com/pardnchiu/go-llm-router/core/api_key/gemini"
+	"github.com/pardnchiu/go-llm-router/core/api_key/openai"
+	openrouter "github.com/pardnchiu/go-llm-router/core/api_key/openrouter"
 	"github.com/pardnchiu/go-llm-router/core/router"
 
 	"github.com/pardnchiu/agenvoy/configs"

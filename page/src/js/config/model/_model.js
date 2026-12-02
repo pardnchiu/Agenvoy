@@ -582,7 +582,7 @@ function startProviderOAuth(id) {
         openOAuthPopup(id);
       } else {
         window.open(event.url, "_blank", "noreferrer");
-        if (id === "grok-oauth") {
+        if (id === "grok") {
           openOAuthPastePopup(id);
         }
       }
