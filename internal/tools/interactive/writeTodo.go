@@ -26,7 +26,6 @@ type todoInput struct {
 func registWriteTodo() {
 	toolregister.Regist(toolregister.Def{
 		Name:        "write_todo",
-		SystemUse:   true,
 		AlwaysAllow: true,
 		Concurrent:  true,
 		Description: `Shows the user a live task checklist; it records progress and runs nothing.

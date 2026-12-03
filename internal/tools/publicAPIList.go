@@ -20,7 +20,6 @@ import (
 func registPublicAPIList() {
 	toolregister.Regist(toolregister.Def{
 		Name:        "read_public_apis",
-		SystemUse:   true,
 		AlwaysAllow: true,
 		Concurrent:  true,
 		Description: `Public API directory: the category names, or the keyless APIs in one category with their docs urls.

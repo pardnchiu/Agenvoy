@@ -2,9 +2,11 @@ package toolSkill
 
 import (
 	"encoding/json"
+	"slices"
 
 	"github.com/pardnchiu/go-pkg/utils/msg"
 
+	"github.com/pardnchiu/agenvoy/configs"
 	toolregister "github.com/pardnchiu/agenvoy/internal/tools/register"
 	tooltypes "github.com/pardnchiu/agenvoy/internal/tools/types"
 )
@@ -13,7 +15,7 @@ func listTools(e *tooltypes.Executor) (string, error) {
 	list := make([]Tool, 0, len(e.AllTools))
 	for _, tool := range e.AllTools {
 		name := tool.Function.Name
-		if toolregister.IsSystemUse(name) {
+		if slices.Contains(configs.PRELOAD_TOOLS, name) {
 			continue
 		}
 		list = append(list, Tool{

@@ -23,7 +23,6 @@ var urlSchemeRegex = regexp.MustCompile(`^[A-Za-z][A-Za-z0-9+.-]+:`)
 func registOpenFile() {
 	toolregister.Regist(toolregister.Def{
 		Name:        "open_file",
-		SystemUse:   true,
 		AlwaysAllow: true,
 		Description: `Hands a file or URL to the OS default handler and returns the opened path: plays a video, shows an image, opens a PDF viewer, a system settings pane or a link.
 Use for "open this file", "play the video", "show me the image", "open settings", and for open / xdg-open / start.

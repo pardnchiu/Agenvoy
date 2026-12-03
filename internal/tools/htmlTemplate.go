@@ -26,7 +26,6 @@ type htmlTemplate struct {
 func registHTMLTemplate() {
 	toolregister.Regist(toolregister.Def{
 		Name:        "read_html_templates",
-		SystemUse:   true,
 		AlwaysAllow: true,
 		Concurrent:  true,
 		Description: `Gallery of worked HTML page examples: lists them (list), or returns one's full HTML to copy from (read).

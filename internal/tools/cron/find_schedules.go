@@ -14,7 +14,6 @@ import (
 func registFindSchedules() {
 	toolregister.Regist(toolregister.Def{
 		Name:        "find_schedules",
-		SystemUse:   true,
 		AlwaysAllow: true,
 		Concurrent:  true,
 		Description: `This session's scheduled runs, each bound to a scheduler skill: what is queued as one-shot tasks, recurring crons, or both.

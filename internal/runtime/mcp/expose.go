@@ -87,10 +87,6 @@ After reading the guide: write_tool(mode=write) -> test_script -> call the new t
 	box.builtin["tool_generate_guide"] = func(_ context.Context, _ json.RawMessage) (string, error) {
 		return configs.GuideToolGenerate, nil
 	}
-
-	box.builtin["script_tool_generate_guide"] = func(_ context.Context, _ json.RawMessage) (string, error) {
-		return configs.GuideToolGenerate, nil
-	}
 }
 
 var bridgedTools = []string{

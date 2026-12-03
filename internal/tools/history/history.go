@@ -19,7 +19,6 @@ import (
 func init() {
 	toolregister.Regist(toolregister.Def{
 		Name:        "read_history",
-		SystemUse:   true,
 		AlwaysAllow: true,
 		Concurrent:  true,
 		Description: `Looks back over what happened before, picked by target: this session's past runs with their tool calls, outputs, replies and messages (chat); tool failures kept across sessions, each with the fix that resolved it (error).

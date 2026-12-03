@@ -18,7 +18,6 @@ import (
 func registRunSkill() {
 	toolregister.Regist(toolregister.Def{
 		Name:        "run_skill",
-		SystemUse:   true,
 		AlwaysAllow: true,
 		Description: `Loads a named skill's reference material and its directory path into this turn; an unknown name returns the available skills instead. What comes back is reference, not a script to execute line by line: take the parts that fit.
 Use when a skill in the available-skills list fits the task, or the user names one ("use the X skill", "/X").

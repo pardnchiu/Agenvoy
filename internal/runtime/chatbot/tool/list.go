@@ -16,7 +16,6 @@ import (
 func registListChatbot() {
 	toolregister.Regist(toolregister.Def{
 		Name:        "find_chatbots",
-		SystemUse:   true,
 		AlwaysAllow: true,
 		Concurrent:  true,
 		Description: `Authorized chats or channels of one platform (Telegram or Discord), each with its id and name.

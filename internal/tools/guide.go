@@ -36,7 +36,6 @@ var topicGuides = map[string]string{
 func registReasoningGuide() {
 	toolregister.Regist(toolregister.Def{
 		Name:        "read_guides",
-		SystemUse:   true,
 		AlwaysAllow: true,
 		Concurrent:  true,
 		Description: `Returns the full rules for the topics below; call before acting on any match, with every matching topic in one call:

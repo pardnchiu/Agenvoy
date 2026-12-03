@@ -16,7 +16,6 @@ import (
 func registWriteError() {
 	toolregister.Regist(toolregister.Def{
 		Name:        "write_error",
-		SystemUse:   true,
 		AlwaysAllow: true,
 		Concurrent:  true,
 		Description: `Stores a tool failure together with the fix that resolved it, so a later read_history(target=error) search finds it; returns "recorded".

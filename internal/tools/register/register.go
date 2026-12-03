@@ -34,7 +34,6 @@ type Def struct {
 	AlwaysAllow   bool
 	Concurrent    bool
 	Background    bool
-	SystemUse     bool
 	SystemDefault bool
 	Timeout       time.Duration
 }
@@ -48,7 +47,6 @@ var builtinNames []string
 var readOnlySet = map[string]bool{}
 var concurrentSet = map[string]bool{}
 var backgroundSet = map[string]bool{}
-var systemUseSet = map[string]bool{}
 var systemDefaultSet = map[string]bool{}
 var timeoutMap = map[string]time.Duration{}
 
@@ -88,9 +86,6 @@ func Regist(d Def) {
 	if d.Background {
 		backgroundSet[d.Name] = true
 	}
-	if d.SystemUse {
-		systemUseSet[d.Name] = true
-	}
 	if d.SystemDefault {
 		systemDefaultSet[d.Name] = true
 	}
@@ -115,7 +110,6 @@ func RemoveByPrefix(prefix string) {
 			delete(readOnlySet, name)
 			delete(concurrentSet, name)
 			delete(backgroundSet, name)
-			delete(systemUseSet, name)
 			delete(systemDefaultSet, name)
 			delete(timeoutMap, name)
 		}
@@ -191,12 +185,6 @@ func IsBackground(name string) bool {
 	mu.RLock()
 	defer mu.RUnlock()
 	return backgroundSet[name]
-}
-
-func IsSystemUse(name string) bool {
-	mu.RLock()
-	defer mu.RUnlock()
-	return systemUseSet[name]
 }
 
 func IsSystemDefault(name string) bool {

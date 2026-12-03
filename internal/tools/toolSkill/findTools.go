@@ -25,7 +25,6 @@ type Tool struct {
 func registFindTools() {
 	toolregister.Regist(toolregister.Def{
 		Name:        "find_tools",
-		SystemUse:   true,
 		AlwaysAllow: true,
 		Concurrent:  true,
 		Description: `Returns full parameter schemas for the tools you name or describe (search), or every tool's name and one-line description (list).
