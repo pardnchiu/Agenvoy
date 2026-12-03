@@ -19,9 +19,9 @@ func registWriteError() {
 		SystemUse:   true,
 		AlwaysAllow: true,
 		Concurrent:  true,
-		Description: `Stores a tool failure together with the fix that resolved it, so a later error_history search finds it; returns "recorded".
+		Description: `Stores a tool failure together with the fix that resolved it, so a later history(target=error) search finds it; returns "recorded".
 Use once a non-trivial fix is confirmed working, and when a failed tool result's next: hint asks for it.
-Looking up past failures and their fixes → error_history.`,
+Looking up past failures and their fixes → history(target=error).`,
 		Parameters: map[string]any{
 			"type": "object",
 			"properties": map[string]any{

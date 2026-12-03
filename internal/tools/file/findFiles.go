@@ -69,7 +69,7 @@ func registFindFiles() {
 		Concurrent:  true,
 		Description: `Locates files: the entries of a directory (list), the paths matching a filename glob (glob), or the files whose contents match an RE2 regex (search, paged).
 Use for "find the file", "what's in this folder", "which file contains this", "where is X defined", and for list_files / glob_files / search_files / grep; a path you are unsure of comes from here, never from a guess.
-Reading contents → read_files; past versions of a file → file_history.`,
+Reading contents → read_files; past versions of a file → history(target=file).`,
 		Parameters: map[string]any{
 			"type": "object",
 			"properties": map[string]any{

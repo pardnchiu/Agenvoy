@@ -18,17 +18,17 @@ func registRestoreFile() {
 		Name: "restore_file",
 		Description: `Puts a recorded version of a file back, or undoes a whole task by returning every file it touched to before it ran; this also brings back a file write_file(mode=remove) moved aside.
 Use for "undo that", "revert to the previous version", "put the file back", "roll back what you just did".
-Finding the version to restore → file_history; any other change → write_file.`,
+Finding the version to restore → history(target=file); any other change → write_file.`,
 		Parameters: map[string]any{
 			"type": "object",
 			"properties": map[string]any{
 				"version": map[string]any{
 					"type":        "integer",
-					"description": "Pairs with task_id; set one of the two. Version id from a file_history row, e.g. 42; enough on its own since it names both the file and the state, and wins over task_id. 0 when undoing by task_id.",
+					"description": "Pairs with task_id; set one of the two. Version id from a history(target=file) row, e.g. 42; enough on its own since it names both the file and the state, and wins over task_id. 0 when undoing by task_id.",
 				},
 				"task_id": map[string]any{
 					"type":        "string",
-					"description": "Pairs with version and filename: undo a whole task, a task id from chat_history or 'current' for the task running now. '' when restoring by version.",
+					"description": "Pairs with version and filename: undo a whole task, a task id from history(target=chat) or 'current' for the task running now. '' when restoring by version.",
 				},
 				"filename": map[string]any{
 					"type":        "string",

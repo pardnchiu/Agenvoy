@@ -466,7 +466,7 @@ func BackgroundJobInput(job BackgroundJob) string {
 	} else {
 		sb.WriteString("Use the reports below to carry the objective forward and reply with the outcome.")
 	}
-	fmt.Fprintf(&sb, "\n\n## Origin Task\nStarted by task %s, which has already ended. When the reports need its context, read it with chat_history(mode=read, task_id=[%q]).\n", job.ParentTask, job.ParentTask)
+	fmt.Fprintf(&sb, "\n\n## Origin Task\nStarted by task %s, which has already ended. When the reports need its context, read it with history(target=chat, mode=read, task_id=[%q]).\n", job.ParentTask, job.ParentTask)
 	sb.WriteString(formatBackgroundSection(job.Legs, 0))
 	return sb.String()
 }

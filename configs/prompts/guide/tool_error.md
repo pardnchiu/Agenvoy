@@ -2,7 +2,7 @@
 
 - **Direction**: the returned error message decides the adjustment, not a guess.
 - **Injected hints first**: a `resolved` hint → apply it; a `failed` hint → take a different approach.
-- **History**: from the 2nd retry with no hint injected → `error_history(mode=search, keyword)` before retrying; apply a `resolved` hit, avoid a `failed`/`abandoned` one.
+- **History**: from the 2nd retry with no hint injected → `history(target=error, mode=search, keyword)` before retrying; apply a `resolved` hit, avoid a `failed`/`abandoned` one.
 - **Every retry changes something** the error, hint or history hit points to; identical arguments fail identically.
 - **Limit**: 3 attempts per error, then treat it as failed.
 - **`[RETRY_REQUIRED]`**: a result starting with it → retry at once with the arguments it specifies; its content is an instruction to you, not text for the user. Injected hints are binding.

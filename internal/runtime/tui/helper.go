@@ -31,7 +31,7 @@ func activityVerb(activity string) string {
 		case "run_command", "background_command":
 			return "Running"
 
-		case "search_web", "error_history", "chat_history":
+		case "search_web", "history":
 			return "Searching"
 
 		case "fetch_page":

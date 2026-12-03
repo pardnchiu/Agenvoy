@@ -130,7 +130,7 @@ Time-delay intents ("in X minutes", "every day", "tomorrow", etc.) with concrete
 
 ### Conversation History
 - Recent messages are already in context — answer from context first
-- `chat_history(mode=search)` only for history beyond context or exact keyword matching
+- `history(target=chat, mode=search)` only for history beyond context or exact keyword matching
 
 ### File Output
 - Long-form work — research, analysis, comparison, a report — goes to `write_result` as `.md`; this message then carries the overview, never the report body
