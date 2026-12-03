@@ -17,14 +17,14 @@ func registSchedules() {
 		AlwaysAllow: true,
 		Description: `This session's scheduled runs, each bound to a scheduler skill: list what is queued, move one to a new time (patch), or cancel one (remove).
 Use for "what's scheduled", "move my reminder to 9am", "cancel that schedule", "is that recurring job still on".
-Creating a schedule → reasoning_guide(topics=['create_cron', 'create_skill']) first, never mode=write directly. A dry-run request → find the name with mode=list, read its SKILL.md and run the steps now; never answer "run /sched-X in the TUI".`,
+Creating a schedule → reasoning_guide(topics=['cron_generate', 'skill_generate']) first, never mode=write directly. A dry-run request → find the name with mode=list, read its SKILL.md and run the steps now; never answer "run /sched-X in the TUI".`,
 		Parameters: map[string]any{
 			"type": "object",
 			"properties": map[string]any{
 				"mode": map[string]any{
 					"type":        "string",
 					"enum":        []string{"list", "patch", "remove", "write"},
-					"description": "list: what this session has queued. patch: move an entry to a new time. remove: cancel it and move its skill to .Trash. write: the binding step of the create_cron flow; its skill_name carries a hash only that flow produces, so a hand-made one always fails.",
+					"description": "list: what this session has queued. patch: move an entry to a new time. remove: cancel it and move its skill to .Trash. write: the binding step of the cron_generate flow; its skill_name carries a hash only that flow produces, so a hand-made one always fails.",
 					"default":     "list",
 				},
 				"target": map[string]any{

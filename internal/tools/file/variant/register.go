@@ -16,13 +16,9 @@ import (
 
 func Register() {
 	registEditSkill()
-	registValidateSkill()
 	registWriteHook()
-	registReadHook()
-	registTestHook()
 	registEditTool()
-	registValidateTool()
-	registTestTool()
+	registTestScript()
 }
 
 func capture(path string) historystore.Change {

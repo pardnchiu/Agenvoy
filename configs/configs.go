@@ -279,14 +279,14 @@ var GuideOffice string
 //go:embed prompts/guide/figure.md
 var GuideFigure string
 
-//go:embed prompts/guide/hook.md
-var GuideHook string
+//go:embed prompts/guide/hook_generate.md
+var GuideHookGenerate string
 
-//go:embed prompts/guide/create_skill.md
-var GuideCreateSkill string
+//go:embed prompts/guide/skill_generate.md
+var GuideSkillGenerate string
 
-//go:embed prompts/guide/create_cron.md
-var GuideCreateCron string
+//go:embed prompts/guide/cron_generate.md
+var GuideCronGenerate string
 
 // * Configs
 

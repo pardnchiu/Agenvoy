@@ -27,8 +27,7 @@ var eventLabel = map[string]string{
 	"http_request":          "Send",
 	"public_api_list":       "API",
 	"calculate":             "Calc",
-	"test_tool":             "Test",
-	"test_hook":             "Test",
+	"test_script":           "Test",
 	"send_to_chatbot":       "Push",
 	"list_chatbot":          "Chatbots",
 	"mcp__kura__search_rag": "RAG",
@@ -66,9 +65,9 @@ var eventModeLabel = map[string]map[string]string{
 	"find_files":  {"list": "Files", "glob": "Search", "search": "Search"},
 	"schedules":   {"list": "Schedules", "write": "Write", "patch": "Edit", "remove": "Remove"},
 	"write_file":  {"write": "Write", "patch": "Edit", "remove": "Remove"},
-	"write_skill": {"write": "Write", "patch": "Edit", "remove": "Remove", "copy": "Copy"},
-	"write_hook":  {"write": "Write", "patch": "Edit", "remove": "Remove"},
-	"write_tool":  {"write": "Write", "patch": "Edit", "remove": "Remove"},
+	"write_skill": {"write": "Write", "patch": "Edit", "remove": "Remove", "copy": "Copy", "validate": "Validate"},
+	"write_hook":  {"write": "Write", "patch": "Edit", "remove": "Remove", "validate": "Validate"},
+	"write_tool":  {"write": "Write", "patch": "Edit", "remove": "Remove", "validate": "Validate"},
 }
 
 func FormatToolEvent(name, raw string) string {
@@ -197,13 +196,10 @@ func eventArgs(name, mode, raw string, argMap map[string]any, arg func(...string
 	case "write_skill":
 		return arg("path", "from", "name")
 
-	case "write_tool", "validate_tool", "test_tool", "write_hook", "test_hook":
+	case "write_tool", "write_hook":
 		return arg("name")
 
-	case "read_hook":
-		return arg("name")
-
-	case "validate_skill":
+	case "test_script":
 		return arg("path")
 
 	case "reasoning_guide":

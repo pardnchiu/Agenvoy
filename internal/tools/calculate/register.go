@@ -43,16 +43,16 @@ Computes only, never looks up: a rate, price or live figure comes from its own t
 				return "", msg.New(msg.Invalid, "expressions", "required")
 			}
 
-			out := make(map[string]string, len(params.Expressions))
+			dic := make(map[string]string, len(params.Expressions))
 			for _, expr := range params.Expressions {
 				result, err := Calc(expr)
 				if err != nil {
 					result = "error: " + err.Error()
 				}
-				out[expr] = result
+				dic[expr] = result
 			}
 
-			raw, err := utils.MarshalPlain(out)
+			raw, err := utils.MarshalPlain(dic)
 			if err != nil {
 				return "", msg.Wrap(msg.Internal, "utils: MarshalPlain", "", err)
 			}

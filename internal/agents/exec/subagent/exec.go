@@ -111,8 +111,7 @@ func Exec(ctx context.Context, task, sessionID, modelName, reasoning, systemProm
 		"write_file",
 		"restore_file",
 		"write_tool",
-		"test_tool",
-		"test_hook",
+		"test_script",
 		"write_skill",
 		"write_hook",
 		"write_result",
@@ -125,8 +124,7 @@ func Exec(ctx context.Context, task, sessionID, modelName, reasoning, systemProm
 	if topLevel {
 		baseExclude = []string{
 			"write_tool",
-			"test_tool",
-			"test_hook",
+			"test_script",
 			"write_skill",
 			"write_hook",
 			"schedules",

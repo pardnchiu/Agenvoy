@@ -147,25 +147,24 @@ if __name__ == "__main__":
 - No writes to sensitive directories (.ssh, .aws, .env)
 
 #### Script tool checklist
-1. validate_tool(name) returns valid (tool.json keys, name = directory, parameters schema, script present)
+1. write_tool(mode=validate, name) returns valid (tool.json keys, name = directory, parameters schema, script present)
 2. Script reads stdin JSON as first action: json.loads(sys.stdin.read() or "{}")
 3. All success paths output JSON via json.dumps()
 4. All error paths write stderr + exit non-zero
 5. Every required parameter has a missing-value guard in the script
 6. Default values match between tool.json and script code
 7. No hardcoded secrets; all credentials via get_key()
-8. test_tool passed with exit 0 + valid JSON stdout
+8. test_script passed with exit 0 + valid JSON stdout
 
 ---
 
 ### Execution flow (script tool)
 
-1. `write_tool(mode=write, name, tag="json", content)` = full tool.json
-2. `write_tool(mode=write, name, tag="script", content)` = full script.py
-3. `validate_tool(name)`; every listed issue → `write_tool(mode=patch)` → validate again until valid
-4. `test_tool(name, input)` with a JSON string matching the tool's parameters
-5. On failure: `write_tool(mode=patch, name, tag, old_string, new_string)` → re-test (max 3 retries)
-6. Call the new tool to answer the user's original request
+1. Analyze the request: what the tool returns, which API or computation produces it, and its parameters.
+2. Follow "tool.json format" and "script.py template" above for the fields and the stdin / stdout shape.
+3. Write the tool: `write_tool(mode=write, name, tag="json", content)` = full tool.json, then `write_tool(mode=write, name, tag="script", content)` = full script.py.
+4. Test the script: `write_tool(mode=validate, name)`; every listed issue → `write_tool(mode=patch)` → validate again until valid. Then `test_script(path, input)` on the script.py path write_tool returned, with a JSON string matching the tool's parameters; on failure `write_tool(mode=patch, name, tag, old_string, new_string)` → re-test (max 3 retries).
+5. Call the new tool to answer the user's original request.
 
 All steps are tool calls. Text output only at the final step. `name` without prefix (runtime adds it). A key the API needs: `get_key()` in the script, `store_secret` when it is missing.
 
@@ -173,7 +172,7 @@ All steps are tool calls. Text output only at the final step. `name` without pre
 
 ### When not to build
 
-One-off verification, testing or debugging — "測試 X 能不能用", "確認 Y 有沒有生效", probing an endpoint, a parameter or a flag — produces a finding for this turn, not a reusable capability. Write the script inline and run it with `run_command` (`python3 -c`, a heredoc, `curl`); report what came back. No `write_tool`, no `test_tool`, no saved tool.
+One-off verification, testing or debugging — "測試 X 能不能用", "確認 Y 有沒有生效", probing an endpoint, a parameter or a flag — produces a finding for this turn, not a reusable capability. Write the script inline and run it with `run_command` (`python3 -c`, a heredoc, `curl`); report what came back. No `write_tool`, no `test_script`, no saved tool.
 
 The build flow above starts only when Decide the path lands on step 3 and the user will want the data again.
 

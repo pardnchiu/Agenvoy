@@ -26,7 +26,7 @@ To move an existing schedule to a new time, skip this step and reuse its full na
 
 ### 4. Write the body
 
-Follow the `create_skill` guide for content, with these overrides:
+Follow the `skill_generate` guide for content, with these overrides:
 
 - The task was collected in step 1; do not ask again. Do not create another directory, rename or move this one.
 - The body must stand alone: name concrete tools and arguments, assume no conversation context or predefined variables, and stay idempotent (or dedupe) when it repeats.
@@ -37,7 +37,7 @@ Follow the `create_skill` guide for content, with these overrides:
 
 ### 5. Bind and report
 
-Before binding, finish the body with the `create_skill` Finish checks, using `validate_skill(path="scheduler/<short>-<hash8>")`; no `[TODO` placeholder may remain.
+Before binding, finish the body with the `skill_generate` Finish checks, using `write_skill(mode=validate, path="scheduler/<short>-<hash8>")`; no `[TODO` placeholder may remain.
 
 `schedules(mode=write, target=<task|cron>, time=<value>, skill_name="<short>-<hash8>")`. A skill without a binding never runs. On failure (skill not found, bad cron, time already past) stop and report the reason.
 

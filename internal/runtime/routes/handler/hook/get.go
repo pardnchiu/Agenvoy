@@ -59,11 +59,7 @@ func files(name string, withContent bool) []file {
 			one.Primary = true
 		}
 		if withContent {
-			source := path
-			if !one.Exists {
-				source = filepath.Join(filesystem.HooksDir, "demo", name+"."+ext)
-			}
-			if text, err := go_pkg_filesystem.ReadText(source); err == nil {
+			if text, err := go_pkg_filesystem.ReadText(path); one.Exists && err == nil {
 				one.Content = text
 			}
 		}

@@ -270,11 +270,12 @@ func rawPaths(toolName, toolArgs string) []string {
 		}
 		return []string{p.Path}
 
-	case "validate_skill":
+	case "write_skill":
 		var p struct {
+			Mode string `json:"mode"`
 			Path string `json:"path"`
 		}
-		if json.Unmarshal([]byte(toolArgs), &p) != nil {
+		if json.Unmarshal([]byte(toolArgs), &p) != nil || strings.TrimSpace(p.Mode) != "validate" {
 			return nil
 		}
 		if path := strings.TrimSpace(p.Path); filepath.IsAbs(path) || strings.HasPrefix(path, "~") {

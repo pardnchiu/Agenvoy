@@ -15,16 +15,16 @@ import (
 func registWriteHook() {
 	toolregister.Regist(toolregister.Def{
 		Name: "write_hook",
-		Description: `Edits a hook script under the hooks directory: create or rewrite it (write), replace a string inside the installed one (patch), or trash the installed one (remove); returns the affected path.
-Use for "block X before sending", "stop when tokens exceed N", "notify me when a task finishes", "change / delete that hook" — read reasoning_guide(hook) and read_hook first; patch and remove need the hook read_hook shows under current; after write or patch, run test_hook.
+		Description: `Edits a hook script under the hooks directory: create or rewrite it (write), replace a string inside the installed one (patch), trash the installed one (remove), or check the installed one's format without running it (validate); returns the affected path, or valid / every issue found.
+Use for "block X before sending", "stop when tokens exceed N", "notify me when a task finishes", "change / delete that hook", "is this hook valid" — read reasoning_guide(topics=['hook_generate']) first; patch and remove need an installed hook, read with read_files from ~/.config/agenvoy/hooks/<state>.py or .js; after write or patch, check it with mode=validate then test_script on the hook file.
 Skills → write_skill; script tools → write_tool; any other file → write_file.`,
 		Parameters: map[string]any{
 			"type": "object",
 			"properties": map[string]any{
 				"mode": map[string]any{
 					"type":        "string",
-					"enum":        []string{"write", "patch", "remove"},
-					"description": "write: a first version when read_hook shows current (none), or a full rewrite. patch: a targeted edit of the installed hook, only when read_hook shows one under current. remove: moves the installed hook to .Trash. Omitted: content → write, old_string → patch, name alone → remove.",
+					"enum":        []string{"write", "patch", "remove", "validate"},
+					"description": "write: a first version when no hook is installed for the state, or a full rewrite. patch: a targeted edit of the installed hook, only when one is installed. remove: moves the installed hook to .Trash. validate: after write or patch, checks <name>.py or .js exists, no .js is shadowed by a .py, the script parses, reads stdin, and mentions success / debug / error for its last stdout line; fix every issue yourself with patch and validate again until valid, without asking the user. Omitted: content → write, old_string → patch, name alone → remove; validate is never inferred.",
 				},
 				"name": map[string]any{
 					"type":        "string",
@@ -43,7 +43,7 @@ Skills → write_skill; script tools → write_tool; any other file → write_fi
 				},
 				"old_string": map[string]any{
 					"type":        "string",
-					"description": "mode=patch: exact string to replace, copied from the current script read_hook returned, including indentation. Without replace_all only its first occurrence changes, so include enough surrounding text to make it unique.",
+					"description": "mode=patch: exact string to replace, copied from the installed script's read_files output without the \"12\\t\" row prefix, including indentation. Without replace_all only its first occurrence changes, so include enough surrounding text to make it unique.",
 				},
 				"new_string": map[string]any{
 					"type":        "string",
@@ -90,8 +90,10 @@ Skills → write_skill; script tools → write_tool; any other file → write_fi
 				return writeHookPatch(ctx, e, params.Name, params.OldString, params.NewString, params.ReplaceAll)
 			case "remove":
 				return writeHookRemove(ctx, e, params.Name)
+			case "validate":
+				return writeHookValidate(ctx, params.Name)
 			}
-			return "", msg.New(msg.Invalid, "mode", "unknown %q; available: write, patch, remove", mode)
+			return "", msg.New(msg.Invalid, "mode", "unknown %q; available: write, patch, remove, validate", mode)
 		},
 	})
 }

@@ -81,10 +81,8 @@ jobs:
           mkdir -p "$stage/skills"
           if [ -d extensions/skills ]; then cp -R extensions/skills/. "$stage/skills/"; fi
           find "$stage/skills" -name __pycache__ -prune -exec rm -rf {} +
-          mkdir -p "$stage/hooks"
-          cp -R configs/hooks/demo "$stage/hooks/demo"
           asset="agen-${GITHUB_REF_NAME}-${{ matrix.goos }}-${{ matrix.goarch }}.tar.gz"
-          tar -C "$stage" -czf "$asset" agen skills hooks
+          tar -C "$stage" -czf "$asset" agen skills
           if command -v sha256sum >/dev/null 2>&1; then
             sha256sum "$asset" > "${asset}.sha256"
           else
