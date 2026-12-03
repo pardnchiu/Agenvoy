@@ -33,7 +33,7 @@ func registSendToChatbot() {
 				"platform": platformParam(),
 				"target_id": map[string]any{
 					"type":        "string",
-					"description": "Chat/channel id (from list_chatbot).",
+					"description": "Chat/channel id (from find_chatbots).",
 				},
 				"message": map[string]any{
 					"type":        "string",
@@ -77,13 +77,13 @@ func registSendToChatbot() {
 
 func sendToChatbotDescription() string {
 	var sb strings.Builder
-	sb.WriteString("Send a formatted message to an authorized chat/channel, from any session (including TUI / CLI / cron). Never fabricate target_id — call list_chatbot for the platform first.\n")
+	sb.WriteString("Send a formatted message to an authorized chat/channel, from any session (including TUI / CLI / cron). Never fabricate target_id — call find_chatbots for the platform first.\n")
 	if slices.Contains(platformEnum, platformTelegram) {
-		sb.WriteString("- Telegram (platform=telegram): if the user did not name a specific chat, list_chatbot(platform=telegram) → ask_user(options=[names]) → map chosen name → target_id → send. Group ids carrying a `-` prefix are especially prone to LLM hallucination and may target chats the bot was kicked from (→ 403 forbidden).\n")
+		sb.WriteString("- Telegram (platform=telegram): if the user did not name a specific chat, find_chatbots(platform=telegram) → ask_user(options=[names]) → map chosen name → target_id → send. Group ids carrying a `-` prefix are especially prone to LLM hallucination and may target chats the bot was kicked from (→ 403 forbidden).\n")
 		sb.WriteString("- Telegram messages go out with parse_mode=HTML: use <b>, <i>, <code>, <pre>, <a href>, <blockquote> and nothing else. Markdown (**bold**, backtick code, leading -/*/#, [text](url), fenced blocks) and `| ... |` tables render as literal characters.\n")
 	}
 	if slices.Contains(platformEnum, platformDiscord) {
-		sb.WriteString("- Discord (platform=discord): if the user did not name a specific channel, list_chatbot(platform=discord) → ask_user(options=[names]) → map chosen name → target_id → send.\n")
+		sb.WriteString("- Discord (platform=discord): if the user did not name a specific channel, find_chatbots(platform=discord) → ask_user(options=[names]) → map chosen name → target_id → send.\n")
 		sb.WriteString("- Discord messages are markdown: **bold**, *italic*, backtick code, fenced blocks, > quote, - bullet, # heading (H1-H3). HTML tags, LaTeX and tables render as literal characters.\n")
 	}
 	return strings.TrimRight(sb.String(), "\n")
@@ -91,7 +91,7 @@ func sendToChatbotDescription() string {
 
 func sendTelegram(ctx context.Context, chatIDStr, message string) (string, error) {
 	if !utils.IsAuthorized(filesystem.TelegramAuthPath, chatIDStr) {
-		return "", msg.New(msg.Denied, "chat_id", "%q is not authorized; call list_chatbot with platform=telegram", chatIDStr)
+		return "", msg.New(msg.Denied, "chat_id", "%q is not authorized; call find_chatbots with platform=telegram", chatIDStr)
 	}
 
 	chatID, err := strconv.ParseInt(chatIDStr, 10, 64)
@@ -130,7 +130,7 @@ func sendTelegram(ctx context.Context, chatIDStr, message string) (string, error
 
 func sendDiscord(ctx context.Context, channelID, message string) (string, error) {
 	if !utils.IsAuthorized(filesystem.DiscordAuthPath, channelID) {
-		return "", msg.New(msg.Denied, "channel_id", "%q is not authorized; call list_chatbot with platform=discord", channelID)
+		return "", msg.New(msg.Denied, "channel_id", "%q is not authorized; call find_chatbots with platform=discord", channelID)
 	}
 
 	token := strings.TrimSpace(keychain.Get(discord.Key))

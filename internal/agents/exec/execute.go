@@ -319,7 +319,7 @@ func Execute(ctx context.Context, data ExecuteMeta, session *agenttypes.Session,
 	if (cfg == nil || !cfg.TelegramEnabled || go_pkg_keychain.Get("TELEGRAM_TOKEN") == "") &&
 		(cfg == nil || !cfg.DiscordEnabled || go_pkg_keychain.Get("DISCORD_TOKEN") == "") {
 		data.ExcludeTools = append(data.ExcludeTools,
-			"list_chatbot", "send_to_chatbot")
+			"find_chatbots", "send_to_chatbot")
 	}
 
 	if claudecode.Is(data.Agent.Name()) || agy.Is(data.Agent.Name()) {

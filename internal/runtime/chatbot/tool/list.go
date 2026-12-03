@@ -15,11 +15,13 @@ import (
 
 func registListChatbot() {
 	toolregister.Regist(toolregister.Def{
-		Name:        "list_chatbot",
+		Name:        "find_chatbots",
 		SystemUse:   true,
 		AlwaysAllow: true,
 		Concurrent:  true,
-		Description: `List authorized chats for the specified platform (Telegram or Discord).`,
+		Description: `Authorized chats or channels of one platform (Telegram or Discord), each with its id and name.
+Use for "which chats can you send to", "list my telegram groups / discord channels", and to get target_id before send_to_chatbot.
+Sending the message itself → send_to_chatbot.`,
 		Parameters: map[string]any{
 			"type": "object",
 			"properties": map[string]any{

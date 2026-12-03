@@ -163,7 +163,7 @@ func toolNeedsConfirmation(exec *tooltypes.Executor, toolName, toolArgs string, 
 	if toolName == "read_files" && isSensitiveReadFile(toolArgs) {
 		return true
 	}
-	if toolName == "restore_file" || isDestructiveMode(toolArgs) {
+	if toolName == "restore_file" && !isReadOnlyMode(toolArgs) || isDestructiveMode(toolArgs) {
 		return true
 	}
 	if toolName == "open_file" && isOpenFileURL(toolArgs) {

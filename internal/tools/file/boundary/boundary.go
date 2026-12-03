@@ -283,7 +283,7 @@ func rawPaths(toolName, toolArgs string) []string {
 		}
 		return nil
 
-	case "write_file", "restore_file":
+	case "write_file":
 		var p struct {
 			Filename string `json:"filename"`
 		}
@@ -291,6 +291,16 @@ func rawPaths(toolName, toolArgs string) []string {
 			return nil
 		}
 		return []string{p.Filename}
+
+	case "restore_file":
+		var p struct {
+			Filename string   `json:"filename"`
+			Paths    []string `json:"paths"`
+		}
+		if json.Unmarshal([]byte(toolArgs), &p) != nil {
+			return nil
+		}
+		return append([]string{p.Filename}, p.Paths...)
 
 	case "find_files":
 		var p struct {
@@ -306,17 +316,6 @@ func rawPaths(toolName, toolArgs string) []string {
 			out = append(out, q.Dir)
 		}
 		return out
-
-	case "read_history":
-		var p struct {
-			Target string   `json:"target"`
-			Path   string   `json:"path"`
-			Paths  []string `json:"paths"`
-		}
-		if json.Unmarshal([]byte(toolArgs), &p) != nil || p.Target != "file" {
-			return nil
-		}
-		return append([]string{p.Path}, p.Paths...)
 
 	case "run_command":
 		var p struct {

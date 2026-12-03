@@ -15,28 +15,29 @@ import (
 )
 
 var eventLabel = map[string]string{
-	"read_files":            "File",
-	"run_command":           "Run",
-	"invoke_background":     "Background Subagents",
-	"open_file":             "Open",
-	"restore_file":          "Restore",
-	"download_file":         "Download",
-	"search_web":            "Search",
-	"fetch_page":            "Fetch",
-	"http_request":          "Send",
-	"read_public_apis":      "API",
-	"calculate":             "Calc",
-	"test_script":           "Test",
-	"send_to_chatbot":       "Push",
-	"list_chatbot":          "Chatbots",
-	"mcp__kura__search_rag": "RAG",
-	"mcp__kura__list_rag":   "RAG",
-	"read_guides":           "Guide",
-	"write_result":          "Write",
-	"find_tools":            "Tools",
-	"find_schedules":        "Schedules",
-	"write_todo":            "Plan",
-	"ask_user":              "Ask",
+	"find_chatbots":       "Find",
+	"find_tools":          "Find",
+	"find_schedules":      "Find",
+	"read_files":          "Read",
+	"read_public_apis":    "Read",
+	"read_html_templates": "Read",
+	"open_file":           "Open",
+	"run_command":         "Run",
+	"run_skill":           "Run",
+	"invoke_background":   "Subagents",
+	"invoke_subagent":     "Subagents",
+	"restore_file":        "Restore",
+	"download_file":       "Download",
+	"search_web":          "Search",
+	"fetch_page":          "Fetch",
+	"http_request":        "Send",
+	"test_script":         "Test",
+	"send_to_chatbot":     "Push",
+	"read_guides":         "Guide",
+	"write_result":        "Write",
+	"write_todo":          "Plan",
+	"ask_user":            "Ask",
+	"calculate":           "Calc",
 }
 
 func parseToolArgs(raw string) map[string]any {
@@ -64,6 +65,7 @@ var eventModeLabel = map[string]map[string]string{
 	"invoke_subagent": {"list": "Subagents", "invoke": "Subagent"},
 	"find_files":      {"list": "Files", "glob": "Search", "search": "Search"},
 	"write_schedule":  {"write": "Write", "patch": "Edit", "remove": "Remove"},
+	"restore_file":    {"list": "Versions", "read": "Versions"},
 	"run_command":     {"background": "Background"},
 	"write_file":      {"write": "Write", "patch": "Edit", "remove": "Remove"},
 	"write_skill":     {"write": "Write", "patch": "Edit", "remove": "Remove", "copy": "Copy", "validate": "Validate"},
@@ -139,6 +141,9 @@ func eventArgs(name, mode, raw string, argMap map[string]any, arg func(...string
 		return arg("filename")
 
 	case "restore_file":
+		if mode == "read" {
+			return joinStrings(argMap["paths"])
+		}
 		if filename := arg("filename"); filename != "" {
 			return filename
 		}
@@ -478,7 +483,7 @@ var toolDisplayName = map[string]string{
 	"find_files":        "Find",
 	"read_history":      "Find",
 	"write_error":       "Write",
-	"list_chatbot":      "List",
+	"find_chatbots":     "Find",
 	"read_files":        "Read",
 	"write_result":      "Write",
 	"write_file":        "Write",
