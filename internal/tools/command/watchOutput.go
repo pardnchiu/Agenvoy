@@ -31,7 +31,7 @@ func newWatch(keywords []string) watchSpec {
 	if len(spec.keywords) == 0 {
 		spec.keywords = configs.WATCH_KEYWORDS
 	}
-	if agent, model, ok := decision.Ready(context.Background(), "tool", "background_command"); ok {
+	if agent, model, ok := decision.Ready(context.Background(), "tool", "run_command"); ok {
 		spec.agent, spec.model = agent, model
 	}
 	return spec

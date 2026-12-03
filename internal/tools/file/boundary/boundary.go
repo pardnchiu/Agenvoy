@@ -309,15 +309,16 @@ func rawPaths(toolName, toolArgs string) []string {
 
 	case "history":
 		var p struct {
-			Path  string   `json:"path"`
-			Paths []string `json:"paths"`
+			Target string   `json:"target"`
+			Path   string   `json:"path"`
+			Paths  []string `json:"paths"`
 		}
-		if json.Unmarshal([]byte(toolArgs), &p) != nil {
+		if json.Unmarshal([]byte(toolArgs), &p) != nil || p.Target != "file" {
 			return nil
 		}
 		return append([]string{p.Path}, p.Paths...)
 
-	case "run_command", "background_command":
+	case "run_command":
 		var p struct {
 			Argv       []string `json:"argv"`
 			WritePaths []string `json:"write_paths"`

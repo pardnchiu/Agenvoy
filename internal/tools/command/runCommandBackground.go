@@ -2,7 +2,6 @@ package command
 
 import (
 	"context"
-	"encoding/json"
 	"fmt"
 	"io"
 	"maps"
@@ -17,17 +16,20 @@ import (
 	"github.com/pardnchiu/agenvoy/configs"
 	"github.com/pardnchiu/agenvoy/internal/filesystem"
 	"github.com/pardnchiu/agenvoy/internal/tools/interactive"
-	toolregister "github.com/pardnchiu/agenvoy/internal/tools/register"
 	tooltypes "github.com/pardnchiu/agenvoy/internal/tools/types"
 )
 
-func registRunCommandBackground() {
-	properties := commandProperties()
-	maps.Copy(properties, interactive.BackgroundGoalProperties())
+func backgroundProperties() map[string]any {
+	properties := interactive.BackgroundGoalProperties()
 	maps.Copy(properties, map[string]any{
+		"background": map[string]any{
+			"type":        "boolean",
+			"description": fmt.Sprintf("true starts the command in the background and returns a task id at once; its output is reported when it exits, and also while it keeps running whenever a new line hits an error keyword. Set it when any of these holds: the job could take over %d minutes (full build, large install or download, long data job); it is a watcher (--watch, chokidar, npm run sass/build/dev), which only runs this way; the same command runs across different folders, one call per folder; or the user asks for the background (\"run it in the background\", \"take your time\", \"let me know when it's done\"), which always runs this way. Background legs started in the same turn form one group: while this task is open each report arrives here; once it has ended, the group runs objective + next as its own task when all of its legs finish. At most %d background tasks run per session, background (the subagent tool) included. Pairs with objective, next, timeout_min and keywords, which are read only when true.", configs.BACKGROUND_THRESHOLD_MIN, configs.MAX_BACKGROUND_TASKS),
+			"default":     false,
+		},
 		"timeout_min": map[string]any{
 			"type":        "integer",
-			"description": fmt.Sprintf("Minutes before the command is killed and reported as timed out, 1-%d. Set it near the expected run time so a hung command fails early instead of holding the task for the full window; a watcher is stopped here and reports its output so far.", configs.MAX_BACKGROUND_TIMEOUT_MIN),
+			"description": fmt.Sprintf("background=true: minutes before the command is killed and reported as timed out, 1-%d. Set it near the expected run time so a hung command fails early instead of holding the task for the full window; a watcher is stopped here and reports its output so far.", configs.MAX_BACKGROUND_TIMEOUT_MIN),
 			"minimum":     1,
 			"maximum":     configs.MAX_BACKGROUND_TIMEOUT_MIN,
 			"default":     configs.MAX_BACKGROUND_TIMEOUT_MIN,
@@ -35,39 +37,11 @@ func registRunCommandBackground() {
 		"keywords": map[string]any{
 			"type":        "array",
 			"items":       map[string]any{"type": "string"},
-			"description": "Case-insensitive words that flag a new output line as a possible problem; a flagged stretch is reported with the recent output while the command keeps running. A non-empty list replaces the default set entirely, so pass one only when the tool reports failures in other words, e.g. ['warn', 'denied'].",
+			"description": "background=true: case-insensitive words that flag a new output line as a possible problem; a flagged stretch is reported with the recent output while the command keeps running. A non-empty list replaces the default set entirely, so pass one only when the tool reports failures in other words, e.g. ['warn', 'denied'].",
 			"default":     configs.WATCH_KEYWORDS,
 		},
 	})
-
-	toolregister.Regist(toolregister.Def{
-		Name: "background_command",
-		Description: fmt.Sprintf(`Starts one binary in the work directory and returns a task id at once; its output is reported when it exits, and also while it keeps running whenever a new line hits an error keyword, with the recent output to explain. Background legs started in the same turn form one group: while this task is open each report arrives here; once it has ended, the group runs objective + next as its own task when all of its legs finish. argv, network, write_paths and sandbox follow the run_command rules.
-Use for a watcher (--watch, chokidar, npm run sass/build/dev), which only runs here; a job very likely over %d minutes whose output does not decide your next tool call (full build, large install or download, long data job); "run it in the background" / "let me know when it finishes". When the user's ask continues after the job ("then deploy", "unpack and summarize it"), put that action in next. Start every leg of a group in the same turn so they share one objective and next. At most %d background tasks run per session, background_subagent included.
-Anything shorter, or a test or build whose failures you fix next → run_command. "How far along is it?" on a running task → read_files the log path its start result gave; never guess from missing reports.`, configs.BACKGROUND_THRESHOLD_MIN, configs.MAX_BACKGROUND_TASKS),
-		Parameters: map[string]any{
-			"type":       "object",
-			"properties": properties,
-			"required":   []string{"argv"},
-		},
-		Handler: func(ctx context.Context, e *tooltypes.Executor, args json.RawMessage) (string, error) {
-			var params struct {
-				commandParams
-				TimeoutMin int      `json:"timeout_min"`
-				Keywords   []string `json:"keywords"`
-				Objective  string   `json:"objective"`
-				Next       string   `json:"next"`
-			}
-			if err := json.Unmarshal(args, &params); err != nil {
-				return "", msg.Wrap(msg.Invalid, "json: Unmarshal", "", err)
-			}
-			return runCommand(ctx, e, params.Argv, params.WritePaths, params.Network, params.unsandboxed(), &backgroundSpec{
-				timeoutMin: params.TimeoutMin,
-				watch:      newWatch(params.Keywords),
-				goal:       interactive.BackgroundGoal{Objective: params.Objective, Next: params.Next},
-			})
-		},
-	})
+	return properties
 }
 
 type backgroundSpec struct {

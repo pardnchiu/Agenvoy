@@ -107,7 +107,7 @@ func Exec(ctx context.Context, task, sessionID, modelName, reasoning, systemProm
 	// * collection-only, no nesting, no writes, no deliverable renderers
 	baseExclude := []string{
 		"subagent",
-		"background_subagent",
+		"background",
 		"write_file",
 		"restore_file",
 		"write_tool",

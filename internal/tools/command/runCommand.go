@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"maps"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -21,10 +22,12 @@ import (
 	"github.com/pardnchiu/go-pkg/utils/msg"
 
 	"github.com/pardnchiu/agenvoy/configs"
+	agenttypes "github.com/pardnchiu/agenvoy/internal/agents/types"
 	"github.com/pardnchiu/agenvoy/internal/filesystem"
 	"github.com/pardnchiu/agenvoy/internal/session/config"
 	toolsfile "github.com/pardnchiu/agenvoy/internal/tools/file"
 	"github.com/pardnchiu/agenvoy/internal/tools/file/boundary"
+	"github.com/pardnchiu/agenvoy/internal/tools/interactive"
 	toolregister "github.com/pardnchiu/agenvoy/internal/tools/register"
 	tooltypes "github.com/pardnchiu/agenvoy/internal/tools/types"
 	"github.com/pardnchiu/agenvoy/internal/utils"
@@ -32,23 +35,43 @@ import (
 )
 
 func registRunCommand() {
+	properties := commandProperties()
+	maps.Copy(properties, backgroundProperties())
+
 	toolregister.Regist(toolregister.Def{
 		Name:    "run_command",
 		Timeout: configs.RUN_COMMAND_TIMEOUT,
 		Description: fmt.Sprintf(`Runs one binary in the work directory and returns its combined stdout/stderr once it exits; networking is off unless network: true, and rm moves its targets to the trash instead of deleting them.
 Use for "run this", "build it", "run the tests", "lint / format the code", and local git work such as commit, branch or merge.
-A watcher (--watch, chokidar, npm run sass/build/dev), a job likely over %d minutes, or "run it in the background" / "tell me when it's done" → background_command; cat / head / tail → read_files; ls / find / grep / rg → find_files; a URL → fetch_page or http_request; %s; opening a file or link in an app → open_file.`, configs.BACKGROUND_THRESHOLD_MIN, systemPackageRoute),
+A job that could take over %d minutes, a watcher (--watch, chokidar, npm run sass/build/dev), the same command run across different folders, or the user asking for the background ("run it in the background", "take your time", "let me know when it's done") → background: true; anything else runs in the foreground; "how far along is it?" on a running background task → read_files the log path its start result gave, never guess from missing reports; cat / head / tail → read_files; ls / find / grep / rg → find_files; a URL → fetch_page or http_request; %s; opening a file or link in an app → open_file.`, configs.BACKGROUND_THRESHOLD_MIN, systemPackageRoute),
 		Parameters: map[string]any{
 			"type":       "object",
-			"properties": commandProperties(),
+			"properties": properties,
 			"required":   []string{"argv"},
 		},
 		Handler: func(ctx context.Context, e *tooltypes.Executor, args json.RawMessage) (string, error) {
-			var params commandParams
+			var params struct {
+				commandParams
+				Background bool     `json:"background"`
+				TimeoutMin int      `json:"timeout_min"`
+				Keywords   []string `json:"keywords"`
+				Objective  string   `json:"objective"`
+				Next       string   `json:"next"`
+			}
 			if err := json.Unmarshal(args, &params); err != nil {
 				return "", msg.Wrap(msg.Invalid, "json: Unmarshal", "", err)
 			}
-			return runCommand(ctx, e, params.Argv, params.WritePaths, params.Network, params.unsandboxed(), nil)
+			if !params.Background {
+				return runCommand(ctx, e, params.Argv, params.WritePaths, params.Network, params.unsandboxed(), nil)
+			}
+			if !interactive.BackgroundAllowed(ctx) || agenttypes.AutoModeFrom(ctx) != agenttypes.AutoModeOff {
+				return "", msg.New(msg.Unavailable, "background", "not available in this session; run it with background: false")
+			}
+			return runCommand(ctx, e, params.Argv, params.WritePaths, params.Network, params.unsandboxed(), &backgroundSpec{
+				timeoutMin: params.TimeoutMin,
+				watch:      newWatch(params.Keywords),
+				goal:       interactive.BackgroundGoal{Objective: params.Objective, Next: params.Next},
+			})
 		},
 	})
 }
@@ -400,7 +423,7 @@ func shortestRoots(list []string) []string {
 }
 
 func RestrictedRunCommand(toolName, toolArgs string) []string {
-	if toolName != "run_command" && toolName != "background_command" {
+	if toolName != "run_command" {
 		return nil
 	}
 	var p struct {

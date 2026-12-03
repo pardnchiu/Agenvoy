@@ -23,7 +23,7 @@ var safetyCriteria = map[string]any{
 }
 
 func isMutatingCommand(toolName, toolArgs string) bool {
-	return (toolName == "run_command" || toolName == "background_command") && !readonly.IsRunCommand(toolArgs)
+	return toolName == "run_command" && !readonly.IsRunCommand(toolArgs)
 }
 
 func unsafeByDecision(ctx context.Context, sessionID string, exec *tooltypes.Executor, toolName, toolArgs string, paths []string, flagged bool) (unsafe, decided bool) {

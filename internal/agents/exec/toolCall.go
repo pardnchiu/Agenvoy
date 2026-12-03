@@ -142,7 +142,7 @@ type toolSlot struct {
 }
 
 func isNetworkCommand(toolName, toolArgs string) bool {
-	if toolName != "run_command" && toolName != "background_command" {
+	if toolName != "run_command" {
 		return false
 	}
 	var p struct {
@@ -177,7 +177,7 @@ func toolNeedsConfirmation(exec *tooltypes.Executor, toolName, toolArgs string, 
 	if toolName == "http_request" && isGet(toolArgs) {
 		return false
 	}
-	if (toolName == "run_command" || toolName == "background_command") && readonly.IsRunCommand(toolArgs) {
+	if toolName == "run_command" && readonly.IsRunCommand(toolArgs) {
 		return false
 	}
 	return !agentsexecallowtool.Match(exec.WorkDir, toolName, toolArgs)

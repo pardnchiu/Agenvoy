@@ -52,7 +52,7 @@ var subcommandRules = map[string][][]string{
 var migrateTokens = []string{"db:migrate", "db:drop", "db:reset", "db:rollback", "db:schema:load", "migrate:latest", "migrate:rollback", "migrate:fresh", "migrate:reset"}
 
 func isIrreversibleCommand(toolName, toolArgs string) bool {
-	if toolName != "run_command" && toolName != "background_command" {
+	if toolName != "run_command" {
 		return false
 	}
 	var p struct {

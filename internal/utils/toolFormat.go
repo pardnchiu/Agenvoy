@@ -17,8 +17,7 @@ import (
 var eventLabel = map[string]string{
 	"read_files":            "File",
 	"run_command":           "Run",
-	"background_command":    "Background",
-	"background_subagent":   "Background Subagents",
+	"background":            "Background Subagents",
 	"open_file":             "Open",
 	"restore_file":          "Restore",
 	"download_file":         "Download",
@@ -64,6 +63,7 @@ var eventModeLabel = map[string]map[string]string{
 	"subagent":    {"list": "Subagents", "invoke": "Subagent"},
 	"find_files":  {"list": "Files", "glob": "Search", "search": "Search"},
 	"schedule":    {"list": "Schedules", "write": "Write", "patch": "Edit", "remove": "Remove"},
+	"run_command": {"background": "Background"},
 	"write_file":  {"write": "Write", "patch": "Edit", "remove": "Remove"},
 	"write_skill": {"write": "Write", "patch": "Edit", "remove": "Remove", "copy": "Copy", "validate": "Validate"},
 	"write_hook":  {"write": "Write", "patch": "Edit", "remove": "Remove", "validate": "Validate"},
@@ -89,8 +89,8 @@ func FormatToolEvent(name, raw string) string {
 	}
 
 	label := eventLabel[name]
-	if dic, ok := eventModeLabel[name]; ok {
-		label = dic[mode]
+	if one := eventModeLabel[name][mode]; one != "" {
+		label = one
 	}
 	if label == "" {
 		label = shortToolName(name)
@@ -149,7 +149,7 @@ func eventArgs(name, mode, raw string, argMap map[string]any, arg func(...string
 	case "schedule":
 		return arg("skill_name")
 
-	case "subagent", "background_subagent":
+	case "subagent", "background":
 		if name == "subagent" && mode != "invoke" {
 			return ""
 		}
@@ -158,7 +158,7 @@ func eventArgs(name, mode, raw string, argMap map[string]any, arg func(...string
 		}
 		return arg("model")
 
-	case "run_command", "background_command":
+	case "run_command":
 		return joinArgv(raw)
 
 	case "open_file":
@@ -289,6 +289,11 @@ func eventMode(name string, argMap map[string]any) string {
 			mode = "glob"
 		}
 		return mode
+
+	case "run_command":
+		if background, _ := argMap["background"].(bool); background {
+			return "background"
+		}
 
 	case "write_file":
 		if targets, ok := argMap["patch_contents"].([]any); ok && len(targets) > 0 {

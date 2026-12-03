@@ -40,7 +40,7 @@ func targetPaths(toolName, toolArgs string) []string {
 	switch toolName {
 	case "write_file", "restore_file":
 		return rawPaths(toolName, toolArgs)
-	case "run_command", "background_command":
+	case "run_command":
 		var p struct {
 			Argv       []string `json:"argv"`
 			WritePaths []string `json:"write_paths"`

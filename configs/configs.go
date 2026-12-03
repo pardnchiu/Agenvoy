@@ -94,7 +94,7 @@ var (
 	MAX_SESSION_TASKS          = DEFAULT_CONCURRENCY
 	MAX_BACKGROUND_TASKS       = DEFAULT_CONCURRENCY
 	MAX_BACKGROUND_TIMEOUT_MIN = 60
-	BACKGROUND_THRESHOLD_MIN   = 5
+	BACKGROUND_THRESHOLD_MIN   = 3
 
 	// * Watch
 	WATCH_KEYWORDS            = []string{"error", "err!", "fail", "fatal", "panic", "exception", "traceback", "segmentation fault", "core dumped", "out of memory", "permission denied", "command not found", "no such file"}

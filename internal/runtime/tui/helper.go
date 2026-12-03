@@ -28,7 +28,7 @@ func activityVerb(activity string) string {
 		case "write_file", "restore_file", "write_error":
 			return "Writing"
 
-		case "run_command", "background_command":
+		case "run_command":
 			return "Running"
 
 		case "search_web", "history":
@@ -37,7 +37,7 @@ func activityVerb(activity string) string {
 		case "fetch_page":
 			return "Fetching"
 
-		case "subagent", "background_subagent":
+		case "subagent", "background":
 			return "Delegating"
 
 		case "find_files":
