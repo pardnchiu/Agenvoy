@@ -203,10 +203,11 @@ func (t TUI) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 				}
 				return t, nil
 			}
-			if t.textarea.Value() != "" {
+			if t.textarea.Value() != "" || t.bashMode {
 				t.textarea.Reset()
 				t.textarea.SetHeight(1)
 				t.inputHistoryIdx = -1
+				t.bashMode = false
 				return t, nil
 			}
 			if popup := backgroundCancelPopup(t.currentSessionID); popup != nil {
@@ -215,6 +216,10 @@ func (t TUI) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			}
 
 		case tea.KeyRunes:
+			if !t.running && !t.bashMode && t.selector == nil && t.textarea.Value() == "" && string(msg.Runes) == "!" {
+				t.bashMode = true
+				return t, nil
+			}
 			if !t.running && t.selector == nil && strings.TrimSpace(t.textarea.Value()) == "" {
 				switch string(msg.Runes) {
 				case "W":
@@ -245,6 +250,12 @@ func (t TUI) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 				case "P":
 					return t.commandWorkDir(), nil
 				}
+			}
+
+		case tea.KeyBackspace:
+			if t.bashMode && t.textarea.Value() == "" {
+				t.bashMode = false
+				return t, nil
 			}
 
 		case tea.KeyUp:
@@ -319,6 +330,10 @@ func (t TUI) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			content := strings.TrimSpace(raw)
 			if content == "" {
 				return t, nil
+			}
+			if t.bashMode {
+				raw, content = "! "+raw, "! "+content
+				t.bashMode = false
 			}
 			if t.connecting && (!strings.HasPrefix(content, "/") || noMatches(content)) {
 				return t, nil

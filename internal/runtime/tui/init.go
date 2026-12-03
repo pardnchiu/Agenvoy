@@ -35,6 +35,7 @@ const (
 )
 
 type TUI struct {
+	bashMode bool
 	ctx      context.Context
 	textarea textarea.Model
 	spinner  spinner.Model
