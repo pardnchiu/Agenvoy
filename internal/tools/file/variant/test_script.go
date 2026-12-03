@@ -24,7 +24,7 @@ var scriptRuntime = map[string]string{
 func registTestScript() {
 	toolregister.Regist(toolregister.Def{
 		Name: "test_script",
-		Description: `Runs one .py or .js script in the sandbox (60s limit) with JSON on stdin and returns its stdout, or its stderr as the error; a script tool's tool.json is not checked (write_tool(mode=validate) does that).
+		Description: `Runs one .py or .js script in the sandbox (60s limit) with JSON on stdin and returns its stdout, or its stderr as the error; a script tool's tool.json is not checked.
 Use for "test this script", "check the script works", and after every write_tool or write_hook write or patch before the tool or hook is used for real.
 It fails → fix it with write_tool(mode=patch) or write_hook(mode=patch), then test again; checking tool.json → write_tool(mode=validate); checking a hook's format → write_hook(mode=validate).`,
 		Parameters: map[string]any{

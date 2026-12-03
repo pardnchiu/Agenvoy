@@ -31,6 +31,7 @@ import (
 	sessionlog "github.com/pardnchiu/agenvoy/internal/session/log"
 	"github.com/pardnchiu/agenvoy/internal/tools"
 	"github.com/pardnchiu/agenvoy/internal/tools/command"
+	toolsfile "github.com/pardnchiu/agenvoy/internal/tools/file"
 	"github.com/pardnchiu/agenvoy/internal/tools/file/boundary"
 	"github.com/pardnchiu/agenvoy/internal/tools/interactive"
 	toolregister "github.com/pardnchiu/agenvoy/internal/tools/register"
@@ -211,7 +212,7 @@ func isOpenFileURL(toolArgs string) bool {
 	if json.Unmarshal([]byte(toolArgs), &p) != nil {
 		return false
 	}
-	return tools.IsOpenURL(p.Path)
+	return toolsfile.IsOpenURL(p.Path)
 }
 
 func isReadOnlyMode(toolArgs string) bool {

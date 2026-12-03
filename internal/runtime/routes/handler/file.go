@@ -10,7 +10,7 @@ import (
 	go_pkg_filesystem "github.com/pardnchiu/go-pkg/filesystem"
 
 	"github.com/pardnchiu/agenvoy/internal/filesystem"
-	"github.com/pardnchiu/agenvoy/internal/tools"
+	toolsfile "github.com/pardnchiu/agenvoy/internal/tools/file"
 )
 
 func resolveFilePath(raw string) (string, int, error) {
@@ -61,7 +61,7 @@ func OpenFile() gin.HandlerFunc {
 			c.JSON(code, gin.H{"error": err.Error()})
 			return
 		}
-		result, err := tools.OpenFile(c.Request.Context(), "", "", absPath)
+		result, err := toolsfile.OpenFile(c.Request.Context(), "", "", absPath)
 		if err != nil {
 			c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
 			return
