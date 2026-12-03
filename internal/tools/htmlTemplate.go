@@ -25,12 +25,12 @@ type htmlTemplate struct {
 
 func registHTMLTemplate() {
 	toolregister.Regist(toolregister.Def{
-		Name:        "html_template",
+		Name:        "read_html_templates",
 		SystemUse:   true,
 		AlwaysAllow: true,
 		Concurrent:  true,
 		Description: `Gallery of worked HTML page examples: lists them (list), or returns one's full HTML to copy from (read).
-Use while building an HTML deliverable such as "make this a web page", "build a dashboard", "draw a chart or diagram in html", after reasoning_guide(topics=[html_render]).
+Use while building an HTML deliverable such as "make this a web page", "build a dashboard", "draw a chart or diagram in html", after read_guides(topics=[html_render]).
 Saving the finished page → write_result; fetching any other web page → fetch_page.`,
 		Parameters: map[string]any{
 			"type": "object",
@@ -81,7 +81,7 @@ func listHTMLTemplate(ctx context.Context) (string, error) {
 		return "", msg.Wrap(msg.Upstream, "go_pkg_http: GET", "", err)
 	}
 	if len(body.Templates) == 0 {
-		return "", msg.New(msg.Upstream, "html_template", "list is empty")
+		return "", msg.New(msg.Upstream, "read_html_templates", "list is empty")
 	}
 
 	raw, err := json.Marshal(body.Templates)

@@ -1,4 +1,4 @@
-A schedule is a skill under `~/.config/agenvoy/skills/scheduler/<short>-<hash8>/SKILL.md` bound to a time with `schedule(mode=write)`. When the time comes, the daemon runs that SKILL.md body in a fresh subagent with no access to this conversation. The scanner skips `scheduler/`, so these skills never appear in the skill list or `/` completion.
+A schedule is a skill under `~/.config/agenvoy/skills/scheduler/<short>-<hash8>/SKILL.md` bound to a time with `write_schedule(mode=write)`. When the time comes, the daemon runs that SKILL.md body in a fresh subagent with no access to this conversation. The scanner skips `scheduler/`, so these skills never appear in the skill list or `/` completion.
 
 Not this guide: a message carrying `[執行已存在 scheduler skill:`, a bare SKILL.md body, or "run skill X" without a time is an execution of an existing skill; run its body now.
 
@@ -22,7 +22,7 @@ Ask for whatever is missing in one `ask_user` call (both questions together when
 2. `<short>`: hyphen-case from the task, no `scheduler-` prefix, no hash; `<short>-<hash8>` stays within 128 characters. Never add a `scheduler-` prefix anywhere: the directory already says it.
 3. `write_skill(mode=write, path="scheduler/<short>-<hash8>/SKILL.md")` with `name: <short>-<hash8>`, a one-line `description`, and `## 任務` / `## 輸出格式` sections.
 
-To move an existing schedule to a new time, skip this step and reuse its full name (from the earlier reply, or `find_files(mode=list)` on `~/.config/agenvoy/skills/scheduler/`).
+To move an existing schedule to a new time, skip this step and reuse its full name (from the earlier reply, or `find_schedules`).
 
 ### 4. Write the body
 
@@ -39,10 +39,10 @@ Follow the `skill_generate` guide for content, with these overrides:
 
 Before binding, finish the body with the `skill_generate` Finish checks, using `write_skill(mode=validate, path="scheduler/<short>-<hash8>")`; no `[TODO` placeholder may remain.
 
-`schedule(mode=write, target=<task|cron>, time=<value>, skill_name="<short>-<hash8>")`. A skill without a binding never runs. On failure (skill not found, bad cron, time already past) stop and report the reason.
+`write_schedule(mode=write, target=<task|cron>, time=<value>, skill_name="<short>-<hash8>")`. A skill without a binding never runs. On failure (skill not found, bad cron, time already past) stop and report the reason.
 
-Reply with the SKILL.md path, the full name, one-shot or recurring, and the next run time and ID from the `schedule` response.
+Reply with the SKILL.md path, the full name, one-shot or recurring, and the next run time and ID from the `write_schedule` response.
 
 ### Example
 
-"每 5 分鐘提醒我台積電最新股價" → task and time present → `*/5 * * * *`, cron → `uuidgen` → `tsmc-stock-watch-a3f9b2c1` → body: `## 任務` names the price tool found with `find_tools`; `## 輸出格式`: `台積電 2330.TW: NT$<price> (<change>%)` → `schedule(mode=write, target="cron", time="*/5 * * * *", skill_name="tsmc-stock-watch-a3f9b2c1")`.
+"每 5 分鐘提醒我台積電最新股價" → task and time present → `*/5 * * * *`, cron → `uuidgen` → `tsmc-stock-watch-a3f9b2c1` → body: `## 任務` names the price tool found with `find_tools`; `## 輸出格式`: `台積電 2330.TW: NT$<price> (<change>%)` → `write_schedule(mode=write, target="cron", time="*/5 * * * *", skill_name="tsmc-stock-watch-a3f9b2c1")`.

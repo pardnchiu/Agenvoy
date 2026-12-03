@@ -17,23 +17,24 @@ import (
 var eventLabel = map[string]string{
 	"read_files":            "File",
 	"run_command":           "Run",
-	"background":            "Background Subagents",
+	"invoke_background":     "Background Subagents",
 	"open_file":             "Open",
 	"restore_file":          "Restore",
 	"download_file":         "Download",
 	"search_web":            "Search",
 	"fetch_page":            "Fetch",
 	"http_request":          "Send",
-	"public_api_list":       "API",
+	"read_public_apis":      "API",
 	"calculate":             "Calc",
 	"test_script":           "Test",
 	"send_to_chatbot":       "Push",
 	"list_chatbot":          "Chatbots",
 	"mcp__kura__search_rag": "RAG",
 	"mcp__kura__list_rag":   "RAG",
-	"reasoning_guide":       "Guide",
+	"read_guides":           "Guide",
 	"write_result":          "Write",
 	"find_tools":            "Tools",
+	"find_schedules":        "Schedules",
 	"write_todo":            "Plan",
 	"ask_user":              "Ask",
 }
@@ -60,14 +61,14 @@ var primaryArgKeys = []string{
 }
 
 var eventModeLabel = map[string]map[string]string{
-	"subagent":    {"list": "Subagents", "invoke": "Subagent"},
-	"find_files":  {"list": "Files", "glob": "Search", "search": "Search"},
-	"schedule":    {"list": "Schedules", "write": "Write", "patch": "Edit", "remove": "Remove"},
-	"run_command": {"background": "Background"},
-	"write_file":  {"write": "Write", "patch": "Edit", "remove": "Remove"},
-	"write_skill": {"write": "Write", "patch": "Edit", "remove": "Remove", "copy": "Copy", "validate": "Validate"},
-	"write_hook":  {"write": "Write", "patch": "Edit", "remove": "Remove", "validate": "Validate"},
-	"write_tool":  {"write": "Write", "patch": "Edit", "remove": "Remove", "validate": "Validate"},
+	"invoke_subagent": {"list": "Subagents", "invoke": "Subagent"},
+	"find_files":      {"list": "Files", "glob": "Search", "search": "Search"},
+	"write_schedule":  {"write": "Write", "patch": "Edit", "remove": "Remove"},
+	"run_command":     {"background": "Background"},
+	"write_file":      {"write": "Write", "patch": "Edit", "remove": "Remove"},
+	"write_skill":     {"write": "Write", "patch": "Edit", "remove": "Remove", "copy": "Copy", "validate": "Validate"},
+	"write_hook":      {"write": "Write", "patch": "Edit", "remove": "Remove", "validate": "Validate"},
+	"write_tool":      {"write": "Write", "patch": "Edit", "remove": "Remove", "validate": "Validate"},
 }
 
 func FormatToolEvent(name, raw string) string {
@@ -146,11 +147,14 @@ func eventArgs(name, mode, raw string, argMap map[string]any, arg func(...string
 		}
 		return arg("task_id")
 
-	case "schedule":
+	case "find_schedules":
+		return arg("target")
+
+	case "write_schedule":
 		return arg("skill_name")
 
-	case "subagent", "background":
-		if name == "subagent" && mode != "invoke" {
+	case "invoke_subagent", "invoke_background":
+		if name == "invoke_subagent" && mode != "invoke" {
 			return ""
 		}
 		if target := arg("self_id"); target != "" {
@@ -177,7 +181,7 @@ func eventArgs(name, mode, raw string, argMap map[string]any, arg func(...string
 		}
 		return url
 
-	case "public_api_list":
+	case "read_public_apis":
 		return arg("category")
 
 	case "search_web":
@@ -202,7 +206,7 @@ func eventArgs(name, mode, raw string, argMap map[string]any, arg func(...string
 	case "test_script":
 		return arg("path")
 
-	case "reasoning_guide":
+	case "read_guides":
 		return joinStrings(argMap["topics"])
 
 	case "write_result":
@@ -311,13 +315,10 @@ func eventMode(name string, argMap map[string]any) string {
 			return "patch"
 		}
 
-	case "subagent":
+	case "invoke_subagent":
 		if task, _ := argMap["task"].(string); strings.TrimSpace(task) != "" {
 			return "invoke"
 		}
-		return "list"
-
-	case "schedule":
 		return "list"
 	}
 	return ""
@@ -472,28 +473,29 @@ func shellScript(argv []string) (string, bool) {
 }
 
 var toolDisplayName = map[string]string{
-	"search_web":      "Search",
-	"find_tools":      "Find",
-	"find_files":      "Find",
-	"history":         "Find",
-	"write_error":     "Write",
-	"list_chatbot":    "List",
-	"read_files":      "Read",
-	"write_result":    "Write",
-	"write_file":      "Write",
-	"restore_file":    "Restore",
-	"run_command":     "Run",
-	"run_skill":       "Run",
-	"fetch_page":      "Fetch",
-	"write_todo":      "Plan",
-	"calculate":       "Calc",
-	"send_to_chatbot": "Send",
-	"http_request":    "Send",
-	"schedule":        "Cron",
-	"subagent":        "Subagent",
-	"background":      "Background",
-	"download_file":   "Download",
-	"reasoning_guide": "Guide",
+	"search_web":        "Search",
+	"find_tools":        "Find",
+	"find_files":        "Find",
+	"read_history":      "Find",
+	"write_error":       "Write",
+	"list_chatbot":      "List",
+	"read_files":        "Read",
+	"write_result":      "Write",
+	"write_file":        "Write",
+	"restore_file":      "Restore",
+	"run_command":       "Run",
+	"run_skill":         "Run",
+	"fetch_page":        "Fetch",
+	"write_todo":        "Plan",
+	"calculate":         "Calc",
+	"send_to_chatbot":   "Send",
+	"http_request":      "Send",
+	"find_schedules":    "Find",
+	"write_schedule":    "Cron",
+	"invoke_subagent":   "Subagent",
+	"invoke_background": "Background",
+	"download_file":     "Download",
+	"read_guides":       "Guide",
 }
 
 func IsPlugTool(name string) bool {
@@ -511,7 +513,7 @@ func PlugToolBaseName(name string) string {
 }
 
 func IsSubagentInvoke(name, raw string) bool {
-	if name != "subagent" {
+	if name != "invoke_subagent" {
 		return false
 	}
 	var dic struct {

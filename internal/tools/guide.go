@@ -35,25 +35,25 @@ var topicGuides = map[string]string{
 
 func registReasoningGuide() {
 	toolregister.Regist(toolregister.Def{
-		Name:        "reasoning_guide",
+		Name:        "read_guides",
 		SystemUse:   true,
 		AlwaysAllow: true,
 		Concurrent:  true,
 		Description: `Returns the full rules for the topics below; call before acting on any match, with every matching topic in one call:
 - tool_error: a tool call just failed, before retrying it.
-- tool_generate: live external data (weather, FX, stock, geocoding, translation...) no script_*/ext_* covers, or the one found fails — before public_api_list, http_request or write_tool.
+- tool_generate: live external data (weather, FX, stock, geocoding, translation...) no script_*/ext_* covers, or the one found fails — before read_public_apis, http_request or write_tool.
 - web_search: non-smalltalk info query (people, orgs, facts, current events, prices).
 - market_analysis: stock / ETF / market analysis or an entry decision.
 - targeted_read: a file question needing only some symbols, sections or keywords.
 - ask_user: missing target, vague scope or spec, ambiguous time, scheduling without content, more than one fitting tool.
-- subagent_dispatch: one lookup across 3+ entities, one question needing 2+ independently searched source classes, a discovered set needing per-entity work, or a named session ("call X") — before subagent(mode=invoke) or background.
+- subagent_dispatch: one lookup across 3+ entities, one question needing 2+ independently searched source classes, a discovered set needing per-entity work, or a named session ("call X") — before invoke_subagent(mode=invoke) or invoke_background.
 - write_todo: analysis / research / evaluation, or work needing more than one round of tool calls — before the first tool call; an active Skill follows the Skill Execution Rules.
 - html_render: an HTML deliverable, before writing any markup.
 - office: creating or modifying .docx / .xlsx / .pptx, before writing the file.
 - figure: an answer that carries a chart, flowchart, diagram or formula, before writing it.
 - hook_generate: the user wants something checked, blocked or reported automatically on every task (before sending input, around tool calls, after ask_user, when a task ends or is canceled), before the first write_hook.
 - skill_generate: creating a new skill or restructuring one (frontmatter, scripts, references), before the first write_skill.
-- cron_generate: something to run later or repeatedly (in X minutes, at a time, tomorrow, every day, remind me), together with skill_generate, before any schedule or write_skill call.`,
+- cron_generate: something to run later or repeatedly (in X minutes, at a time, tomorrow, every day, remind me), together with skill_generate, before any write_schedule or write_skill call.`,
 		Parameters: map[string]any{
 			"type": "object",
 			"properties": map[string]any{
@@ -86,9 +86,9 @@ func registReasoningGuide() {
 				if !ok {
 					return "", msg.New(msg.Invalid, "topics", "unknown topic %q; available: %s", topic, strings.Join(topicNames, ", "))
 				}
-				if topic == "subagent_dispatch" && e != nil && e.ExcludeTools["subagent"] {
+				if topic == "subagent_dispatch" && e != nil && e.ExcludeTools["invoke_subagent"] {
 					seen[topic] = true
-					guides = append(guides, "## "+topic+"\n\nThis session cannot dispatch: subagent and background are unavailable here. Run every lookup yourself with the tools you have, batching independent calls in one response.")
+					guides = append(guides, "## "+topic+"\n\nThis session cannot dispatch: invoke_subagent and invoke_background are unavailable here. Run every lookup yourself with the tools you have, batching independent calls in one response.")
 					continue
 				}
 				if topic == "ask_user" && e != nil && e.ExcludeTools["ask_user"] {

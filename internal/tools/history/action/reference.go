@@ -7,12 +7,12 @@ import (
 )
 
 var referenceTool = map[string]bool{
-	"fetch_page":     true,
-	"search_web":     true,
-	"subagent":       true,
-	"http_request":   true,
-	"generate_image": true,
-	"download_file":  true,
+	"fetch_page":      true,
+	"search_web":      true,
+	"invoke_subagent": true,
+	"http_request":    true,
+	"generate_image":  true,
+	"download_file":   true,
 }
 
 func isReference(name string) bool {

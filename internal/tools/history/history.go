@@ -19,13 +19,13 @@ import (
 
 func init() {
 	toolregister.Regist(toolregister.Def{
-		Name:        "history",
+		Name:        "read_history",
 		SystemUse:   true,
 		AlwaysAllow: true,
 		Concurrent:  true,
 		Description: `Looks back over what happened before, picked by target: this session's past runs with their tool calls, outputs, replies and messages (chat); tool failures kept across sessions, each with the fix that resolved it (error); recorded versions of files the tools changed, diffed against disk (file).
 Use for "what did we just do", "have we handled this before", "what did that search find", "show the report from earlier", "what did we talk about yesterday", and before re-running a fetch, search or report this session may already have (chat); "this tool keeps failing", "how did we fix this error last time", before a second retry with no error hint injected, or a tool reply "no data: {hash}" (error); "what was the previous version", "what changed since then", "what was in the part that got deleted" (file).
-Files in the workspace → read_files; putting a file version back → restore_file; storing a confirmed fix → write_error; the full recovery loop → reasoning_guide(topics=[tool_error]).`,
+Files in the workspace → read_files; putting a file version back → restore_file; storing a confirmed fix → write_error; the full recovery loop → read_guides(topics=[tool_error]).`,
 		Parameters: map[string]any{
 			"type": "object",
 			"properties": map[string]any{
@@ -37,7 +37,7 @@ Files in the workspace → read_files; putting a file version back → restore_f
 				"mode": map[string]any{
 					"type":        "string",
 					"enum":        []string{"list", "tool_list", "tool", "read", "search"},
-					"description": "target=chat: list = recent runs, newest first; tool_list = reusable outputs across recent runs (fetch_page, search_web, http_request, download_file, generate_image, subagent, mcp__/script_/ext_ tools), check it before fetching anything; tool = one call's raw output; read = whole runs; search = past messages. Omitted: task_id + name → tool, task_id → read, keyword → search, otherwise list. target=error: search = past records matching keyword, each with the fix that worked, apply it; read = one record by hash. Omitted: hash → read, otherwise search. target=file: list = recorded versions with version id, time, task and objective, newest first; read = only the newest recorded version of each file, diffed against what is on disk now. Omitted: paths → read, otherwise list.",
+					"description": "target=chat: list = recent runs, newest first; tool_list = reusable outputs across recent runs (fetch_page, search_web, http_request, download_file, generate_image, invoke_subagent, mcp__/script_/ext_ tools), check it before fetching anything; tool = one call's raw output; read = whole runs; search = past messages. Omitted: task_id + name → tool, task_id → read, keyword → search, otherwise list. target=error: search = past records matching keyword, each with the fix that worked, apply it; read = one record by hash. Omitted: hash → read, otherwise search. target=file: list = recorded versions with version id, time, task and objective, newest first; read = only the newest recorded version of each file, diffed against what is on disk now. Omitted: paths → read, otherwise list.",
 				},
 				"task_id": map[string]any{
 					"type":        "array",

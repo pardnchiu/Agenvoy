@@ -16,7 +16,7 @@ func registEditTool() {
 		Name: "write_tool",
 		Description: `Edits a script tool's files (tool.json schema, script.py runtime): create or overwrite one (write), replace a string inside one (patch), trash the whole tool (remove), or check its format without running it (validate); returns the affected path, or valid / every issue found.
 Use for "build a tool for this", "fix this tool", "this tool is broken", "delete that tool", "is this tool valid", "check this tool.json", and for patch_tool / remove_tool.
-Finding an existing tool → find_tools; building a new tool → reasoning_guide(topics=['tool_generate']) first; after writing tool.json and script.py, check it with mode=validate then test_script on script.py before calling it; skill files → write_skill; hooks → write_hook; any other file → write_file.`,
+Finding an existing tool → find_tools; building a new tool → read_guides(topics=['tool_generate']) first; after writing tool.json and script.py, check it with mode=validate then test_script on script.py before calling it; skill files → write_skill; hooks → write_hook; any other file → write_file.`,
 		Parameters: map[string]any{
 			"type": "object",
 			"properties": map[string]any{

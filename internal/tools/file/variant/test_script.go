@@ -23,7 +23,8 @@ var scriptRuntime = map[string]string{
 
 func registTestScript() {
 	toolregister.Regist(toolregister.Def{
-		Name: "test_script",
+		Name:       "test_script",
+		Concurrent: true,
 		Description: `Runs one .py or .js script in the sandbox (60s limit) with JSON on stdin and returns its stdout, or its stderr as the error; a script tool's tool.json is not checked.
 Use for "test this script", "check the script works", and after every write_tool or write_hook write or patch before the tool or hook is used for real.
 It fails → fix it with write_tool(mode=patch) or write_hook(mode=patch), then test again; checking tool.json → write_tool(mode=validate); checking a hook's format → write_hook(mode=validate).`,
@@ -36,7 +37,7 @@ It fails → fix it with write_tool(mode=patch) or write_hook(mode=patch), then 
 				},
 				"input": map[string]any{
 					"type":        "string",
-					"description": "JSON string fed to the script on stdin, e.g. '{\"ip\":\"8.8.8.8\"}'; for a script tool, shaped like its parameters; for a hook, the fields its state receives, listed in reasoning_guide(hook_generate).",
+					"description": "JSON string fed to the script on stdin, e.g. '{\"ip\":\"8.8.8.8\"}'; for a script tool, shaped like its parameters; for a hook, the fields its state receives, listed in read_guides(hook_generate).",
 					"default":     "{}",
 				},
 			},

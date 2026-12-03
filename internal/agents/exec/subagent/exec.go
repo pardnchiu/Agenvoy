@@ -106,8 +106,8 @@ func Exec(ctx context.Context, task, sessionID, modelName, reasoning, systemProm
 	// * step 6: excluded tools
 	// * collection-only, no nesting, no writes, no deliverable renderers
 	baseExclude := []string{
-		"subagent",
-		"background",
+		"invoke_subagent",
+		"invoke_background",
 		"write_file",
 		"restore_file",
 		"write_tool",
@@ -115,10 +115,10 @@ func Exec(ctx context.Context, task, sessionID, modelName, reasoning, systemProm
 		"write_skill",
 		"write_hook",
 		"write_result",
-		"html_template",
+		"read_html_templates",
 		"generate*",
 		"open_file",
-		"schedule",
+		"write_schedule",
 		"store_secret",
 	}
 	if topLevel {
@@ -127,7 +127,7 @@ func Exec(ctx context.Context, task, sessionID, modelName, reasoning, systemProm
 			"test_script",
 			"write_skill",
 			"write_hook",
-			"schedule",
+			"write_schedule",
 			"store_secret",
 		}
 	}
@@ -258,7 +258,7 @@ func Exec(ctx context.Context, task, sessionID, modelName, reasoning, systemProm
 
 	sendEvent(parentEvents, displayName, agentstypes.Event{
 		Type:     agentstypes.EventToolResult,
-		ToolName: "subagent",
+		ToolName: "invoke_subagent",
 	})
 
 	formatUsage := func(usage go_llm_router.Usage) string {

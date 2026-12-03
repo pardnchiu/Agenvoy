@@ -31,13 +31,13 @@ func activityVerb(activity string) string {
 		case "run_command":
 			return "Running"
 
-		case "search_web", "history":
+		case "search_web", "read_history":
 			return "Searching"
 
 		case "fetch_page":
 			return "Fetching"
 
-		case "subagent", "background":
+		case "invoke_subagent", "invoke_background":
 			return "Delegating"
 
 		case "find_files":

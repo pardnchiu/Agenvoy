@@ -19,13 +19,13 @@ import (
 
 func registPublicAPIList() {
 	toolregister.Regist(toolregister.Def{
-		Name:        "public_api_list",
+		Name:        "read_public_apis",
 		SystemUse:   true,
 		AlwaysAllow: true,
 		Concurrent:  true,
 		Description: `Public API directory: the category names, or the keyless APIs in one category with their docs urls.
 Use for "is there a public API for", "find a free weather / exchange-rate / geocoding API", when no existing tool covers a live-data request.
-Picked one → fetch_page its docs url, then http_request; no fitting API → reasoning_guide(tool_generate).`,
+Picked one → fetch_page its docs url, then http_request; no fitting API → read_guides(tool_generate).`,
 		Parameters: map[string]any{
 			"type": "object",
 			"properties": map[string]any{
@@ -50,9 +50,9 @@ Picked one → fetch_page its docs url, then http_request; no fitting API → re
 				body, _, err := go_pkg_http.GET[string](ctx, http.DefaultClient, configs.ENDPOINT_PUBLIC_API_LIST+"?"+query.Encode(), nil)
 				if err != nil {
 					if ctx.Err() == context.DeadlineExceeded {
-						return "", msg.Wrap(msg.Timeout, "go_pkg_http: GET", "public_api_list", err)
+						return "", msg.Wrap(msg.Timeout, "go_pkg_http: GET", "read_public_apis", err)
 					}
-					return "", msg.Wrap(msg.Upstream, "go_pkg_http: GET", "public_api_list", err)
+					return "", msg.Wrap(msg.Upstream, "go_pkg_http: GET", "read_public_apis", err)
 				}
 				return body, nil
 			}
@@ -72,7 +72,7 @@ Picked one → fetch_page its docs url, then http_request; no fitting API → re
 			}
 
 			if err := json.Unmarshal([]byte(body), &result); err != nil {
-				return "", msg.Wrap(msg.Upstream, "json: Unmarshal", "public_api_list", err)
+				return "", msg.Wrap(msg.Upstream, "json: Unmarshal", "read_public_apis", err)
 			}
 			if result.Count > 0 {
 				return body, nil
@@ -88,7 +88,7 @@ Picked one → fetch_page its docs url, then http_request; no fitting API → re
 			}
 
 			if err := json.Unmarshal([]byte(raw), &categories); err != nil {
-				return "", msg.Wrap(msg.Upstream, "json: Unmarshal", "public_api_list", err)
+				return "", msg.Wrap(msg.Upstream, "json: Unmarshal", "read_public_apis", err)
 			}
 			return "", msg.New(msg.NotFound, "category", "%q; available: %s", category, strings.Join(categories.Data, ", "))
 		},

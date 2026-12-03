@@ -16,7 +16,7 @@ func registEditSkill() {
 		Name: "write_skill",
 		Description: `Edits files under the skills directory: create or rewrite one (write), replace a string inside one (patch), trash a whole skill (remove), copy a whole skill directory in from elsewhere, binary files included (copy), or check one skill's SKILL.md frontmatter (validate); returns the affected path, or valid / every issue found.
 Use for "edit this skill", "add a skill file", "this skill needs adjusting", "delete that skill", "copy this skill into Agenvoy", "is this skill valid", "check this SKILL.md", and for patch_skill / remove_skill.
-Running a skill → run_skill; building a new skill from scratch → reasoning_guide(topics=['skill_generate']) first; after writing or restructuring SKILL.md, check it with mode=validate; script tools → write_tool; hooks → write_hook; any other file → write_file.`,
+Running a skill → run_skill; building a new skill from scratch → read_guides(topics=['skill_generate']) first; after writing or restructuring SKILL.md, check it with mode=validate; script tools → write_tool; hooks → write_hook; any other file → write_file.`,
 		Parameters: map[string]any{
 			"type": "object",
 			"properties": map[string]any{

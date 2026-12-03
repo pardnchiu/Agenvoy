@@ -57,12 +57,12 @@ func call(ctx context.Context, script Script, meta any) (bool, string, error) {
 	raw := strings.TrimSpace(stdout.String())
 	if i := strings.LastIndexByte(raw, '\n'); i >= 0 {
 		if logs := strings.TrimSpace(raw[:i]); logs != "" {
-			slog.Debug("[Hook Function Log] "+script.Path+": stdout", "log", logs)
+			slog.Debug("hook "+script.Path+": stdout", "log", logs)
 		}
 		raw = strings.TrimSpace(raw[i+1:])
 	}
 	if logs := strings.TrimSpace(stderr.String()); logs != "" {
-		slog.Debug("[Hook Function Log] "+script.Path+": stderr", "log", logs)
+		slog.Debug("hook "+script.Path+": stderr", "log", logs)
 	}
 
 	if err := runErr; err != nil {

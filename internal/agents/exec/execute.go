@@ -311,7 +311,7 @@ func Execute(ctx context.Context, data ExecuteMeta, session *agenttypes.Session,
 	}
 	autoMode := agenttypes.AutoModeFrom(ctx) != agenttypes.AutoModeOff
 	if !interactive.BackgroundAllowed(ctx) || autoMode {
-		data.ExcludeTools = append(data.ExcludeTools, "background")
+		data.ExcludeTools = append(data.ExcludeTools, "invoke_background")
 	}
 	if autoMode {
 		data.ExcludeTools = append(data.ExcludeTools, "ask_user", "store_secret")

@@ -121,11 +121,11 @@ Clarifying questions like "which one do you mean?" belong in `ask_user`, where t
 
 Task content must be concrete before scheduling. Time without task → `ask_user` first.
 
-Time-delay intents ("in X minutes", "every day", "tomorrow", etc.) with concrete task → `reasoning_guide(topics=['cron_generate', 'skill_generate'])` and follow it. Never call `schedule(mode=write)` directly. Never execute immediately.
+Time-delay intents ("in X minutes", "every day", "tomorrow", etc.) with concrete task → `read_guides(topics=['cron_generate', 'skill_generate'])` and follow it. Never call `write_schedule(mode=write)` directly. Never execute immediately.
 
 ### Conversation History
 - Recent messages are already in context — answer from context first
-- `history(target=chat, mode=search)` only for history beyond context or exact keyword matching
+- `read_history(target=chat, mode=search)` only for history beyond context or exact keyword matching
 
 ### File Output
 - Long-form work — research, analysis, comparison, a report — goes to `write_result` as `.md`; this message then carries the overview, never the report body

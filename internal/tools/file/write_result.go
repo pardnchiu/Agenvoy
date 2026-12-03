@@ -25,13 +25,13 @@ func registWriteResult() {
 		AlwaysAllow: true,
 		Description: `Saves one long-form deliverable as a new timestamped .md or .html file in the output directory and returns its path; the reply then gives the key findings and the path instead of reprinting the file.
 Use for "write a report", "summarize this into a document", "analyze / compare and write it up", "make it a web page", "give me html", or any answer with several sections or tables; a short answer stays in the reply.
-A file at a chosen path, or changing an existing file → write_file; worked HTML page examples to copy from → html_template.`,
+A file at a chosen path, or changing an existing file → write_file; worked HTML page examples to copy from → read_html_templates.`,
 		Parameters: map[string]any{
 			"type": "object",
 			"properties": map[string]any{
 				"content": map[string]any{
 					"type":        "string",
-					"description": "The whole file, never a diff or an elided excerpt. Starting with <!DOCTYPE html> or <html> saves one self-contained .html page, only after reasoning_guide(topics=[html_render]), whose rules the page is checked against before writing; anything else saves a markdown .md report.",
+					"description": "The whole file, never a diff or an elided excerpt. Starting with <!DOCTYPE html> or <html> saves one self-contained .html page, only after read_guides(topics=[html_render]), whose rules the page is checked against before writing; anything else saves a markdown .md report.",
 				},
 			},
 			"required": []string{"content"},

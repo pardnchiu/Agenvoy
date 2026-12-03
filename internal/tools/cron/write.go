@@ -18,7 +18,7 @@ func writeSchedule(e *tooltypes.Executor, target, when, skill string) (string, e
 		return "", err
 	}
 	if !go_pkg_filesystem_reader.Exists(filesystem.ScheduleSkillPath(skill)) {
-		return "", msg.New(msg.NotFound, "skill", "%q not found under %s. mode=write only binds a skill created by the cron_generate flow; call reasoning_guide(topics=['cron_generate', 'skill_generate']) and follow it. Do not call mode=write with a hand-made name", skill, filesystem.ScheduleSkillPath(skill))
+		return "", msg.New(msg.NotFound, "skill", "%q not found under %s. mode=write only binds a skill created by the cron_generate flow; call read_guides(topics=['cron_generate', 'skill_generate']) and follow it. Do not call mode=write with a hand-made name", skill, filesystem.ScheduleSkillPath(skill))
 	}
 
 	switch target {

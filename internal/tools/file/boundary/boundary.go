@@ -307,7 +307,7 @@ func rawPaths(toolName, toolArgs string) []string {
 		}
 		return out
 
-	case "history":
+	case "read_history":
 		var p struct {
 			Target string   `json:"target"`
 			Path   string   `json:"path"`
