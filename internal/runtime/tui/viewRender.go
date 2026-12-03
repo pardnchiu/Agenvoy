@@ -402,17 +402,22 @@ func headerBlock(daemon, http, discord, telegram, sessionID string) string {
 	return headerStyle.Render(strings.Join(rows, "\n"))
 }
 
-func messageBlock(str string) string {
-	var sb strings.Builder
-	for i, line := range strings.Split(str, "\n") {
-		if i > 0 {
-			sb.WriteString("\n  ")
-		} else {
-			sb.WriteString(userStyle.Bold(true).Render("❯ "))
-		}
-		sb.WriteString(whiteStyle.Render(line))
+func messageBlock(str string, width int) string {
+	bg, mark, markStyle := colUserBg, "❯ ", userStyle
+	if command, ok := strings.CutPrefix(str, "!"); ok {
+		bg, mark, markStyle = colShellBg, "$ ", errorStyle
+		str = strings.TrimLeft(command, " \t")
 	}
-	return sb.String()
+	lineStyle := lipgloss.NewStyle().Background(bg).Width(max(width, 1))
+	lines := strings.Split(str, "\n")
+	for i, line := range lines {
+		prefix := markStyle.Bold(true).Background(bg).Render(mark)
+		if i > 0 {
+			prefix = lineStyle.Render("  ")
+		}
+		lines[i] = lineStyle.Render(prefix + whiteStyle.Background(bg).Render(line))
+	}
+	return strings.Join(lines, "\n")
 }
 
 func thinkingBlock(str string) string {

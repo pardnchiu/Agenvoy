@@ -370,7 +370,7 @@ func (t TUI) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 					return t, notice(msgWarn("empty command after !") + "\n")
 				}
 				go runShell(command, t.cwd, "")
-				return t, tea.Batch(tea.Println(messageBlock(raw)+"\n"), t.spinner.Tick)
+				return t, tea.Batch(tea.Println(messageBlock(raw, t.width)+"\n"), t.spinner.Tick)
 			}
 
 			payload := &ipc.Payload{Input: raw, WorkDir: t.cwd, AllowAll: t.allowAll}
@@ -378,7 +378,7 @@ func (t TUI) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 
 			t.gap = true
 			cmds = append(cmds,
-				tea.Println(messageBlock(raw)),
+				tea.Println(messageBlock(raw, t.width)),
 				t.spinner.Tick,
 			)
 			return t, tea.Batch(cmds...)

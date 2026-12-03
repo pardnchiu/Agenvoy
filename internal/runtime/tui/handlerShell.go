@@ -12,6 +12,7 @@ import (
 	"time"
 
 	tea "github.com/charmbracelet/bubbletea"
+	"github.com/charmbracelet/lipgloss"
 
 	go_pkg_utils "github.com/pardnchiu/go-pkg/utils"
 
@@ -135,6 +136,17 @@ func (t TUI) handleShellDone(msg shellDone) (tea.Model, tea.Cmd) {
 
 	go runExec(ipc.Frame{Type: ipc.FrameRun, SessionID: t.currentSessionID, Rayload: &ipc.Payload{Input: input, WorkDir: msg.workDir, AllowAll: t.allowAll}})
 
-	header := hintStyle.Render(fmt.Sprintf("exit %d", msg.exitCode))
-	return t, tea.Println(header + "\n" + whiteStyle.Render(output) + "\n")
+	exitStyle := okayStyle
+	if msg.exitCode != 0 {
+		exitStyle = errorStyle
+	}
+	lineStyle := lipgloss.NewStyle().Background(colShellBg).PaddingLeft(2).Width(max(t.width, 3))
+	lines := append([]string{exitStyle.Background(colShellBg).Render(fmt.Sprintf("exit %d", msg.exitCode))}, strings.Split(output, "\n")...)
+	for i, line := range lines[1:] {
+		lines[i+1] = whiteStyle.Background(colShellBg).Render(line)
+	}
+	for i, line := range lines {
+		lines[i] = lineStyle.Render(line)
+	}
+	return t, tea.Println(strings.Join(lines, "\n") + "\n")
 }
