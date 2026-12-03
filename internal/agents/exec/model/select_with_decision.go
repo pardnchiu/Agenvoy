@@ -7,13 +7,13 @@ import (
 	"strings"
 
 	go_llm_router "github.com/pardnchiu/go-llm-router/core"
+	"github.com/pardnchiu/go-pkg/utils/msg"
 
 	"github.com/pardnchiu/agenvoy/configs"
 	"github.com/pardnchiu/agenvoy/internal/agents/decision"
 	"github.com/pardnchiu/agenvoy/internal/runtime/torii"
 	"github.com/pardnchiu/agenvoy/internal/session/config"
 	"github.com/pardnchiu/agenvoy/internal/session/history"
-	utilsmsg "github.com/pardnchiu/agenvoy/internal/utils/msg"
 )
 
 const (
@@ -133,13 +133,13 @@ func selectWithDecision(ctx context.Context, meta SelectMeta, tagMap map[string]
 	}
 	answers, err := decision.Decide(ctx, agent, state, questions)
 	if err != nil {
-		return nil, "", 0, utilsmsg.Trace("Decide", agentName, err)
+		return nil, "", 0, msg.Trace("Decide", agentName, err)
 	}
 
 	work := answers["work"].Choice
 	order, ok := config.WorkTiers(work)
 	if !ok {
-		return nil, "", 0, utilsmsg.New(utilsmsg.Upstream, "work", "invalid choice %q", work)
+		return nil, "", 0, msg.New(msg.Upstream, "work", "invalid choice %q", work)
 	}
 
 	list := make([]string, 0, len(meta.ModelNames)+1)

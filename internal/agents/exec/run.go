@@ -8,6 +8,7 @@ import (
 	"sync/atomic"
 
 	go_pkg_utils "github.com/pardnchiu/go-pkg/utils"
+	"github.com/pardnchiu/go-pkg/utils/msg"
 
 	"github.com/pardnchiu/agenvoy/configs"
 	"github.com/pardnchiu/agenvoy/internal/agents"
@@ -19,7 +20,6 @@ import (
 	sessionlog "github.com/pardnchiu/agenvoy/internal/session/log"
 	"github.com/pardnchiu/agenvoy/internal/tools"
 	"github.com/pardnchiu/agenvoy/internal/tools/interactive"
-	utilsmsg "github.com/pardnchiu/agenvoy/internal/utils/msg"
 )
 
 func Prepare(data ExecuteMeta) ExecuteMeta {
@@ -50,14 +50,14 @@ type onlineOwnedKey struct{}
 func Run(ctx context.Context, data ExecuteMeta, events chan<- agentstypes.Event, isSub bool) error {
 	sessionID := strings.TrimSpace(data.SessionID)
 	if sessionID == "" {
-		return utilsmsg.New(utilsmsg.Invalid, "session id", "required")
+		return msg.New(msg.Invalid, "session id", "required")
 	}
 
 	windowHash := agentstypes.WindowHash(ctx)
 	if data.PendingTask != "" && !interactive.HasBackground(sessionID, data.PendingTask) && sessionlog.LastTaskHash(sessionID) != data.PendingTask {
 		renamed := go_pkg_utils.UUID()
 		if err := interactive.RenamePending(sessionID, data.PendingTask, renamed); err != nil {
-			return utilsmsg.Trace("interactive.RenamePending", data.PendingTask, err)
+			return msg.Trace("tools/interactive: RenamePending", data.PendingTask, err)
 		}
 		if err := historystore.RenameFileTask(ctx, sessionID, data.PendingTask, renamed); err != nil {
 			slog.Warn("historystore.RenameFileTask",
@@ -91,7 +91,7 @@ func Run(ctx context.Context, data ExecuteMeta, events chan<- agentstypes.Event,
 
 	if name := data.SkillName; name != "" && data.Skill == nil {
 		if slices.Contains(data.ExcludeSkills, name) {
-			return utilsmsg.New(utilsmsg.Denied, "skill", "%q not available in this session", name)
+			return msg.New(msg.Denied, "skill", "%q not available in this session", name)
 		}
 		scanner := data.SkillScanner
 		if scanner == nil {
@@ -101,7 +101,7 @@ func Run(ctx context.Context, data ExecuteMeta, events chan<- agentstypes.Event,
 			data.Skill = scanner.Lookup(name)
 		}
 		if data.Skill == nil {
-			return utilsmsg.New(utilsmsg.NotFound, "skill", "%q", name)
+			return msg.New(msg.NotFound, "skill", "%q", name)
 		}
 	}
 
@@ -140,7 +140,7 @@ func Run(ctx context.Context, data ExecuteMeta, events chan<- agentstypes.Event,
 		if data.Model != sessionconfigbot.DefaultModel && data.Reasoning != "" && data.Reasoning != configs.REASONING_AUTO {
 			agent = agents.ModelSet().Registry[data.Model]
 			if agent == nil {
-				return utilsmsg.New(utilsmsg.NotFound, "model", "%q not registered; use another model", data.Model)
+				return msg.New(msg.NotFound, "model", "%q not registered; use another model", data.Model)
 			}
 		}
 	}
@@ -160,7 +160,7 @@ func Run(ctx context.Context, data ExecuteMeta, events chan<- agentstypes.Event,
 		}
 		routed, routedFallbacks, reasoning, err := agentsexecmodel.Route(ctx, model, data.Reasoning, data.InputNoRecord, skillDesc, sessionID)
 		if err != nil {
-			return utilsmsg.Trace("agentsexecmodel.Route", "", err)
+			return msg.Trace("agents/exec/model: Route", "", err)
 		}
 		agent, fallbacks = routed, routedFallbacks
 		if data.Reasoning == "" || data.Reasoning == configs.REASONING_AUTO {
@@ -186,7 +186,7 @@ func Run(ctx context.Context, data ExecuteMeta, events chan<- agentstypes.Event,
 	data.FallbackAgents = fallbacks
 	session, err := session(ctx, data)
 	if err != nil {
-		return utilsmsg.Trace("GetSession", "", err)
+		return msg.Trace("GetSession", "", err)
 	}
 	return Execute(ctx, data, session, events, data.AllowAll)
 }

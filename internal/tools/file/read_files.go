@@ -7,12 +7,13 @@ import (
 	"os"
 	"sync"
 
+	"github.com/pardnchiu/go-pkg/utils/msg"
+
 	"github.com/pardnchiu/agenvoy/internal/filesystem"
 	"github.com/pardnchiu/agenvoy/internal/tools/file/boundary"
 	toolregister "github.com/pardnchiu/agenvoy/internal/tools/register"
 	tooltypes "github.com/pardnchiu/agenvoy/internal/tools/types"
 	"github.com/pardnchiu/agenvoy/internal/utils"
-	utilsmsg "github.com/pardnchiu/agenvoy/internal/utils/msg"
 )
 
 const (
@@ -27,7 +28,7 @@ func registReadFiles() {
 		Concurrent:  true,
 		Description: `Reads files: text (each line prefixed with its row number, which is not in the file), PDF, DOCX, PPTX, CSV/TSV, images, and audio/video as a verbatim transcript.
 Use for "read this file", "show me this file", "what does this PDF say", "what is said in this recording", "why did the background / scheduled / chatbot run fail" (~/.config/agenvoy/daemon.log), and for read_file / cat / head / tail; also the required step before write_file on an existing file. A file this session produced, or an earlier run of the same recurring task, is read back only to diff, continue or cite it, not as reference input.
-Locating a file → find_files; opening it in an app → open_file; past versions → file_history.`,
+Locating a file → find_files; opening it in an app → open_file; past versions → restore_file.`,
 		Parameters: map[string]any{
 			"type": "object",
 			"properties": map[string]any{
@@ -87,10 +88,10 @@ Locating a file → find_files; opening it in an app → open_file; past version
 				} `json:"files"`
 			}
 			if err := json.Unmarshal(args, &params); err != nil {
-				return "", utilsmsg.Wrap(utilsmsg.Invalid, "json: Unmarshal", "", err)
+				return "", msg.Wrap(msg.Invalid, "json: Unmarshal", "", err)
 			}
 			if len(params.Files) == 0 {
-				return "", utilsmsg.New(utilsmsg.Invalid, "files", "required")
+				return "", msg.New(msg.Invalid, "files", "required")
 			}
 
 			baseDir := boundary.BaseDir(e.WorkDir)
@@ -129,7 +130,7 @@ Locating a file → find_files; opening it in an app → open_file; past version
 
 			raw, err := utils.MarshalPlain(dic)
 			if err != nil {
-				return "", utilsmsg.Wrap(utilsmsg.Internal, "utils: MarshalPlain", "", err)
+				return "", msg.Wrap(msg.Internal, "utils: MarshalPlain", "", err)
 			}
 			return string(raw), nil
 		},
@@ -139,10 +140,10 @@ Locating a file → find_files; opening it in an app → open_file; past version
 func readFile(ctx context.Context, e *tooltypes.Executor, baseDir, path string, offset, limit int, lines []int, contextLines int) (string, error) {
 	absPath, err := boundary.ResolveRead(e.SessionID, baseDir, path)
 	if err != nil {
-		return "", utilsmsg.Trace("tools/file/boundary: ResolveRead", "", err)
+		return "", msg.Trace("tools/file/boundary: ResolveRead", "", err)
 	}
 	if absPath == "" {
-		return "", utilsmsg.New(utilsmsg.Invalid, "path", "required")
+		return "", msg.New(msg.Invalid, "path", "required")
 	}
 
 	offset = max(offset, 1)

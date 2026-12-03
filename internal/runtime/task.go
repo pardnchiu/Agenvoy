@@ -7,9 +7,9 @@ import (
 
 	go_pkg_filesystem "github.com/pardnchiu/go-pkg/filesystem"
 	go_pkg_filesystem_reader "github.com/pardnchiu/go-pkg/filesystem/reader"
+	"github.com/pardnchiu/go-pkg/utils/msg"
 
 	"github.com/pardnchiu/agenvoy/internal/filesystem"
-	utilsmsg "github.com/pardnchiu/agenvoy/internal/utils/msg"
 )
 
 type TaskEntry struct {
@@ -31,7 +31,7 @@ func LoadTasks() ([]TaskEntry, error) {
 
 func SaveTasks(tasks []TaskEntry) error {
 	if err := go_pkg_filesystem.CheckDir(filepath.Dir(filesystem.TasksPath), true); err != nil {
-		return utilsmsg.Wrap(utilsmsg.Internal, "CheckDir", "", err)
+		return msg.Wrap(msg.Internal, "CheckDir", "", err)
 	}
 	if tasks == nil {
 		tasks = []TaskEntry{}
@@ -44,7 +44,7 @@ func AppendTask(t TaskEntry) error {
 	key := TaskKey(t)
 	for _, e := range existing {
 		if TaskKey(e) == key {
-			return utilsmsg.New(utilsmsg.Conflict, "task", "duplicate: %s already scheduled at the same time", t.Skill)
+			return msg.New(msg.Conflict, "task", "duplicate: %s already scheduled at the same time", t.Skill)
 		}
 	}
 	existing = append(existing, t)

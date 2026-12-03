@@ -12,6 +12,7 @@ import (
 
 	go_browser "github.com/pardnchiu/go-browser/core"
 	go_llm_router "github.com/pardnchiu/go-llm-router/core"
+	"github.com/pardnchiu/go-pkg/utils/msg"
 
 	"github.com/pardnchiu/agenvoy/configs"
 	agentsdecision "github.com/pardnchiu/agenvoy/internal/agents/decision"
@@ -98,7 +99,7 @@ func filterBlocks(ctx context.Context, link string, blocks []string, f blockFilt
 			}
 			answers, err := agentsdecision.Decide(ctx, agent, input, questions)
 			if err != nil {
-				slog.Debug("[Unavailable] fetch_page "+f.label+": keep batch",
+				slog.Debug(msg.Text(msg.Unavailable, "fetch_page "+f.label+": keep batch"),
 					slog.String("url", link),
 					slog.String("model", name),
 					slog.String("error", err.Error()))

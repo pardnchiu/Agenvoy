@@ -6,9 +6,9 @@ import (
 
 	go_pkg_filesystem "github.com/pardnchiu/go-pkg/filesystem"
 	go_pkg_filesystem_reader "github.com/pardnchiu/go-pkg/filesystem/reader"
+	"github.com/pardnchiu/go-pkg/utils/msg"
 
 	"github.com/pardnchiu/agenvoy/internal/filesystem"
-	utilsmsg "github.com/pardnchiu/agenvoy/internal/utils/msg"
 )
 
 type CronEntry struct {
@@ -30,7 +30,7 @@ func LoadCrons() ([]CronEntry, error) {
 
 func SaveCrons(crons []CronEntry) error {
 	if err := go_pkg_filesystem.CheckDir(filepath.Dir(filesystem.CronsPath), true); err != nil {
-		return utilsmsg.Wrap(utilsmsg.Internal, "CheckDir", "", err)
+		return msg.Wrap(msg.Internal, "CheckDir", "", err)
 	}
 	if crons == nil {
 		crons = []CronEntry{}
@@ -43,7 +43,7 @@ func AppendCron(c CronEntry) error {
 	key := CronKey(c)
 	for _, e := range existing {
 		if CronKey(e) == key {
-			return utilsmsg.New(utilsmsg.Conflict, "cron", "duplicate: %s already scheduled with the same expression", c.Skill)
+			return msg.New(msg.Conflict, "cron", "duplicate: %s already scheduled with the same expression", c.Skill)
 		}
 	}
 	existing = append(existing, c)

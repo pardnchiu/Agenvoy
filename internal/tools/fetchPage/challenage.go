@@ -6,12 +6,13 @@ import (
 	"os"
 	"runtime"
 
+	"github.com/pardnchiu/go-pkg/utils/msg"
+
 	agenttypes "github.com/pardnchiu/agenvoy/internal/agents/types"
 	"github.com/pardnchiu/agenvoy/internal/locale"
 	agenvoyruntime "github.com/pardnchiu/agenvoy/internal/runtime"
 	"github.com/pardnchiu/agenvoy/internal/tools/interactive"
 	"github.com/pardnchiu/agenvoy/internal/utils"
-	utilsmsg "github.com/pardnchiu/agenvoy/internal/utils/msg"
 )
 
 func askChallenge(ctx context.Context, sessionID string) (bool, error) {
@@ -50,5 +51,5 @@ func canShowWindow() bool {
 
 func challengeDeclined(link string) error {
 	addToSkippedMap(link, 403, "")
-	return utilsmsg.New(utilsmsg.Upstream, link, "fetch failed [403]")
+	return msg.New(msg.Upstream, link, "fetch failed [403]")
 }

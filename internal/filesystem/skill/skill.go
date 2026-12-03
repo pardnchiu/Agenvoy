@@ -8,9 +8,9 @@ import (
 
 	go_pkg_filesystem "github.com/pardnchiu/go-pkg/filesystem"
 	go_pkg_filesystem_reader "github.com/pardnchiu/go-pkg/filesystem/reader"
+	"github.com/pardnchiu/go-pkg/utils/msg"
 
 	"github.com/pardnchiu/agenvoy/configs"
-	utilsmsg "github.com/pardnchiu/agenvoy/internal/utils/msg"
 )
 
 type Skill struct {
@@ -29,12 +29,12 @@ var (
 func Get(path string) (*Skill, error) {
 	absPath, err := filepath.Abs(path)
 	if err != nil {
-		return nil, utilsmsg.Wrap(utilsmsg.Internal, "filepath.Abs", path, err)
+		return nil, msg.Wrap(msg.Internal, "filepath: Abs", path, err)
 	}
 
 	content, err := go_pkg_filesystem.ReadText(absPath)
 	if err != nil {
-		return nil, utilsmsg.Wrap(utilsmsg.Internal, "go_pkg_filesystem.ReadText", path, err)
+		return nil, msg.Wrap(msg.Internal, "go_pkg_filesystem: ReadText", path, err)
 	}
 
 	raw := []byte(content)
@@ -59,7 +59,7 @@ func Get(path string) (*Skill, error) {
 func getFront(content []byte) ([]byte, string, error) {
 	matches := configs.FRONTMATTER_REGEX.FindSubmatch(content)
 	if matches == nil {
-		return nil, "", utilsmsg.New(utilsmsg.NotFound, "frontmatter", "header not found")
+		return nil, "", msg.New(msg.NotFound, "frontmatter", "header not found")
 	}
 
 	front := bytes.TrimSpace(matches[1])

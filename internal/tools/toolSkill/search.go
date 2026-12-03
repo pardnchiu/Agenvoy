@@ -8,11 +8,11 @@ import (
 	"strings"
 
 	go_llm_router "github.com/pardnchiu/go-llm-router/core"
+	"github.com/pardnchiu/go-pkg/utils/msg"
 
 	"github.com/pardnchiu/agenvoy/configs"
 	toolregister "github.com/pardnchiu/agenvoy/internal/tools/register"
 	tooltypes "github.com/pardnchiu/agenvoy/internal/tools/types"
-	utilsmsg "github.com/pardnchiu/agenvoy/internal/utils/msg"
 )
 
 type ToolMatch struct {
@@ -47,7 +47,7 @@ func searchTools(e *tooltypes.Executor, query string) (string, error) {
 		TotalTools: len(e.AllTools),
 	})
 	if err != nil {
-		return "", utilsmsg.Wrap(utilsmsg.Internal, "json.Marshal", "", err)
+		return "", msg.Wrap(msg.Internal, "json: Marshal", "", err)
 	}
 	return string(raw), nil
 }

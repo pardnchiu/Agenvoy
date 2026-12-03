@@ -1,5 +1,6 @@
 package cron
 
 func Register() {
-	registSchedules()
+	registFindSchedules()
+	registWriteSchedule()
 }

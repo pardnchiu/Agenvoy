@@ -6,15 +6,15 @@ import (
 	"sync"
 
 	go_pkg_filesystem "github.com/pardnchiu/go-pkg/filesystem"
+	"github.com/pardnchiu/go-pkg/utils/msg"
 
 	"github.com/pardnchiu/agenvoy/internal/filesystem"
 	"github.com/pardnchiu/agenvoy/internal/runtime/torii"
-	utilsmsg "github.com/pardnchiu/agenvoy/internal/utils/msg"
 )
 
 func Replace(sessionID string, messages []Record) error {
 	if sessionID == "" {
-		return utilsmsg.New(utilsmsg.Invalid, "session id", "required")
+		return msg.New(msg.Invalid, "session id", "required")
 	}
 
 	mu, _ := muMap.LoadOrStore(sessionID, &sync.Mutex{})
@@ -26,10 +26,10 @@ func Replace(sessionID string, messages []Record) error {
 
 	raw, err := json.Marshal(messages)
 	if err != nil {
-		return utilsmsg.Wrap(utilsmsg.Internal, "json.Marshal", "", err)
+		return msg.Wrap(msg.Internal, "json: Marshal", "", err)
 	}
 	if err := go_pkg_filesystem.WriteFile(historyPath, string(raw), 0644); err != nil {
-		return utilsmsg.Wrap(utilsmsg.Internal, "go_pkg_filesystem.WriteFile", historyPath, err)
+		return msg.Wrap(msg.Internal, "go_pkg_filesystem: WriteFile", historyPath, err)
 	}
 
 	db := torii.DB(torii.DBSessionHist)

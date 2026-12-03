@@ -7,6 +7,7 @@ import (
 	"unicode/utf8"
 
 	go_llm_router "github.com/pardnchiu/go-llm-router/core"
+	"github.com/pardnchiu/go-pkg/utils/msg"
 
 	"github.com/pardnchiu/agenvoy/configs"
 )
@@ -64,7 +65,7 @@ func Unrelated(ctx context.Context, objective, content string, attrs ...any) boo
 		},
 	})
 	if err != nil {
-		slog.Debug("[Unavailable] relevance check: keep content",
+		slog.Debug(msg.Text(msg.Unavailable, "relevance check: keep content"),
 			append(attrs, slog.String("model", name), slog.String("error", err.Error()))...)
 		return false
 	}

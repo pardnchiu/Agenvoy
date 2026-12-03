@@ -7,7 +7,7 @@ import (
 	"log/slog"
 	"time"
 
-	utilsmsg "github.com/pardnchiu/agenvoy/internal/utils/msg"
+	"github.com/pardnchiu/go-pkg/utils/msg"
 )
 
 const keepPerPath = 32
@@ -35,7 +35,7 @@ func insert(ctx context.Context, c Change, meta Meta) error {
 		c.dir, c.name, c.action, content, c.hash, c.size, truncated, trashPath,
 		meta.SessionID, meta.TaskID, meta.Tool, time.Now().Truncate(time.Second).UnixNano(),
 	); err != nil {
-		return utilsmsg.Wrap(utilsmsg.Internal, "sql.DB ExecContext", "[INSERT file_history]", err)
+		return msg.Wrap(msg.Internal, "sql: DB.ExecContext", "[INSERT file_history]", err)
 	}
 
 	return nil
@@ -49,7 +49,7 @@ func RenameFileTask(ctx context.Context, sessionID, oldID, newID string) error {
 	if _, err := conn.ExecContext(ctx, `
 	UPDATE file_history SET task_id = ?
 	WHERE session_id = ? AND task_id = ?`, newID, sessionID, oldID); err != nil {
-		return utilsmsg.Wrap(utilsmsg.Internal, "sql.DB ExecContext", "[UPDATE file_history]", err)
+		return msg.Wrap(msg.Internal, "sql: DB.ExecContext", "[UPDATE file_history]", err)
 	}
 	renameTaskOrigin(oldID, newID)
 	return nil
@@ -70,7 +70,7 @@ func PruneFile(ctx context.Context) error {
 		)
 		WHERE seq > ?
 	)`, keepPerPath); err != nil {
-		return utilsmsg.Wrap(utilsmsg.Internal, "sql.DB ExecContext", "[DELETE file_history]", err)
+		return msg.Wrap(msg.Internal, "sql: DB.ExecContext", "[DELETE file_history]", err)
 	}
 	return nil
 }
@@ -84,7 +84,7 @@ func latestModifyHash(ctx context.Context, dir, name string) string {
 	ORDER BY changed_at DESC, id DESC
 	LIMIT 1
 	`, dir, name).Scan(&action, &hash); err != nil && !errors.Is(err, sql.ErrNoRows) {
-		slog.Warn("sql.Row Scan",
+		slog.Warn("sql: Row.Scan",
 			slog.String("path", dir+"/"+name),
 			slog.String("error", err.Error()))
 	}

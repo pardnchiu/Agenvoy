@@ -12,9 +12,9 @@ import (
 	oauthcopilot "github.com/pardnchiu/go-llm-router/core/oauth/login/copilot"
 	oauthgrok "github.com/pardnchiu/go-llm-router/core/oauth/login/grok"
 	go_pkg_keychain "github.com/pardnchiu/go-pkg/filesystem/keychain"
+	"github.com/pardnchiu/go-pkg/utils/msg"
 
 	sessionconfig "github.com/pardnchiu/agenvoy/internal/session/config"
-	utilsmsg "github.com/pardnchiu/agenvoy/internal/utils/msg"
 )
 
 func Config(ctx context.Context, name string) (go_llm_router.Config, error) {
@@ -37,21 +37,21 @@ func Config(ctx context.Context, name string) (go_llm_router.Config, error) {
 	case "claude":
 		apiKey := go_pkg_keychain.Get("CLAUDE_API_KEY")
 		if apiKey == "" {
-			return go_llm_router.Config{}, utilsmsg.New(utilsmsg.Denied, "keychain CLAUDE_API_KEY", "not set; ask the user to add it with `/model add`")
+			return go_llm_router.Config{}, msg.New(msg.Denied, "keychain CLAUDE_API_KEY", "not set; ask the user to add it with `/model add`")
 		}
 		return go_llm_router.Config{APIKey: apiKey}, nil
 
 	case "openai":
 		apiKey := go_pkg_keychain.Get("OPENAI_API_KEY")
 		if apiKey == "" {
-			return go_llm_router.Config{}, utilsmsg.New(utilsmsg.Denied, "keychain OPENAI_API_KEY", "not set; ask the user to add it with `/model add`")
+			return go_llm_router.Config{}, msg.New(msg.Denied, "keychain OPENAI_API_KEY", "not set; ask the user to add it with `/model add`")
 		}
 		return go_llm_router.Config{APIKey: apiKey}, nil
 
 	case "gemini":
 		apiKey := go_pkg_keychain.Get("GEMINI_API_KEY")
 		if apiKey == "" {
-			return go_llm_router.Config{}, utilsmsg.New(utilsmsg.Denied, "keychain GEMINI_API_KEY", "not set; ask the user to add it with `/model add`")
+			return go_llm_router.Config{}, msg.New(msg.Denied, "keychain GEMINI_API_KEY", "not set; ask the user to add it with `/model add`")
 		}
 		return go_llm_router.Config{APIKey: apiKey}, nil
 
@@ -61,60 +61,60 @@ func Config(ctx context.Context, name string) (go_llm_router.Config, error) {
 			apiKey = go_pkg_keychain.Get("GROK_API_KEY")
 		}
 		if apiKey == "" {
-			return go_llm_router.Config{}, utilsmsg.New(utilsmsg.Denied, "keychain XAI_API_KEY", "not set; ask the user to add it with `/model add`")
+			return go_llm_router.Config{}, msg.New(msg.Denied, "keychain XAI_API_KEY", "not set; ask the user to add it with `/model add`")
 		}
 		return go_llm_router.Config{APIKey: apiKey}, nil
 
 	case "deepseek":
 		apiKey := go_pkg_keychain.Get("DEEPSEEK_API_KEY")
 		if apiKey == "" {
-			return go_llm_router.Config{}, utilsmsg.New(utilsmsg.Denied, "keychain DEEPSEEK_API_KEY", "not set; ask the user to add it with `/model add`")
+			return go_llm_router.Config{}, msg.New(msg.Denied, "keychain DEEPSEEK_API_KEY", "not set; ask the user to add it with `/model add`")
 		}
 		return go_llm_router.Config{APIKey: apiKey}, nil
 
 	case "mistral":
 		apiKey := go_pkg_keychain.Get("MISTRAL_API_KEY")
 		if apiKey == "" {
-			return go_llm_router.Config{}, utilsmsg.New(utilsmsg.Denied, "keychain MISTRAL_API_KEY", "not set; ask the user to add it with `/model add`")
+			return go_llm_router.Config{}, msg.New(msg.Denied, "keychain MISTRAL_API_KEY", "not set; ask the user to add it with `/model add`")
 		}
 		return go_llm_router.Config{APIKey: apiKey}, nil
 
 	case "nvidia":
 		apiKey := go_pkg_keychain.Get("NVIDIA_API_KEY")
 		if apiKey == "" {
-			return go_llm_router.Config{}, utilsmsg.New(utilsmsg.Denied, "keychain NVIDIA_API_KEY", "not set; ask the user to add it with `/model add`")
+			return go_llm_router.Config{}, msg.New(msg.Denied, "keychain NVIDIA_API_KEY", "not set; ask the user to add it with `/model add`")
 		}
 		return go_llm_router.Config{APIKey: apiKey}, nil
 
 	case "ollama-cloud":
 		apiKey := go_pkg_keychain.Get("OLLAMA-CLOUD_API_KEY")
 		if apiKey == "" {
-			return go_llm_router.Config{}, utilsmsg.New(utilsmsg.Denied, "keychain OLLAMA-CLOUD_API_KEY", "not set; ask the user to add it with `/model add`")
+			return go_llm_router.Config{}, msg.New(msg.Denied, "keychain OLLAMA-CLOUD_API_KEY", "not set; ask the user to add it with `/model add`")
 		}
 		return go_llm_router.Config{APIKey: apiKey}, nil
 
 	case "openrouter":
 		apiKey := go_pkg_keychain.Get("OPENROUTER_API_KEY")
 		if apiKey == "" {
-			return go_llm_router.Config{}, utilsmsg.New(utilsmsg.Denied, "keychain OPENROUTER_API_KEY", "not set; ask the user to add it with `/model add`")
+			return go_llm_router.Config{}, msg.New(msg.Denied, "keychain OPENROUTER_API_KEY", "not set; ask the user to add it with `/model add`")
 		}
 		return go_llm_router.Config{APIKey: apiKey}, nil
 
 	case "typesafe":
 		apiKey := go_pkg_keychain.Get(sessionconfig.TypesafeKey)
 		if apiKey == "" {
-			return go_llm_router.Config{}, utilsmsg.New(utilsmsg.Denied, "keychain "+sessionconfig.TypesafeKey, "not set; ask the user to add it with `/model add`")
+			return go_llm_router.Config{}, msg.New(msg.Denied, "keychain "+sessionconfig.TypesafeKey, "not set; ask the user to add it with `/model add`")
 		}
 		return go_llm_router.Config{APIKey: apiKey}, nil
 
 	case "cloudflare":
 		apiKey := go_pkg_keychain.Get("CLOUDFLARE_API_KEY")
 		if apiKey == "" {
-			return go_llm_router.Config{}, utilsmsg.New(utilsmsg.Denied, "keychain CLOUDFLARE_API_KEY", "not set; ask the user to add it with `/model add`")
+			return go_llm_router.Config{}, msg.New(msg.Denied, "keychain CLOUDFLARE_API_KEY", "not set; ask the user to add it with `/model add`")
 		}
 		accountID := go_pkg_keychain.Get("CLOUDFLARE_ACCOUNT_ID")
 		if accountID == "" {
-			return go_llm_router.Config{}, utilsmsg.New(utilsmsg.Denied, "keychain CLOUDFLARE_ACCOUNT_ID", "not set; ask the user to add it with `/model add`")
+			return go_llm_router.Config{}, msg.New(msg.Denied, "keychain CLOUDFLARE_ACCOUNT_ID", "not set; ask the user to add it with `/model add`")
 		}
 		return go_llm_router.Config{
 			APIKey:    apiKey,
@@ -125,49 +125,49 @@ func Config(ctx context.Context, name string) (go_llm_router.Config, error) {
 	case "copilot":
 		token, err := oauthcopilot.Load()
 		if err != nil {
-			return go_llm_router.Config{}, utilsmsg.Wrap(utilsmsg.Internal, "oauthcopilot.Load", "", err)
+			return go_llm_router.Config{}, msg.Wrap(msg.Internal, "oauthcopilot: Load", "", err)
 		}
 		if token == nil {
-			return go_llm_router.Config{}, utilsmsg.New(utilsmsg.Denied, "copilot token", "missing; run `agen model add` to authenticate")
+			return go_llm_router.Config{}, msg.New(msg.Denied, "copilot token", "missing; run `agen model add` to authenticate")
 		}
 		refresh, err := oauthcopilot.EnsureFreshSession(ctx, token, nil)
 		if err != nil {
-			return go_llm_router.Config{}, utilsmsg.Wrap(utilsmsg.Upstream, "oauthcopilot.EnsureFreshSession", "", err)
+			return go_llm_router.Config{}, msg.Wrap(msg.Upstream, "oauthcopilot: EnsureFreshSession", "", err)
 		}
 		return go_llm_router.Config{APIKey: refresh.Token, Token: token}, nil
 
 	case "codex":
 		token, err := oauthcodex.Load()
 		if err != nil {
-			return go_llm_router.Config{}, utilsmsg.Wrap(utilsmsg.Internal, "oauthcodex.Load", "", err)
+			return go_llm_router.Config{}, msg.Wrap(msg.Internal, "oauthcodex: Load", "", err)
 		}
 		if token == nil {
-			return go_llm_router.Config{}, utilsmsg.New(utilsmsg.Denied, "codex token", "missing; run `agen model add` to authenticate")
+			return go_llm_router.Config{}, msg.New(msg.Denied, "codex token", "missing; run `agen model add` to authenticate")
 		}
 		token, err = oauthcodex.EnsureFresh(ctx, token)
 		if err != nil {
-			return go_llm_router.Config{}, utilsmsg.New(utilsmsg.Upstream, "codex token", "expired and refresh failed: %w; run `agen model add` to re-authenticate", err)
+			return go_llm_router.Config{}, msg.New(msg.Upstream, "codex token", "expired and refresh failed: %w; run `agen model add` to re-authenticate", err)
 		}
 		return go_llm_router.Config{APIKey: token.AccessToken, AccountID: token.AccountID, Token: token}, nil
 
 	case "grok":
 		token, err := oauthgrok.Load()
 		if err != nil {
-			return go_llm_router.Config{}, utilsmsg.Wrap(utilsmsg.Internal, "oauthgrok.Load", "", err)
+			return go_llm_router.Config{}, msg.Wrap(msg.Internal, "oauthgrok: Load", "", err)
 		}
 		if token == nil {
-			return go_llm_router.Config{}, utilsmsg.New(utilsmsg.Denied, "grok token", "missing; run `agen model add` to authenticate")
+			return go_llm_router.Config{}, msg.New(msg.Denied, "grok token", "missing; run `agen model add` to authenticate")
 		}
 		token, err = oauthgrok.EnsureFresh(ctx, token)
 		if err != nil {
-			return go_llm_router.Config{}, utilsmsg.New(utilsmsg.Upstream, "grok token", "expired and refresh failed: %w; run `agen model add` to re-authenticate", err)
+			return go_llm_router.Config{}, msg.New(msg.Upstream, "grok token", "expired and refresh failed: %w; run `agen model add` to re-authenticate", err)
 		}
 		return go_llm_router.Config{APIKey: token.AccessToken, Token: token}, nil
 
 	default:
 		instance, ok := CompatInstance(name)
 		if !ok {
-			return go_llm_router.Config{}, utilsmsg.New(utilsmsg.Invalid, "provider", "unknown %q in %q", prov, name)
+			return go_llm_router.Config{}, msg.New(msg.Invalid, "provider", "unknown %q in %q", prov, name)
 		}
 		apiKeyEnvKey := "COMPAT_API_KEY"
 		if instance != "" {

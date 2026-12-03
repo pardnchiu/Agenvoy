@@ -45,6 +45,6 @@ A key the skill needs is named `<BRAND>_API_KEY` and lives in the OS keychain un
 New and edited skills alike are done only after both checks pass:
 
 1. Run every new or changed script once through `run_command`, using the exact absolute-path command `SKILL.md` gives (with `network: true` when it fetches), on input that covers the normal case and one error case; fix and rerun until the output matches what `SKILL.md` promises.
-2. `validate_skill(path="<name>")` (absolute or `~` path outside the Agenvoy skills directory). Fix every listed issue with `write_skill(mode=patch)` (`write_file` outside it) and validate again until it returns `valid`. `write_skill` already sets a mismatched or missing `name` to the directory name and reports it as `frontmatter fixed: ...`; a missing or overlong `description` stays yours to fix.
+2. `write_skill(mode=validate, path="<name>")` (absolute or `~` path outside the Agenvoy skills directory). Fix every listed issue with `write_skill(mode=patch)` (`write_file` outside it) and validate again until it returns `valid`. `write_skill` already sets a mismatched or missing `name` to the directory name and reports it as `frontmatter fixed: ...`; a missing or overlong `description` stays yours to fix.
 
 Reply with the skill path, the files it contains, and the outcome of both checks.

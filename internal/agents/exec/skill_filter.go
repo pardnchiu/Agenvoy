@@ -9,6 +9,7 @@ import (
 	"unicode/utf8"
 
 	go_llm_router "github.com/pardnchiu/go-llm-router/core"
+	"github.com/pardnchiu/go-pkg/utils/msg"
 
 	"github.com/pardnchiu/agenvoy/configs"
 	"github.com/pardnchiu/agenvoy/internal/agents/decision"
@@ -69,7 +70,7 @@ func unrelatedSkills(ctx context.Context, sessionID, objective string, scanner *
 			}
 			answers, err := decision.Decide(ctx, agent, map[string]any{"request": request, "skills": skills}, questions)
 			if err != nil {
-				slog.Debug("[Unavailable] skill relevance check: keep batch",
+				slog.Debug(msg.Text(msg.Unavailable, "skill relevance check: keep batch"),
 					slog.String("session", sessionID),
 					slog.String("model", model),
 					slog.String("error", err.Error()))

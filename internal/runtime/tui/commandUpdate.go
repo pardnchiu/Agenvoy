@@ -6,9 +6,9 @@ import (
 	"os/exec"
 
 	tea "github.com/charmbracelet/bubbletea"
+	"github.com/pardnchiu/go-pkg/utils/msg"
 
 	"github.com/pardnchiu/agenvoy/internal/tools/interactive"
-	utilsmsg "github.com/pardnchiu/agenvoy/internal/utils/msg"
 )
 
 type UpdateConfirm struct{ ok bool }
@@ -41,7 +41,7 @@ func runUpdateExec() tea.Cmd {
 	self, err := os.Executable()
 	if err != nil {
 		return func() tea.Msg {
-			return UpdateDone{err: utilsmsg.Wrap(utilsmsg.Internal, "os.Executable", "", err)}
+			return UpdateDone{err: msg.Wrap(msg.Internal, "os: Executable", "", err)}
 		}
 	}
 	cmd := exec.Command("bash", "-c", fmt.Sprintf("%q stop -y && %q update -y", self, self))

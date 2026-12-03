@@ -7,6 +7,8 @@ import (
 	"maps"
 	"slices"
 
+	"github.com/pardnchiu/go-pkg/utils/msg"
+
 	"github.com/pardnchiu/agenvoy/configs"
 	"github.com/pardnchiu/agenvoy/internal/agents/decision"
 	"github.com/pardnchiu/agenvoy/internal/agents/exec/retryHandler"
@@ -131,7 +133,7 @@ func runSelect(ctx context.Context, meta SelectMeta, cfgMeta selectConfigMeta, d
 	go func() {
 		names, reasoning, pinned, err := selectWithDecision(raceCtx, meta, cfgMeta.TagMap)
 		if err != nil && raceCtx.Err() == nil {
-			slog.Debug("[Unavailable] decision model: dispatch failed, waiting for LLM",
+			slog.Debug(msg.Text(msg.Unavailable, "decision model: dispatch failed, waiting for LLM"),
 				slog.String("error", err.Error()))
 		}
 		results <- selectResult{names: names, reasoning: reasoning, pinned: pinned, ok: err == nil}

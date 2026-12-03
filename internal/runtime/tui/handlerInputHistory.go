@@ -87,7 +87,7 @@ func (t TUI) clickUp() (TUI, bool) {
 	}
 
 	t.inputHistoryIdx = next
-	t.textarea.SetValue(t.inputHistory[next])
+	t = t.setHistoryInput(t.inputHistory[next])
 	t.textarea.CursorEnd()
 	t.textarea.SetHeight(max(1, min(t.textarea.LineCount(), 5)))
 	t.selector = nil
@@ -102,6 +102,7 @@ func (t TUI) clickDown() (TUI, bool) {
 
 		t.textarea.SetValue("")
 		t.textarea.SetHeight(1)
+		t.bashMode = false
 		t.selector = nil
 		return t, true
 	}
@@ -111,14 +112,25 @@ func (t TUI) clickDown() (TUI, bool) {
 		t.inputHistoryIdx = -1
 		t.textarea.SetValue("")
 		t.textarea.SetHeight(1)
+		t.bashMode = false
 		t.selector = nil
 		return t, true
 	}
 
 	t.inputHistoryIdx = next
-	t.textarea.SetValue(t.inputHistory[next])
+	t = t.setHistoryInput(t.inputHistory[next])
 	t.textarea.CursorEnd()
 	t.textarea.SetHeight(max(1, min(t.textarea.LineCount(), 5)))
 	t.selector = nil
 	return t, true
+}
+
+func (t TUI) setHistoryInput(value string) TUI {
+	command, ok := strings.CutPrefix(value, "!")
+	t.bashMode = ok
+	if ok {
+		value = strings.TrimLeft(command, " \t")
+	}
+	t.textarea.SetValue(value)
+	return t
 }

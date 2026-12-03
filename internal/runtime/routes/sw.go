@@ -11,7 +11,8 @@ import (
 	"slices"
 	"strings"
 
-	utilsmsg "github.com/pardnchiu/agenvoy/internal/utils/msg"
+	"github.com/pardnchiu/go-pkg/utils/msg"
+
 	"github.com/pardnchiu/agenvoy/page"
 )
 
@@ -98,14 +99,14 @@ self.addEventListener("fetch", function (event) {
 func swWorker() (string, error) {
 	raw, err := page.FS.ReadFile("index.html")
 	if err != nil {
-		return "", utilsmsg.Wrap(utilsmsg.Internal, "page.FS.ReadFile", "", err)
+		return "", msg.Wrap(msg.Internal, "page: FS.ReadFile", "", err)
 	}
 	stamp := map[string]string{"/": swSum(raw)}
 	for group, tabs := range PAGE_GROUPS {
 		for _, tab := range tabs {
 			content, err := page.FS.ReadFile(group + "/" + tab + ".html")
 			if err != nil {
-				return "", utilsmsg.Wrap(utilsmsg.Internal, "page.FS.ReadFile", group+"/"+tab+".html", err)
+				return "", msg.Wrap(msg.Internal, "page: FS.ReadFile", group+"/"+tab+".html", err)
 			}
 			stamp["/"+group+"/"+tab] = swSum(content)
 		}
@@ -127,20 +128,20 @@ func swWorker() (string, error) {
 		return nil
 	})
 	if err != nil {
-		return "", utilsmsg.Wrap(utilsmsg.Internal, "fs.WalkDir", "", err)
+		return "", msg.Wrap(msg.Internal, "fs: WalkDir", "", err)
 	}
 	precache := slices.Sorted(maps.Keys(stamp))
 
 	manifest, err := page.FS.ReadFile("vendor.json")
 	if err != nil {
-		return "", utilsmsg.Wrap(utilsmsg.Internal, "page.FS.ReadFile", "", err)
+		return "", msg.Wrap(msg.Internal, "page: FS.ReadFile", "", err)
 	}
 	var list []struct {
 		Path string `json:"path"`
 		URL  string `json:"url"`
 	}
 	if err := json.Unmarshal(manifest, &list); err != nil {
-		return "", utilsmsg.Wrap(utilsmsg.Internal, "json.Unmarshal", "", err)
+		return "", msg.Wrap(msg.Internal, "json: Unmarshal", "", err)
 	}
 
 	vendor := make([]string, 0, len(list))

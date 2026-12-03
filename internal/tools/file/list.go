@@ -6,11 +6,11 @@ import (
 	"strings"
 
 	go_pkg_filesystem_reader "github.com/pardnchiu/go-pkg/filesystem/reader"
+	"github.com/pardnchiu/go-pkg/utils/msg"
 
 	"github.com/pardnchiu/agenvoy/internal/tools/file/boundary"
 	tooltypes "github.com/pardnchiu/agenvoy/internal/tools/types"
 	"github.com/pardnchiu/agenvoy/internal/utils"
-	utilsmsg "github.com/pardnchiu/agenvoy/internal/utils/msg"
 )
 
 func listBatch(ctx context.Context, e *tooltypes.Executor, queries []findQuery) (string, error) {
@@ -30,7 +30,7 @@ func listBatch(ctx context.Context, e *tooltypes.Executor, queries []findQuery) 
 
 	raw, err := utils.MarshalPlain(out)
 	if err != nil {
-		return "", utilsmsg.Wrap(utilsmsg.Internal, "utils: MarshalPlain", "", err)
+		return "", msg.Wrap(msg.Internal, "utils: MarshalPlain", "", err)
 	}
 	return string(raw) + budget.notice(), nil
 }
@@ -39,11 +39,11 @@ func listOne(ctx context.Context, e *tooltypes.Executor, dir string, recursive b
 	dir = strings.TrimSpace(dir)
 	absPath, err := boundary.ResolveRead(e.SessionID, boundary.BaseDir(e.WorkDir), dir)
 	if err != nil {
-		return nil, utilsmsg.Trace("tools/file/boundary: ResolveRead", "", err)
+		return nil, msg.Trace("tools/file/boundary: ResolveRead", "", err)
 	}
 
 	if file, err := os.Open(absPath); err != nil {
-		return nil, utilsmsg.Wrap(utilsmsg.Internal, "os: Open", "", err)
+		return nil, msg.Wrap(msg.Internal, "os: Open", "", err)
 	} else {
 		file.Close()
 	}
@@ -60,14 +60,14 @@ func listOne(ctx context.Context, e *tooltypes.Executor, dir string, recursive b
 			IncludeNonRegular: true,
 		})
 		if err != nil {
-			return nil, utilsmsg.Wrap(utilsmsg.Internal, "go_pkg_filesystem_reader: WalkFiles", "", err)
+			return nil, msg.Wrap(msg.Internal, "go_pkg_filesystem_reader: WalkFiles", "", err)
 		}
 		return files, nil
 	}
 
 	files, err := go_pkg_filesystem_reader.ListAll(absPath, go_pkg_filesystem_reader.ListOption{SkipExcluded: true})
 	if err != nil {
-		return nil, utilsmsg.Wrap(utilsmsg.Internal, "go_pkg_filesystem_reader: ListAll", "", err)
+		return nil, msg.Wrap(msg.Internal, "go_pkg_filesystem_reader: ListAll", "", err)
 	}
 	return files, nil
 }

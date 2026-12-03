@@ -13,9 +13,9 @@ import (
 	go_pkg_filesystem "github.com/pardnchiu/go-pkg/filesystem"
 	go_pkg_filesystem_reader "github.com/pardnchiu/go-pkg/filesystem/reader"
 	go_pkg_utils "github.com/pardnchiu/go-pkg/utils"
+	"github.com/pardnchiu/go-pkg/utils/msg"
 
 	"github.com/pardnchiu/agenvoy/internal/filesystem"
-	utilsmsg "github.com/pardnchiu/agenvoy/internal/utils/msg"
 )
 
 const (
@@ -45,7 +45,7 @@ func Read() (*Runtime, error) {
 
 func write(r *Runtime) error {
 	if err := go_pkg_filesystem.WriteJSON(path(), r, false); err != nil {
-		return utilsmsg.Wrap(utilsmsg.Internal, "go_pkg_filesystem.WriteJSON", "", err)
+		return msg.Wrap(msg.Internal, "go_pkg_filesystem: WriteJSON", "", err)
 	}
 	return nil
 }
@@ -84,10 +84,10 @@ func Init() (*Runtime, error) {
 func Stop(pid int) error {
 	proc, err := os.FindProcess(pid)
 	if err != nil {
-		return utilsmsg.Wrap(utilsmsg.Internal, "os.FindProcess", "", err)
+		return msg.Wrap(msg.Internal, "os: FindProcess", "", err)
 	}
 	if err := proc.Signal(syscall.SIGTERM); err != nil {
-		return utilsmsg.Wrap(utilsmsg.Internal, "proc.SIGTERM", "", err)
+		return msg.Wrap(msg.Internal, "os: Process.Signal", "", err)
 	}
 	deadline := time.Now().Add(stopGraceWindow)
 	for time.Now().Before(deadline) {
@@ -97,7 +97,7 @@ func Stop(pid int) error {
 		time.Sleep(stopPollGap)
 	}
 	if err := proc.Signal(syscall.SIGKILL); err != nil {
-		return utilsmsg.Wrap(utilsmsg.Internal, "proc.SIGKILL", "", err)
+		return msg.Wrap(msg.Internal, "os: Process.Signal", "", err)
 	}
 	return nil
 }
@@ -105,7 +105,7 @@ func Stop(pid int) error {
 func ListDaemons() ([]int, error) {
 	out, err := osexec.Command("ps", "-axo", "pid=,args=").Output()
 	if err != nil {
-		return nil, utilsmsg.Wrap(utilsmsg.Unavailable, "ps", "", err)
+		return nil, msg.Wrap(msg.Unavailable, "ps", "", err)
 	}
 	self := os.Getpid()
 	var pids []int
@@ -133,7 +133,7 @@ func Clear() error {
 		return nil
 	}
 	if err := os.Remove(p); err != nil {
-		return utilsmsg.Wrap(utilsmsg.Internal, "os.Remove", "", err)
+		return msg.Wrap(msg.Internal, "os: Remove", "", err)
 	}
 	return nil
 }

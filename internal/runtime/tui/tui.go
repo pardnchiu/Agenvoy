@@ -6,25 +6,27 @@ import (
 
 	tea "github.com/charmbracelet/bubbletea"
 	"github.com/charmbracelet/lipgloss"
+	"github.com/pardnchiu/go-pkg/utils/msg"
 
 	"github.com/pardnchiu/agenvoy/internal/runtime"
 	"github.com/pardnchiu/agenvoy/internal/runtime/ipc"
-	utilsmsg "github.com/pardnchiu/agenvoy/internal/utils/msg"
 )
 
 var (
 	program   atomic.Pointer[tea.Program]
 	ipcClient atomic.Pointer[ipc.Client]
 
-	colSystem = lipgloss.AdaptiveColor{Light: "#005FAF", Dark: "#5FAFFF"} // sky blue
-	colWarn   = lipgloss.AdaptiveColor{Light: "#5F3DAF", Dark: "#875FD7"} // purple
-	colOk     = lipgloss.AdaptiveColor{Light: "#2E7D32", Dark: "#5FAF5F"} // green
-	colSkill  = lipgloss.AdaptiveColor{Light: "#AF5700", Dark: "#FF8700"} // orange
-	colError  = lipgloss.AdaptiveColor{Light: "#C62828", Dark: "#FF5F5F"} // red
-	colHint   = lipgloss.AdaptiveColor{Light: "#626262", Dark: "#626262"} // gray 0
-	colText   = lipgloss.AdaptiveColor{Light: "#8A8A8A", Dark: "#8A8A8A"} // gray 1
-	colThink  = lipgloss.AdaptiveColor{Light: "#AAAAAA", Dark: "#AAAAAA"}
-	colCursor = lipgloss.AdaptiveColor{Light: "#000000", Dark: "#FFFFFF"}
+	colSystem  = lipgloss.AdaptiveColor{Light: "#005FAF", Dark: "#5FAFFF"} // sky blue
+	colWarn    = lipgloss.AdaptiveColor{Light: "#5F3DAF", Dark: "#875FD7"} // purple
+	colOk      = lipgloss.AdaptiveColor{Light: "#2E7D32", Dark: "#5FAF5F"} // green
+	colSkill   = lipgloss.AdaptiveColor{Light: "#AF5700", Dark: "#FF8700"} // orange
+	colError   = lipgloss.AdaptiveColor{Light: "#C62828", Dark: "#FF5F5F"} // red
+	colHint    = lipgloss.AdaptiveColor{Light: "#626262", Dark: "#626262"} // gray 0
+	colText    = lipgloss.AdaptiveColor{Light: "#8A8A8A", Dark: "#8A8A8A"} // gray 1
+	colThink   = lipgloss.AdaptiveColor{Light: "#AAAAAA", Dark: "#AAAAAA"}
+	colCursor  = lipgloss.AdaptiveColor{Light: "#000000", Dark: "#FFFFFF"}
+	colUserBg  = lipgloss.AdaptiveColor{Light: "#E4E4E4", Dark: "#303030"}
+	colShellBg = lipgloss.AdaptiveColor{Light: "#FBEDED", Dark: "#2E2424"}
 
 	systemStyle = lipgloss.NewStyle().Foreground(colSystem)
 	okayStyle   = lipgloss.NewStyle().Foreground(colOk)
@@ -81,7 +83,7 @@ func Run(ctx context.Context) error {
 	go newDaemonLog(ctx)
 
 	if _, err := prog.Run(); err != nil {
-		return utilsmsg.Wrap(utilsmsg.Internal, "prog.Run", "", err)
+		return msg.Wrap(msg.Internal, "tea: Program.Run", "", err)
 	}
 	return nil
 }

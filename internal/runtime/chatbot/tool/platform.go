@@ -4,7 +4,7 @@ import (
 	"slices"
 	"strings"
 
-	utilsmsg "github.com/pardnchiu/agenvoy/internal/utils/msg"
+	"github.com/pardnchiu/go-pkg/utils/msg"
 )
 
 const (
@@ -26,5 +26,5 @@ func parsePlatform(s string) (string, error) {
 	if slices.Contains(platformEnum, s) {
 		return s, nil
 	}
-	return "", utilsmsg.New(utilsmsg.Invalid, "platform", "unsupported %q; available: %s", s, strings.Join(platformEnum, ", "))
+	return "", msg.New(msg.Invalid, "platform", "unsupported %q; available: %s", s, strings.Join(platformEnum, ", "))
 }

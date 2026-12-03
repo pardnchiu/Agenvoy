@@ -11,6 +11,7 @@ import (
 
 	go_llm_router "github.com/pardnchiu/go-llm-router/core"
 	go_pkg_utils "github.com/pardnchiu/go-pkg/utils"
+	"github.com/pardnchiu/go-pkg/utils/msg"
 
 	"github.com/pardnchiu/agenvoy/configs"
 	"github.com/pardnchiu/agenvoy/internal/agents/decision"
@@ -67,7 +68,7 @@ func pruneToolsWithDecision(ctx context.Context, sessionID, objective string, to
 			}
 			answers, err := decision.Decide(ctx, agent, map[string]any{"request": request, "steps": state}, questions)
 			if err != nil {
-				slog.Debug("[Unavailable] trim tool step check: keep batch",
+				slog.Debug(msg.Text(msg.Unavailable, "trim tool step check: keep batch"),
 					slog.String("session", sessionID),
 					slog.String("model", name),
 					slog.String("error", err.Error()))

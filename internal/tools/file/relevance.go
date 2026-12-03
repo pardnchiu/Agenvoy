@@ -10,6 +10,7 @@ import (
 	"unicode/utf8"
 
 	go_llm_router "github.com/pardnchiu/go-llm-router/core"
+	"github.com/pardnchiu/go-pkg/utils/msg"
 
 	"github.com/pardnchiu/agenvoy/configs"
 	"github.com/pardnchiu/agenvoy/internal/agents/decision"
@@ -71,7 +72,7 @@ func checkFileRelevance(ctx context.Context, sessionID, objective, path, content
 			}
 			answers, err := decision.Decide(ctx, agent, map[string]any{"request": request, "blocks": state}, questions)
 			if err != nil {
-				slog.Debug("[Unavailable] read_files relevance filter: keep batch",
+				slog.Debug(msg.Text(msg.Unavailable, "read_files relevance filter: keep batch"),
 					slog.String("session", sessionID),
 					slog.String("path", path),
 					slog.String("model", name),

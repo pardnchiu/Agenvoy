@@ -349,7 +349,7 @@ func (t TUI) handleAgentEvent(ev agenttypes.Event) (tea.Model, tea.Cmd) {
 
 	case agenttypes.EventToolResult:
 		if ev.Source != "" {
-			if ev.ToolName == "subagents" {
+			if ev.ToolName == "invoke_subagent" {
 				t.dropSubagent(ev.Source)
 			}
 			return t, nil

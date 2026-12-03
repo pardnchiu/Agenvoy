@@ -13,8 +13,7 @@ import (
 	go_pkg_filesystem "github.com/pardnchiu/go-pkg/filesystem"
 	"github.com/pardnchiu/go-pkg/filesystem/keychain"
 	go_pkg_filesystem_reader "github.com/pardnchiu/go-pkg/filesystem/reader"
-
-	utilsmsg "github.com/pardnchiu/agenvoy/internal/utils/msg"
+	"github.com/pardnchiu/go-pkg/utils/msg"
 )
 
 var (
@@ -64,7 +63,7 @@ const (
 func Init() error {
 	homeDir, err := os.UserHomeDir()
 	if err != nil {
-		return utilsmsg.Wrap(utilsmsg.Internal, "os.UserHomeDir", "", err)
+		return msg.Wrap(msg.Internal, "os: UserHomeDir", "", err)
 	}
 
 	filesystemOnce.Do(func() {
@@ -116,7 +115,7 @@ func Init() error {
 		ExtensionScriptToolsDir,
 	} {
 		if err = go_pkg_filesystem.CheckDir(dir, true); err != nil {
-			return utilsmsg.Wrap(utilsmsg.Internal, "go_pkg_filesystem.CheckDir", dir, err)
+			return msg.Wrap(msg.Internal, "go_pkg_filesystem: CheckDir", dir, err)
 		}
 	}
 
@@ -183,7 +182,7 @@ func CopyToStoreTemp(src string) (string, error) {
 		return "", err
 	}
 	if err := CopyPath(src, dst); err != nil {
-		return "", utilsmsg.Trace("CopyPath", src+" → "+dst, err)
+		return "", msg.Trace("CopyPath", src+" → "+dst, err)
 	}
 	return dst, nil
 }
@@ -194,21 +193,21 @@ func MoveToStoreTemp(src string) (string, error) {
 		return "", err
 	}
 	if err := go_pkg_filesystem.Move(src, dst); err != nil {
-		label := utilsmsg.Internal
+		label := msg.Internal
 		switch {
 		case errors.Is(err, os.ErrNotExist):
-			label = utilsmsg.NotFound
+			label = msg.NotFound
 		case errors.Is(err, os.ErrPermission):
-			label = utilsmsg.Denied
+			label = msg.Denied
 		}
-		return "", utilsmsg.Wrap(label, "go_pkg_filesystem: Move", src+" → "+dst, err)
+		return "", msg.Wrap(label, "go_pkg_filesystem: Move", src+" → "+dst, err)
 	}
 	return dst, nil
 }
 
 func storeTempPath(src string) (string, error) {
 	if StoreTempDir == "" {
-		return "", utilsmsg.New(utilsmsg.Internal, "filesystem.Init", "has not run: no trash directory to move %s into", src)
+		return "", msg.New(msg.Internal, "filesystem: Init", "has not run: no trash directory to move %s into", src)
 	}
 
 	mirrored := filepath.Join(StoreTempDir, strings.TrimPrefix(src, string(filepath.Separator)))
@@ -235,13 +234,13 @@ func CopyPath(src, dst string) error {
 
 		rel, err := filepath.Rel(src, path)
 		if err != nil {
-			return utilsmsg.Wrap(utilsmsg.Internal, "filepath.Rel", path, err)
+			return msg.Wrap(msg.Internal, "filepath: Rel", path, err)
 		}
 		target := filepath.Join(dst, rel)
 
 		if entry.IsDir() {
 			if err := go_pkg_filesystem.CheckDir(target, true); err != nil {
-				return utilsmsg.Wrap(utilsmsg.Internal, "go_pkg_filesystem.CheckDir", target, err)
+				return msg.Wrap(msg.Internal, "go_pkg_filesystem: CheckDir", target, err)
 			}
 			return nil
 		}
@@ -249,7 +248,7 @@ func CopyPath(src, dst string) error {
 			return nil
 		}
 		if err := go_pkg_filesystem.Copy(path, target); err != nil {
-			return utilsmsg.Wrap(utilsmsg.Internal, "go_pkg_filesystem.Copy", path+" → "+target, err)
+			return msg.Wrap(msg.Internal, "go_pkg_filesystem: Copy", path+" → "+target, err)
 		}
 		return nil
 	})
@@ -257,14 +256,14 @@ func CopyPath(src, dst string) error {
 
 func TrashDir(src, trashBase, name string) (string, error) {
 	if err := go_pkg_filesystem.CheckDir(trashBase, true); err != nil {
-		return "", utilsmsg.Wrap(utilsmsg.Internal, "go_pkg_filesystem.CheckDir", trashBase, err)
+		return "", msg.Wrap(msg.Internal, "go_pkg_filesystem: CheckDir", trashBase, err)
 	}
 	dst := filepath.Join(trashBase, name)
 	if go_pkg_filesystem_reader.Exists(dst) {
 		dst = filepath.Join(trashBase, fmt.Sprintf("%s-%d", name, time.Now().Unix()))
 	}
 	if err := os.Rename(src, dst); err != nil {
-		return "", utilsmsg.Wrap(utilsmsg.Internal, "os.Rename", src+" → "+dst, err)
+		return "", msg.Wrap(msg.Internal, "os: Rename", src+" → "+dst, err)
 	}
 	return dst, nil
 }
@@ -297,13 +296,13 @@ func ResolveOutputDir(raw string) (string, error) {
 	if rest, ok := strings.CutPrefix(dir, "~"); ok {
 		home, err := os.UserHomeDir()
 		if err != nil {
-			return "", utilsmsg.Wrap(utilsmsg.Internal, "os.UserHomeDir", "", err)
+			return "", msg.Wrap(msg.Internal, "os: UserHomeDir", "", err)
 		}
 		dir = filepath.Join(home, rest)
 	}
 	dir = filepath.Clean(dir)
 	if err := go_pkg_filesystem.CheckDir(dir, true); err != nil {
-		return "", utilsmsg.Wrap(utilsmsg.Internal, "go_pkg_filesystem.CheckDir", dir, err)
+		return "", msg.Wrap(msg.Internal, "go_pkg_filesystem: CheckDir", dir, err)
 	}
 	return dir, nil
 }

@@ -10,6 +10,7 @@ import (
 
 	"github.com/charmbracelet/bubbles/spinner"
 	tea "github.com/charmbracelet/bubbletea"
+	"github.com/pardnchiu/go-pkg/utils/msg"
 
 	"github.com/pardnchiu/go-pkg/filesystem/keychain"
 
@@ -22,10 +23,11 @@ import (
 	"github.com/pardnchiu/agenvoy/internal/session/config"
 	configbot "github.com/pardnchiu/agenvoy/internal/session/config/bot"
 	sessiontui "github.com/pardnchiu/agenvoy/internal/session/tui"
-	utilsmsg "github.com/pardnchiu/agenvoy/internal/utils/msg"
 )
 
 type popupScreenReady struct{}
+
+var errNoPopup = msg.New(msg.Invalid, "pending request", "no popup for this request")
 
 func (t TUI) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	if state, ok := msg.(daemonState); ok {
@@ -201,10 +203,11 @@ func (t TUI) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 				}
 				return t, nil
 			}
-			if t.textarea.Value() != "" {
+			if t.textarea.Value() != "" || t.bashMode {
 				t.textarea.Reset()
 				t.textarea.SetHeight(1)
 				t.inputHistoryIdx = -1
+				t.bashMode = false
 				return t, nil
 			}
 			if popup := backgroundCancelPopup(t.currentSessionID); popup != nil {
@@ -213,6 +216,10 @@ func (t TUI) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			}
 
 		case tea.KeyRunes:
+			if !t.running && !t.bashMode && t.selector == nil && t.textarea.Value() == "" && string(msg.Runes) == "!" {
+				t.bashMode = true
+				return t, nil
+			}
 			if !t.running && t.selector == nil && strings.TrimSpace(t.textarea.Value()) == "" {
 				switch string(msg.Runes) {
 				case "W":
@@ -243,6 +250,12 @@ func (t TUI) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 				case "P":
 					return t.commandWorkDir(), nil
 				}
+			}
+
+		case tea.KeyBackspace:
+			if t.bashMode && t.textarea.Value() == "" {
+				t.bashMode = false
+				return t, nil
 			}
 
 		case tea.KeyUp:
@@ -318,6 +331,10 @@ func (t TUI) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			if content == "" {
 				return t, nil
 			}
+			if t.bashMode {
+				raw, content = "! "+raw, "! "+content
+				t.bashMode = false
+			}
 			if t.connecting && (!strings.HasPrefix(content, "/") || noMatches(content)) {
 				return t, nil
 			}
@@ -353,7 +370,7 @@ func (t TUI) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 					return t, notice(msgWarn("empty command after !") + "\n")
 				}
 				go runShell(command, t.cwd, "")
-				return t, tea.Batch(tea.Println(messageBlock(raw)+"\n"), t.spinner.Tick)
+				return t, tea.Batch(tea.Println(messageBlock(raw, t.width)+"\n"), t.spinner.Tick)
 			}
 
 			payload := &ipc.Payload{Input: raw, WorkDir: t.cwd, AllowAll: t.allowAll}
@@ -361,7 +378,7 @@ func (t TUI) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 
 			t.gap = true
 			cmds = append(cmds,
-				tea.Println(messageBlock(raw)),
+				tea.Println(messageBlock(raw, t.width)),
 				t.spinner.Tick,
 			)
 			return t, tea.Batch(cmds...)
@@ -438,7 +455,7 @@ func (t TUI) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	case Pending:
 		popup := newPopup(msg)
 		if popup == nil {
-			resolvePending(msg.id, runtime.Reply{Error: utilsmsg.New(utilsmsg.Invalid, "pending request", "no popup for this request")})
+			resolvePending(msg.id, runtime.Reply{Error: errNoPopup})
 			return t, nil
 		}
 

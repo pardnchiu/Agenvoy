@@ -16,6 +16,7 @@ import (
 
 	"github.com/charmbracelet/bubbles/textarea"
 	tea "github.com/charmbracelet/bubbletea"
+	"github.com/pardnchiu/go-pkg/utils/msg"
 
 	go_llm_router "github.com/pardnchiu/go-llm-router/core"
 	"github.com/pardnchiu/go-llm-router/core/api_key/claude"
@@ -45,7 +46,6 @@ import (
 	"github.com/pardnchiu/agenvoy/internal/runtime/daemon"
 	"github.com/pardnchiu/agenvoy/internal/runtime/torii"
 	"github.com/pardnchiu/agenvoy/internal/session/config"
-	utilsmsg "github.com/pardnchiu/agenvoy/internal/utils/msg"
 )
 
 type modelAddItem struct {
@@ -343,7 +343,7 @@ func runOAuthFlow(ctx context.Context, prov string) {
 			send(OAuthInfo{url: url})
 		})
 	default:
-		err = utilsmsg.New(utilsmsg.Invalid, "oauth provider", "unsupported %s", prov)
+		err = msg.New(msg.Invalid, "oauth provider", "unsupported %s", prov)
 	}
 	if err != nil {
 		send(OAuthFailed{err: err})

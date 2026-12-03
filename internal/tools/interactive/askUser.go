@@ -16,6 +16,7 @@ import (
 	go_pkg_filesystem "github.com/pardnchiu/go-pkg/filesystem"
 	go_pkg_filesystem_reader "github.com/pardnchiu/go-pkg/filesystem/reader"
 	go_pkg_utils "github.com/pardnchiu/go-pkg/utils"
+	"github.com/pardnchiu/go-pkg/utils/msg"
 
 	"github.com/pardnchiu/agenvoy/configs"
 	"github.com/pardnchiu/agenvoy/internal/agents"
@@ -27,7 +28,6 @@ import (
 	configbot "github.com/pardnchiu/agenvoy/internal/session/config/bot"
 	toolregister "github.com/pardnchiu/agenvoy/internal/tools/register"
 	tooltypes "github.com/pardnchiu/agenvoy/internal/tools/types"
-	utilsmsg "github.com/pardnchiu/agenvoy/internal/utils/msg"
 )
 
 type askQuestion struct {
@@ -97,7 +97,6 @@ func registAskUser() {
 	toolregister.Regist(toolregister.Def{
 		Name:        "ask_user",
 		Timeout:     toolregister.NoToolTimeout,
-		SystemUse:   true,
 		AlwaysAllow: true,
 		Description: `Asks the user one or more questions; the answers come back as this call's result, or, on channels that cannot wait, the run ends here and a new turn resumes from state with them.
 Use for requests whose target, scope, format or timing is not fixed by what they said, an active Skill's SKILL.md, or data a tool can fetch (git state, files), e.g. "remind me later", "clean up the project", "write me a report"; and when more than one tool fits. A bare /<skill> command is fully specified by its SKILL.md: run it without asking.
@@ -169,23 +168,23 @@ API keys, tokens and passwords → store_secret.`,
 				State     askState      `json:"state"`
 			}
 			if err := json.Unmarshal(args, &params); err != nil {
-				return "", utilsmsg.Wrap(utilsmsg.Invalid, "json.Unmarshal", "", err)
+				return "", msg.Wrap(msg.Invalid, "json: Unmarshal", "", err)
 			}
 			if len(params.Questions) == 0 {
-				return "", utilsmsg.New(utilsmsg.Invalid, "questions", "ask_user requires at least one question in 'questions'")
+				return "", msg.New(msg.Invalid, "questions", "ask_user requires at least one question in 'questions'")
 			}
 			if strings.TrimSpace(params.State.Objective) == "" {
-				return "", utilsmsg.New(utilsmsg.Invalid, "state.objective", "required for task resumption")
+				return "", msg.New(msg.Invalid, "state.objective", "required for task resumption")
 			}
 			if len(params.State.NextSteps) == 0 {
-				return "", utilsmsg.New(utilsmsg.Invalid, "state.next_steps", "required for task resumption")
+				return "", msg.New(msg.Invalid, "state.next_steps", "required for task resumption")
 			}
 
 			questions := make([]runtime.Question, 0, len(params.Questions))
 			for i, q := range params.Questions {
 				q.Question = strings.TrimSpace(q.Question)
 				if q.Question == "" {
-					return "", utilsmsg.New(utilsmsg.Invalid, "questions", "#%d is empty", i+1)
+					return "", msg.New(msg.Invalid, "questions", "#%d is empty", i+1)
 				}
 				questions = append(questions, runtime.Question{
 					Question:    q.Question,
@@ -207,7 +206,7 @@ API keys, tokens and passwords → store_secret.`,
 
 			raw, err := json.Marshal(map[string]any{"answers": answers})
 			if err != nil {
-				return "", utilsmsg.Wrap(utilsmsg.Internal, "json.Marshal", "", err)
+				return "", msg.Wrap(msg.Internal, "json: Marshal", "", err)
 			}
 			return string(raw), nil
 		},
@@ -229,11 +228,11 @@ func clampPendingText(text string, limit int) string {
 func readPending(path string) (pendingMeta, error) {
 	raw, err := go_pkg_filesystem.ReadText(path)
 	if err != nil {
-		return pendingMeta{}, utilsmsg.Wrap(utilsmsg.Internal, "go_pkg_filesystem.ReadText", path, err)
+		return pendingMeta{}, msg.Wrap(msg.Internal, "go_pkg_filesystem: ReadText", path, err)
 	}
 	var meta pendingMeta
 	if err := json.NewDecoder(strings.NewReader(raw)).Decode(&meta); err != nil {
-		return pendingMeta{}, utilsmsg.Wrap(utilsmsg.Internal, "json.Decode", path, err)
+		return pendingMeta{}, msg.Wrap(msg.Internal, "json: Decode", path, err)
 	}
 	return meta, nil
 }
@@ -241,7 +240,7 @@ func readPending(path string) (pendingMeta, error) {
 func writePending(sessionID, taskHash string, meta *pendingMeta) error {
 	dir := filesystem.PendingDir(sessionID)
 	if err := go_pkg_filesystem.CheckDir(dir, true); err != nil {
-		return utilsmsg.Wrap(utilsmsg.Internal, "go_pkg_filesystem.CheckDir", dir, err)
+		return msg.Wrap(msg.Internal, "go_pkg_filesystem: CheckDir", dir, err)
 	}
 
 	meta.TaskHash = taskHash
@@ -252,7 +251,7 @@ func writePending(sessionID, taskHash string, meta *pendingMeta) error {
 	}
 
 	if err := go_pkg_filesystem.WriteJSON(filesystem.PendingMetaPath(sessionID, taskHash), meta, false); err != nil {
-		return utilsmsg.Wrap(utilsmsg.Internal, "go_pkg_filesystem.WriteJSON", "", err)
+		return msg.Wrap(msg.Internal, "go_pkg_filesystem: WriteJSON", "", err)
 	}
 	return nil
 }
@@ -282,13 +281,13 @@ func RenamePending(sessionID, oldHash, newHash string) error {
 
 	meta, err := readPending(filesystem.PendingMetaPath(sessionID, oldHash))
 	if err != nil {
-		return utilsmsg.Trace("readPending", oldHash, err)
+		return msg.Trace("readPending", oldHash, err)
 	}
 	if err := writePending(sessionID, newHash, &meta); err != nil {
-		return utilsmsg.Trace("writePending", newHash, err)
+		return msg.Trace("writePending", newHash, err)
 	}
 	if err := os.Remove(filesystem.PendingMetaPath(sessionID, oldHash)); err != nil {
-		return utilsmsg.Wrap(utilsmsg.Internal, "os.Remove", oldHash, err)
+		return msg.Wrap(msg.Internal, "os: Remove", oldHash, err)
 	}
 	return nil
 }
@@ -641,11 +640,11 @@ func buildResumeAnswer(answer any) string {
 func LoadResumeMessage(sessionID, taskHash string, answers []any) (full string, history string, err error) {
 	meta, err := readPending(filesystem.PendingMetaPath(sessionID, taskHash))
 	if err != nil {
-		return "", "", utilsmsg.Trace("readPending", "", err)
+		return "", "", msg.Trace("readPending", "", err)
 	}
 
 	if current, _ := configbot.GetModel(sessionID); meta.Model == current && current != configbot.DefaultModel && !modelAvailable(current) {
-		slog.Info("[Not found] resume model: removed, session default reset to auto",
+		slog.Info(msg.Text(msg.NotFound, "resume model: removed, session default reset to auto"),
 			slog.String("session", sessionID),
 			slog.String("model", current))
 		configbot.SetModel(sessionID, configbot.DefaultModel, "")
@@ -898,7 +897,7 @@ func ReenqueueAskUser(sessionID, origin, taskHash string) error {
 		return err
 	}
 	if len(questions) == 0 {
-		return utilsmsg.New(utilsmsg.NotFound, "pending questions", "%q", taskHash)
+		return msg.New(msg.NotFound, "pending questions", "%q", taskHash)
 	}
 	return enqueueAskUser(sessionID, origin, sessionID, taskHash, questions)
 }
@@ -934,7 +933,7 @@ func enqueueAskUser(sessionID, origin, deliverTo, taskHash string, questions []r
 func AskPrompt(ctx context.Context, sessionID string, questions []runtime.Question) ([]any, error) {
 	origin := originFor(ctx, sessionID)
 	if !runtime.HasListener(ctx, origin) {
-		return nil, utilsmsg.New(utilsmsg.Unavailable, "ask_user", "requires an interactive channel (TUI / Telegram / Discord)")
+		return nil, msg.New(msg.Unavailable, "ask_user", "requires an interactive channel (TUI / Telegram / Discord)")
 	}
 
 	reply, err := runtime.Ask(ctx, runtime.Request{
@@ -947,10 +946,10 @@ func AskPrompt(ctx context.Context, sessionID string, questions []runtime.Questi
 		Inline:    true,
 	})
 	if err != nil {
-		return nil, utilsmsg.Trace("runtime.Ask", "", err)
+		return nil, msg.Trace("runtime: Ask", "", err)
 	}
 	if reply.Error != nil {
-		return nil, utilsmsg.Trace("runtime.Ask", "", reply.Error)
+		return nil, msg.Trace("runtime: Ask", "", reply.Error)
 	}
 	return reply.Answers, nil
 }

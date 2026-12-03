@@ -10,6 +10,7 @@ import (
 	"unicode/utf8"
 
 	go_llm_router "github.com/pardnchiu/go-llm-router/core"
+	"github.com/pardnchiu/go-pkg/utils/msg"
 
 	"github.com/pardnchiu/agenvoy/configs"
 	"github.com/pardnchiu/agenvoy/internal/agents/decision"
@@ -84,7 +85,7 @@ func relevantSummary(ctx context.Context, sessionID, objective string, dic map[s
 			}
 			answers, err := decision.Decide(ctx, agent, map[string]any{"request": request, "entries": state}, questions)
 			if err != nil {
-				slog.Debug("[Unavailable] summary relevance check: keep batch",
+				slog.Debug(msg.Text(msg.Unavailable, "summary relevance check: keep batch"),
 					slog.String("session", sessionID),
 					slog.String("model", model),
 					slog.String("error", err.Error()))

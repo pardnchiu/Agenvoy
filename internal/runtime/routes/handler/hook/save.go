@@ -7,12 +7,12 @@ import (
 	"strings"
 
 	"github.com/gin-gonic/gin"
+	"github.com/pardnchiu/go-pkg/utils/msg"
 
 	go_pkg_filesystem "github.com/pardnchiu/go-pkg/filesystem"
 
 	agentsexechook "github.com/pardnchiu/agenvoy/internal/agents/exec/hook"
 	"github.com/pardnchiu/agenvoy/internal/filesystem"
-	utilsmsg "github.com/pardnchiu/agenvoy/internal/utils/msg"
 )
 
 func Save() gin.HandlerFunc {
@@ -23,7 +23,7 @@ func Save() gin.HandlerFunc {
 			Content string `json:"content"`
 		}
 		if err := c.ShouldBindJSON(&body); err != nil {
-			c.JSON(http.StatusBadRequest, gin.H{"error": utilsmsg.Wrap(utilsmsg.Invalid, "gin: ShouldBindJSON", "", err).Error()})
+			c.JSON(http.StatusBadRequest, gin.H{"error": msg.Wrap(msg.Invalid, "gin: ShouldBindJSON", "", err).Error()})
 			return
 		}
 
@@ -33,11 +33,11 @@ func Save() gin.HandlerFunc {
 			return
 		}
 		if strings.TrimSpace(body.Content) == "" {
-			c.JSON(http.StatusBadRequest, gin.H{"error": utilsmsg.New(utilsmsg.Invalid, "content", "required").Error()})
+			c.JSON(http.StatusBadRequest, gin.H{"error": msg.New(msg.Invalid, "content", "required").Error()})
 			return
 		}
 		if err := go_pkg_filesystem.WriteFile(path, body.Content, 0644); err != nil {
-			c.JSON(http.StatusInternalServerError, gin.H{"error": utilsmsg.Wrap(utilsmsg.Internal, "go_pkg_filesystem: WriteFile", path, err).Error()})
+			c.JSON(http.StatusInternalServerError, gin.H{"error": msg.Wrap(msg.Internal, "go_pkg_filesystem: WriteFile", path, err).Error()})
 			return
 		}
 		c.JSON(http.StatusOK, gin.H{"name": strings.TrimSpace(body.Name), "path": path})
@@ -47,12 +47,12 @@ func Save() gin.HandlerFunc {
 func target(name, ext string) (string, error) {
 	name = strings.TrimSpace(name)
 	if !slices.Contains(agentsexechook.Names(), name) {
-		return "", utilsmsg.New(utilsmsg.Invalid, "name", "unknown hook %q; available: %s", name, strings.Join(agentsexechook.Names(), ", "))
+		return "", msg.New(msg.Invalid, "name", "unknown hook %q; available: %s", name, strings.Join(agentsexechook.Names(), ", "))
 	}
 
 	ext = strings.TrimSpace(ext)
 	if !slices.Contains(hookExts, ext) {
-		return "", utilsmsg.New(utilsmsg.Invalid, "ext", "%q; available: py, js", ext)
+		return "", msg.New(msg.Invalid, "ext", "%q; available: py, js", ext)
 	}
 	return filepath.Join(filesystem.HooksDir, name+"."+ext), nil
 }

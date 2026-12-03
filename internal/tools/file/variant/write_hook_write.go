@@ -9,16 +9,16 @@ import (
 
 	go_pkg_filesystem "github.com/pardnchiu/go-pkg/filesystem"
 	go_pkg_filesystem_reader "github.com/pardnchiu/go-pkg/filesystem/reader"
+	"github.com/pardnchiu/go-pkg/utils/msg"
 
 	agentsexechook "github.com/pardnchiu/agenvoy/internal/agents/exec/hook"
 	"github.com/pardnchiu/agenvoy/internal/filesystem"
 	tooltypes "github.com/pardnchiu/agenvoy/internal/tools/types"
-	utilsmsg "github.com/pardnchiu/agenvoy/internal/utils/msg"
 )
 
 func writeHookWrite(ctx context.Context, e *tooltypes.Executor, name, lang, content string) (string, error) {
 	if strings.TrimSpace(content) == "" {
-		return "", utilsmsg.New(utilsmsg.Invalid, "content", "required when mode=write")
+		return "", msg.New(msg.Invalid, "content", "required when mode=write")
 	}
 
 	absPath, err := hookPath(name, lang)
@@ -28,7 +28,7 @@ func writeHookWrite(ctx context.Context, e *tooltypes.Executor, name, lang, cont
 
 	change := capture(absPath)
 	if err := go_pkg_filesystem.WriteFile(absPath, content, 0644); err != nil {
-		return "", utilsmsg.Wrap(utilsmsg.Internal, "go_pkg_filesystem: WriteFile", absPath, err)
+		return "", msg.Wrap(msg.Internal, "go_pkg_filesystem: WriteFile", absPath, err)
 	}
 	record(ctx, e, change, content, "write_hook")
 
@@ -38,7 +38,7 @@ func writeHookWrite(ctx context.Context, e *tooltypes.Executor, name, lang, cont
 func hookPath(name, lang string) (string, error) {
 	name = strings.TrimSpace(name)
 	if !slices.Contains(agentsexechook.Names(), name) {
-		return "", utilsmsg.New(utilsmsg.Invalid, "name", "unknown hook %q; available: %s", name, strings.Join(agentsexechook.Names(), ", "))
+		return "", msg.New(msg.Invalid, "name", "unknown hook %q; available: %s", name, strings.Join(agentsexechook.Names(), ", "))
 	}
 	for _, ext := range []string{".py", ".js"} {
 		if path := filepath.Join(filesystem.HooksDir, name+ext); go_pkg_filesystem_reader.IsFile(path) {

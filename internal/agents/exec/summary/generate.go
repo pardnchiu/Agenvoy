@@ -12,6 +12,7 @@ import (
 
 	go_llm_router "github.com/pardnchiu/go-llm-router/core"
 	go_pkg_utils "github.com/pardnchiu/go-pkg/utils"
+	"github.com/pardnchiu/go-pkg/utils/msg"
 
 	"github.com/pardnchiu/agenvoy/configs"
 	"github.com/pardnchiu/agenvoy/internal/agents"
@@ -19,7 +20,6 @@ import (
 	"github.com/pardnchiu/agenvoy/internal/filesystem"
 	sessionhistory "github.com/pardnchiu/agenvoy/internal/session/history"
 	"github.com/pardnchiu/agenvoy/internal/session/summary"
-	utilsmsg "github.com/pardnchiu/agenvoy/internal/utils/msg"
 )
 
 var (
@@ -32,7 +32,7 @@ func Generate(ctx context.Context, sessionID string, histories []sessionhistory.
 	// * caller supplies no agent, Send layers the summary model preference on top
 	agent := agents.ModelSet().Fallback
 	if agent == nil {
-		return utilsmsg.New(utilsmsg.Unavailable, "summary model", "none registered")
+		return msg.New(msg.Unavailable, "summary model", "none registered")
 	}
 
 	summaryCtx := agentstypes.WithSessionID(ctx, sessionID)
@@ -74,7 +74,7 @@ func Generate(ctx context.Context, sessionID string, histories []sessionhistory.
 	for i, chunk := range chunks {
 		newDic := generateSmmary(summaryCtx, agent, oldSummary, chunk)
 		if newDic == nil {
-			return utilsmsg.New(utilsmsg.Upstream, "summary chunk", "%d/%d: empty or unparseable reply", i+1, len(chunks))
+			return msg.New(msg.Upstream, "summary chunk", "%d/%d: empty or unparseable reply", i+1, len(chunks))
 		}
 
 		if raw, err := json.Marshal(newDic); err == nil {
@@ -184,7 +184,7 @@ Merge it into the previous summary per the rules above and return exactly one <s
 		}
 	}
 
-	slog.Debug("[Upstream] summary reply: unparseable",
+	slog.Debug(msg.Text(msg.Upstream, "summary reply: unparseable"),
 		slog.String("session", agentstypes.SessionIDFrom(ctx)),
 		slog.String("preview", go_pkg_utils.TruncateString(result, 256)))
 	return nil

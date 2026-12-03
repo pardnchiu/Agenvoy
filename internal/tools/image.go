@@ -6,10 +6,11 @@ import (
 	"encoding/json"
 	"strings"
 
+	"github.com/pardnchiu/go-pkg/utils/msg"
+
 	agentimage "github.com/pardnchiu/agenvoy/internal/agents/image"
 	toolregister "github.com/pardnchiu/agenvoy/internal/tools/register"
 	tooltypes "github.com/pardnchiu/agenvoy/internal/tools/types"
-	utilsmsg "github.com/pardnchiu/agenvoy/internal/utils/msg"
 )
 
 func registImage() {
@@ -66,7 +67,7 @@ Reading or describing an existing image → read_files; a real existing image su
 				OutputFile  string `json:"output_file"`
 			}
 			if err := json.Unmarshal(args, &params); err != nil {
-				return "", utilsmsg.Wrap(utilsmsg.Invalid, "json.Unmarshal", "", err)
+				return "", msg.Wrap(msg.Invalid, "json: Unmarshal", "", err)
 			}
 			if strings.TrimSpace(params.AspectRatio) == "" {
 				params.AspectRatio = "1:1"

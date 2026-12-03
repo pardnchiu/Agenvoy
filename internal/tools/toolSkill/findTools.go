@@ -5,9 +5,10 @@ import (
 	"encoding/json"
 	"strings"
 
+	"github.com/pardnchiu/go-pkg/utils/msg"
+
 	toolregister "github.com/pardnchiu/agenvoy/internal/tools/register"
 	tooltypes "github.com/pardnchiu/agenvoy/internal/tools/types"
-	utilsmsg "github.com/pardnchiu/agenvoy/internal/utils/msg"
 )
 
 const (
@@ -24,12 +25,11 @@ type Tool struct {
 func registFindTools() {
 	toolregister.Regist(toolregister.Def{
 		Name:        "find_tools",
-		SystemUse:   true,
 		AlwaysAllow: true,
 		Concurrent:  true,
 		Description: `Returns full parameter schemas for the tools you name or describe (search), or every tool's name and one-line description (list).
 Use before the first run_tool call to a name, and for "what tools do you have", "find a tool for ...", "is there a tool that can ...", search_tools / list_tools; a capability that looks missing is checked here before anything is built.
-Building a tool → write_tool; testing a script tool → test_tool.`,
+Building a tool → write_tool; testing a script → test_script.`,
 		Parameters: map[string]any{
 			"type": "object",
 			"properties": map[string]any{
@@ -58,7 +58,7 @@ Building a tool → write_tool; testing a script tool → test_tool.`,
 			}
 			if len(args) > 0 {
 				if err := json.Unmarshal(args, &params); err != nil {
-					return "", utilsmsg.Wrap(utilsmsg.Invalid, "json.Unmarshal", "", err)
+					return "", msg.Wrap(msg.Invalid, "json: Unmarshal", "", err)
 				}
 			}
 
@@ -74,19 +74,19 @@ Building a tool → write_tool; testing a script tool → test_tool.`,
 			switch params.Mode {
 			case "search":
 				if len(params.Names) > maxSelectNames {
-					return "", utilsmsg.New(utilsmsg.Limit, "names", "%d names; at most %d per call, split the rest into another call", len(params.Names), maxSelectNames)
+					return "", msg.New(msg.Limit, "names", "%d names; at most %d per call, split the rest into another call", len(params.Names), maxSelectNames)
 				}
 				if len(params.Names) > 0 {
 					return searchTools(e, "select:"+strings.Join(params.Names, ","))
 				}
 				if params.Query == "" {
-					return "", utilsmsg.New(utilsmsg.Invalid, "names", "names or query required when mode=search")
+					return "", msg.New(msg.Invalid, "names", "names or query required when mode=search")
 				}
 				return searchTools(e, params.Query)
 			case "list":
 				return listTools(e)
 			}
-			return "", utilsmsg.New(utilsmsg.Invalid, "mode", "unknown mode %q; available: search, list", params.Mode)
+			return "", msg.New(msg.Invalid, "mode", "unknown mode %q; available: search, list", params.Mode)
 		},
 	})
 }

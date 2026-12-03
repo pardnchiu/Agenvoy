@@ -11,21 +11,21 @@ import (
 	"time"
 
 	go_pkg_sandbox "github.com/pardnchiu/go-pkg/sandbox"
+	"github.com/pardnchiu/go-pkg/utils/msg"
 
 	"github.com/pardnchiu/agenvoy/configs"
-	utilsmsg "github.com/pardnchiu/agenvoy/internal/utils/msg"
 )
 
 func (t *Translator) Execute(ctx context.Context, name string, args json.RawMessage, workDir string) (string, error) {
 	key := strings.TrimPrefix(name, t.prefix)
 	data, ok := t.scripts[key]
 	if !ok {
-		return "", utilsmsg.New(utilsmsg.NotFound, "script tool", "%s", key)
+		return "", msg.New(msg.NotFound, "script tool", "%s", key)
 	}
 
 	runtime := runtimeMap[data.language]
 	if runtime == "" {
-		return "", utilsmsg.New(utilsmsg.Invalid, "runtime", "unsupported: %s", data.language)
+		return "", msg.New(msg.Invalid, "runtime", "unsupported: %s", data.language)
 	}
 
 	input := string(args)
@@ -43,7 +43,7 @@ func (t *Translator) Execute(ctx context.Context, name string, args json.RawMess
 
 	cmd, err := go_pkg_sandbox.Wrap(execCtx, runtime, []string{data.scriptPath}, workDir, nil)
 	if err != nil {
-		return "", utilsmsg.Wrap(utilsmsg.Denied, "sandbox.Wrap", "", err)
+		return "", msg.Wrap(msg.Denied, "go_pkg_sandbox: Wrap", "", err)
 	}
 
 	cmd.Stdin = strings.NewReader(input)
@@ -53,7 +53,7 @@ func (t *Translator) Execute(ctx context.Context, name string, args json.RawMess
 	cmd.Stderr = &stderr
 
 	if err := cmd.Start(); err != nil {
-		return "", utilsmsg.Wrap(utilsmsg.Internal, "cmd.Start", "", err)
+		return "", msg.Wrap(msg.Internal, "exec: Cmd.Start", "", err)
 	}
 
 	start := time.Now()
@@ -69,12 +69,12 @@ func (t *Translator) Execute(ctx context.Context, name string, args json.RawMess
 			if err != nil {
 				var exitErr *exec.ExitError
 				if errors.As(err, &exitErr) || stderr.Len() > 0 {
-					return "", utilsmsg.New(utilsmsg.Upstream, "script", "error: %s", strings.TrimSpace(stderr.String()))
+					return "", msg.New(msg.Upstream, "script", "error: %s", strings.TrimSpace(stderr.String()))
 				}
 				if execCtx.Err() == context.DeadlineExceeded {
-					return "", utilsmsg.New(utilsmsg.Timeout, "script execution", "timeout: %s", timeout)
+					return "", msg.New(msg.Timeout, "script execution", "timeout: %s", timeout)
 				}
-				return "", utilsmsg.Wrap(utilsmsg.Internal, "exec", "", err)
+				return "", msg.Wrap(msg.Internal, "exec", "", err)
 			}
 			return strings.TrimSpace(stdout.String()), nil
 

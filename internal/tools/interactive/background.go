@@ -14,10 +14,10 @@ import (
 	go_pkg_filesystem "github.com/pardnchiu/go-pkg/filesystem"
 	go_pkg_filesystem_reader "github.com/pardnchiu/go-pkg/filesystem/reader"
 	go_pkg_utils "github.com/pardnchiu/go-pkg/utils"
+	"github.com/pardnchiu/go-pkg/utils/msg"
 
 	"github.com/pardnchiu/agenvoy/configs"
 	"github.com/pardnchiu/agenvoy/internal/filesystem"
-	utilsmsg "github.com/pardnchiu/agenvoy/internal/utils/msg"
 	"github.com/pardnchiu/agenvoy/internal/utils/secret"
 )
 
@@ -36,7 +36,7 @@ func AcquireBackgroundSlot(sessionID string) error {
 	defer backgroundSlotMu.Unlock()
 
 	if backgroundSlotCounts[sessionID] >= configs.MAX_BACKGROUND_TASKS {
-		return utilsmsg.New(utilsmsg.Limit, "background", "%d background tasks are already running in this session; run this one without background or wait for one to finish", configs.MAX_BACKGROUND_TASKS)
+		return msg.New(msg.Limit, "background", "%d background tasks are already running in this session; run this one without background or wait for one to finish", configs.MAX_BACKGROUND_TASKS)
 	}
 	backgroundSlotCounts[sessionID]++
 	return nil
@@ -86,7 +86,7 @@ var jobMu sync.Mutex
 func readJob(path string) (BackgroundJob, error) {
 	job, err := go_pkg_filesystem.ReadJSON[BackgroundJob](path)
 	if err != nil {
-		return BackgroundJob{}, utilsmsg.Wrap(utilsmsg.Internal, "go_pkg_filesystem.ReadJSON", path, err)
+		return BackgroundJob{}, msg.Wrap(msg.Internal, "go_pkg_filesystem: ReadJSON", path, err)
 	}
 	return job, nil
 }
@@ -94,10 +94,10 @@ func readJob(path string) (BackgroundJob, error) {
 func writeJob(job *BackgroundJob) error {
 	dir := filesystem.BackgroundDir(job.SessionID)
 	if err := go_pkg_filesystem.CheckDir(dir, true); err != nil {
-		return utilsmsg.Wrap(utilsmsg.Internal, "go_pkg_filesystem.CheckDir", dir, err)
+		return msg.Wrap(msg.Internal, "go_pkg_filesystem: CheckDir", dir, err)
 	}
 	if err := go_pkg_filesystem.WriteJSON(filesystem.BackgroundJobPath(job.SessionID, job.ID), job, false); err != nil {
-		return utilsmsg.Wrap(utilsmsg.Internal, "go_pkg_filesystem.WriteJSON", job.ID, err)
+		return msg.Wrap(msg.Internal, "go_pkg_filesystem: WriteJSON", job.ID, err)
 	}
 	return nil
 }
@@ -162,7 +162,7 @@ func FinishBackground(sessionID, jobID, id, result string) (string, error) {
 	job, err := readJob(filesystem.BackgroundJobPath(sessionID, jobID))
 	jobMu.Unlock()
 	if err != nil {
-		return "", utilsmsg.Trace("readJob", jobID, err)
+		return "", msg.Trace("readJob", jobID, err)
 	}
 	unregisterBackgroundCancel(sessionID, job.ParentTask, id)
 	if takeBackgroundCanceled(sessionID, job.ParentTask) {
@@ -191,11 +191,11 @@ func updateLeg(sessionID, jobID, id string, apply func(*BackgroundTask) bool) (s
 
 	job, err := readJob(filesystem.BackgroundJobPath(sessionID, jobID))
 	if err != nil {
-		return "", utilsmsg.Trace("readJob", jobID, err)
+		return "", msg.Trace("readJob", jobID, err)
 	}
 	i := slices.IndexFunc(job.Legs, func(b BackgroundTask) bool { return b.ID == id })
 	if i < 0 || !apply(&job.Legs[i]) {
-		return job.ParentTask, utilsmsg.New(utilsmsg.NotFound, "background task", "%q running in job %q", id, jobID)
+		return job.ParentTask, msg.New(msg.NotFound, "background task", "%q running in job %q", id, jobID)
 	}
 	return job.ParentTask, writeJob(&job)
 }
@@ -466,7 +466,7 @@ func BackgroundJobInput(job BackgroundJob) string {
 	} else {
 		sb.WriteString("Use the reports below to carry the objective forward and reply with the outcome.")
 	}
-	fmt.Fprintf(&sb, "\n\n## Origin Task\nStarted by task %s, which has already ended. When the reports need its context, read it with chat_history(mode=read, task_id=[%q]).\n", job.ParentTask, job.ParentTask)
+	fmt.Fprintf(&sb, "\n\n## Origin Task\nStarted by task %s, which has already ended. When the reports need its context, read it with read_history(target=chat, mode=read, task_id=[%q]).\n", job.ParentTask, job.ParentTask)
 	sb.WriteString(formatBackgroundSection(job.Legs, 0))
 	return sb.String()
 }

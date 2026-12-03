@@ -7,8 +7,7 @@ import (
 	"strings"
 
 	go_pkg_filesystem "github.com/pardnchiu/go-pkg/filesystem"
-
-	utilsmsg "github.com/pardnchiu/agenvoy/internal/utils/msg"
+	"github.com/pardnchiu/go-pkg/utils/msg"
 )
 
 func IsDeniedPath(absPath string) bool {
@@ -128,11 +127,11 @@ func WorkDirAllowsAll(workDir string) bool {
 func CheckDirName(field, name string) error {
 	switch {
 	case strings.TrimSpace(name) == "":
-		return utilsmsg.New(utilsmsg.Invalid, field, "is required")
+		return msg.New(msg.Invalid, field, "is required")
 	case strings.ContainsAny(name, `/\`):
-		return utilsmsg.New(utilsmsg.Invalid, field, "%q cannot contain a path separator", name)
+		return msg.New(msg.Invalid, field, "%q cannot contain a path separator", name)
 	case strings.HasPrefix(name, "."):
-		return utilsmsg.New(utilsmsg.Invalid, field, "%q cannot start with a dot", name)
+		return msg.New(msg.Invalid, field, "%q cannot start with a dot", name)
 	}
 	return nil
 }

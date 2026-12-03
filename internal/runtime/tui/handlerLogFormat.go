@@ -74,7 +74,7 @@ func renderActionLine(p parsedAction, width int) string {
 		if body == "" {
 			return ""
 		}
-		return messageBlock(body)
+		return messageBlock(body, width)
 
 	case "assistant":
 		str := strings.TrimSpace(body)

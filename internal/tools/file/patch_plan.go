@@ -6,7 +6,7 @@ import (
 	"slices"
 	"strings"
 
-	utilsmsg "github.com/pardnchiu/agenvoy/internal/utils/msg"
+	"github.com/pardnchiu/go-pkg/utils/msg"
 )
 
 type patchTarget struct {
@@ -25,10 +25,10 @@ func planTargets(content string, targetContents []patchContent, absPath string) 
 
 		at := offsetsOf(content, oldContent)
 		if len(at) == 0 {
-			return nil, utilsmsg.New(utilsmsg.Internal, fmt.Sprintf("patch_contents[%d]", targetContent.index), "%q is not in %s; anchors must pass verifyAnchors first", oldContent, absPath)
+			return nil, msg.New(msg.Internal, fmt.Sprintf("patch_contents[%d]", targetContent.index), "%q is not in %s; anchors must pass verifyAnchors first", oldContent, absPath)
 		}
 		if len(at) > 1 && !targetContent.ReplaceAll {
-			return nil, utilsmsg.New(utilsmsg.Invalid, fmt.Sprintf("patch_contents[%d]", targetContent.index), "%q occurs on rows %v of %s; extend old_string until it matches once, or set replace_all", oldContent, rowsAt(content, at), absPath)
+			return nil, msg.New(msg.Invalid, fmt.Sprintf("patch_contents[%d]", targetContent.index), "%q occurs on rows %v of %s; extend old_string until it matches once, or set replace_all", oldContent, rowsAt(content, at), absPath)
 		}
 		if !targetContent.ReplaceAll {
 			at = at[:1]
@@ -52,7 +52,7 @@ func planTargets(content string, targetContents []patchContent, absPath string) 
 	for i := 1; i < len(targets); i++ {
 		// NOTE: ensuring replace index wont same index
 		if targets[i].start < targets[i-1].end {
-			return nil, utilsmsg.New(utilsmsg.Invalid, "patch_contents", "patch_contents[%d] and patch_contents[%d] both cover row %d of %s, so applying one would destroy the other's anchor. Nothing was written — merge them into one entry, or send them in separate calls", targets[i-1].index, targets[i].index, rowAt(content, targets[i].start), absPath)
+			return nil, msg.New(msg.Invalid, "patch_contents", "patch_contents[%d] and patch_contents[%d] both cover row %d of %s, so applying one would destroy the other's anchor. Nothing was written — merge them into one entry, or send them in separate calls", targets[i-1].index, targets[i].index, rowAt(content, targets[i].start), absPath)
 		}
 	}
 	return targets, nil

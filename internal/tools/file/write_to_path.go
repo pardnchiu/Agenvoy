@@ -10,27 +10,27 @@ import (
 
 	go_pkg_filesystem "github.com/pardnchiu/go-pkg/filesystem"
 	go_pkg_utils "github.com/pardnchiu/go-pkg/utils"
+	"github.com/pardnchiu/go-pkg/utils/msg"
 
 	"github.com/pardnchiu/agenvoy/configs"
 	historystore "github.com/pardnchiu/agenvoy/internal/runtime/store"
 	"github.com/pardnchiu/agenvoy/internal/tools/file/boundary"
 	tooltypes "github.com/pardnchiu/agenvoy/internal/tools/types"
-	utilsmsg "github.com/pardnchiu/agenvoy/internal/utils/msg"
 )
 
 func writeToPath(ctx context.Context, e *tooltypes.Executor, targetPath, newContent, tool string) (string, error) {
 	absPath, err := boundary.ResolveWriteIn(e.SessionID, e.WorkDir, targetPath)
 	if err != nil {
-		return "", utilsmsg.Trace("tools/file/boundary: ResolveWriteIn", "", err)
+		return "", msg.Trace("tools/file/boundary: ResolveWriteIn", "", err)
 	}
 
 	info, err := os.Stat(absPath)
 	isNew := os.IsNotExist(err)
 	if err != nil && !isNew {
-		return "", utilsmsg.Wrap(utilsmsg.Internal, "os: Stat", "", err)
+		return "", msg.Wrap(msg.Internal, "os: Stat", "", err)
 	}
 	if !isNew && info.Size() > configs.MAX_DOCUMENT_BYTES {
-		return "", utilsmsg.New(utilsmsg.Limit, "file", "too large (%d bytes, max %d MiB)", info.Size(), configs.MAX_DOCUMENT_BYTES>>20)
+		return "", msg.New(msg.Limit, "file", "too large (%d bytes, max %d MiB)", info.Size(), configs.MAX_DOCUMENT_BYTES>>20)
 	}
 	if !isNew {
 		if err := requireFresh(e, absPath, info.ModTime()); err != nil {
@@ -41,14 +41,14 @@ func writeToPath(ctx context.Context, e *tooltypes.Executor, targetPath, newCont
 	// NOTE: 1. get file snapshot
 	change, err := historystore.Capture(absPath)
 	if err != nil {
-		slog.Debug("[Internal] runtime/store: Capture",
+		slog.Debug(msg.Text(msg.Internal, "runtime/store: Capture"),
 			slog.String("path", absPath),
 			slog.String("error", err.Error()))
 	}
 
 	// NOTE: 2. write file content
 	if err := go_pkg_filesystem.WriteFile(absPath, newContent, 0644); err != nil {
-		return "", utilsmsg.Wrap(utilsmsg.Internal, "go_pkg_filesystem: WriteFile", "", err)
+		return "", msg.Wrap(msg.Internal, "go_pkg_filesystem: WriteFile", "", err)
 	}
 
 	var unrecorded string
@@ -62,7 +62,7 @@ func writeToPath(ctx context.Context, e *tooltypes.Executor, targetPath, newCont
 		TaskID:    e.PendingTask,
 		Tool:      tool,
 	}); err != nil {
-		slog.Debug("[Internal] runtime/store: Record",
+		slog.Debug(msg.Text(msg.Internal, "runtime/store: Record"),
 			slog.String("path", absPath),
 			slog.String("error", err.Error()))
 		unrecorded = fmt.Sprintf("\nthe previous version was not recorded (%v), so this edit cannot be undone", err)

@@ -16,11 +16,11 @@ import (
 	"github.com/charmbracelet/lipgloss"
 	"github.com/charmbracelet/x/ansi"
 	oauthgrok "github.com/pardnchiu/go-llm-router/core/oauth/login/grok"
+	"github.com/pardnchiu/go-pkg/utils/msg"
 
 	"github.com/pardnchiu/agenvoy/internal/locale"
 	"github.com/pardnchiu/agenvoy/internal/runtime"
 	"github.com/pardnchiu/agenvoy/internal/utils"
-	utilsmsg "github.com/pardnchiu/agenvoy/internal/utils/msg"
 )
 
 type popupType int
@@ -123,7 +123,7 @@ func (t TUI) closePopup() TUI {
 			return t
 		}
 		resolvePending(next.id, runtime.Reply{
-			Error: utilsmsg.New(utilsmsg.Invalid, "pending request", "no popup for this request"),
+			Error: msg.New(msg.Invalid, "pending request", "no popup for this request"),
 		})
 	}
 	return t

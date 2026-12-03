@@ -11,6 +11,7 @@ import (
 	"time"
 
 	"github.com/go-telegram/bot/models"
+	"github.com/pardnchiu/go-pkg/utils/msg"
 
 	go_bot_telegram "github.com/pardnchiu/go-bot/core/telegram"
 
@@ -23,7 +24,6 @@ import (
 	sessionhistory "github.com/pardnchiu/agenvoy/internal/session/history"
 	sessiontelegram "github.com/pardnchiu/agenvoy/internal/session/telegram"
 	"github.com/pardnchiu/agenvoy/internal/utils"
-	utilsmsg "github.com/pardnchiu/agenvoy/internal/utils/msg"
 )
 
 func chatName(in go_bot_telegram.Input) string {
@@ -147,7 +147,7 @@ func run(ctx context.Context, b *Bot, in go_bot_telegram.Input, attachInputs []g
 		if p, ok := pending.Get(in.ChatID); ok {
 			if strings.TrimSpace(in.Text) == p.Code {
 				if err := authorizeChat(in); err != nil {
-					return utilsmsg.Trace("authorizeChat", "", err)
+					return msg.Trace("authorizeChat", "", err)
 				}
 				pending.Clear(in.ChatID)
 				deleteMsg(p.PromptMsgID, "prompt")
@@ -159,7 +159,7 @@ func run(ctx context.Context, b *Bot, in go_bot_telegram.Input, attachInputs []g
 		deleteMsg(in.MessageID, "unverified")
 		code, err := utils.GenerateAuthCode()
 		if err != nil {
-			return utilsmsg.Trace("utils.GenerateAuthCode", "", err)
+			return msg.Trace("utils: GenerateAuthCode", "", err)
 		}
 		slog.Info("Telegram Verification Code",
 			slog.String("name", chatName(in)),
@@ -227,7 +227,7 @@ func run(ctx context.Context, b *Bot, in go_bot_telegram.Input, attachInputs []g
 
 	chatSessionID, err := sessiontelegram.New(in.ChatID)
 	if err != nil {
-		return utilsmsg.Trace("session.GetTelegramSession", "", err)
+		return msg.Trace("session/telegram: New", "", err)
 	}
 
 	if cmd, ok := chatbot.SessionCommand(chatSessionID, content); ok {

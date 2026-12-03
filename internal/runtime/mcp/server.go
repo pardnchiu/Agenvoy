@@ -10,7 +10,7 @@ import (
 	"os"
 	"sync"
 
-	utilsmsg "github.com/pardnchiu/agenvoy/internal/utils/msg"
+	"github.com/pardnchiu/go-pkg/utils/msg"
 )
 
 const protocolVersion = "2024-11-05"
@@ -92,7 +92,7 @@ func (s *Server) Run(ctx context.Context) error {
 	}
 
 	if err := scanner.Err(); err != nil {
-		return utilsmsg.Wrap(utilsmsg.Internal, "stdin scanner", "", err)
+		return msg.Wrap(msg.Internal, "stdin scanner", "", err)
 	}
 	return nil
 }
@@ -129,9 +129,9 @@ func (s *Server) handleInit(req *request) {
 		"instructions": `This server provides tools for live data, computation, and API access.
 
 MANDATORY: When the user asks for anything requiring live external data (weather, prices, currency, geocoding, etc.),
-you MUST use tools from this server or a public API found through public_api_list — do NOT fall back to web search or browsing.
-Search existing tools first (script_*, ext_*). If no tool matches, call tool_generate_guide: it starts from public_api_list,
-calls a fitting API directly, and builds a script tool only when none fits or a user-supplied API needs a key: write_tool(mode=write) → test_tool → call it.
+you MUST use tools from this server or a public API found through read_public_apis — do NOT fall back to web search or browsing.
+Search existing tools first (script_*, ext_*). If no tool matches, call tool_generate_guide: it starts from read_public_apis,
+calls a fitting API directly, and builds a script tool only when none fits or a user-supplied API needs a key: write_tool(mode=write) → test_script → call it.
 Never answer with data not obtained through these tools or the API they point to.`,
 	})
 	s.send(req.ID, raw)

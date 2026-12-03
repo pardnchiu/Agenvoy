@@ -12,6 +12,8 @@ import (
 	"slices"
 	"sync"
 
+	"github.com/pardnchiu/go-pkg/utils/msg"
+
 	"github.com/pardnchiu/agenvoy/internal/agents/exec"
 	"github.com/pardnchiu/agenvoy/internal/agents/sudo"
 	agenttypes "github.com/pardnchiu/agenvoy/internal/agents/types"
@@ -20,21 +22,20 @@ import (
 	"github.com/pardnchiu/agenvoy/internal/runtime/pubsub"
 	sessionlog "github.com/pardnchiu/agenvoy/internal/session/log"
 	"github.com/pardnchiu/agenvoy/internal/tools/interactive"
-	utilsmsg "github.com/pardnchiu/agenvoy/internal/utils/msg"
 )
 
 func Listen(ctx context.Context) (func(), error) {
 	path := filesystem.DaemonSocketPath
 	if err := os.Remove(path); err != nil && !errors.Is(err, fs.ErrNotExist) {
-		return nil, utilsmsg.Wrap(utilsmsg.Internal, "os.Remove", "", err)
+		return nil, msg.Wrap(msg.Internal, "os: Remove", "", err)
 	}
 	listener, err := net.Listen("unix", path)
 	if err != nil {
-		return nil, utilsmsg.Wrap(utilsmsg.Internal, "net.Listen", "", err)
+		return nil, msg.Wrap(msg.Internal, "net: Listen", "", err)
 	}
 	if err := os.Chmod(path, 0600); err != nil {
 		listener.Close()
-		return nil, utilsmsg.Wrap(utilsmsg.Internal, "os.Chmod", "", err)
+		return nil, msg.Wrap(msg.Internal, "os: Chmod", "", err)
 	}
 
 	go func() {

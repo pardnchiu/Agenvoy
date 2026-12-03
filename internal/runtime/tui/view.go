@@ -77,7 +77,7 @@ func (t TUI) viewIdle() string {
 	}
 
 	boxStyle, lineStyle := textAreaStyle, thinkStyle
-	if strings.HasPrefix(t.textarea.Value(), "!") {
+	if t.bashMode || strings.HasPrefix(t.textarea.Value(), "!") {
 		boxStyle, lineStyle = textAreaStyle.BorderForeground(colError), errorStyle
 		t.textarea.FocusedStyle.Text = errorStyle
 		t.textarea.Focus()

@@ -4,10 +4,11 @@ import (
 	"context"
 	"encoding/json"
 
+	"github.com/pardnchiu/go-pkg/utils/msg"
+
 	toolregister "github.com/pardnchiu/agenvoy/internal/tools/register"
 	"github.com/pardnchiu/agenvoy/internal/tools/toolcache"
 	tooltypes "github.com/pardnchiu/agenvoy/internal/tools/types"
-	utilsmsg "github.com/pardnchiu/agenvoy/internal/utils/msg"
 )
 
 func Register() {
@@ -16,8 +17,8 @@ func Register() {
 		Concurrent:    true,
 		SystemDefault: true,
 		Description: `Sends one HTTP request to a public URL and returns the status, headers and text body; private, loopback and link-local hosts are out of reach.
-Use for "call this API", "hit this endpoint", "POST this data", including a public API found via public_api_list — what an endpoint accepts, returns or rejects is settled here, not by reading a project's source or SDK.
-HTML meant to be read → fetch_page; a binary file → download_file; a user-supplied API needing a key → script_* tool via reasoning_guide(tool_generate).`,
+Use for "call this API", "hit this endpoint", "POST this data", including a public API found via read_public_apis — what an endpoint accepts, returns or rejects is settled here, not by reading a project's source or SDK.
+HTML meant to be read → fetch_page; a binary file → download_file; a user-supplied API needing a key → script_* tool via read_guides(tool_generate).`,
 		Parameters: map[string]any{
 			"type": "object",
 			"properties": map[string]any{
@@ -71,7 +72,7 @@ HTML meant to be read → fetch_page; a binary file → download_file; a user-su
 				Force       bool              `json:"force"`
 			}
 			if err := json.Unmarshal(args, &params); err != nil {
-				return "", utilsmsg.Wrap(utilsmsg.Invalid, "json.Unmarshal", "", err)
+				return "", msg.Wrap(msg.Invalid, "json: Unmarshal", "", err)
 			}
 
 			if !params.Force && toolcache.IsIdempotentRequest(string(args)) {

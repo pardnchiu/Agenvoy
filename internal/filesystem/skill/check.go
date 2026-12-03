@@ -6,8 +6,9 @@ import (
 	"strings"
 	"unicode/utf8"
 
+	"github.com/pardnchiu/go-pkg/utils/msg"
+
 	"github.com/pardnchiu/agenvoy/configs"
-	utilsmsg "github.com/pardnchiu/agenvoy/internal/utils/msg"
 )
 
 var (
@@ -18,13 +19,13 @@ var (
 
 func Fix(content, dirName string) (string, []string, error) {
 	if !validNameRegex.MatchString(dirName) || len(dirName) > configs.MAX_NAME_LENGTH {
-		return "", nil, utilsmsg.New(utilsmsg.Invalid, "path", "directory %q is not a valid skill name (hyphen-case, max %d characters); use %q as the directory name instead", dirName, configs.MAX_NAME_LENGTH, normalizeName(dirName))
+		return "", nil, msg.New(msg.Invalid, "path", "directory %q is not a valid skill name (hyphen-case, max %d characters); use %q as the directory name instead", dirName, configs.MAX_NAME_LENGTH, normalizeName(dirName))
 	}
 
 	template := fmt.Sprintf("---\nname: %s\ndescription: <what it does and when to use it, max %d characters>\n---", dirName, configs.MAX_DESCRIPTION_RUNES)
 	loc := configs.FRONTMATTER_REGEX.FindStringSubmatchIndex(content)
 	if loc == nil {
-		return "", nil, utilsmsg.New(utilsmsg.Invalid, "SKILL.md", "frontmatter not found; start the file with %q", template)
+		return "", nil, msg.New(msg.Invalid, "SKILL.md", "frontmatter not found; start the file with %q", template)
 	}
 
 	header := content[loc[2]:loc[3]]
@@ -39,10 +40,10 @@ func Fix(content, dirName string) (string, []string, error) {
 
 	description := getDescription([]byte(header))
 	if description == "" {
-		return "", nil, utilsmsg.New(utilsmsg.Invalid, "SKILL.md", "frontmatter description is required: what the skill does and the user phrasings, file types or tasks that should trigger it, max %d characters", configs.MAX_DESCRIPTION_RUNES)
+		return "", nil, msg.New(msg.Invalid, "SKILL.md", "frontmatter description is required: what the skill does and the user phrasings, file types or tasks that should trigger it, max %d characters", configs.MAX_DESCRIPTION_RUNES)
 	}
 	if count := utf8.RuneCountInString(description); count > configs.MAX_DESCRIPTION_RUNES {
-		return "", nil, utilsmsg.New(utilsmsg.Invalid, "SKILL.md", "description is %d characters, max %d; shorten it to what the skill does and the phrasings that trigger it, move details into the body, then write again", count, configs.MAX_DESCRIPTION_RUNES)
+		return "", nil, msg.New(msg.Invalid, "SKILL.md", "description is %d characters, max %d; shorten it to what the skill does and the phrasings that trigger it, move details into the body, then write again", count, configs.MAX_DESCRIPTION_RUNES)
 	}
 
 	return content[:loc[2]] + header + content[loc[3]:], fixes, nil

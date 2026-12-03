@@ -8,5 +8,6 @@ func Register() {
 	registWriteFile()
 	registRestoreFile()
 	registWriteResult()
+	registOpenFile()
 	variant.Register()
 }

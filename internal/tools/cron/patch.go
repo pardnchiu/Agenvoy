@@ -5,8 +5,9 @@ import (
 	"strings"
 	"time"
 
+	"github.com/pardnchiu/go-pkg/utils/msg"
+
 	"github.com/pardnchiu/agenvoy/internal/runtime"
-	utilsmsg "github.com/pardnchiu/agenvoy/internal/utils/msg"
 )
 
 func patchSchedule(target, when, skill string) (string, error) {
@@ -17,7 +18,7 @@ func patchSchedule(target, when, skill string) (string, error) {
 			return "", err
 		}
 		if !at.After(time.Now()) {
-			return "", utilsmsg.New(utilsmsg.Invalid, "time", "already gone: %s", at.Local().Format("2006-01-02 15:04:05"))
+			return "", msg.New(msg.Invalid, "time", "already gone: %s", at.Local().Format("2006-01-02 15:04:05"))
 		}
 		patched, err := runtime.PatchTask(skill, at.UTC())
 		if err != nil {
@@ -44,5 +45,5 @@ func patchSchedule(target, when, skill string) (string, error) {
 		return fmt.Sprintf("patched %d cron(s) for skill %q; new expression: %s",
 			patched, skill, expression), nil
 	}
-	return "", utilsmsg.New(utilsmsg.Invalid, "target", "must be 'task' or 'cron' (got %q)", target)
+	return "", msg.New(msg.Invalid, "target", "must be 'task' or 'cron' (got %q)", target)
 }
