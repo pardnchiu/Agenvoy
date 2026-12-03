@@ -35,7 +35,7 @@ Files in the workspace → read_files; past versions of a file → file_history;
 				"mode": map[string]any{
 					"type":        "string",
 					"enum":        []string{"list", "tool_list", "tool", "read", "search"},
-					"description": "list: recent runs, newest first. tool_list: reusable outputs across recent runs (fetch_page, search_web, http_request, download_file, generate_image, subagents, mcp__/script_/ext_ tools); check it before fetching anything. tool: one call's raw output. read: whole runs. search: past messages. Omitted: task_id + name → tool, task_id → read, keyword → search, otherwise list.",
+					"description": "list: recent runs, newest first. tool_list: reusable outputs across recent runs (fetch_page, search_web, http_request, download_file, generate_image, subagent, mcp__/script_/ext_ tools); check it before fetching anything. tool: one call's raw output. read: whole runs. search: past messages. Omitted: task_id + name → tool, task_id → read, keyword → search, otherwise list.",
 					"default":     "list",
 				},
 				"task_id": map[string]any{

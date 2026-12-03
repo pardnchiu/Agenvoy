@@ -13,7 +13,7 @@ import (
 
 func registSchedules() {
 	toolregister.Regist(toolregister.Def{
-		Name:        "schedules",
+		Name:        "schedule",
 		AlwaysAllow: true,
 		Description: `This session's scheduled runs, each bound to a scheduler skill: list what is queued, move one to a new time (patch), or cancel one (remove).
 Use for "what's scheduled", "move my reminder to 9am", "cancel that schedule", "is that recurring job still on".

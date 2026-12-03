@@ -32,7 +32,7 @@ func invokeProperties() map[string]any {
 		},
 		"self_id": map[string]any{
 			"type":        "string",
-			"description": "The self id of the existing non-temp session to run in, spelled exactly as subagents(mode=list) prints it; set it verbatim when the user delegates by name, otherwise leave EMPTY. Never invent a descriptive label: an unmatched value resolves to nothing and the run becomes a temp session anyway. Broad parallel fan-out stays anonymous.",
+			"description": "The self id of the existing non-temp session to run in, spelled exactly as subagent(mode=list) prints it; set it verbatim when the user delegates by name, otherwise leave EMPTY. Never invent a descriptive label: an unmatched value resolves to nothing and the run becomes a temp session anyway. Broad parallel fan-out stays anonymous.",
 			"default":     "",
 		},
 		"model": map[string]any{
@@ -58,7 +58,7 @@ func invokeProperties() map[string]any {
 		"exclude_tools": map[string]any{
 			"type":        "array",
 			"items":       map[string]any{"type": "string"},
-			"description": "Extra tool names to exclude on top of the fixed set, which cannot be lifted: subagents, background_subagents, write_file, write_tool, write_skill, write_hook, test_script, write_result, html_template, generate*, open_file, schedules, store_secret, the TUI-only tools, and ask_user for background legs.",
+			"description": "Extra tool names to exclude on top of the fixed set, which cannot be lifted: subagent, background_subagent, write_file, write_tool, write_skill, write_hook, test_script, write_result, html_template, generate*, open_file, schedule, store_secret, the TUI-only tools, and ask_user for background legs.",
 			"default":     []string{},
 		},
 	}
@@ -79,13 +79,13 @@ func registSubagents() {
 	}
 
 	toolregister.Regist(toolregister.Def{
-		Name:        "subagents",
+		Name:        "subagent",
 		AlwaysAllow: true,
 		Concurrent:  true,
 		Timeout:     time.Duration(configs.MAX_SUBAGENT_TIMEOUT_MIN) * time.Minute,
 		Description: fmt.Sprintf(`Runs a subtask in its own session and waits for it (invoke), or lists named agents' self ids and roles (list); an invoke returns a usage header and the path of the saved report, which you read_files and relay, since "dispatched" is not an answer.
 Use for "call X", "ask X to ...", "have X look into ..." (naming an agent is an order: dispatch to X, never answer it yourself), and for fan-out when one lookup repeats across 3+ entities or one question needs 2+ source classes searched independently ("research ...", "gather data on ...", "compile a report" across several targets or sources).
-Legs very likely over %[2]d minutes, or "take your time", "let me know when it's done", "run it in the background" → background_subagents; protocol and model tiers → reasoning_guide(topics=[subagent_dispatch]). One job per leg, one call per leg, %[1]d at a time.`, min(configs.MAX_CONCURRENT_TOOLS, configs.MAX_CONCURRENT_SUBAGENTS), configs.BACKGROUND_THRESHOLD_MIN),
+Legs very likely over %[2]d minutes, or "take your time", "let me know when it's done", "run it in the background" → background_subagent; protocol and model tiers → reasoning_guide(topics=[subagent_dispatch]). One job per leg, one call per leg, %[1]d at a time.`, min(configs.MAX_CONCURRENT_TOOLS, configs.MAX_CONCURRENT_SUBAGENTS), configs.BACKGROUND_THRESHOLD_MIN),
 		Parameters: map[string]any{
 			"type":       "object",
 			"properties": properties,

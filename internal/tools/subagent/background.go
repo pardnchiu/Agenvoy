@@ -30,12 +30,12 @@ func registBackgroundSubagents() {
 	}
 
 	toolregister.Regist(toolregister.Def{
-		Name:        "background_subagents",
+		Name:        "background_subagent",
 		AlwaysAllow: true,
 		Concurrent:  true,
 		Description: fmt.Sprintf(`Starts a subtask in its own session in the background and returns a task id at once. Legs started in the same turn form one group: while this task is open each finished leg's report arrives here; once it has ended, the group runs objective + next as its own task when all of its legs finish.
 Use when every leg is very likely to take over %d minutes end to end (multi-source research, broad data gathering), or the user says "take your time", "let me know when it's done", "run it in the background". When the user's ask continues after the gathering ("then push the summary to telegram", "compile it into a report"), put that action in next; a request that finishes in a few minutes stays in the foreground even then. Start every leg of a group in the same turn so they share one objective and next. At most %d background tasks run per session, background_command included.
-A leg of a few calls, one whose result decides your next tool call, or a named-agent lookup → subagents.`, configs.BACKGROUND_THRESHOLD_MIN, configs.MAX_BACKGROUND_TASKS),
+A leg of a few calls, one whose result decides your next tool call, or a named-agent lookup → subagent.`, configs.BACKGROUND_THRESHOLD_MIN, configs.MAX_BACKGROUND_TASKS),
 		Parameters: map[string]any{
 			"type":       "object",
 			"properties": properties,

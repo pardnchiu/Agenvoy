@@ -1,4 +1,4 @@
-A schedule is a skill under `~/.config/agenvoy/skills/scheduler/<short>-<hash8>/SKILL.md` bound to a time with `schedules(mode=write)`. When the time comes, the daemon runs that SKILL.md body in a fresh subagent with no access to this conversation. The scanner skips `scheduler/`, so these skills never appear in the skill list or `/` completion.
+A schedule is a skill under `~/.config/agenvoy/skills/scheduler/<short>-<hash8>/SKILL.md` bound to a time with `schedule(mode=write)`. When the time comes, the daemon runs that SKILL.md body in a fresh subagent with no access to this conversation. The scanner skips `scheduler/`, so these skills never appear in the skill list or `/` completion.
 
 Not this guide: a message carrying `[執行已存在 scheduler skill:`, a bare SKILL.md body, or "run skill X" without a time is an execution of an existing skill; run its body now.
 
@@ -39,10 +39,10 @@ Follow the `skill_generate` guide for content, with these overrides:
 
 Before binding, finish the body with the `skill_generate` Finish checks, using `write_skill(mode=validate, path="scheduler/<short>-<hash8>")`; no `[TODO` placeholder may remain.
 
-`schedules(mode=write, target=<task|cron>, time=<value>, skill_name="<short>-<hash8>")`. A skill without a binding never runs. On failure (skill not found, bad cron, time already past) stop and report the reason.
+`schedule(mode=write, target=<task|cron>, time=<value>, skill_name="<short>-<hash8>")`. A skill without a binding never runs. On failure (skill not found, bad cron, time already past) stop and report the reason.
 
-Reply with the SKILL.md path, the full name, one-shot or recurring, and the next run time and ID from the `schedules` response.
+Reply with the SKILL.md path, the full name, one-shot or recurring, and the next run time and ID from the `schedule` response.
 
 ### Example
 
-"每 5 分鐘提醒我台積電最新股價" → task and time present → `*/5 * * * *`, cron → `uuidgen` → `tsmc-stock-watch-a3f9b2c1` → body: `## 任務` names the price tool found with `find_tools`; `## 輸出格式`: `台積電 2330.TW: NT$<price> (<change>%)` → `schedules(mode=write, target="cron", time="*/5 * * * *", skill_name="tsmc-stock-watch-a3f9b2c1")`.
+"每 5 分鐘提醒我台積電最新股價" → task and time present → `*/5 * * * *`, cron → `uuidgen` → `tsmc-stock-watch-a3f9b2c1` → body: `## 任務` names the price tool found with `find_tools`; `## 輸出格式`: `台積電 2330.TW: NT$<price> (<change>%)` → `schedule(mode=write, target="cron", time="*/5 * * * *", skill_name="tsmc-stock-watch-a3f9b2c1")`.

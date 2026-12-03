@@ -3,11 +3,11 @@
 - **Countable trigger**: the same lookup repeated across 3+ entities (tickers, repos, regions, files, documents), or one question needing 2+ source classes that are each searched on their own (web / RAG / API / script tools; web and news search on the same query are one class) → fan out, one leg per entity or per source class. Plurality is the trigger, not analysis or report wording, and it applies whenever decomposition becomes possible — at turn start or mid-task when a new sub-need appears.
 - **Discover-then-expand**: a task that first establishes a set and then works through it (top-N by mentions, a watchlist, search hits, glob matches) → run the discovery here, then fan out over the set once it is known. Walking the discovered set yourself is the most common way this protocol gets skipped.
 - **Aggregate tools count per entity**: a `report_*`-style tool called once per entity is still the same lookup repeated, so three or more entities still fan out.
-- **A leg has your whole toolset**, every MCP server included, minus `subagents`, file writes and deliverable renderers — a tool's reach is not a reason to keep the loop in this session.
+- **A leg has your whole toolset**, every MCP server included, minus `subagent`, file writes and deliverable renderers — a tool's reach is not a reason to keep the loop in this session.
 
 ### Named delegation
 
-- **The user names who does the work** ("call X" / "呼叫 X" / "找 X" / "請 X" / "let X" / "ask X") → `subagents(mode=list, self_id=X)`, then invoke with the self id it prints, spelled verbatim. Invoke matches self ids exactly, so a guessed spelling silently lands in a temp session instead. Dispatch without asking the user to confirm the name; the name says who does the work, and the work still gets done.
+- **The user names who does the work** ("call X" / "呼叫 X" / "找 X" / "請 X" / "let X" / "ask X") → `subagent(mode=list, self_id=X)`, then invoke with the self id it prints, spelled verbatim. Invoke matches self ids exactly, so a guessed spelling silently lands in a temp session instead. Dispatch without asking the user to confirm the name; the name says who does the work, and the work still gets done.
 - **Still set `model`**: it is required. A named session pinned to its own model runs that model and ignores yours; one left on auto runs yours. Its stored reasoning always wins.
 - **Relay the leg's report in full**: it comes back as a file path — `read_files` it first, then relay every section, table and source kept — it is the answer to the user. A reply of "已呼叫 X" / "done" without the content delivers nothing.
 
@@ -25,7 +25,7 @@
   A leg that mixes jobs was split too coarsely: gathering and judging what was gathered are two legs (collect legs first, then an analyze or compare leg fed their output). `research` is never a leg's work kind — it is collect plus analyze, split. Merging every leg into one answer stays with the planner at synthesis.
 - **Open a `write_todo` plan** with dispatch / gather / synthesize as phases, so the user can follow progress.
 - **Send each batch of {{.MaxLegs}} in one response.** {{.MaxLegs}} foreground legs run concurrently; one more queues behind them while its own timeout keeps running, so a wider set goes out in successive batches of {{.MaxLegs}}. Background legs are capped at {{.MaxBackground}} per session (background_command counts too); one over the cap is rejected, not queued. One call per leg.
-- **Background**: dispatch through `background_subagents` instead of `subagents` when every leg runs over {{.BackgroundMin}} minutes or the user asks to be told later, with any action the user wants after the gathering in `next`, using the same tool for every leg of one fan-out.
+- **Background**: dispatch through `background_subagent` instead of `subagent` when every leg runs over {{.BackgroundMin}} minutes or the user asks to be told later, with any action the user wants after the gathering in `next`, using the same tool for every leg of one fan-out.
 - **Leave `self_id` empty** for fan-out legs: they run as temp sessions, and a descriptive label matches no session.
 - **Name each leg's report** with `report_name` (job + entity, e.g. `nvda-news`), so the returned paths say which leg wrote them.
 - **Legs return material; deliverables are rendered here.** Legs cannot write files or render pages / PDFs, so any page, document or report the user wants is produced by the planner after synthesis.

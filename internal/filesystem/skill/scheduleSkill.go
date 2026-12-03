@@ -76,7 +76,7 @@ func TrashSchedule(ctx context.Context, name string, meta historystore.Meta) err
 		return err
 	}
 
-	meta.Tool = "schedules"
+	meta.Tool = "schedule"
 	if err := historystore.RecordDelete(ctx, dir, trashPath, meta); err != nil {
 		slog.Debug("historystore.RecordDelete",
 			slog.String("path", dir),

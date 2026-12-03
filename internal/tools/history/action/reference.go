@@ -9,7 +9,7 @@ import (
 var referenceTool = map[string]bool{
 	"fetch_page":     true,
 	"search_web":     true,
-	"subagents":      true,
+	"subagent":       true,
 	"http_request":   true,
 	"generate_image": true,
 	"download_file":  true,
