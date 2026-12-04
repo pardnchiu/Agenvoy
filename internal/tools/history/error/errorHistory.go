@@ -17,7 +17,7 @@ const (
 )
 
 func init() {
-	registWriteError()
+	registStoreError()
 }
 
 func Handle(ctx context.Context, e *tooltypes.Executor, args json.RawMessage) (string, error) {

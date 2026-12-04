@@ -1059,7 +1059,7 @@ func failureNext(execErr string) string {
 	if credentialFailure.MatchString(execErr) {
 		return "\nnext: credential missing or rejected → store_secret with the key name from this error, then call the failed tool again"
 	}
-	return "\nnext: once a different fix works, record it → write_error(outcome=resolved)"
+	return "\nnext: once a different fix works, record it → store_error(outcome=resolved)"
 }
 
 func outsideHome(paths []string) []string {
