@@ -40,7 +40,7 @@ func activityVerb(activity string) string {
 		case "fetch_page":
 			return "Fetching"
 
-		case "invoke_subagent", "invoke_background":
+		case "invoke_subagent":
 			return "Delegating"
 
 		case "find_files":

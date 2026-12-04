@@ -309,11 +309,7 @@ func Execute(ctx context.Context, data ExecuteMeta, session *agenttypes.Session,
 	if audio.Model(audio.TTS) == "" {
 		data.ExcludeTools = append(data.ExcludeTools, "generate_audio")
 	}
-	autoMode := agenttypes.AutoModeFrom(ctx) != agenttypes.AutoModeOff
-	if !interactive.BackgroundAllowed(ctx) || autoMode {
-		data.ExcludeTools = append(data.ExcludeTools, "invoke_background")
-	}
-	if autoMode {
+	if agenttypes.AutoModeFrom(ctx) != agenttypes.AutoModeOff {
 		data.ExcludeTools = append(data.ExcludeTools, "ask_user", "store_secret")
 	}
 	if (cfg == nil || !cfg.TelegramEnabled || go_pkg_keychain.Get("TELEGRAM_TOKEN") == "") &&
