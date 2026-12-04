@@ -27,10 +27,6 @@ func writeSkillPatch(ctx context.Context, e *tooltypes.Executor, path, oldString
 	if err != nil {
 		return "", err
 	}
-	updated, fixes, err := fixSkillFile(absPath, updated)
-	if err != nil {
-		return "", err
-	}
 
 	change := capture(absPath)
 	if err := go_pkg_filesystem.WriteFile(absPath, updated, 0644); err != nil {
@@ -38,5 +34,5 @@ func writeSkillPatch(ctx context.Context, e *tooltypes.Executor, path, oldString
 	}
 	record(ctx, e, change, "", "write_skill")
 
-	return fmt.Sprintf("updated: %s", absPath) + fixes + revokeSkillTrust(e, absPath), nil
+	return fmt.Sprintf("updated: %s", absPath) + checkSkillFile(absPath, updated) + revokeSkillTrust(e, absPath), nil
 }

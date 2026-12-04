@@ -31,7 +31,8 @@ func writeSkillCopy(e *tooltypes.Executor, from, name string) (string, error) {
 	if err != nil {
 		return "", err
 	}
-	if !go_pkg_filesystem_reader.IsFile(filepath.Join(src, "SKILL.md")) {
+	srcSkill := filepath.Join(src, "SKILL.md")
+	if !go_pkg_filesystem_reader.IsFile(srcSkill) {
 		return "", msg.New(msg.Invalid, "from", "%s is not a skill directory (no SKILL.md)", src)
 	}
 
@@ -88,5 +89,10 @@ func writeSkillCopy(e *tooltypes.Executor, from, name string) (string, error) {
 	if len(skipped) > 0 {
 		out += fmt.Sprintf("\nskipped (symlink or sensitive): %s", strings.Join(skipped, ", "))
 	}
-	return out + revokeSkillTrust(e, filepath.Join(dst, "SKILL.md")), nil
+	dstSkill := filepath.Join(dst, "SKILL.md")
+	content, err := go_pkg_filesystem.ReadText(dstSkill)
+	if err != nil {
+		return "", msg.Wrap(msg.Internal, "go_pkg_filesystem: ReadText", dstSkill, err)
+	}
+	return out + checkSkillFile(dstSkill, content) + revokeSkillTrust(e, dstSkill), nil
 }
