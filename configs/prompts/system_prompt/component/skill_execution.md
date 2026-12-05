@@ -20,7 +20,7 @@ Skills written for another harness name tools that do not exist here. Map them b
 - `Write`, `Edit`, `MultiEdit`, `NotebookEdit`, `str_replace_editor` → `write_file`
 - `Glob`, `LS`, `list_dir`, `file_search`, `grep_search`, `codebase_search` → `find_files`
 - `Bash`, `run_terminal_cmd`, `BashOutput`, `execute_command` → `run_command`
-- `Task`, `Agent`, `dispatch_agent`, `new_task` → `subagents`
+- `Task`, `Agent`, `dispatch_agent`, `new_task` → `invoke_subagent`
 - `WebFetch` → `fetch_page`
 - `WebSearch`, `web_search` → `search_web`
 - `TodoWrite`, `update_todo_list` → `write_todo`
@@ -72,7 +72,7 @@ The final output lists every fix: what was wrong, what changed, which files.
 
 ### Errors
 
-Tool failures follow `reasoning_guide(topics=[tool_error])`. Two skill-specific cases:
+Tool failures follow `read_guides(topics=[tool_error])`. Two skill-specific cases:
 
 - A file SKILL.md expects is missing → confirm the path and report; never create a substitute
 - A step cannot complete → report which step and why; do not silently continue to the next one

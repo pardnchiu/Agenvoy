@@ -3,17 +3,16 @@ package tui
 import (
 	"context"
 	"log/slog"
-	"strings"
 	"time"
 
 	tea "github.com/charmbracelet/bubbletea"
+	"github.com/pardnchiu/go-pkg/utils/msg"
 
 	go_bot_discord "github.com/pardnchiu/go-bot/core/discord"
 	"github.com/pardnchiu/go-pkg/filesystem/keychain"
 
 	"github.com/pardnchiu/agenvoy/internal/runtime/chatbot/discord"
 	"github.com/pardnchiu/agenvoy/internal/session/config"
-	utilsmsg "github.com/pardnchiu/agenvoy/internal/utils/msg"
 )
 
 type DiscordAction struct {
@@ -42,38 +41,32 @@ func (t TUI) commandDiscord(parts []string) (TUI, tea.Cmd, bool) {
 }
 
 func (t TUI) openDiscordTokenPrompt() (TUI, tea.Cmd) {
-	t.popup = &Popup{
-		kind:     popupText,
-		title:    "Discord Bot Token",
-		input:    newPopupInput("", false),
-		subtitle: "from Discord Developer Portal  Enter to submit  Esc to cancel",
-		onConfirm: func(value string) any {
-			return DiscordTokenSubmit{token: strings.TrimSpace(value)}
-		},
-	}
-	return t, nil
+	return t.openInput("Discord Bot Token", "from Discord Developer Portal  Enter to submit  Esc to cancel", "", inputLine, func(t TUI, value string) (tea.Model, tea.Cmd) {
+		slog.Debug("tui: discord verifying token")
+		return t, enableDiscord(value)
+	})
 }
 
 func enableDiscord(token string) tea.Cmd {
 	return func() tea.Msg {
 		if token == "" {
-			return DiscordDone{action: "enable", err: utilsmsg.New(utilsmsg.Invalid, "token", "is required")}
+			return DiscordDone{action: "enable", err: msg.New(msg.Invalid, "token", "is required")}
 		}
 		username, err := verifyDiscord(token)
 		if err != nil {
 			return DiscordDone{action: "enable", err: err}
 		}
 		if err := keychain.Set(discord.Key, token); err != nil {
-			return DiscordDone{action: "enable", err: utilsmsg.Wrap(utilsmsg.Internal, "keychain.Set", "", err)}
+			return DiscordDone{action: "enable", err: msg.Wrap(msg.Internal, "keychain: Set", "", err)}
 		}
 		cfg, err := config.Load()
 		if err != nil {
-			return DiscordDone{action: "enable", err: utilsmsg.Trace("session.Load", "", err)}
+			return DiscordDone{action: "enable", err: msg.Trace("session/config: Load", "", err)}
 		}
 		cfg.DiscordEnabled = true
 		cfg.DiscordUsername = username
 		if err := config.Save(cfg); err != nil {
-			return DiscordDone{action: "enable", err: utilsmsg.Trace("session.Save", "", err)}
+			return DiscordDone{action: "enable", err: msg.Trace("session/config: Save", "", err)}
 		}
 		return DiscordDone{action: "enable"}
 	}
@@ -83,7 +76,7 @@ func disableDiscord() tea.Cmd {
 	return func() tea.Msg {
 		cfg, err := config.Load()
 		if err != nil {
-			return DiscordDone{action: "disable", err: utilsmsg.Trace("session.Load", "", err)}
+			return DiscordDone{action: "disable", err: msg.Trace("session/config: Load", "", err)}
 		}
 		if !cfg.DiscordEnabled && cfg.DiscordUsername == "" && keychain.Get(discord.Key) == "" {
 			return DiscordDone{action: "disable"}
@@ -95,7 +88,7 @@ func disableDiscord() tea.Cmd {
 		cfg.DiscordEnabled = false
 		cfg.DiscordUsername = ""
 		if err := config.Save(cfg); err != nil {
-			return DiscordDone{action: "disable", err: utilsmsg.Trace("session.Save", "", err)}
+			return DiscordDone{action: "disable", err: msg.Trace("session/config: Save", "", err)}
 		}
 		return DiscordDone{action: "disable"}
 	}
@@ -104,13 +97,13 @@ func disableDiscord() tea.Cmd {
 func verifyDiscord(token string) (string, error) {
 	client, err := go_bot_discord.New(token)
 	if err != nil {
-		return "", utilsmsg.Wrap(utilsmsg.Upstream, "go_bot_discord.New", "", err)
+		return "", msg.Wrap(msg.Upstream, "go_bot_discord: New", "", err)
 	}
 
 	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 	defer cancel()
 	if err := client.Start(ctx); err != nil {
-		return "", utilsmsg.Wrap(utilsmsg.Upstream, "go_bot_discord.Start", "", err)
+		return "", msg.Wrap(msg.Upstream, "go_bot_discord: Start", "", err)
 	}
 	username := client.Status().Username
 	_ = client.Close()

@@ -5,17 +5,18 @@ import (
 	"encoding/json"
 	"strings"
 
+	"github.com/pardnchiu/go-pkg/utils/msg"
+
 	agentsexechook "github.com/pardnchiu/agenvoy/internal/agents/exec/hook"
 	toolregister "github.com/pardnchiu/agenvoy/internal/tools/register"
 	tooltypes "github.com/pardnchiu/agenvoy/internal/tools/types"
-	utilsmsg "github.com/pardnchiu/agenvoy/internal/utils/msg"
 )
 
 func registWriteHook() {
 	toolregister.Regist(toolregister.Def{
 		Name: "write_hook",
-		Description: `Edits a hook script under the hooks directory: create or rewrite it (write), replace a string inside the installed one (patch), or trash the installed one (remove); returns the affected path.
-Use for "block X before sending", "stop when tokens exceed N", "notify me when a task finishes", "change / delete that hook" — read reasoning_guide(hook) and read_hook first; patch and remove need the hook read_hook shows under current; after write or patch, run test_hook.
+		Description: `Edits a hook script under the hooks directory: create or rewrite it (write), replace a string inside the installed one (patch), or trash the installed one (remove); returns the affected path, and after write or patch also valid or every format issue found.
+Use for "block X before sending", "stop when tokens exceed N", "notify me when a task finishes", "change / delete that hook" — read read_guides(topics=['hook_generate']) first; patch and remove need an installed hook, read with read_files from ~/.config/agenvoy/hooks/<state>.py or .js; write and patch end with valid or every issue, so fix what it lists with patch until valid, then test_script on the hook file.
 Skills → write_skill; script tools → write_tool; any other file → write_file.`,
 		Parameters: map[string]any{
 			"type": "object",
@@ -23,7 +24,7 @@ Skills → write_skill; script tools → write_tool; any other file → write_fi
 				"mode": map[string]any{
 					"type":        "string",
 					"enum":        []string{"write", "patch", "remove"},
-					"description": "write: a first version when read_hook shows current (none), or a full rewrite. patch: a targeted edit of the installed hook, only when read_hook shows one under current. remove: moves the installed hook to .Trash. Omitted: content → write, old_string → patch, name alone → remove.",
+					"description": "write: a first version when no hook is installed for the state, or a full rewrite. patch: a targeted edit of the installed hook, only when one is installed. remove: moves the installed hook to .Trash. write and patch then check that <name>.py or .js exists, no .js is shadowed by a .py, the script parses, reads stdin, and mentions success / debug / error for its last stdout line; fix every issue yourself with patch until valid, without asking the user. Omitted: content → write, old_string → patch, name alone → remove.",
 				},
 				"name": map[string]any{
 					"type":        "string",
@@ -42,7 +43,7 @@ Skills → write_skill; script tools → write_tool; any other file → write_fi
 				},
 				"old_string": map[string]any{
 					"type":        "string",
-					"description": "mode=patch: exact string to replace, copied from the current script read_hook returned, including indentation. Without replace_all only its first occurrence changes, so include enough surrounding text to make it unique.",
+					"description": "mode=patch: exact string to replace, copied from the installed script's read_files output without the \"12\\t\" row prefix, including indentation. Without replace_all only its first occurrence changes, so include enough surrounding text to make it unique.",
 				},
 				"new_string": map[string]any{
 					"type":        "string",
@@ -67,7 +68,7 @@ Skills → write_skill; script tools → write_tool; any other file → write_fi
 				ReplaceAll bool   `json:"replace_all"`
 			}
 			if err := json.Unmarshal(args, &params); err != nil {
-				return "", utilsmsg.Wrap(utilsmsg.Invalid, "json: Unmarshal", "", err)
+				return "", msg.Wrap(msg.Invalid, "json: Unmarshal", "", err)
 			}
 
 			mode := strings.ToLower(strings.TrimSpace(params.Mode))
@@ -90,7 +91,7 @@ Skills → write_skill; script tools → write_tool; any other file → write_fi
 			case "remove":
 				return writeHookRemove(ctx, e, params.Name)
 			}
-			return "", utilsmsg.New(utilsmsg.Invalid, "mode", "unknown %q; available: write, patch, remove", mode)
+			return "", msg.New(msg.Invalid, "mode", "unknown %q; available: write, patch, remove", mode)
 		},
 	})
 }

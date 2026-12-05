@@ -3,9 +3,10 @@ package actionHistory
 import (
 	"fmt"
 
+	"github.com/pardnchiu/go-pkg/utils/msg"
+
 	tooltypes "github.com/pardnchiu/agenvoy/internal/tools/types"
 	"github.com/pardnchiu/agenvoy/internal/utils"
-	utilsmsg "github.com/pardnchiu/agenvoy/internal/utils/msg"
 )
 
 func list(e *tooltypes.Executor, limit int) (string, error) {
@@ -41,7 +42,7 @@ func list(e *tooltypes.Executor, limit int) (string, error) {
 
 	raw, err := utils.MarshalPlain(out)
 	if err != nil {
-		return "", utilsmsg.Wrap(utilsmsg.Internal, "json.Marshal", "", err)
+		return "", msg.Wrap(msg.Internal, "utils: MarshalPlain", "", err)
 	}
 	return string(raw), nil
 }

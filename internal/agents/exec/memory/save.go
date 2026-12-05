@@ -11,9 +11,10 @@ import (
 	"strings"
 	"time"
 
+	"github.com/pardnchiu/go-pkg/utils/msg"
+
 	"github.com/pardnchiu/agenvoy/configs"
 	"github.com/pardnchiu/agenvoy/internal/runtime/torii"
-	utilsmsg "github.com/pardnchiu/agenvoy/internal/utils/msg"
 )
 
 var ErrRecordNotFound = errors.New("record not found")
@@ -47,7 +48,7 @@ func Save(ctx context.Context, sessionID string, record Record) (string, error) 
 
 	raw, err := json.Marshal(record)
 	if err != nil {
-		return "", utilsmsg.Wrap(utilsmsg.Internal, "json.Marshal", "", err)
+		return "", msg.Wrap(msg.Internal, "json: Marshal", "", err)
 	}
 
 	key := fmt.Sprintf("%s:%d", record.ToolName, now.UnixNano())
@@ -56,7 +57,7 @@ func Save(ctx context.Context, sessionID string, record Record) (string, error) 
 	expireAt := torii.TTL(configs.TTL_MEMORY_SEC)
 
 	if err := db.SetVector(ctx, key, value, expireAt); err != nil {
-		return "", utilsmsg.Wrap(utilsmsg.Internal, "store.Set", "", err)
+		return "", msg.Wrap(msg.Internal, "runtime/torii: Session.SetVector", "", err)
 	}
 
 	return fmt.Sprintf("Remember the Error: %s", record.ID), nil
@@ -66,10 +67,10 @@ func UpdateAction(ctx context.Context, id, action string) (*Record, error) {
 	id = strings.TrimSpace(id)
 	action = strings.TrimSpace(action)
 	if id == "" {
-		return nil, utilsmsg.New(utilsmsg.Invalid, "id", "required")
+		return nil, msg.New(msg.Invalid, "id", "required")
 	}
 	if action == "" {
-		return nil, utilsmsg.New(utilsmsg.Invalid, "action", "required")
+		return nil, msg.New(msg.Invalid, "action", "required")
 	}
 
 	db := torii.DB(torii.DBErrorMemory)
@@ -88,10 +89,10 @@ func UpdateAction(ctx context.Context, id, action string) (*Record, error) {
 		record.Action = action
 		raw, err := json.Marshal(record)
 		if err != nil {
-			return nil, utilsmsg.Wrap(utilsmsg.Internal, "json.Marshal", "", err)
+			return nil, msg.Wrap(msg.Internal, "json: Marshal", "", err)
 		}
 		if err := db.SetVector(ctx, entry.Key, string(raw), torii.TTL(configs.TTL_MEMORY_SEC)); err != nil {
-			return nil, utilsmsg.Wrap(utilsmsg.Internal, "store.Set", "", err)
+			return nil, msg.Wrap(msg.Internal, "runtime/torii: Session.SetVector", "", err)
 		}
 		return &record, nil
 	}

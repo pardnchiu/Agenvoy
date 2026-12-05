@@ -4,44 +4,45 @@ import (
 	"context"
 	"os"
 
+	"github.com/pardnchiu/go-pkg/utils/msg"
+
 	"github.com/pardnchiu/agenvoy/internal/filesystem"
 	runtimestore "github.com/pardnchiu/agenvoy/internal/runtime/store"
 	"github.com/pardnchiu/agenvoy/internal/runtime/torii"
 	sessionhistory "github.com/pardnchiu/agenvoy/internal/session/history"
-	utilsmsg "github.com/pardnchiu/agenvoy/internal/utils/msg"
 )
 
 func Reset(sessionID string, withSummary bool) (int, error) {
 	if sessionID == "" {
-		return 0, utilsmsg.New(utilsmsg.Invalid, "session id", "required")
+		return 0, msg.New(msg.Invalid, "session id", "required")
 	}
 	if err := os.Remove(filesystem.HistoryPath(sessionID)); err != nil && !os.IsNotExist(err) {
-		return 0, utilsmsg.Wrap(utilsmsg.Internal, "os.Remove", filesystem.HistoryPath(sessionID), err)
+		return 0, msg.Wrap(msg.Internal, "os: Remove", filesystem.HistoryPath(sessionID), err)
 	}
 
 	if err := runtimestore.ClearAction(context.Background(), sessionID); err != nil {
-		return 0, utilsmsg.Trace("runtimestore.ClearAction", "", err)
+		return 0, msg.Trace("runtime/store: ClearAction", "", err)
 	}
 
 	if err := os.RemoveAll(filesystem.PendingDir(sessionID)); err != nil {
-		return 0, utilsmsg.Wrap(utilsmsg.Internal, "os.RemoveAll", filesystem.PendingDir(sessionID), err)
+		return 0, msg.Wrap(msg.Internal, "os: RemoveAll", filesystem.PendingDir(sessionID), err)
 	}
 
 	if err := os.Remove(filesystem.ActionLogPath(sessionID)); err != nil && !os.IsNotExist(err) {
-		return 0, utilsmsg.Wrap(utilsmsg.Internal, "os.Remove", filesystem.ActionLogPath(sessionID), err)
+		return 0, msg.Wrap(msg.Internal, "os: Remove", filesystem.ActionLogPath(sessionID), err)
 	}
 
 	if err := runtimestore.Clear(sessionID); err != nil {
-		return 0, utilsmsg.Trace("runtimestore.Clear", "", err)
+		return 0, msg.Trace("runtime/store: Clear", "", err)
 	}
 	sessionhistory.ClearMutex(sessionID)
 
 	if !withSummary {
 		if err := os.Remove(filesystem.SummaryPath(sessionID)); err != nil && !os.IsNotExist(err) {
-			return 0, utilsmsg.Wrap(utilsmsg.Internal, "os.Remove", filesystem.SummaryPath(sessionID), err)
+			return 0, msg.Wrap(msg.Internal, "os: Remove", filesystem.SummaryPath(sessionID), err)
 		}
 		if err := os.Remove(filesystem.SummaryCursorPath(sessionID)); err != nil && !os.IsNotExist(err) {
-			return 0, utilsmsg.Wrap(utilsmsg.Internal, "os.Remove", filesystem.SummaryCursorPath(sessionID), err)
+			return 0, msg.Wrap(msg.Internal, "os: Remove", filesystem.SummaryCursorPath(sessionID), err)
 		}
 	}
 

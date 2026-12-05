@@ -6,9 +6,8 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/pardnchiu/go-pkg/utils/msg"
 	"mvdan.cc/sh/v3/syntax"
-
-	utilsmsg "github.com/pardnchiu/agenvoy/internal/utils/msg"
 )
 
 var shellAllow = map[string]bool{
@@ -27,7 +26,7 @@ var shellAllow = map[string]bool{
 func validateShellScript(script string, denied []string) error {
 	file, err := syntax.NewParser().Parse(strings.NewReader(script), "")
 	if err != nil {
-		return utilsmsg.Wrap(utilsmsg.Invalid, "syntax.Parse", "sh -c", err)
+		return msg.Wrap(msg.Invalid, "syntax: Parse", "sh -c", err)
 	}
 	var bad error
 	syntax.Walk(file, func(node syntax.Node) bool {
@@ -40,16 +39,16 @@ func validateShellScript(script string, denied []string) error {
 		}
 		bin, ok := staticWord(call.Args[0])
 		if !ok {
-			bad = utilsmsg.New(utilsmsg.Denied, "sh -c", "dynamic command (variable or substitution) not allowed")
+			bad = msg.New(msg.Denied, "sh -c", "dynamic command (variable or substitution) not allowed")
 			return false
 		}
 		base := filepath.Base(bin)
 		if bin != base {
-			bad = utilsmsg.New(utilsmsg.Invalid, "sh -c", "%q must be a bare command name (%q), not a path", bin, base)
+			bad = msg.New(msg.Invalid, "sh -c", "%q must be a bare command name (%q), not a path", bin, base)
 			return false
 		}
 		if base == "rm" {
-			bad = utilsmsg.New(utilsmsg.Denied, "sh -c", "rm is not allowed inside sh -c")
+			bad = msg.New(msg.Denied, "sh -c", "rm is not allowed inside sh -c")
 			return false
 		}
 		if base == "sudo" {
@@ -74,7 +73,7 @@ func validateShellScript(script string, denied []string) error {
 			}
 			inner, ok := staticWord(call.Args[2])
 			if !ok {
-				bad = utilsmsg.New(utilsmsg.Denied, "sh -c", "nested %s -c with dynamic script not allowed", base)
+				bad = msg.New(msg.Denied, "sh -c", "nested %s -c with dynamic script not allowed", base)
 				return false
 			}
 			if err := validateShellScript(inner, denied); err != nil {

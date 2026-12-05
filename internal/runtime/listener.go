@@ -6,9 +6,10 @@ import (
 	"strings"
 	"sync"
 
+	"github.com/pardnchiu/go-pkg/utils/msg"
+
 	"github.com/pardnchiu/agenvoy/internal/locale"
 	"github.com/pardnchiu/agenvoy/internal/utils"
-	utilsmsg "github.com/pardnchiu/agenvoy/internal/utils/msg"
 )
 
 type QuestionType int
@@ -162,7 +163,7 @@ func (l *Listener[CID, MID]) sendPrompt(ctx context.Context, id string, req Requ
 			slog.String("prefix", l.prefix),
 			slog.String("session", req.DeliverTo),
 			slog.String("error", err.Error()))
-		Resolve(id, Reply{Error: utilsmsg.Trace("LookupChatID", "", err)})
+		Resolve(id, Reply{Error: msg.Trace("LookupChatID", "", err)})
 		return
 	}
 
@@ -172,16 +173,16 @@ func (l *Listener[CID, MID]) sendPrompt(ctx context.Context, id string, req Requ
 	case KindAskUser:
 		l.startAskUser(ctx, id, chatID, req)
 	default:
-		Resolve(id, Reply{Error: utilsmsg.New(utilsmsg.Invalid, "pending kind", "unknown %s", req.Kind)})
+		Resolve(id, Reply{Error: msg.New(msg.Invalid, "pending kind", "unknown %s", req.Kind)})
 	}
 }
 
 func (l *Listener[CID, MID]) startConfirm(ctx context.Context, id string, chatID CID, req Request) {
 	options := confirmOptions(len(req.Restricted) > 0)
-	msg := utils.FormatConfirm(req.ToolName, req.ToolArgs, req.Restricted, false)
-	msgID, err := l.transport.SendConfirm(ctx, chatID, msg, req.Explain, options)
+	confirm := utils.FormatConfirm(req.ToolName, req.ToolArgs, req.Restricted, false)
+	msgID, err := l.transport.SendConfirm(ctx, chatID, confirm, req.Explain, options)
 	if err != nil {
-		Resolve(id, Reply{Error: utilsmsg.Wrap(utilsmsg.Upstream, "SendConfirm", "", err)})
+		Resolve(id, Reply{Error: msg.Wrap(msg.Upstream, "SendConfirm", "", err)})
 		return
 	}
 	l.mu.Lock()
@@ -197,7 +198,7 @@ func (l *Listener[CID, MID]) startConfirm(ctx context.Context, id string, chatID
 
 func (l *Listener[CID, MID]) startAskUser(ctx context.Context, id string, chatID CID, req Request) {
 	if req.AskUser == nil || len(req.AskUser.Questions) == 0 {
-		Resolve(id, Reply{Error: utilsmsg.New(utilsmsg.Invalid, "ask_user", "no questions")})
+		Resolve(id, Reply{Error: msg.New(msg.Invalid, "ask_user", "no questions")})
 		return
 	}
 	state := &active[CID, MID]{
@@ -220,7 +221,7 @@ func (l *Listener[CID, MID]) askNext(ctx context.Context, state *active[CID, MID
 	q := state.questions[state.selected]
 	ask := utils.FormatAskUser(q.Question, q.Detail, state.selected, len(state.questions))
 	if ask.Title == "" {
-		return utilsmsg.New(utilsmsg.Invalid, "question", "#%d is empty", state.selected+1)
+		return msg.New(msg.Invalid, "question", "#%d is empty", state.selected+1)
 	}
 	header := utils.FormatChatAsk(ask)
 
@@ -228,7 +229,7 @@ func (l *Listener[CID, MID]) askNext(ctx context.Context, state *active[CID, MID
 	case len(q.Options) == 0 && q.Secret:
 		msgID, err := l.transport.SendAskText(ctx, state.chatID, header, true)
 		if err != nil {
-			return utilsmsg.Wrap(utilsmsg.Upstream, "SendAskText", "", err)
+			return msg.Wrap(msg.Upstream, "SendAskText", "", err)
 		}
 		state.kind = TypeAskSecret
 		state.message = msgID
@@ -236,7 +237,7 @@ func (l *Listener[CID, MID]) askNext(ctx context.Context, state *active[CID, MID
 	case len(q.Options) == 0:
 		msgID, err := l.transport.SendAskText(ctx, state.chatID, header, false)
 		if err != nil {
-			return utilsmsg.Wrap(utilsmsg.Upstream, "SendAskText", "", err)
+			return msg.Wrap(msg.Upstream, "SendAskText", "", err)
 		}
 		state.kind = TypeAskText
 		state.message = msgID
@@ -244,7 +245,7 @@ func (l *Listener[CID, MID]) askNext(ctx context.Context, state *active[CID, MID
 	case q.MultiSelect:
 		msgID, err := l.transport.SendAskMulti(ctx, state.chatID, header, q.Options)
 		if err != nil {
-			return utilsmsg.Wrap(utilsmsg.Upstream, "SendAskMulti", "", err)
+			return msg.Wrap(msg.Upstream, "SendAskMulti", "", err)
 		}
 		state.kind = TypeAskMulti
 		state.message = msgID
@@ -252,7 +253,7 @@ func (l *Listener[CID, MID]) askNext(ctx context.Context, state *active[CID, MID
 	default:
 		msgID, err := l.transport.SendAskSingle(ctx, state.chatID, header, q.Options)
 		if err != nil {
-			return utilsmsg.Wrap(utilsmsg.Upstream, "SendAskSingle", "", err)
+			return msg.Wrap(msg.Upstream, "SendAskSingle", "", err)
 		}
 		state.kind = TypeAskSingle
 		state.message = msgID

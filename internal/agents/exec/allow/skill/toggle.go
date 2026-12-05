@@ -7,16 +7,16 @@ import (
 	"strings"
 
 	go_pkg_filesystem "github.com/pardnchiu/go-pkg/filesystem"
+	"github.com/pardnchiu/go-pkg/utils/msg"
 
 	"github.com/pardnchiu/agenvoy/internal/filesystem"
-	utilsmsg "github.com/pardnchiu/agenvoy/internal/utils/msg"
 )
 
 // add/remove form list
 func Toggle(skillName string) (bool, error) {
 	name := strings.TrimSpace(skillName)
 	if name == "" {
-		return false, utilsmsg.New(utilsmsg.Invalid, "skill name", "empty")
+		return false, msg.New(msg.Invalid, "skill name", "empty")
 	}
 
 	dic := read(trustSkillPath())
@@ -33,7 +33,7 @@ func Toggle(skillName string) (bool, error) {
 // update list in local
 func write(path string, allowMap map[string]bool) error {
 	if err := go_pkg_filesystem.CheckDir(filepath.Dir(path), true); err != nil {
-		return utilsmsg.Wrap(utilsmsg.Internal, "github.com/pardnchiu/go-pkg/filesystem > CheckDir", filepath.Dir(path), err)
+		return msg.Wrap(msg.Internal, "go_pkg_filesystem: CheckDir", filepath.Dir(path), err)
 	}
 
 	lines := make([]string, 0, len(allowMap))
@@ -55,7 +55,7 @@ func write(path string, allowMap map[string]bool) error {
 		sb.WriteByte('\n')
 	}
 	if err := go_pkg_filesystem.WriteFile(path, sb.String(), 0644); err != nil {
-		return utilsmsg.Wrap(utilsmsg.Internal, "github.com/pardnchiu/go-pkg/filesystem > WriteFile", path, err)
+		return msg.Wrap(msg.Internal, "go_pkg_filesystem: WriteFile", path, err)
 	}
 	return nil
 }
@@ -63,7 +63,7 @@ func write(path string, allowMap map[string]bool) error {
 func Revoke(skillName string) (bool, error) {
 	name := strings.TrimSpace(skillName)
 	if name == "" {
-		return false, utilsmsg.New(utilsmsg.Invalid, "skill name", "empty")
+		return false, msg.New(msg.Invalid, "skill name", "empty")
 	}
 
 	dic := read(trustSkillPath())

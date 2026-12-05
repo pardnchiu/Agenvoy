@@ -11,10 +11,10 @@ import (
 	"time"
 
 	go_llm_router "github.com/pardnchiu/go-llm-router/core"
+	"github.com/pardnchiu/go-pkg/utils/msg"
 
 	"github.com/pardnchiu/agenvoy/configs"
 	tooltypes "github.com/pardnchiu/agenvoy/internal/tools/types"
-	utilsmsg "github.com/pardnchiu/agenvoy/internal/utils/msg"
 	"github.com/pardnchiu/agenvoy/internal/utils/secret"
 )
 
@@ -34,7 +34,6 @@ type Def struct {
 	AlwaysAllow   bool
 	Concurrent    bool
 	Background    bool
-	SystemUse     bool
 	SystemDefault bool
 	Timeout       time.Duration
 }
@@ -48,7 +47,6 @@ var builtinNames []string
 var readOnlySet = map[string]bool{}
 var concurrentSet = map[string]bool{}
 var backgroundSet = map[string]bool{}
-var systemUseSet = map[string]bool{}
 var systemDefaultSet = map[string]bool{}
 var timeoutMap = map[string]time.Duration{}
 
@@ -88,9 +86,6 @@ func Regist(d Def) {
 	if d.Background {
 		backgroundSet[d.Name] = true
 	}
-	if d.SystemUse {
-		systemUseSet[d.Name] = true
-	}
 	if d.SystemDefault {
 		systemDefaultSet[d.Name] = true
 	}
@@ -115,7 +110,6 @@ func RemoveByPrefix(prefix string) {
 			delete(readOnlySet, name)
 			delete(concurrentSet, name)
 			delete(backgroundSet, name)
-			delete(systemUseSet, name)
 			delete(systemDefaultSet, name)
 			delete(timeoutMap, name)
 		}
@@ -193,12 +187,6 @@ func IsBackground(name string) bool {
 	return backgroundSet[name]
 }
 
-func IsSystemUse(name string) bool {
-	mu.RLock()
-	defer mu.RUnlock()
-	return systemUseSet[name]
-}
-
 func IsSystemDefault(name string) bool {
 	mu.RLock()
 	defer mu.RUnlock()
@@ -258,7 +246,7 @@ func Dispatch(ctx context.Context, e *tooltypes.Executor, name string, args json
 	}
 	mu.RUnlock()
 	if run == nil {
-		return "", utilsmsg.New(utilsmsg.NotFound, "tool", "not exist: %s", name)
+		return "", msg.New(msg.NotFound, "tool", "not exist: %s", name)
 	}
 
 	result, err := runWithDeadline(tctx, run, name, timeout)
@@ -278,7 +266,7 @@ func runWithDeadline(tctx context.Context, run func() (string, error), name stri
 				slog.Error("tool handler panicked",
 					slog.String("name", name),
 					slog.Any("panic", r))
-				done <- dispatchResult{err: utilsmsg.New(utilsmsg.Internal, name, "panicked: %v", r)}
+				done <- dispatchResult{err: msg.New(msg.Internal, name, "panicked: %v", r)}
 			}
 		}()
 		result, err := run()
@@ -288,7 +276,7 @@ func runWithDeadline(tctx context.Context, run func() (string, error), name stri
 	select {
 	case out := <-done:
 		if tctx.Err() == context.DeadlineExceeded {
-			return out.result, utilsmsg.New(utilsmsg.Timeout, name, "timed out after %s", timeout)
+			return out.result, msg.New(msg.Timeout, name, "timed out after %s", timeout)
 		}
 		return out.result, out.err
 	case <-tctx.Done():
@@ -296,7 +284,7 @@ func runWithDeadline(tctx context.Context, run func() (string, error), name stri
 			slog.Warn("tool handler abandoned after timeout",
 				slog.String("name", name),
 				slog.String("timeout", timeout.String()))
-			return "", utilsmsg.New(utilsmsg.Timeout, name, "timed out after %s and did not honor cancellation", timeout)
+			return "", msg.New(msg.Timeout, name, "timed out after %s and did not honor cancellation", timeout)
 		}
 		return "", tctx.Err()
 	}

@@ -12,6 +12,7 @@ import (
 	go_llm_router "github.com/pardnchiu/go-llm-router/core"
 	go_pkg_filesystem_reader "github.com/pardnchiu/go-pkg/filesystem/reader"
 	go_pkg_utils "github.com/pardnchiu/go-pkg/utils"
+	"github.com/pardnchiu/go-pkg/utils/msg"
 
 	"github.com/pardnchiu/agenvoy/configs"
 	"github.com/pardnchiu/agenvoy/internal/agents"
@@ -22,7 +23,6 @@ import (
 	sessionconfigbot "github.com/pardnchiu/agenvoy/internal/session/config/bot"
 	"github.com/pardnchiu/agenvoy/internal/tools"
 	"github.com/pardnchiu/agenvoy/internal/tools/interactive"
-	utilsmsg "github.com/pardnchiu/agenvoy/internal/utils/msg"
 )
 
 var channLen = make(chan struct{}, min(configs.MAX_CONCURRENT_TOOLS, configs.MAX_CONCURRENT_SUBAGENTS))
@@ -59,7 +59,7 @@ func Exec(ctx context.Context, task, sessionID, modelName, reasoning, systemProm
 	// * step 1: model exist
 	registry := agents.ModelSet()
 	if len(registry.Registry) == 0 {
-		return "", utilsmsg.New(utilsmsg.Unavailable, "subagent model", "none registered")
+		return "", msg.New(msg.Unavailable, "subagent model", "none registered")
 	}
 
 	// * step 2: concurrent limit
@@ -69,14 +69,14 @@ func Exec(ctx context.Context, task, sessionID, modelName, reasoning, systemProm
 		case channLen <- struct{}{}:
 			defer func() { <-channLen }()
 		case <-ctx.Done():
-			return "", utilsmsg.New(utilsmsg.Limit, "subagent slots", "full; call a new subagent to retry this task: %w", ctx.Err())
+			return "", msg.New(msg.Limit, "subagent slots", "full; call a new subagent to retry this task: %w", ctx.Err())
 		}
 	}
 
 	// * step 3: session validation and history
 	sessID, err := ensureSession(sessionID)
 	if err != nil {
-		return "", utilsmsg.Trace("subagent session", "", err)
+		return "", msg.Trace("subagent session", "", err)
 	}
 	// * if subagent call with temp-, call it as a new session
 	if strings.HasPrefix(sessID, "temp-") {
@@ -93,7 +93,7 @@ func Exec(ctx context.Context, task, sessionID, modelName, reasoning, systemProm
 		} else if home, err := os.UserHomeDir(); err == nil {
 			workDir = home
 		} else {
-			return "", utilsmsg.New(utilsmsg.Internal, "work directory", "cwd and home are both unreadable")
+			return "", msg.New(msg.Internal, "work directory", "cwd and home are both unreadable")
 		}
 	}
 
@@ -106,30 +106,27 @@ func Exec(ctx context.Context, task, sessionID, modelName, reasoning, systemProm
 	// * step 6: excluded tools
 	// * collection-only, no nesting, no writes, no deliverable renderers
 	baseExclude := []string{
-		"subagents",
-		"background_subagents",
+		"invoke_subagent",
 		"write_file",
 		"restore_file",
 		"write_tool",
-		"test_tool",
-		"test_hook",
+		"test_script",
 		"write_skill",
 		"write_hook",
 		"write_result",
-		"html_template",
+		"read_html_templates",
 		"generate*",
 		"open_file",
-		"schedules",
+		"write_schedule",
 		"store_secret",
 	}
 	if topLevel {
 		baseExclude = []string{
 			"write_tool",
-			"test_tool",
-			"test_hook",
+			"test_script",
 			"write_skill",
 			"write_hook",
-			"schedules",
+			"write_schedule",
 			"store_secret",
 		}
 	}
@@ -198,10 +195,10 @@ func Exec(ctx context.Context, task, sessionID, modelName, reasoning, systemProm
 		defer close(events)
 		defer func() {
 			if r := recover(); r != nil {
-				slog.Error("[Internal] subagent: panic recovered",
+				slog.Error(msg.Text(msg.Internal, "subagent: panic recovered"),
 					slog.String("session", sessID),
 					slog.Any("panic", r))
-				errCh <- utilsmsg.New(utilsmsg.Internal, "subagent", "panic: %v", r)
+				errCh <- msg.New(msg.Internal, "subagent", "panic: %v", r)
 			}
 		}()
 		errCh <- exec.Run(agentstypes.WithSubagent(subCtx), taskMeta, events, true)
@@ -260,7 +257,7 @@ func Exec(ctx context.Context, task, sessionID, modelName, reasoning, systemProm
 
 	sendEvent(parentEvents, displayName, agentstypes.Event{
 		Type:     agentstypes.EventToolResult,
-		ToolName: "subagents",
+		ToolName: "invoke_subagent",
 	})
 
 	formatUsage := func(usage go_llm_router.Usage) string {
@@ -306,7 +303,7 @@ func Exec(ctx context.Context, task, sessionID, modelName, reasoning, systemProm
 				slog.String("model", agentName),
 				slog.String("output", go_pkg_utils.TruncateString(result, 2048)))
 		}
-		return "", utilsmsg.New(utilsmsg.Upstream, "subagent "+agentName, "failed: %w.%s%s", execErr, retryMessage, partialHint)
+		return "", msg.New(msg.Upstream, "subagent "+agentName, "failed: %w.%s%s", execErr, retryMessage, partialHint)
 	}
-	return "", utilsmsg.New(utilsmsg.Upstream, "subagent "+agentName, "returned no text (%s).%s%s", usageText, retryMessage, partialHint)
+	return "", msg.New(msg.Upstream, "subagent "+agentName, "returned no text (%s).%s%s", usageText, retryMessage, partialHint)
 }

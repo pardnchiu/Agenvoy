@@ -10,8 +10,9 @@ import (
 	"strings"
 	"time"
 
+	"github.com/pardnchiu/go-pkg/utils/msg"
+
 	"github.com/pardnchiu/agenvoy/internal/runtime/daemon"
-	utilsmsg "github.com/pardnchiu/agenvoy/internal/utils/msg"
 )
 
 const daemonLogRetry = 3 * time.Second
@@ -43,16 +44,16 @@ func newDaemonLog(ctx context.Context) {
 func streamDaemonLog(ctx context.Context, client *http.Client) error {
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, daemon.BaseURL()+"/v1/log?daemon=1&replay=0", nil)
 	if err != nil {
-		return utilsmsg.Wrap(utilsmsg.Internal, "http.NewRequestWithContext", "", err)
+		return msg.Wrap(msg.Internal, "http: NewRequestWithContext", "", err)
 	}
 	resp, err := client.Do(req)
 	if err != nil {
-		return utilsmsg.Wrap(utilsmsg.Unavailable, "client.Do", "", err)
+		return msg.Wrap(msg.Unavailable, "http: Client.Do", "", err)
 	}
 	defer resp.Body.Close()
 	if resp.StatusCode != http.StatusOK {
 		raw, _ := io.ReadAll(io.LimitReader(resp.Body, 8<<10))
-		return utilsmsg.New(utilsmsg.Upstream, "daemon log", "http %d: %s", resp.StatusCode, strings.TrimSpace(string(raw)))
+		return msg.New(msg.Upstream, "daemon log", "http %d: %s", resp.StatusCode, strings.TrimSpace(string(raw)))
 	}
 
 	scanner := bufio.NewScanner(resp.Body)
@@ -78,7 +79,7 @@ func streamDaemonLog(ctx context.Context, client *http.Client) error {
 		})
 	}
 	if err := scanner.Err(); err != nil {
-		return utilsmsg.Wrap(utilsmsg.Unavailable, "scanner.Scan", "", err)
+		return msg.Wrap(msg.Unavailable, "bufio: Scanner.Err", "", err)
 	}
 	return nil
 }

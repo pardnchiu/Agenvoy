@@ -14,13 +14,13 @@ import (
 	go_browser "github.com/pardnchiu/go-browser/core"
 	go_pkg_filesystem "github.com/pardnchiu/go-pkg/filesystem"
 	go_pkg_http "github.com/pardnchiu/go-pkg/http"
+	"github.com/pardnchiu/go-pkg/utils/msg"
 
 	"github.com/pardnchiu/agenvoy/internal/filesystem"
 	"github.com/pardnchiu/agenvoy/internal/tools/file/boundary"
 	toolregister "github.com/pardnchiu/agenvoy/internal/tools/register"
 	tooltypes "github.com/pardnchiu/agenvoy/internal/tools/types"
 	"github.com/pardnchiu/agenvoy/internal/utils"
-	utilsmsg "github.com/pardnchiu/agenvoy/internal/utils/msg"
 )
 
 func registDownloadFile() {
@@ -74,17 +74,17 @@ Reading a page without saving → fetch_page; JSON or an API response → http_r
 				Timeout    int    `json:"timeout"`
 			}
 			if err := json.Unmarshal(args, &params); err != nil {
-				return "", utilsmsg.Wrap(utilsmsg.Invalid, "json: Unmarshal", "", err)
+				return "", msg.Wrap(msg.Invalid, "json: Unmarshal", "", err)
 			}
 
 			link := strings.TrimSpace(params.Link)
 			if link == "" {
-				return "", utilsmsg.New(utilsmsg.Invalid, "link", "required")
+				return "", msg.New(msg.Invalid, "link", "required")
 			}
 
 			outputFile := strings.TrimSpace(params.OutputFile)
 			if outputFile == "" {
-				return "", utilsmsg.New(utilsmsg.Invalid, "output_file", "required")
+				return "", msg.New(msg.Invalid, "output_file", "required")
 			}
 			if !filepath.IsAbs(outputFile) {
 				outputFile = filepath.Join(filesystem.OutputDir(), outputFile)
@@ -137,19 +137,19 @@ Reading a page without saving → fetch_page; JSON or an API response → http_r
 
 			httpResp, err := go_pkg_http.GETStream(httpCtx, &http.Client{Timeout: time.Duration(timeout) * time.Second}, link, nil)
 			if err != nil {
-				return "", utilsmsg.Wrap(utilsmsg.Upstream, "go_pkg_http: GETStream", link, err)
+				return "", msg.Wrap(msg.Upstream, "go_pkg_http: GETStream", link, err)
 			}
 			defer httpResp.Body.Close()
 
 			if httpResp.StatusCode < 200 || httpResp.StatusCode >= 300 {
 				// NOTE: 錯誤只讀取前 4kb 內容獲取關鍵訊息
 				bytes, _ := io.ReadAll(io.LimitReader(httpResp.Body, 4<<10))
-				return "", utilsmsg.New(utilsmsg.Upstream, "http", "%d: %s", httpResp.StatusCode, strings.TrimSpace(string(bytes)))
+				return "", msg.New(msg.Upstream, "http", "%d: %s", httpResp.StatusCode, strings.TrimSpace(string(bytes)))
 			}
 
 			size, err := go_pkg_filesystem.WriteStream(outputFile, httpResp.Body, 0644)
 			if err != nil {
-				return "", utilsmsg.Wrap(utilsmsg.Internal, "go_pkg_filesystem: WriteStream", outputFile, err)
+				return "", msg.Wrap(msg.Internal, "go_pkg_filesystem: WriteStream", outputFile, err)
 			}
 
 			dic := map[string]any{
@@ -163,7 +163,7 @@ Reading a page without saving → fetch_page; JSON or an API response → http_r
 
 			raw, err := utils.MarshalPlain(dic)
 			if err != nil {
-				return "", utilsmsg.Wrap(utilsmsg.Internal, "internal/utils: MarshalPlain", "", err)
+				return "", msg.Wrap(msg.Internal, "internal/utils: MarshalPlain", "", err)
 			}
 			return string(raw), nil
 		},

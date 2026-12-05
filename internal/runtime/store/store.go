@@ -6,10 +6,10 @@ import (
 	"errors"
 	"log/slog"
 
+	"github.com/pardnchiu/go-pkg/utils/msg"
 	go_sqlkit_core "github.com/pardnchiu/go-sqlkit/core"
 
 	"github.com/pardnchiu/agenvoy/internal/filesystem"
-	utilsmsg "github.com/pardnchiu/agenvoy/internal/utils/msg"
 )
 
 //go:embed migrate.sql
@@ -20,13 +20,13 @@ var conn *go_sqlkit_core.Connector
 func New() error {
 	c := filesystem.DB()
 	if c == nil {
-		return utilsmsg.New(utilsmsg.Internal, "internal/filesystem", "OpenDB has not run")
+		return msg.New(msg.Internal, "internal/filesystem", "OpenDB has not run")
 	}
 	if err := addSessionRole(c); err != nil {
 		return err
 	}
 	if _, err := c.Exec(migrateSQL); err != nil {
-		return utilsmsg.Wrap(utilsmsg.Internal, "sql.DB Exec", "[migrate]", err)
+		return msg.Wrap(msg.Internal, "sql: DB.Exec", "[migrate]", err)
 	}
 
 	conn = c
@@ -36,7 +36,7 @@ func New() error {
 func addSessionRole(c *go_sqlkit_core.Connector) error {
 	rows, err := c.Query(`PRAGMA table_info(session)`)
 	if err != nil {
-		return utilsmsg.Wrap(utilsmsg.Internal, "sql.DB Query", "[PRAGMA table_info session]", err)
+		return msg.Wrap(msg.Internal, "sql: DB.Query", "[PRAGMA table_info session]", err)
 	}
 	defer rows.Close()
 
@@ -48,7 +48,7 @@ func addSessionRole(c *go_sqlkit_core.Connector) error {
 			defaultValue     any
 		)
 		if err := rows.Scan(&cid, &name, &dataType, &notNull, &defaultValue, &pk); err != nil {
-			return utilsmsg.Wrap(utilsmsg.Internal, "sql.Rows Scan", "[PRAGMA table_info session]", err)
+			return msg.Wrap(msg.Internal, "sql: Rows.Scan", "[PRAGMA table_info session]", err)
 		}
 		columns++
 		if name == "role" {
@@ -56,17 +56,17 @@ func addSessionRole(c *go_sqlkit_core.Connector) error {
 		}
 	}
 	if err := rows.Err(); err != nil {
-		return utilsmsg.Wrap(utilsmsg.Internal, "sql.Rows Err", "[PRAGMA table_info session]", err)
+		return msg.Wrap(msg.Internal, "sql: Rows.Err", "[PRAGMA table_info session]", err)
 	}
 	if columns == 0 || found > 0 {
 		return nil
 	}
 
 	if _, err := c.Exec(`ALTER TABLE session ADD COLUMN role TEXT NOT NULL DEFAULT ''`); err != nil {
-		return utilsmsg.Wrap(utilsmsg.Internal, "sql.DB Exec", "[ALTER TABLE session ADD COLUMN role]", err)
+		return msg.Wrap(msg.Internal, "sql: DB.Exec", "[ALTER TABLE session ADD COLUMN role]", err)
 	}
 	if _, err := c.Exec(`UPDATE session SET role = rule WHERE role = '' AND rule <> ''`); err != nil {
-		return utilsmsg.Wrap(utilsmsg.Internal, "sql.DB Exec", "[UPDATE session SET role]", err)
+		return msg.Wrap(msg.Internal, "sql: DB.Exec", "[UPDATE session SET role]", err)
 	}
 	return nil
 }
@@ -88,7 +88,7 @@ func IsExist(sessionID string) bool {
 	if err := conn.Read.QueryRow(`
 	SELECT EXISTS(SELECT 1 FROM messages WHERE session_id = ?)
 	`, sessionID).Scan(&exists); err != nil && !errors.Is(err, sql.ErrNoRows) {
-		slog.Warn("sql.Row Scan",
+		slog.Warn("sql: Row.Scan",
 			slog.String("session", sessionID),
 			slog.String("error", err.Error()))
 	}
@@ -120,7 +120,7 @@ func GetStartAt(sessionID string) int64 {
 	FROM message_meta
 	WHERE session_id = ?
 	`, sessionID).Scan(&ts); err != nil && !errors.Is(err, sql.ErrNoRows) {
-		slog.Warn("sql.Row Scan",
+		slog.Warn("sql: Row.Scan",
 			slog.String("session", sessionID),
 			slog.String("error", err.Error()))
 	}

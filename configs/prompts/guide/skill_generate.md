@@ -25,7 +25,7 @@ description: <what it does; when to use it: the user's phrasings, file types, ta
 ```
 
 - `name`: lowercase letters, digits and hyphens, at most 128 characters, equal to the directory name; normalize the user's wording (`Plan Mode` → `plan-mode`), verb-led.
-- `description`: at most 1024 characters; it is the only trigger, so every "when to use" goes here, not in the body. No other frontmatter fields.
+- `description`: at most 1024 characters; it is the only trigger, so every "when to use" goes here, not in the body. Other frontmatter fields only when the user asks for them.
 - Body: imperative steps. Low-freedom (exact script and arguments) for fragile or order-dependent operations, plain guidance where several approaches work.
 - Keep the body under 500 lines. Variant-specific detail goes to `references/<topic>.md`, linked one level deep from `SKILL.md` with when to read it; a reference over 100 lines starts with a table of contents. Each fact lives in one place.
 - `scripts/`: deterministic code rewritten each time. `run_command` runs in the user's work directory, so `SKILL.md` calls scripts by absolute path (`~/.config/agenvoy/skills/<name>/scripts/x.py`), never `scripts/x.py`.
@@ -45,6 +45,6 @@ A key the skill needs is named `<BRAND>_API_KEY` and lives in the OS keychain un
 New and edited skills alike are done only after both checks pass:
 
 1. Run every new or changed script once through `run_command`, using the exact absolute-path command `SKILL.md` gives (with `network: true` when it fetches), on input that covers the normal case and one error case; fix and rerun until the output matches what `SKILL.md` promises.
-2. `validate_skill(path="<name>")` (absolute or `~` path outside the Agenvoy skills directory). Fix every listed issue with `write_skill(mode=patch)` (`write_file` outside it) and validate again until it returns `valid`. `write_skill` already sets a mismatched or missing `name` to the directory name and reports it as `frontmatter fixed: ...`; a missing or overlong `description` stays yours to fix.
+2. `SKILL.md` is `valid`: every `write_skill` write or patch of `SKILL.md` reports `valid` or every frontmatter issue; fix the listed issues with `write_skill(mode=patch)` until it reports `valid`.
 
 Reply with the skill path, the files it contains, and the outcome of both checks.

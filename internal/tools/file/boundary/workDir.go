@@ -38,9 +38,17 @@ func OutsideWorkDir(sessionID, workDir, toolName, toolArgs string) []string {
 
 func targetPaths(toolName, toolArgs string) []string {
 	switch toolName {
-	case "write_file", "restore_file":
+	case "write_file":
 		return rawPaths(toolName, toolArgs)
-	case "run_command", "background_command":
+	case "restore_file":
+		var p struct {
+			Mode string `json:"mode"`
+		}
+		if json.Unmarshal([]byte(toolArgs), &p) != nil || p.Mode != "restore" {
+			return nil
+		}
+		return rawPaths(toolName, toolArgs)
+	case "run_command":
 		var p struct {
 			Argv       []string `json:"argv"`
 			WritePaths []string `json:"write_paths"`

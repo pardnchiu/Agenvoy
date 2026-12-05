@@ -6,27 +6,30 @@ import (
 	"strings"
 
 	"github.com/gin-gonic/gin"
+	"github.com/pardnchiu/go-pkg/utils/msg"
 
 	"github.com/pardnchiu/agenvoy/configs"
 	agentsexecallowtool "github.com/pardnchiu/agenvoy/internal/agents/exec/allow/tool"
 	"github.com/pardnchiu/agenvoy/internal/filesystem"
 	runtimetooladapter "github.com/pardnchiu/agenvoy/internal/runtime/toolAdapter"
-	utilsmsg "github.com/pardnchiu/agenvoy/internal/utils/msg"
 )
 
 func Get() gin.HandlerFunc {
 	return func(c *gin.Context) {
 		name := strings.Trim(c.Param("name"), "/")
 		if name == "" {
-			c.JSON(http.StatusBadRequest, gin.H{"error": utilsmsg.New(utilsmsg.Invalid, "name", "required").Error()})
+			c.JSON(http.StatusBadRequest, gin.H{"error": msg.New(msg.Invalid, "name", "required").Error()})
 			return
 		}
 
 		translator := runtimetooladapter.New(configs.SCRIPT_TOOL_PREFIX)
-		translator.Scan(filesystem.ScriptToolsDir)
+		if err := translator.Scan(filesystem.ScriptToolsDir); err != nil {
+			c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+			return
+		}
 		doc, dir, ok := translator.Lookup(name)
 		if !ok || !slices.Contains(toolNames(translator), name) {
-			c.JSON(http.StatusNotFound, gin.H{"error": utilsmsg.New(utilsmsg.NotFound, "script tool", "%q", name).Error()})
+			c.JSON(http.StatusNotFound, gin.H{"error": msg.New(msg.NotFound, "script tool", "%q", name).Error()})
 			return
 		}
 		alwaysAllow := slices.Contains(translator.AlwaysAllowNames(), name)
@@ -45,7 +48,10 @@ func Get() gin.HandlerFunc {
 func List() gin.HandlerFunc {
 	return func(c *gin.Context) {
 		translator := runtimetooladapter.New(configs.SCRIPT_TOOL_PREFIX)
-		translator.Scan(filesystem.ScriptToolsDir)
+		if err := translator.Scan(filesystem.ScriptToolsDir); err != nil {
+			c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+			return
+		}
 		alwaysAllowNames := translator.AlwaysAllowNames()
 		allowed := agentsexecallowtool.Read()
 

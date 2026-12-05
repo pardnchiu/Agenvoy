@@ -5,24 +5,25 @@ import (
 	"encoding/json"
 	"strings"
 
+	"github.com/pardnchiu/go-pkg/utils/msg"
+
 	toolregister "github.com/pardnchiu/agenvoy/internal/tools/register"
 	tooltypes "github.com/pardnchiu/agenvoy/internal/tools/types"
-	utilsmsg "github.com/pardnchiu/agenvoy/internal/utils/msg"
 )
 
 func registEditSkill() {
 	toolregister.Regist(toolregister.Def{
 		Name: "write_skill",
-		Description: `Edits files under the skills directory: create or rewrite one (write), replace a string inside one (patch), trash a whole skill (remove), or copy a whole skill directory in from elsewhere, binary files included (copy); returns the affected path.
+		Description: `Edits files under the skills directory: create or rewrite one (write), replace a string inside one (patch), trash a whole skill (remove), or copy a whole skill directory in from elsewhere, binary files included (copy); returns the affected path, and for SKILL.md also valid or every frontmatter issue found.
 Use for "edit this skill", "add a skill file", "this skill needs adjusting", "delete that skill", "copy this skill into Agenvoy", and for patch_skill / remove_skill.
-Running a skill → run_skill; building a new skill from scratch → reasoning_guide(topics=['create_skill']) first; script tools → write_tool; any other file → write_file.`,
+Running a skill → run_skill; building a new skill from scratch → read_guides(topics=['skill_generate']) first; write, patch and copy end with valid or every SKILL.md issue, so fix what it lists with patch until valid; script tools → write_tool; hooks → write_hook; any other file → write_file.`,
 		Parameters: map[string]any{
 			"type": "object",
 			"properties": map[string]any{
 				"mode": map[string]any{
 					"type":        "string",
 					"enum":        []string{"write", "patch", "remove", "copy"},
-					"description": "write: a first version or a full rewrite of one file (uses path). patch: a targeted edit (uses path). remove: moves the whole skill directory to .Trash (uses name). copy: copies the skill directory at from into the skills directory as name (fails if name exists). Omitted: content → write, old_string → patch, from → copy, name alone → remove.",
+					"description": "write: a first version or a full rewrite of one file (uses path). patch: a targeted edit (uses path). remove: moves the whole skill directory to .Trash (uses name). copy: copies the skill directory at from into the skills directory as name (fails if name exists). write, patch and copy check SKILL.md frontmatter after writing (name format and match with the directory, description presence and length; other keys are allowed); each issue names the field and the rule it breaks (e.g. name \"My_Skill\" must be hyphen-case), so fix every one yourself with patch until valid, without asking the user. Omitted: from → copy, content → write, old_string → patch, name alone → remove.",
 				},
 				"path": map[string]any{
 					"type":        "string",
@@ -67,22 +68,22 @@ Running a skill → run_skill; building a new skill from scratch → reasoning_g
 				From       string `json:"from"`
 			}
 			if err := json.Unmarshal(args, &params); err != nil {
-				return "", utilsmsg.Wrap(utilsmsg.Invalid, "json: Unmarshal", "", err)
+				return "", msg.Wrap(msg.Invalid, "json: Unmarshal", "", err)
 			}
 
 			mode := strings.ToLower(strings.TrimSpace(params.Mode))
 			if mode == "" {
 				switch {
+				case strings.TrimSpace(params.From) != "":
+					mode = "copy"
 				case params.Content != "":
 					mode = "write"
 				case params.OldString != "":
 					mode = "patch"
-				case strings.TrimSpace(params.From) != "":
-					mode = "copy"
 				case strings.TrimSpace(params.Name) != "":
 					mode = "remove"
 				default:
-					return "", utilsmsg.New(utilsmsg.Invalid, "mode", "required; available: write, patch, remove, copy")
+					return "", msg.New(msg.Invalid, "mode", "required; available: write, patch, remove, copy")
 				}
 			}
 
@@ -96,7 +97,7 @@ Running a skill → run_skill; building a new skill from scratch → reasoning_g
 			case "copy":
 				return writeSkillCopy(e, params.From, params.Name)
 			}
-			return "", utilsmsg.New(utilsmsg.Invalid, "mode", "unknown %q; available: write, patch, remove, copy", mode)
+			return "", msg.New(msg.Invalid, "mode", "unknown %q; available: write, patch, remove, copy", mode)
 		},
 	})
 }

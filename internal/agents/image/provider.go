@@ -14,12 +14,12 @@ import (
 	"github.com/pardnchiu/go-llm-router/core/api_key/openrouter"
 	"github.com/pardnchiu/go-llm-router/core/grok"
 	"github.com/pardnchiu/go-llm-router/core/router"
+	"github.com/pardnchiu/go-pkg/utils/msg"
 
 	"github.com/pardnchiu/agenvoy/configs"
-	agentkeychain "github.com/pardnchiu/agenvoy/internal/agents/keychain"
+	"github.com/pardnchiu/agenvoy/internal/agents/keychain"
 	"github.com/pardnchiu/agenvoy/internal/runtime/torii"
 	"github.com/pardnchiu/agenvoy/internal/session/config"
-	utilsmsg "github.com/pardnchiu/agenvoy/internal/utils/msg"
 )
 
 var Providers = []string{"openai", "codex", "xai", "grok", "gemini", "openrouter"}
@@ -45,7 +45,7 @@ func Options(ctx context.Context) []string {
 	for i, name := range Providers {
 		wg.Go(func() {
 			// NOTE: 檢查 keychain 是否存在
-			cfg, err := agentkeychain.Config(ctx, name+"@")
+			cfg, err := keychain.Config(ctx, name+"@")
 			if err != nil {
 				return
 			}
@@ -73,7 +73,7 @@ func Options(ctx context.Context) []string {
 				return nil, nil
 			})
 			if err != nil {
-				slog.Debug("image.Available",
+				slog.Debug(msg.Text(msg.Upstream, "agents/image: Options"),
 					slog.String("provider", name),
 					slog.String("error", err.Error()))
 				return
@@ -100,7 +100,7 @@ func Prune(ctx context.Context) {
 		return
 	}
 	if !strings.Contains(name, "@") {
-		if _, err := agentkeychain.Config(ctx, name+"@"); err == nil {
+		if _, err := keychain.Config(ctx, name+"@"); err == nil {
 			return
 		}
 	} else if slices.Contains(Options(ctx), name) {
@@ -113,16 +113,16 @@ func Prune(ctx context.Context) {
 	}
 	cfg.ImageGenerator = ""
 	if err := config.Save(cfg); err != nil {
-		slog.Warn("image.Prune config.Save",
+		slog.Warn(msg.Text(msg.Internal, "session/config: Save"),
 			slog.String("provider", name),
 			slog.String("error", err.Error()))
 	}
 }
 
-func new(ctx context.Context, name string) (go_llm_router.Agent, error) {
-	cfg, err := agentkeychain.Config(ctx, name)
+func newAgent(ctx context.Context, name string) (go_llm_router.Agent, error) {
+	cfg, err := keychain.Config(ctx, name)
 	if err != nil {
-		return nil, utilsmsg.Trace("internal/agents/keychain: Config", name, err)
+		return nil, msg.Trace("agents/keychain: Config", name, err)
 	}
 
 	agent, err := router.New(router.Config{
@@ -134,7 +134,7 @@ func new(ctx context.Context, name string) (go_llm_router.Agent, error) {
 		GatewayID: cfg.GatewayID,
 	})
 	if err != nil {
-		return nil, utilsmsg.Wrap(utilsmsg.Invalid, "router.New", name, err)
+		return nil, msg.Wrap(msg.Invalid, "router: New", name, err)
 	}
 	return agent, nil
 }

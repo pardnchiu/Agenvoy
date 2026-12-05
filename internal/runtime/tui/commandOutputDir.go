@@ -3,7 +3,6 @@ package tui
 import (
 	"fmt"
 	"log/slog"
-	"strings"
 
 	tea "github.com/charmbracelet/bubbletea"
 
@@ -11,21 +10,11 @@ import (
 	"github.com/pardnchiu/agenvoy/internal/session/config"
 )
 
-type OutputDirSubmit struct {
-	value string
-}
-
 func (t TUI) commandOutputDir() (TUI, tea.Cmd, bool) {
-	t.popup = &Popup{
-		kind:     popupText,
-		title:    "Output dir",
-		subtitle: "blank uses ~/Downloads, or ~/.config/agenvoy/download without it  now " + filesystem.OutputDir(),
-		input:    newPopupInput(filesystem.ConfigOutputDir, false),
-		onConfirm: func(value string) any {
-			return OutputDirSubmit{value: strings.TrimSpace(value)}
-		},
-	}
-	return t, nil, true
+	next, cmd := t.openInput("Output dir", "blank uses ~/Downloads, or ~/.config/agenvoy/download without it  now "+filesystem.OutputDir(), filesystem.ConfigOutputDir, inputLine, func(t TUI, value string) (tea.Model, tea.Cmd) {
+		return t.runOutputDirSubmit(value)
+	})
+	return next, cmd, true
 }
 
 func (t TUI) runOutputDirSubmit(value string) (TUI, tea.Cmd) {

@@ -1,4 +1,3 @@
-// * last modified: 26/11/18
 package audio
 
 import (
@@ -11,10 +10,10 @@ import (
 
 	go_llm_router "github.com/pardnchiu/go-llm-router/core"
 	go_pkg_filesystem "github.com/pardnchiu/go-pkg/filesystem"
+	"github.com/pardnchiu/go-pkg/utils/msg"
 
 	"github.com/pardnchiu/agenvoy/internal/filesystem"
 	"github.com/pardnchiu/agenvoy/internal/tools/file/boundary"
-	utilsmsg "github.com/pardnchiu/agenvoy/internal/utils/msg"
 )
 
 var mimeExt = map[string]string{
@@ -38,7 +37,7 @@ type TTSRequest struct {
 func Speak(ctx context.Context, req TTSRequest) (string, error) {
 	text := strings.TrimSpace(req.Text)
 	if text == "" {
-		return "", utilsmsg.New(utilsmsg.Invalid, "text", "empty; provide the content to convert to speech")
+		return "", msg.New(msg.Invalid, "text", "empty; provide the content to convert to speech")
 	}
 
 	result, modelName, err := speakSend(ctx, text, go_llm_router.TTSOptions{
@@ -50,7 +49,7 @@ func Speak(ctx context.Context, req TTSRequest) (string, error) {
 		return "", err
 	}
 	if len(result.Audio) == 0 {
-		return "", utilsmsg.New(utilsmsg.Upstream, modelName, "returned empty audio; retry once, then ask the user to switch the text-to-speech model")
+		return "", msg.New(msg.Upstream, modelName, "returned empty audio; retry once, then ask the user to switch the text-to-speech model")
 	}
 
 	path := outputPath(req, result.MimeType)
@@ -58,10 +57,10 @@ func Speak(ctx context.Context, req TTSRequest) (string, error) {
 		return "", err
 	}
 	if err := go_pkg_filesystem.CheckDir(filepath.Dir(path), true); err != nil {
-		return "", utilsmsg.Wrap(utilsmsg.Internal, "go_pkg_filesystem.CheckDir", filepath.Dir(path), err)
+		return "", msg.Wrap(msg.Internal, "go_pkg_filesystem: CheckDir", filepath.Dir(path), err)
 	}
 	if err := os.WriteFile(path, result.Audio, 0600); err != nil {
-		return "", utilsmsg.Wrap(utilsmsg.Internal, "os.WriteFile", path, err)
+		return "", msg.Wrap(msg.Internal, "os: WriteFile", path, err)
 	}
 	return fmt.Sprintf("saved: %s\nmodel: %s\nbytes: %d", path, modelName, len(result.Audio)), nil
 }
@@ -69,10 +68,10 @@ func Speak(ctx context.Context, req TTSRequest) (string, error) {
 func speakSend(ctx context.Context, text string, opts go_llm_router.TTSOptions) (*go_llm_router.TTSResult, string, error) {
 	name := Model(TTS)
 	if name == "" {
-		return nil, "", utilsmsg.New(utilsmsg.Unavailable, "text-to-speech model", "not configured; ask the user to select one")
+		return nil, "", msg.New(msg.Unavailable, "text-to-speech model", "not configured; ask the user to select one")
 	}
 
-	agent, err := new(ctx, name)
+	agent, err := newAgent(ctx, name)
 	if err != nil {
 		return nil, name, err
 	}
@@ -80,12 +79,12 @@ func speakSend(ctx context.Context, text string, opts go_llm_router.TTSOptions) 
 	// NOTE: 限制為 TTSAgent, 防呆
 	tts, ok := agent.(go_llm_router.TTSAgent)
 	if !ok {
-		return nil, name, utilsmsg.New(utilsmsg.Invalid, name, "configured but not a text-to-speech model; ask the user to reconfigure it")
+		return nil, name, msg.New(msg.Invalid, name, "configured but not a text-to-speech model; ask the user to reconfigure it")
 	}
 
 	result, err := tts.Speak(ctx, text, opts)
 	if err != nil {
-		return nil, name, utilsmsg.Wrap(utilsmsg.Upstream, "Speak", name, err)
+		return nil, name, msg.Wrap(msg.Upstream, "go_llm_router: Speak", name, err)
 	}
 	return result, name, nil
 }

@@ -9,10 +9,10 @@ import (
 	"path/filepath"
 
 	go_pkg_filesystem "github.com/pardnchiu/go-pkg/filesystem"
+	"github.com/pardnchiu/go-pkg/utils/msg"
 
 	"github.com/pardnchiu/agenvoy/configs"
 	"github.com/pardnchiu/agenvoy/internal/filesystem"
-	utilsmsg "github.com/pardnchiu/agenvoy/internal/utils/msg"
 )
 
 const (
@@ -48,7 +48,7 @@ func Capture(path string) (Change, error) {
 	case os.IsNotExist(err):
 		return Change{dir: filepath.Dir(path), name: filepath.Base(path), action: ActionCreate}, nil
 	case err != nil:
-		return Change{}, utilsmsg.Wrap(utilsmsg.Internal, "os.Stat", path, err)
+		return Change{}, msg.Wrap(msg.Internal, "os: Stat", path, err)
 	case info.IsDir():
 		return Change{}, nil
 	case info.Size() > configs.MAX_DOCUMENT_BYTES:
@@ -57,7 +57,7 @@ func Capture(path string) (Change, error) {
 
 	content, err := go_pkg_filesystem.ReadText(path)
 	if err != nil {
-		return Change{}, utilsmsg.Wrap(utilsmsg.Internal, "go_pkg_filesystem.ReadText", path, err)
+		return Change{}, msg.Wrap(msg.Internal, "go_pkg_filesystem: ReadText", path, err)
 	}
 	return CaptureContent(path, content), nil
 }

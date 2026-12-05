@@ -15,11 +15,6 @@ type BotFieldPick struct {
 	field string
 }
 
-type BotFieldSubmit struct {
-	field string
-	value string
-}
-
 type BotPromptSubmit struct {
 	name   string
 	selfID string
@@ -47,35 +42,28 @@ func (t TUI) openBotField(sid, field string) (TUI, tea.Cmd) {
 	if field == "id" {
 		existing, subtitle = selfID, "self id  A-Z a-z 0-9 _ - only  used to call this session by name"
 	}
-	t.popup = &Popup{
-		kind:     popupText,
-		title:    "/session " + field,
-		subtitle: subtitle,
-		input:    newPopupInput(existing, false),
-		onConfirm: func(value string) any {
-			return BotFieldSubmit{field: field, value: strings.TrimSpace(value)}
-		},
-	}
-	return t, nil
+	return t.openInput("/session "+field, subtitle, existing, inputLine, func(t TUI, value string) (tea.Model, tea.Cmd) {
+		return t.runBotFieldSubmit(field, value)
+	})
 }
 
-func (t TUI) runBotFieldSubmit(msg BotFieldSubmit) (TUI, tea.Cmd) {
+func (t TUI) runBotFieldSubmit(field, value string) (TUI, tea.Cmd) {
 	sid := strings.TrimSpace(t.currentSessionID)
 	if sid == "" {
 		return t, notice(msgError("no current session") + "\n")
 	}
 	selfID, name, body := configbot.GetPersona(sid)
-	switch msg.field {
+	switch field {
 	case "name":
-		if cmd, ok := t.botCheckConflict(sid, msg.value); !ok {
+		if cmd, ok := t.botCheckConflict(sid, value); !ok {
 			return t, cmd
 		}
-		name = msg.value
+		name = value
 	case "id":
-		if cmd, ok := t.botCheckSelfID(sid, msg.value); !ok {
+		if cmd, ok := t.botCheckSelfID(sid, value); !ok {
 			return t, cmd
 		}
-		selfID = msg.value
+		selfID = value
 	}
 	return t, t.botSaveCmd(sid, selfID, name, body)
 }
@@ -123,17 +111,15 @@ func (t TUI) showBotPromptPicker(name, selfID string) (TUI, tea.Cmd) {
 }
 
 func (t TUI) showBotCustomPopup(name, selfID string) (TUI, tea.Cmd) {
-	t.popup = &Popup{
-		kind:      popupText,
-		title:     "/session role",
-		multiline: true,
-		input:     newPopupInput(t.botBodyDraft, true),
-		onConfirm: func(value string) any {
-			return BotPromptSubmit{name: name, selfID: selfID, body: value}
-		},
-	}
+	draft := t.botBodyDraft
 	t.botBodyDraft = ""
-	return t, nil
+	return t.openInput("/session role", "", draft, inputMultiline, func(t TUI, value string) (tea.Model, tea.Cmd) {
+		sid := strings.TrimSpace(t.currentSessionID)
+		if sid == "" {
+			return t, notice(msgError("no current session") + "\n")
+		}
+		return t, t.botSaveCmd(sid, selfID, name, value)
+	})
 }
 
 func (t TUI) botSaveCmd(sid, selfID, name, body string) tea.Cmd {

@@ -8,9 +8,9 @@ import (
 	go_pkg_filesystem "github.com/pardnchiu/go-pkg/filesystem"
 	go_pkg_filesystem_reader "github.com/pardnchiu/go-pkg/filesystem/reader"
 	go_pkg_utils "github.com/pardnchiu/go-pkg/utils"
+	"github.com/pardnchiu/go-pkg/utils/msg"
 
 	"github.com/pardnchiu/agenvoy/internal/filesystem"
-	utilsmsg "github.com/pardnchiu/agenvoy/internal/utils/msg"
 )
 
 // check is in list or not
@@ -103,28 +103,28 @@ func formatToolArgs(workDir, toolName, toolArgs string) (string, bool, error) {
 			Filename string `json:"filename"`
 		}
 		if err := json.Unmarshal([]byte(toolArgs), &e); err != nil {
-			return "", true, utilsmsg.Wrap(utilsmsg.Invalid, "json: Unmarshal", "write_file", err)
+			return "", true, msg.Wrap(msg.Invalid, "json: Unmarshal", "write_file", err)
 		}
 
 		// ! can not allow write_file with no path
 		path := strings.TrimSpace(e.Filename)
 		if path == "" {
-			return "", true, utilsmsg.New(utilsmsg.Invalid, "write_file filename", "empty; allow rules only target a file path")
+			return "", true, msg.New(msg.Invalid, "write_file filename", "empty; allow rules only target a file path")
 		}
 
 		return go_pkg_utils.AbsPath(workDir, path), true, nil
 
-	case "run_command", "background_command":
+	case "run_command":
 		var e struct {
 			Argv []string `json:"argv"`
 		}
 		if err := json.Unmarshal([]byte(toolArgs), &e); err != nil {
-			return "", true, utilsmsg.Wrap(utilsmsg.Invalid, "json.Unmarshal", "run_command", err)
+			return "", true, msg.Wrap(msg.Invalid, "json: Unmarshal", "run_command", err)
 		}
 
 		// ! can not allow run_command with no args
 		if len(e.Argv) == 0 {
-			return "", true, utilsmsg.New(utilsmsg.Invalid, "run_command argv", "empty; allow rules only target a command")
+			return "", true, msg.New(msg.Invalid, "run_command argv", "empty; allow rules only target a command")
 		}
 		return strings.Join(e.Argv, " "), true, nil
 
@@ -134,13 +134,13 @@ func formatToolArgs(workDir, toolName, toolArgs string) (string, bool, error) {
 			Method string `json:"method"`
 		}
 		if err := json.Unmarshal([]byte(toolArgs), &e); err != nil {
-			return "", true, utilsmsg.Wrap(utilsmsg.Invalid, "json.Unmarshal", "http_request", err)
+			return "", true, msg.Wrap(msg.Invalid, "json: Unmarshal", "http_request", err)
 		}
 
 		// ! can not allow http_request with no url
 		url := strings.TrimSpace(e.URL)
 		if url == "" {
-			return "", true, utilsmsg.New(utilsmsg.Invalid, "http_request url", "empty; allow rules only target a method and url")
+			return "", true, msg.New(msg.Invalid, "http_request url", "empty; allow rules only target a method and url")
 		}
 
 		method := strings.ToUpper(strings.TrimSpace(e.Method))

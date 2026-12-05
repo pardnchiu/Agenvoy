@@ -62,16 +62,9 @@ func (t TUI) showNewPromptPicker(name string) (TUI, tea.Cmd) {
 }
 
 func (t TUI) showNewCustomPopup(name string) (TUI, tea.Cmd) {
-	t.popup = &Popup{
-		kind:      popupText,
-		title:     "Session description",
-		multiline: true,
-		input:     newPopupInput("", true),
-		onConfirm: func(value string) any {
-			return SessionNewPromptSubmit{name: name, body: strings.TrimSpace(value)}
-		},
-	}
-	return t, nil
+	return t.openInput("Session description", "", "", inputMultiline, func(t TUI, value string) (tea.Model, tea.Cmd) {
+		return t.runCreateSession(name, value)
+	})
 }
 
 func (t TUI) runCreateSession(name, body string) (TUI, tea.Cmd) {

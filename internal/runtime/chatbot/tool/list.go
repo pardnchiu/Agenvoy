@@ -5,20 +5,22 @@ import (
 	"encoding/json"
 	"strings"
 
+	"github.com/pardnchiu/go-pkg/utils/msg"
+
 	"github.com/pardnchiu/agenvoy/internal/filesystem"
 	toolregister "github.com/pardnchiu/agenvoy/internal/tools/register"
 	tooltypes "github.com/pardnchiu/agenvoy/internal/tools/types"
 	"github.com/pardnchiu/agenvoy/internal/utils"
-	utilsmsg "github.com/pardnchiu/agenvoy/internal/utils/msg"
 )
 
 func registListChatbot() {
 	toolregister.Regist(toolregister.Def{
-		Name:        "list_chatbot",
-		SystemUse:   true,
+		Name:        "find_chatbots",
 		AlwaysAllow: true,
 		Concurrent:  true,
-		Description: `List authorized chats for the specified platform (Telegram or Discord).`,
+		Description: `Authorized chats or channels of one platform (Telegram or Discord), each with its id and name.
+Use for "which chats can you send to", "list my telegram groups / discord channels", and to get target_id before send_to_chatbot.
+Sending the message itself → send_to_chatbot.`,
 		Parameters: map[string]any{
 			"type": "object",
 			"properties": map[string]any{
@@ -31,7 +33,7 @@ func registListChatbot() {
 				Platform string `json:"platform"`
 			}
 			if err := json.Unmarshal(args, &params); err != nil {
-				return "", utilsmsg.Wrap(utilsmsg.Invalid, "json.Unmarshal", "", err)
+				return "", msg.Wrap(msg.Invalid, "json: Unmarshal", "", err)
 			}
 			platform, err := parsePlatform(strings.TrimSpace(params.Platform))
 			if err != nil {
@@ -52,7 +54,7 @@ func registListChatbot() {
 			}
 			raw, err := json.Marshal(entries)
 			if err != nil {
-				return "", utilsmsg.Wrap(utilsmsg.Internal, "json.Marshal", "", err)
+				return "", msg.Wrap(msg.Internal, "json: Marshal", "", err)
 			}
 			return string(raw), nil
 		},

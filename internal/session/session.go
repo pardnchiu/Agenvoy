@@ -9,12 +9,12 @@ import (
 
 	go_pkg_filesystem_reader "github.com/pardnchiu/go-pkg/filesystem/reader"
 	go_pkg_utils "github.com/pardnchiu/go-pkg/utils"
+	"github.com/pardnchiu/go-pkg/utils/msg"
 
 	"github.com/pardnchiu/agenvoy/internal/filesystem"
 	historystore "github.com/pardnchiu/agenvoy/internal/runtime/store"
 	configbot "github.com/pardnchiu/agenvoy/internal/session/config/bot"
 	"github.com/pardnchiu/agenvoy/internal/utils"
-	utilsmsg "github.com/pardnchiu/agenvoy/internal/utils/msg"
 )
 
 type NamedSession struct {
@@ -27,7 +27,7 @@ type NamedSession struct {
 func New(prefix string) (string, error) {
 	uuid := go_pkg_utils.UUID()
 	if uuid == "" {
-		return "", utilsmsg.New(utilsmsg.Internal, "go_pkg_utils.UUID", "no UUID generated")
+		return "", msg.New(msg.Internal, "go_pkg_utils: UUID", "no UUID generated")
 	}
 
 	sessionID := prefix + uuid
@@ -118,14 +118,14 @@ func GetLineSession(userID, groupID, roomID string) (string, error) {
 		configbot.ReplaceDefault(sessionID, botName)
 	}
 	if err := configbot.SetChannel(sessionID, target, "", "", ""); err != nil {
-		return "", utilsmsg.Trace("configbot.SetChannel", "", err)
+		return "", msg.Trace("configbot.SetChannel", "", err)
 	}
 	return sessionID, nil
 }
 
 func GetLineTarget(sessionID string) (string, error) {
 	if sessionID == "" {
-		return "", utilsmsg.New(utilsmsg.Invalid, "sessionID", "is required")
+		return "", msg.New(msg.Invalid, "sessionID", "is required")
 	}
 
 	chatID, _, _, _ := configbot.GetChannel(sessionID)

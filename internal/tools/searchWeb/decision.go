@@ -8,6 +8,7 @@ import (
 	"strings"
 
 	go_llm_router "github.com/pardnchiu/go-llm-router/core"
+	"github.com/pardnchiu/go-pkg/utils/msg"
 
 	"github.com/pardnchiu/agenvoy/internal/agents/decision"
 	"github.com/pardnchiu/agenvoy/internal/utils"
@@ -71,7 +72,7 @@ func keepRelated(ctx context.Context, objective, query, raw string) string {
 		"titles":  titles,
 	}, questions)
 	if err != nil {
-		slog.Debug("[Unavailable] search_web relevance check: keep results",
+		slog.Debug(msg.Text(msg.Unavailable, "search_web relevance check: keep results"),
 			slog.String("query", query),
 			slog.String("model", name),
 			slog.String("error", err.Error()))

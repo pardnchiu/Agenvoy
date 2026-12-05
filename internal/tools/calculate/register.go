@@ -5,10 +5,11 @@ import (
 	"context"
 	"encoding/json"
 
+	"github.com/pardnchiu/go-pkg/utils/msg"
+
 	toolregister "github.com/pardnchiu/agenvoy/internal/tools/register"
 	tooltypes "github.com/pardnchiu/agenvoy/internal/tools/types"
 	"github.com/pardnchiu/agenvoy/internal/utils"
-	utilsmsg "github.com/pardnchiu/agenvoy/internal/utils/msg"
 )
 
 func Register() {
@@ -36,24 +37,24 @@ Computes only, never looks up: a rate, price or live figure comes from its own t
 				Expressions []string `json:"expressions"`
 			}
 			if err := json.Unmarshal(args, &params); err != nil {
-				return "", utilsmsg.Wrap(utilsmsg.Invalid, "json.Unmarshal", "", err)
+				return "", msg.Wrap(msg.Invalid, "json: Unmarshal", "", err)
 			}
 			if len(params.Expressions) == 0 {
-				return "", utilsmsg.New(utilsmsg.Invalid, "expressions", "required")
+				return "", msg.New(msg.Invalid, "expressions", "required")
 			}
 
-			out := make(map[string]string, len(params.Expressions))
+			dic := make(map[string]string, len(params.Expressions))
 			for _, expr := range params.Expressions {
 				result, err := Calc(expr)
 				if err != nil {
 					result = "error: " + err.Error()
 				}
-				out[expr] = result
+				dic[expr] = result
 			}
 
-			raw, err := utils.MarshalPlain(out)
+			raw, err := utils.MarshalPlain(dic)
 			if err != nil {
-				return "", utilsmsg.Wrap(utilsmsg.Internal, "utils.MarshalPlain", "", err)
+				return "", msg.Wrap(msg.Internal, "utils: MarshalPlain", "", err)
 			}
 			return string(raw), nil
 		},

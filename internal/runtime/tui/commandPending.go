@@ -29,13 +29,6 @@ type PendingDeletePick struct {
 	label    string
 }
 
-type PendingDeleteConfirm struct {
-	id       string
-	taskHash string
-	label    string
-	yes      bool
-}
-
 func (t TUI) commandPending() (TUI, tea.Cmd, bool) {
 	sid := strings.TrimSpace(t.currentSessionID)
 	next, cmd := t.openLoading("/pending", func() *Popup { return pendingPopup(sid) })
@@ -100,23 +93,15 @@ func pendingPopup(sid string) *Popup {
 }
 
 func (t TUI) openPendingDeleteConfirm(msg PendingDeletePick) (TUI, tea.Cmd) {
-	t.popup = &Popup{
-		kind:     popupSingleSelect,
-		title:    "Drop pending task ?",
-		subtitle: msg.label,
-		options:  []string{"No", "Yes"},
-		values:   []string{"no", "yes"},
-		onConfirm: func(chosen string) any {
-			return PendingDeleteConfirm{id: msg.id, taskHash: msg.taskHash, label: msg.label, yes: chosen == "yes"}
-		},
-		onCancel: func() any {
-			return PendingDeleteConfirm{id: msg.id, taskHash: msg.taskHash, label: msg.label}
-		},
-	}
-	return t, nil
+	return t.openConfirmRemove("Drop pending task ?", msg.label,
+		func(t TUI) (TUI, tea.Cmd) { return t.runPendingDelete(msg) },
+		func(t TUI) (TUI, tea.Cmd) {
+			next, cmd, _ := t.commandPending()
+			return next, cmd
+		})
 }
 
-func (t TUI) runPendingDelete(msg PendingDeleteConfirm) (TUI, tea.Cmd) {
+func (t TUI) runPendingDelete(msg PendingDeletePick) (TUI, tea.Cmd) {
 	if _, ok := interactive.LoadPendingInfo(msg.id, msg.taskHash); !ok {
 		next, cmd, _ := t.commandPending()
 		return next, tea.Sequence(noPendingNotice(), cmd)

@@ -9,10 +9,10 @@ import (
 	"strings"
 
 	go_pkg_utils "github.com/pardnchiu/go-pkg/utils"
+	"github.com/pardnchiu/go-pkg/utils/msg"
 
 	agenttypes "github.com/pardnchiu/agenvoy/internal/agents/types"
 	"github.com/pardnchiu/agenvoy/internal/filesystem"
-	utilsmsg "github.com/pardnchiu/agenvoy/internal/utils/msg"
 )
 
 type BackgroundDeliver func(sessionID, jobID, id, result string)
@@ -48,7 +48,7 @@ func BackgroundAllowed(ctx context.Context) bool {
 
 func StartBackground(ctx context.Context, sessionID, taskHash, group, workDir string, goal BackgroundGoal, prefix, description string, run func(ctx context.Context, report func(string), log io.Writer) string) (string, error) {
 	if taskHash == "" || backgroundDeliver == nil {
-		return "", utilsmsg.New(utilsmsg.Unavailable, "background", "this request has no session task to resume; run it without background")
+		return "", msg.New(msg.Unavailable, "background", "this request has no session task to resume; run it without background")
 	}
 	if err := AcquireBackgroundSlot(sessionID); err != nil {
 		return "", err
@@ -58,13 +58,13 @@ func StartBackground(ctx context.Context, sessionID, taskHash, group, workDir st
 	logDir := filesystem.BackgroundDir(sessionID)
 	if err := os.MkdirAll(logDir, 0o700); err != nil {
 		ReleaseBackgroundSlot(sessionID)
-		return "", utilsmsg.Wrap(utilsmsg.Internal, "os.MkdirAll", logDir, err)
+		return "", msg.Wrap(msg.Internal, "os: MkdirAll", logDir, err)
 	}
 	logPath := filesystem.BackgroundLogPath(sessionID, id)
 	logFile, err := os.OpenFile(logPath, os.O_CREATE|os.O_WRONLY|os.O_TRUNC|os.O_APPEND, 0o600)
 	if err != nil {
 		ReleaseBackgroundSlot(sessionID)
-		return "", utilsmsg.Wrap(utilsmsg.Internal, "os.OpenFile", logPath, err)
+		return "", msg.Wrap(msg.Internal, "os: OpenFile", logPath, err)
 	}
 	removeLog := func() {
 		logFile.Close()
@@ -86,7 +86,7 @@ func StartBackground(ctx context.Context, sessionID, taskHash, group, workDir st
 		result := "failed: background task ended without a result"
 		defer func() {
 			if r := recover(); r != nil {
-				slog.Error("[Internal] background task: panic recovered",
+				slog.Error(msg.Text(msg.Internal, "background task: panic recovered"),
 					slog.String("session", sessionID),
 					slog.String("id", id),
 					slog.Any("panic", r))

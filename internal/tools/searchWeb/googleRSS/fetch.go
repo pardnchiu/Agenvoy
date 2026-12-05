@@ -11,9 +11,9 @@ import (
 	"time"
 
 	go_pkg_http "github.com/pardnchiu/go-pkg/http"
+	"github.com/pardnchiu/go-pkg/utils/msg"
 
 	"github.com/pardnchiu/agenvoy/internal/utils"
-	utilsmsg "github.com/pardnchiu/agenvoy/internal/utils/msg"
 )
 
 const path = "https://news.google.com/rss/search"
@@ -59,7 +59,7 @@ func fetch(ctx context.Context, reqPath string) (string, error) {
 		return "", err
 	}
 	if status != http.StatusOK {
-		return "", utilsmsg.New(utilsmsg.Upstream, "google news rss", "status %d", status)
+		return "", msg.New(msg.Upstream, "google news rss", "status %d", status)
 	}
 	if len(data.Channel.Items) == 0 {
 		return "[]", nil
@@ -77,7 +77,7 @@ func fetch(ctx context.Context, reqPath string) (string, error) {
 
 	raw, err := json.Marshal(items)
 	if err != nil {
-		return "", utilsmsg.Wrap(utilsmsg.Internal, "json.Marshal", "", err)
+		return "", msg.Wrap(msg.Internal, "json: Marshal", "", err)
 	}
 	return string(raw), nil
 }

@@ -4,6 +4,7 @@ import (
 	"log/slog"
 
 	go_pkg_sandbox "github.com/pardnchiu/go-pkg/sandbox"
+	"github.com/pardnchiu/go-pkg/utils/msg"
 
 	"github.com/pardnchiu/agenvoy/internal/agents"
 	agenttypes "github.com/pardnchiu/agenvoy/internal/agents/types"
@@ -13,12 +14,11 @@ import (
 	historystore "github.com/pardnchiu/agenvoy/internal/runtime/store"
 	"github.com/pardnchiu/agenvoy/internal/runtime/torii"
 	usagelog "github.com/pardnchiu/agenvoy/internal/session/usage"
-	utilsmsg "github.com/pardnchiu/agenvoy/internal/utils/msg"
 )
 
 func openLocal() (func(), error) {
 	if err := filesystem.OpenDB(); err != nil {
-		return nil, utilsmsg.Wrap(utilsmsg.Internal, "filesystem: OpenDB", "", err)
+		return nil, msg.Wrap(msg.Internal, "filesystem: OpenDB", "", err)
 	}
 	if err := historystore.New(); err != nil {
 		slog.Warn("historystore.New",
@@ -38,7 +38,7 @@ func openLocal() (func(), error) {
 		usagelog.Close()
 		historystore.Close()
 		filesystem.CloseDB()
-		return nil, utilsmsg.Wrap(utilsmsg.Internal, "torii: Init", "", err)
+		return nil, msg.Wrap(msg.Internal, "torii: Init", "", err)
 	}
 	if err := go_pkg_sandbox.CheckDependence(); err != nil {
 		slog.Error("sandbox.CheckDependence",

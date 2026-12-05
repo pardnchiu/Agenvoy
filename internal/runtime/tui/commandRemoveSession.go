@@ -20,42 +20,24 @@ import (
 
 type SessionDeletePick struct{ id string }
 
-type RemoveSessionConfirm struct {
-	ids []string
-	yes bool
-}
-
 func (t TUI) openSessionDeleteConfirm(id string) (TUI, tea.Cmd) {
 	label := utils.ShortenSessionID(id)
 	if name, _ := configbot.Get(id); name != "" && name != id {
 		label = name + " (" + label + ")"
 	}
 
-	t.popup = &Popup{
-		kind:     popupSingleSelect,
-		title:    "Remove " + label + " ?",
-		subtitle: "history, task history and action.log are deleted with it",
-		options:  []string{"No", "Yes"},
-		values:   []string{"no", "yes"},
-		onConfirm: func(chosen string) any {
-			return RemoveSessionConfirm{ids: []string{id}, yes: chosen == "yes"}
-		},
-		onCancel: func() any {
-			return RemoveSessionConfirm{ids: []string{id}}
-		},
-	}
-	return t, nil
+	return t.openConfirmRemove("Remove "+label+" ?", "history, task history and action.log are deleted with it",
+		func(t TUI) (TUI, tea.Cmd) { return t.runRemoveSession([]string{id}) },
+		func(t TUI) (TUI, tea.Cmd) {
+			next, cmd, _ := t.commandSessions(nil)
+			return next, cmd
+		})
 }
 
-func (t TUI) runRemoveSessionConfirm(msg RemoveSessionConfirm) (TUI, tea.Cmd) {
-	if !msg.yes {
-		next, cmd, _ := t.commandSessions(nil)
-		return next, cmd
-	}
-
+func (t TUI) runRemoveSession(ids []string) (TUI, tea.Cmd) {
 	removedCurrent := false
 	var removed []string
-	for _, sid := range msg.ids {
+	for _, sid := range ids {
 		deleteSessionHistKeys(sid)
 		if err := historystore.Clear(sid); err != nil {
 			slog.Warn("historystore.Clear",
@@ -82,7 +64,7 @@ func (t TUI) runRemoveSessionConfirm(msg RemoveSessionConfirm) (TUI, tea.Cmd) {
 	}
 
 	if removedCurrent {
-		fallback := pickAlternateSession(msg.ids...)
+		fallback := pickAlternateSession(ids...)
 		if fallback == "" {
 			created, err := session.New("cli-")
 			if err != nil {
@@ -111,7 +93,6 @@ func (t TUI) runRemoveSessionConfirm(msg RemoveSessionConfirm) (TUI, tea.Cmd) {
 	return t, tea.Sequence(
 		tea.ClearScreen,
 		tea.Println(headerBlock(t.daemonStatus, t.httpStatus, t.discordStatus, t.telegramStatus, t.lineStatus, t.currentSessionID)),
-		func() tea.Msg { return RemoveSessionConfirm{} },
 	)
 }
 

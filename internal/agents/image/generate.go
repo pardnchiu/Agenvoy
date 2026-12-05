@@ -1,4 +1,3 @@
-// * last modified: 26/11/18
 package image
 
 import (
@@ -13,10 +12,10 @@ import (
 	go_llm_router "github.com/pardnchiu/go-llm-router/core"
 	go_pkg_filesystem "github.com/pardnchiu/go-pkg/filesystem"
 	go_pkg_filesystem_reader "github.com/pardnchiu/go-pkg/filesystem/reader"
+	"github.com/pardnchiu/go-pkg/utils/msg"
 
 	"github.com/pardnchiu/agenvoy/internal/filesystem"
 	"github.com/pardnchiu/agenvoy/internal/tools/file/boundary"
-	utilsmsg "github.com/pardnchiu/agenvoy/internal/utils/msg"
 )
 
 var mimeExt = map[string]string{
@@ -38,7 +37,7 @@ type Request struct {
 func Generate(ctx context.Context, req Request) (string, error) {
 	prompt := strings.TrimSpace(req.Prompt)
 	if prompt == "" {
-		return "", utilsmsg.New(utilsmsg.Invalid, "prompt", "empty; describe the image to generate")
+		return "", msg.New(msg.Invalid, "prompt", "empty; describe the image to generate")
 	}
 
 	opts := go_llm_router.ImageOptions{
@@ -59,12 +58,12 @@ func Generate(ctx context.Context, req Request) (string, error) {
 		return "", err
 	}
 	if result == nil || result.B64 == "" {
-		return "", utilsmsg.New(utilsmsg.Upstream, name, "returned empty image; retry once, then ask the user to switch the image generation model")
+		return "", msg.New(msg.Upstream, name, "returned empty image; retry once, then ask the user to switch the image generation model")
 	}
 
 	raw, err := base64.StdEncoding.DecodeString(result.B64)
 	if err != nil {
-		return "", utilsmsg.Wrap(utilsmsg.Upstream, "base64.Decode", name, err)
+		return "", msg.Wrap(msg.Upstream, "base64: DecodeString", name, err)
 	}
 
 	path := outputPath(req, result.MimeType)
@@ -72,10 +71,10 @@ func Generate(ctx context.Context, req Request) (string, error) {
 		return "", err
 	}
 	if err := go_pkg_filesystem.CheckDir(filepath.Dir(path), true); err != nil {
-		return "", utilsmsg.Wrap(utilsmsg.Internal, "go_pkg_filesystem.CheckDir", filepath.Dir(path), err)
+		return "", msg.Wrap(msg.Internal, "go_pkg_filesystem: CheckDir", filepath.Dir(path), err)
 	}
 	if err := os.WriteFile(path, raw, 0600); err != nil {
-		return "", utilsmsg.Wrap(utilsmsg.Internal, "os.WriteFile", path, err)
+		return "", msg.Wrap(msg.Internal, "os: WriteFile", path, err)
 	}
 
 	out := fmt.Sprintf("saved: %s\nmodel: %s\nbytes: %d", path, name, len(raw))
@@ -87,14 +86,14 @@ func Generate(ctx context.Context, req Request) (string, error) {
 
 func readReference(path string) (string, string, error) {
 	if !filepath.IsAbs(path) {
-		return "", "", utilsmsg.New(utilsmsg.Invalid, "reference", "not an absolute path; pass the full path to the png/jpg/webp file")
+		return "", "", msg.New(msg.Invalid, "reference", "not an absolute path; pass the full path to the png/jpg/webp file")
 	}
 	if !go_pkg_filesystem_reader.Exists(path) {
-		return "", "", utilsmsg.New(utilsmsg.NotFound, path, "reference image does not exist; check the path, or leave reference blank to generate from the prompt alone")
+		return "", "", msg.New(msg.NotFound, path, "reference image does not exist; check the path, or leave reference blank to generate from the prompt alone")
 	}
 	raw, err := os.ReadFile(path)
 	if err != nil {
-		return "", "", utilsmsg.Wrap(utilsmsg.Internal, "os.ReadFile", path, err)
+		return "", "", msg.Wrap(msg.Internal, "os: ReadFile", path, err)
 	}
 
 	mime := "image/png"
@@ -110,25 +109,25 @@ func readReference(path string) (string, string, error) {
 func generateSend(ctx context.Context, prompt string, opts go_llm_router.ImageOptions) (*go_llm_router.ImageResult, string, error) {
 	name := Model()
 	if name == "" {
-		return nil, "", utilsmsg.New(utilsmsg.Unavailable, "image generation model", "not configured; ask the user to select one")
+		return nil, "", msg.New(msg.Unavailable, "image generation model", "not configured; ask the user to select one")
 	}
 	if !strings.Contains(name, "@") {
 		name += "@"
 	}
 
-	agent, err := new(ctx, name)
+	agent, err := newAgent(ctx, name)
 	if err != nil {
 		return nil, name, err
 	}
 
 	img, ok := agent.(go_llm_router.ImageAgent)
 	if !ok {
-		return nil, name, utilsmsg.New(utilsmsg.Invalid, name, "configured but not an image generation model; ask the user to reconfigure it")
+		return nil, name, msg.New(msg.Invalid, name, "configured but not an image generation model; ask the user to reconfigure it")
 	}
 
 	result, err := img.GenerateImage(ctx, prompt, opts)
 	if err != nil {
-		return nil, name, utilsmsg.Wrap(utilsmsg.Upstream, "GenerateImage", name, err)
+		return nil, name, msg.Wrap(msg.Upstream, "go_llm_router: GenerateImage", name, err)
 	}
 	return result, name, nil
 }

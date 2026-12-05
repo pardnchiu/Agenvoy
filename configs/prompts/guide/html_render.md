@@ -2,11 +2,11 @@ One self-contained HTML file — report, dashboard, chart, diagram: no build ste
 
 ### 1. Gallery first
 
-- **List** before writing any tag: `html_template(mode="list")` returns one entry per page with `name`, `category`, `title`, `desc`.
+- **List** before writing any tag: `read_html_templates(mode="list")` returns one entry per page with `name`, `category`, `title`, `desc`.
 - **Match on shape, not subject**: what the reader does with the page — skim a status, compare options, follow a flow, click through a mock, answer questions before merging. `unknowns/*` entries surface what the reader has not decided yet.
 - **Something fits** (close enough counts) → §3.
 - **Nothing fits** → §4, after naming the two closest entries and why each falls short.
-- **`html_template` failed** → §4 without comment.
+- **`read_html_templates` failed** → §4 without comment.
 
 ### 2. QuickUI — every page, both branches
 
@@ -52,7 +52,7 @@ Mount once at the end of `<body>`, after every library script (and after `T` on 
 
 ### 3. An example fits — copy it
 
-1. `html_template(mode="read", name=...)`.
+1. `read_html_templates(mode="read", name=...)`.
 2. Copy its `<link rel="stylesheet">` tag into your page.
 3. Replace the content in place, keeping class names and block order: every figure, row and label moves into the data object, and repeated blocks become one `:for` element.
 4. Save with `write_result`; the content starts with `<!DOCTYPE html>`.

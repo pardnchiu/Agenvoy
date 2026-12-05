@@ -1,4 +1,3 @@
-// * last modified: 26/11/18
 package audio
 
 import (
@@ -6,9 +5,9 @@ import (
 	"strings"
 
 	go_llm_router "github.com/pardnchiu/go-llm-router/core"
+	"github.com/pardnchiu/go-pkg/utils/msg"
 
 	"github.com/pardnchiu/agenvoy/configs"
-	utilsmsg "github.com/pardnchiu/agenvoy/internal/utils/msg"
 )
 
 type STTRequest struct {
@@ -19,10 +18,10 @@ type STTRequest struct {
 func Transcribe(ctx context.Context, req STTRequest) (string, error) {
 	name := Model(STT)
 	if name == "" {
-		return "", utilsmsg.New(utilsmsg.Unavailable, "speech-to-text model", "not configured; ask the user to select one")
+		return "", msg.New(msg.Unavailable, "speech-to-text model", "not configured; ask the user to select one")
 	}
 
-	agent, err := new(ctx, name)
+	agent, err := newAgent(ctx, name)
 	if err != nil {
 		return "", err
 	}
@@ -30,7 +29,7 @@ func Transcribe(ctx context.Context, req STTRequest) (string, error) {
 	// NOTE: 限制為 STTAgent, 防呆
 	stt, ok := agent.(go_llm_router.STTAgent)
 	if !ok {
-		return "", utilsmsg.New(utilsmsg.Invalid, name, "configured but not a speech-to-text model; ask the user to reconfigure it")
+		return "", msg.New(msg.Invalid, name, "configured but not a speech-to-text model; ask the user to reconfigure it")
 	}
 
 	result, err := stt.Transcribe(ctx, req.Audio, go_llm_router.STTOptions{
@@ -38,7 +37,7 @@ func Transcribe(ctx context.Context, req STTRequest) (string, error) {
 		MimeType: req.MimeType,
 	})
 	if err != nil {
-		return "", utilsmsg.Wrap(utilsmsg.Upstream, "Transcribe", name, err)
+		return "", msg.Wrap(msg.Upstream, "go_llm_router: Transcribe", name, err)
 	}
 	return result.Text, nil
 }

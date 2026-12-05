@@ -9,6 +9,7 @@ import (
 	go_pkg_filesystem "github.com/pardnchiu/go-pkg/filesystem"
 	go_pkg_filesystem_reader "github.com/pardnchiu/go-pkg/filesystem/reader"
 	go_pkg_utils "github.com/pardnchiu/go-pkg/utils"
+	"github.com/pardnchiu/go-pkg/utils/msg"
 
 	"github.com/pardnchiu/agenvoy/configs"
 	"github.com/pardnchiu/agenvoy/internal/agents/exec"
@@ -17,7 +18,6 @@ import (
 	sessionconfigbot "github.com/pardnchiu/agenvoy/internal/session/config/bot"
 	"github.com/pardnchiu/agenvoy/internal/tools/file/boundary"
 	"github.com/pardnchiu/agenvoy/internal/tools/interactive"
-	utilsmsg "github.com/pardnchiu/agenvoy/internal/utils/msg"
 )
 
 type SendInput struct {
@@ -39,7 +39,7 @@ type SendInput struct {
 func Send(ctx context.Context, in SendInput) (string, <-chan agentstypes.Event, error) {
 	content := strings.TrimSpace(in.Content)
 	if content == "" {
-		return "", nil, utilsmsg.New(utilsmsg.Invalid, "content", "required")
+		return "", nil, msg.New(msg.Invalid, "content", "required")
 	}
 	workDir, err := ResolveWorkDir(in.WorkDir)
 	if err != nil {
@@ -118,13 +118,13 @@ func ResolveWorkDir(input string) (string, error) {
 
 	workDir, err := go_pkg_filesystem.AbsPath(home, dir, go_pkg_filesystem.AbsPathOption{})
 	if err != nil {
-		return "", utilsmsg.New(utilsmsg.Invalid, "work_dir", "%q cannot be resolved: %w", dir, err)
+		return "", msg.New(msg.Invalid, "work_dir", "%q cannot be resolved: %w", dir, err)
 	}
 	if !go_pkg_filesystem_reader.Exists(workDir) {
-		return "", utilsmsg.New(utilsmsg.NotFound, "work_dir", "%q", dir)
+		return "", msg.New(msg.NotFound, "work_dir", "%q", dir)
 	}
 	if !go_pkg_filesystem_reader.IsDir(workDir) {
-		return "", utilsmsg.New(utilsmsg.Invalid, "work_dir", "%q: not a directory", dir)
+		return "", msg.New(msg.Invalid, "work_dir", "%q: not a directory", dir)
 	}
 	return workDir, nil
 }

@@ -7,12 +7,12 @@ import (
 	"time"
 
 	"github.com/gin-gonic/gin"
+	"github.com/pardnchiu/go-pkg/utils/msg"
 
 	go_pkg_filesystem "github.com/pardnchiu/go-pkg/filesystem"
 	go_pkg_filesystem_reader "github.com/pardnchiu/go-pkg/filesystem/reader"
 
 	"github.com/pardnchiu/agenvoy/internal/filesystem"
-	utilsmsg "github.com/pardnchiu/agenvoy/internal/utils/msg"
 )
 
 const (
@@ -41,12 +41,12 @@ func GetDaemonLog() gin.HandlerFunc {
 		}
 		limit, err := strconv.Atoi(c.DefaultQuery("limit", "0"))
 		if err != nil || limit < 0 {
-			c.JSON(http.StatusBadRequest, gin.H{"error": utilsmsg.New(utilsmsg.Invalid, "limit", "must be a non-negative integer").Error()})
+			c.JSON(http.StatusBadRequest, gin.H{"error": msg.New(msg.Invalid, "limit", "must be a non-negative integer").Error()})
 			return
 		}
 		before, err := strconv.Atoi(c.DefaultQuery("before", "-1"))
 		if err != nil || before < -1 {
-			c.JSON(http.StatusBadRequest, gin.H{"error": utilsmsg.New(utilsmsg.Invalid, "before", "must be a non-negative integer").Error()})
+			c.JSON(http.StatusBadRequest, gin.H{"error": msg.New(msg.Invalid, "before", "must be a non-negative integer").Error()})
 			return
 		}
 		keyword := strings.ToLower(strings.TrimSpace(c.Query("keyword")))
@@ -75,14 +75,14 @@ func daemonRange(fromArg, toArg string) (time.Time, time.Time, error) {
 	if arg := strings.TrimSpace(fromArg); arg != "" {
 		at, err := time.ParseInLocation(daemonArgLayout, arg, time.Local)
 		if err != nil {
-			return from, to, utilsmsg.New(utilsmsg.Invalid, "from", "must be yyyy-MM-dd-HH-mm")
+			return from, to, msg.New(msg.Invalid, "from", "must be yyyy-MM-dd-HH-mm")
 		}
 		from = at
 	}
 	if arg := strings.TrimSpace(toArg); arg != "" {
 		at, err := time.ParseInLocation(daemonArgLayout, arg, time.Local)
 		if err != nil {
-			return from, to, utilsmsg.New(utilsmsg.Invalid, "to", "must be yyyy-MM-dd-HH-mm")
+			return from, to, msg.New(msg.Invalid, "to", "must be yyyy-MM-dd-HH-mm")
 		}
 		to = at
 	}

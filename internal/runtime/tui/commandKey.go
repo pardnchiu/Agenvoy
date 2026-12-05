@@ -20,18 +20,8 @@ type KeySelect struct {
 	key string
 }
 
-type KeySubmit struct {
-	key   string
-	value string
-}
-
 type KeyDeletePick struct {
 	key string
-}
-
-type KeyDeleteConfirm struct {
-	key string
-	yes bool
 }
 
 func (t TUI) commandKey(parts []string) (TUI, tea.Cmd, bool) {
@@ -78,20 +68,12 @@ func keyPopup() *Popup {
 }
 
 func (t TUI) openKeyDeleteConfirm(key string) (TUI, tea.Cmd) {
-	t.popup = &Popup{
-		kind:     popupSingleSelect,
-		title:    "Delete " + key + " ?",
-		subtitle: "removed from the OS keychain and from the recorded key list",
-		options:  []string{"No", "Yes"},
-		values:   []string{"no", "yes"},
-		onConfirm: func(chosen string) any {
-			return KeyDeleteConfirm{key: key, yes: chosen == "yes"}
-		},
-		onCancel: func() any {
-			return KeyDeleteConfirm{key: key}
-		},
-	}
-	return t, nil
+	return t.openConfirmRemove("Delete "+key+" ?", "removed from the OS keychain and from the recorded key list",
+		func(t TUI) (TUI, tea.Cmd) { return t.runKeyDelete(key) },
+		func(t TUI) (TUI, tea.Cmd) {
+			next, cmd, _ := t.commandKey(nil)
+			return next, cmd
+		})
 }
 
 func (t TUI) runKeyDelete(key string) (TUI, tea.Cmd) {
@@ -111,14 +93,14 @@ func (t TUI) runKeyDelete(key string) (TUI, tea.Cmd) {
 }
 
 func (t TUI) openKeyValuePrompt(key string) (TUI, tea.Cmd) {
-	t.popup = &Popup{
-		kind:     popupText,
-		title:    "/key " + key,
-		input:    newPopupInput("", false),
-		subtitle: "Enter new value  Enter to submit  Esc to cancel",
-		onConfirm: func(value string) any {
-			return KeySubmit{key: key, value: strings.TrimSpace(value)}
-		},
-	}
-	return t, nil
+	return t.openInput("/key "+key, "Enter new value  Enter to submit  Esc to cancel", "", inputLine, func(t TUI, value string) (tea.Model, tea.Cmd) {
+		if value == "" {
+			return t, notice(msgError(fmt.Sprintf("key %s: value is required", key)) + "\n")
+		}
+		if err := keychain.Set(key, value); err != nil {
+			return t, notice(msgError(fmt.Sprintf("keychain.Set %s: %v", key, err)) + "\n")
+		}
+		slog.Debug("key updated", slog.String("key", key))
+		return t, nil
+	})
 }

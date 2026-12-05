@@ -6,7 +6,6 @@ import (
 	"log/slog"
 	"net/url"
 	"sort"
-	"strings"
 	"time"
 
 	tea "github.com/charmbracelet/bubbletea"
@@ -25,21 +24,14 @@ type RolePick struct {
 	name string
 }
 
+type RoleRemovePick struct {
+	name string
+}
+
 type RoleLoaded struct {
 	name    string
 	content string
 	err     error
-}
-
-type RoleTitleSubmit struct {
-	origin string
-	title  string
-}
-
-type RoleBodySubmit struct {
-	origin string
-	title  string
-	body   string
 }
 
 type RoleSaved struct {
@@ -84,7 +76,27 @@ func rolePopup() *Popup {
 		onConfirm: func(chosen string) any {
 			return RolePick{name: chosen}
 		},
+		onDelete: func(chosen string) any {
+			return RoleRemovePick{name: chosen}
+		},
+		canDelete: func(chosen string) bool { return chosen != "" },
 	}
+}
+
+func (t TUI) openRoleRemoveConfirm(name string) (TUI, tea.Cmd) {
+	return t.openConfirmRemove("Remove "+name+" ?", "the role file is deleted",
+		func(t TUI) (TUI, tea.Cmd) {
+			ctx, cancel := context.WithTimeout(context.Background(), roleTimeout)
+			defer cancel()
+			if _, err := daemon.Delete[map[string]any](ctx, "/v1/role", map[string]any{"name": name}); err != nil {
+				return t, notice(msgError(fmt.Sprintf("role remove %s: %v", name, err)) + "\n")
+			}
+			return t, nil
+		},
+		func(t TUI) (TUI, tea.Cmd) {
+			next, cmd, _ := t.commandRole()
+			return next, cmd
+		})
 }
 
 func (t TUI) runRolePick(msg RolePick) (TUI, tea.Cmd) {
@@ -116,57 +128,45 @@ func (t TUI) runRoleLoaded(msg RoleLoaded) (TUI, tea.Cmd) {
 }
 
 func (t TUI) showRoleTitlePopup(origin, title string) (TUI, tea.Cmd) {
-	t.popup = &Popup{
-		kind:  popupText,
-		title: "role title",
-		input: newPopupInput(title, false),
-		onConfirm: func(value string) any {
-			return RoleTitleSubmit{origin: origin, title: strings.TrimSpace(value)}
-		},
-	}
-	return t, nil
+	return t.openInput("role title", "", title, inputLine, func(t TUI, value string) (tea.Model, tea.Cmd) {
+		return t.runRoleTitleSubmit(origin, value)
+	})
 }
 
-func (t TUI) runRoleTitleSubmit(msg RoleTitleSubmit) (TUI, tea.Cmd) {
-	if msg.title == "" {
+func (t TUI) runRoleTitleSubmit(origin, title string) (TUI, tea.Cmd) {
+	if title == "" {
 		t.roleBodyDraft = ""
 		return t, notice(msgError("role title required") + "\n")
 	}
-	return t.showRoleBodyPopup(msg.origin, msg.title)
+	return t.showRoleBodyPopup(origin, title)
 }
 
 func (t TUI) showRoleBodyPopup(origin, title string) (TUI, tea.Cmd) {
-	t.popup = &Popup{
-		kind:      popupText,
-		title:     fmt.Sprintf("role description (%s)", title),
-		multiline: true,
-		input:     newPopupInput(t.roleBodyDraft, true),
-		onConfirm: func(value string) any {
-			return RoleBodySubmit{origin: origin, title: title, body: value}
-		},
-	}
+	draft := t.roleBodyDraft
 	t.roleBodyDraft = ""
-	return t, nil
+	return t.openInput(fmt.Sprintf("role description (%s)", title), "", draft, inputMultiline, func(t TUI, value string) (tea.Model, tea.Cmd) {
+		return t, t.roleSaveCmd(origin, title, value)
+	})
 }
 
-func (t TUI) roleSaveCmd(msg RoleBodySubmit) tea.Cmd {
+func (t TUI) roleSaveCmd(origin, title, body string) tea.Cmd {
 	return func() tea.Msg {
 		ctx, cancel := context.WithTimeout(context.Background(), roleTimeout)
 		defer cancel()
 
 		var out roleEntry
 		var err error
-		if msg.origin == "" {
-			out, err = daemon.Post[roleEntry](ctx, "/v1/role", map[string]any{"name": msg.title, "content": msg.body})
+		if origin == "" {
+			out, err = daemon.Post[roleEntry](ctx, "/v1/role", map[string]any{"name": title, "content": body})
 		} else {
-			body := map[string]any{"name": msg.origin, "content": msg.body}
-			if msg.title != msg.origin {
-				body["rename"] = msg.title
+			body := map[string]any{"name": origin, "content": body}
+			if title != origin {
+				body["rename"] = title
 			}
 			out, err = daemon.Patch[roleEntry](ctx, "/v1/role", body)
 		}
 		if err != nil {
-			return RoleSaved{name: msg.title, err: err}
+			return RoleSaved{name: title, err: err}
 		}
 		return RoleSaved{name: out.Name}
 	}

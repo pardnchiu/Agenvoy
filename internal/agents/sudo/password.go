@@ -7,7 +7,7 @@ import (
 	"strings"
 	"time"
 
-	utilsmsg "github.com/pardnchiu/agenvoy/internal/utils/msg"
+	"github.com/pardnchiu/go-pkg/utils/msg"
 )
 
 const (
@@ -32,7 +32,7 @@ func Verify(ctx context.Context, password string) error {
 		return nil
 	}
 	if password == "" {
-		return utilsmsg.New(utilsmsg.Invalid, "password", "is required")
+		return msg.New(msg.Invalid, "password", "is required")
 	}
 
 	verifyCtx, cancel := context.WithTimeout(ctx, verifyTimeout)
@@ -45,10 +45,10 @@ func Verify(ctx context.Context, password string) error {
 		return nil
 	}
 	if verifyCtx.Err() != nil {
-		return utilsmsg.New(utilsmsg.Timeout, "password check", "timed out")
+		return msg.New(msg.Timeout, "password check", "timed out")
 	}
 	if strings.Contains(strings.ToLower(string(out)), "incorrect password") {
-		return utilsmsg.New(utilsmsg.Denied, "password", "incorrect password")
+		return msg.New(msg.Denied, "password", "incorrect password")
 	}
-	return utilsmsg.New(utilsmsg.Internal, "password check", "failed")
+	return msg.New(msg.Internal, "password check", "failed")
 }

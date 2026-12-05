@@ -6,21 +6,21 @@ import (
 	"log/slog"
 	"strings"
 
+	"github.com/pardnchiu/go-pkg/utils/msg"
+
 	"github.com/pardnchiu/agenvoy/internal/agents/exec/memory"
 	toolregister "github.com/pardnchiu/agenvoy/internal/tools/register"
 	tooltypes "github.com/pardnchiu/agenvoy/internal/tools/types"
-	utilsmsg "github.com/pardnchiu/agenvoy/internal/utils/msg"
 )
 
-func registWriteError() {
+func registStoreError() {
 	toolregister.Regist(toolregister.Def{
-		Name:        "write_error",
-		SystemUse:   true,
+		Name:        "store_error",
 		AlwaysAllow: true,
 		Concurrent:  true,
-		Description: `Stores a tool failure together with the fix that resolved it, so a later error_history search finds it; returns "recorded".
+		Description: `Stores a tool failure together with the fix that resolved it, so a later read_history(target=error) search finds it; returns "recorded".
 Use once a non-trivial fix is confirmed working, and when a failed tool result's next: hint asks for it.
-Looking up past failures and their fixes → error_history.`,
+Looking up past failures and their fixes → read_history(target=error).`,
 		Parameters: map[string]any{
 			"type": "object",
 			"properties": map[string]any{
@@ -66,7 +66,7 @@ Looking up past failures and their fixes → error_history.`,
 				Outcome  string   `json:"outcome"`
 			}
 			if err := json.Unmarshal(args, &params); err != nil {
-				return "", utilsmsg.Wrap(utilsmsg.Invalid, "json.Unmarshal", "", err)
+				return "", msg.Wrap(msg.Invalid, "json: Unmarshal", "", err)
 			}
 
 			record := memory.Record{
@@ -83,7 +83,7 @@ Looking up past failures and their fixes → error_history.`,
 			saveCtx := context.WithoutCancel(ctx)
 			go func() {
 				if _, err := memory.Save(saveCtx, e.SessionID, record); err != nil {
-					slog.Debug("write_error: memory.Save",
+					slog.Debug("store_error: memory.Save",
 						slog.String("tool", record.ToolName),
 						slog.String("error", err.Error()))
 				}
@@ -96,15 +96,15 @@ Looking up past failures and their fixes → error_history.`,
 func requireRecord(r memory.Record) error {
 	switch {
 	case r.ToolName == "":
-		return utilsmsg.New(utilsmsg.Invalid, "tool_name", "required")
+		return msg.New(msg.Invalid, "tool_name", "required")
 	case len(r.Keywords) == 0:
-		return utilsmsg.New(utilsmsg.Invalid, "keywords", "required")
+		return msg.New(msg.Invalid, "keywords", "required")
 	case r.Symptom == "":
-		return utilsmsg.New(utilsmsg.Invalid, "symptom", "required")
+		return msg.New(msg.Invalid, "symptom", "required")
 	case r.Action == "":
-		return utilsmsg.New(utilsmsg.Invalid, "action", "required")
+		return msg.New(msg.Invalid, "action", "required")
 	case r.Outcome == "":
-		return utilsmsg.New(utilsmsg.Invalid, "outcome", "required")
+		return msg.New(msg.Invalid, "outcome", "required")
 	}
 	return nil
 }

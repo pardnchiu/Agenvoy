@@ -10,8 +10,7 @@ import (
 
 	"github.com/charmbracelet/bubbles/spinner"
 	tea "github.com/charmbracelet/bubbletea"
-
-	"github.com/pardnchiu/go-pkg/filesystem/keychain"
+	"github.com/pardnchiu/go-pkg/utils/msg"
 
 	"github.com/pardnchiu/agenvoy/internal/agents"
 	execchatbot "github.com/pardnchiu/agenvoy/internal/agents/exec/chatbot"
@@ -22,10 +21,11 @@ import (
 	"github.com/pardnchiu/agenvoy/internal/session/config"
 	configbot "github.com/pardnchiu/agenvoy/internal/session/config/bot"
 	sessiontui "github.com/pardnchiu/agenvoy/internal/session/tui"
-	utilsmsg "github.com/pardnchiu/agenvoy/internal/utils/msg"
 )
 
 type popupScreenReady struct{}
+
+var errNoPopup = msg.New(msg.Invalid, "pending request", "no popup for this request")
 
 func (t TUI) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	if state, ok := msg.(daemonState); ok {
@@ -113,6 +113,17 @@ func (t TUI) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			return t.runMcpOAuthPaste(msg)
 		case RoutingTabLoaded:
 			return t.runRoutingTabLoaded(msg)
+		case SkillsInstallDone:
+			return t.runSkillsInstallDone(msg)
+		case ModelSelectApply:
+			t.popup = nil
+			next, cmd := t.update(msg.next)
+			nt, ok := next.(TUI)
+			if !ok || nt.popup != nil {
+				return next, cmd
+			}
+			nt, refresh, _ := nt.modelPopup(msg.tab)
+			return nt, tea.Batch(cmd, refresh)
 		case PopupLoaded:
 			return t.runPopupLoaded(msg)
 		case LogStream:
@@ -201,10 +212,11 @@ func (t TUI) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 				}
 				return t, nil
 			}
-			if t.textarea.Value() != "" {
+			if t.textarea.Value() != "" || t.bashMode {
 				t.textarea.Reset()
 				t.textarea.SetHeight(1)
 				t.inputHistoryIdx = -1
+				t.bashMode = false
 				return t, nil
 			}
 			if popup := backgroundCancelPopup(t.currentSessionID); popup != nil {
@@ -213,6 +225,10 @@ func (t TUI) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			}
 
 		case tea.KeyRunes:
+			if !t.running && !t.bashMode && t.selector == nil && t.textarea.Value() == "" && string(msg.Runes) == "!" {
+				t.bashMode = true
+				return t, nil
+			}
 			if !t.running && t.selector == nil && strings.TrimSpace(t.textarea.Value()) == "" {
 				switch string(msg.Runes) {
 				case "W":
@@ -243,6 +259,12 @@ func (t TUI) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 				case "P":
 					return t.commandWorkDir(), nil
 				}
+			}
+
+		case tea.KeyBackspace:
+			if t.bashMode && t.textarea.Value() == "" {
+				t.bashMode = false
+				return t, nil
 			}
 
 		case tea.KeyUp:
@@ -318,6 +340,10 @@ func (t TUI) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			if content == "" {
 				return t, nil
 			}
+			if t.bashMode {
+				raw, content = "! "+raw, "! "+content
+				t.bashMode = false
+			}
 			if t.connecting && (!strings.HasPrefix(content, "/") || noMatches(content)) {
 				return t, nil
 			}
@@ -353,7 +379,7 @@ func (t TUI) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 					return t, notice(msgWarn("empty command after !") + "\n")
 				}
 				go runShell(command, t.cwd, "")
-				return t, tea.Batch(tea.Println(messageBlock(raw)+"\n"), t.spinner.Tick)
+				return t, tea.Batch(tea.Println(messageBlock(raw, t.width)+"\n"), t.spinner.Tick)
 			}
 
 			payload := &ipc.Payload{Input: raw, WorkDir: t.cwd, AllowAll: t.allowAll}
@@ -361,7 +387,7 @@ func (t TUI) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 
 			t.gap = true
 			cmds = append(cmds,
-				tea.Println(messageBlock(raw)),
+				tea.Println(messageBlock(raw, t.width)),
 				t.spinner.Tick,
 			)
 			return t, tea.Batch(cmds...)
@@ -381,9 +407,6 @@ func (t TUI) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 
 	case shellPassword:
 		return t.openShellPassword(msg)
-
-	case shellSudo:
-		return t.startShellSudo(msg)
 
 	case agentExecDone:
 		t.running = false
@@ -438,7 +461,7 @@ func (t TUI) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	case Pending:
 		popup := newPopup(msg)
 		if popup == nil {
-			resolvePending(msg.id, runtime.Reply{Error: utilsmsg.New(utilsmsg.Invalid, "pending request", "no popup for this request")})
+			resolvePending(msg.id, runtime.Reply{Error: errNoPopup})
 			return t, nil
 		}
 
@@ -491,15 +514,6 @@ func (t TUI) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	case McpRemovePick:
 		return t.openMcpRemoveConfirm(msg.server)
 
-	case McpRemoveConfirm:
-		if !msg.yes {
-			next, cmd, _ := t.commandMcp(nil)
-			return next, cmd
-		}
-		next, cmd := t.runMcpRemove(msg.server)
-		next, _, _ = next.commandMcp(nil)
-		return next, cmd
-
 	case McpReconnectDone:
 		if msg.err != nil {
 			return t, notice(msgError(fmt.Sprintf("%s reconnect: %v", msg.server, msg.err)) + "\n")
@@ -510,30 +524,14 @@ func (t TUI) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	case McpPermissionPick:
 		return t.runMcpPermissionPick(msg)
 
-	case SkillsInstallPick:
-		return t.runSkillsInstallPick(msg)
+	case SkillRemovePick:
+		return t.openSkillRemoveConfirm(msg.name)
 
 	case SkillsInstallDone:
 		return t.runSkillsInstallDone(msg)
 
-	case SkillSourcePick:
-		return t.runSkillSourcePick(msg)
-
 	case McpOAuthPaste:
 		return t.runMcpOAuthPaste(msg)
-
-	case McpAddName:
-		if msg.name == "" {
-			t.mcpAdd = nil
-			return t, notice(msgError("mcp name required") + "\n")
-		}
-		if !isValidMcpServerName(msg.name) {
-			t.mcpAdd = nil
-			return t, notice(msgError("mcp name must match [A-Za-z0-9_-]") + "\n")
-		}
-		t.mcpAdd.name = msg.name
-		next, cmd := t.openMcpAddTransport()
-		return next, cmd
 
 	case McpAddTransport:
 		t.mcpAdd.transport = msg.transport
@@ -547,33 +545,6 @@ func (t TUI) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		}
 		t.mcpAdd = nil
 		return t, nil
-
-	case McpAddCommand:
-		if msg.command == "" {
-			t.mcpAdd = nil
-			return t, notice(msgError("command required") + "\n")
-		}
-		t.mcpAdd.command = msg.command
-		next, cmd := t.openMcpAddArgs()
-		return next, cmd
-
-	case McpAddArgs:
-		t.mcpAdd.args = parseArgsCSV(msg.raw)
-		next, cmd := t.openMcpAddEnv()
-		return next, cmd
-
-	case McpAddEnv:
-		t.mcpAdd.env = parseKV(msg.raw)
-		return t.finalizeMcpAdd()
-
-	case McpAddURL:
-		if msg.url == "" {
-			t.mcpAdd = nil
-			return t, notice(msgError("url required") + "\n")
-		}
-		t.mcpAdd.url = msg.url
-		next, cmd := t.openMcpAddAuthMethod()
-		return next, cmd
 
 	case McpAddAuthMethod:
 		switch msg.method {
@@ -592,34 +563,11 @@ func (t TUI) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		t.mcpAdd = nil
 		return t, nil
 
-	case McpAddBearerToken:
-		t.mcpAdd.headers = bearerAuthorizationHeader(msg.token)
-		return t.openMcpAddExtraHeaders()
-
-	case McpAddAPIKeyHeader:
-		t.mcpAdd.authHeaderName = msg.header
-		if t.mcpAdd.authHeaderName == "" {
-			t.mcpAdd.authHeaderName = "X-API-Key"
-		}
-		return t.openMcpAddAPIKeyValue(t.mcpAdd.authHeaderName)
-
-	case McpAddAPIKeyValue:
-		t.mcpAdd.headers = apiKeyHeader(t.mcpAdd.authHeaderName, msg.value)
-		return t.openMcpAddExtraHeaders()
-
-	case McpAddBasicToken:
-		t.mcpAdd.headers = basicAuthorizationHeader(msg.token)
-		return t.openMcpAddExtraHeaders()
-
 	case McpAddExtraHeaders:
 		if !msg.yes {
 			return t.finalizeMcpAdd()
 		}
 		return t.openMcpAddHeaders()
-
-	case McpAddHeaders:
-		t.mcpAdd.headers = mergeMcpHeaders(t.mcpAdd.headers, parseKV(msg.raw))
-		return t.finalizeMcpAdd()
 
 	case McpAddSaved:
 		if msg.err != nil {
@@ -631,21 +579,6 @@ func (t TUI) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		}
 		slog.Debug("mcp added", slog.String("server", msg.name))
 		return t.reconnectMcpServer(msg.name)
-
-	case McpClientID:
-		if msg.id == "" {
-			t.mcpClient = nil
-			return t, notice(msgError("client id required") + "\n")
-		}
-		t.mcpClient.id = msg.id
-		return t.openMcpClientSecret()
-
-	case McpClientSecret:
-		t.mcpClient.secret = msg.secret
-		return t.openMcpClientRedirect()
-
-	case McpClientRedirect:
-		return t.runMcpClientSave(msg.uri)
 
 	case McpOAuthInfo:
 		return t.runMcpOAuthInfo(msg)
@@ -667,28 +600,12 @@ func (t TUI) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		next, cmd := t.openModelRemoveConfirm(msg.name)
 		return next, cmd
 
-	case ModelRemoveConfirm:
-		if !msg.yes {
-			next, cmd, _ := t.commandModel(nil)
-			return next, cmd
-		}
-		next, cmd := t.runModelRemove(msg.name)
-		next, _, _ = next.commandModel(nil)
-		return next, cmd
-
 	case BotFieldPick:
 		sid := strings.TrimSpace(t.currentSessionID)
 		if sid == "" {
 			return t, notice(msgError("no current session") + "\n")
 		}
 		next, cmd := t.openBotField(sid, msg.field)
-		return next, cmd
-
-	case BotFieldSubmit:
-		return t.runBotFieldSubmit(msg)
-
-	case BotCustomSubmit:
-		next, cmd := t.showBotCustomPopup(msg.name, msg.selfID)
 		return next, cmd
 
 	case BotPromptSubmit:
@@ -698,17 +615,18 @@ func (t TUI) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		}
 		return t, t.botSaveCmd(sid, msg.selfID, msg.name, msg.body)
 
+	case BotCustomSubmit:
+		next, cmd := t.showBotCustomPopup(msg.name, msg.selfID)
+		return next, cmd
+
 	case RolePick:
 		return t.runRolePick(msg)
 
+	case RoleRemovePick:
+		return t.openRoleRemoveConfirm(msg.name)
+
 	case RoleLoaded:
 		return t.runRoleLoaded(msg)
-
-	case RoleTitleSubmit:
-		return t.runRoleTitleSubmit(msg)
-
-	case RoleBodySubmit:
-		return t, t.roleSaveCmd(msg)
 
 	case RoleSaved:
 		return t.runRoleSaved(msg)
@@ -729,32 +647,14 @@ func (t TUI) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	case ModelAddAPIKeyReplace:
 		return t.runModelAddAPIKeyReplace(msg.replace)
 
-	case ModelAddAPIKeySubmit:
-		return t.runModelAddAPIKeySubmit(msg.key)
-
 	case ModelAddVectorNotice:
 		return t.openModelAddModelPick()
 
 	case ModelAddAccountIDReplace:
 		return t.runModelAddAccountIDReplace(msg.replace)
 
-	case ModelAddAccountIDSubmit:
-		return t.runModelAddAccountIDSubmit(msg.id)
-
 	case ModelAddGatewayIDPick:
 		return t.runModelAddGatewayIDPick(msg.chosen)
-
-	case ModelAddGatewayIDSubmit:
-		return t.runModelAddGatewayIDSubmit(msg.id)
-
-	case ModelAddCompatNameSubmit:
-		return t.runModelAddCompatNameSubmit(msg.name)
-
-	case ModelAddCompatURLSubmit:
-		return t.runModelAddCompatURLSubmit(msg.url)
-
-	case ModelAddCompatKeySubmit:
-		return t.runModelAddCompatKeySubmit(msg.key)
 
 	case ModelAddModelMultiPick:
 		return t.runModelAddModelMultiPick(msg.chosen)
@@ -848,8 +748,12 @@ func (t TUI) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	case HookOpenPick:
 		return t, openHook(msg.path)
 
+	case ToolRemovePick:
+		next, cmd := t.openToolRemoveConfirm(msg.name)
+		return next, cmd
+
 	case HookRemovePick:
-		next, cmd := t.runHookRemove(msg.path)
+		next, cmd := t.openHookRemoveConfirm(msg.path)
 		return next, cmd
 
 	case ScheduleTestPick:
@@ -858,14 +762,6 @@ func (t TUI) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 
 	case ScheduleRemovePick:
 		next, cmd := t.openScheduleRemoveConfirm(msg.kind, msg.skill)
-		return next, cmd
-
-	case ScheduleRemoveConfirm:
-		if !msg.yes {
-			next, cmd := t.reopenSchedule()
-			return next, cmd
-		}
-		next, cmd := t.runScheduleRemove(msg.kind, msg.skill)
 		return next, cmd
 
 	case BackgroundCancelPick:
@@ -895,20 +791,18 @@ func (t TUI) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		next, cmd := t.openPendingDeleteConfirm(msg)
 		return next, cmd
 
-	case PendingDeleteConfirm:
-		if !msg.yes {
-			next, cmd, _ := t.commandPending()
-			return next, cmd
-		}
-		next, cmd := t.runPendingDelete(msg)
-		return next, cmd
-
 	case SessionDeletePick:
 		next, cmd := t.openSessionDeleteConfirm(msg.id)
 		return next, cmd
 
-	case RemoveSessionConfirm:
-		return t.runRemoveSessionConfirm(msg)
+	case inputSubmit:
+		return msg.submit(t, msg.value)
+
+	case ConfirmRemove:
+		return t.runConfirmRemove(msg)
+
+	case confirmBack:
+		return msg.back(t)
 
 	case ResetSessionConfirm1:
 		if msg.mode != "summary" && msg.mode != "all" {
@@ -1012,14 +906,6 @@ func (t TUI) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		next, cmd := t.openKeyDeleteConfirm(msg.key)
 		return next, cmd
 
-	case KeyDeleteConfirm:
-		if !msg.yes {
-			next, cmd, _ := t.commandKey(nil)
-			return next, cmd
-		}
-		next, cmd := t.runKeyDelete(msg.key)
-		return next, cmd
-
 	case ChannelSelect:
 		switch msg.channel {
 		case "telegram":
@@ -1053,16 +939,6 @@ func (t TUI) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		next, cmd := t.openKeyValuePrompt(msg.key)
 		return next, cmd
 
-	case KeySubmit:
-		if msg.value == "" {
-			return t, notice(msgError(fmt.Sprintf("key %s: value is required", msg.key)) + "\n")
-		}
-		if err := keychain.Set(msg.key, msg.value); err != nil {
-			return t, notice(msgError(fmt.Sprintf("keychain.Set %s: %v", msg.key, err)) + "\n")
-		}
-		slog.Debug("key updated", slog.String("key", msg.key))
-		return t, nil
-
 	case DispatcherSelect:
 		next, cmd := t.runDispatcherSelect(msg.name)
 		agents.Reload()
@@ -1075,12 +951,6 @@ func (t TUI) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 
 	case ReplyLanguageSelect:
 		return t.runReplyLanguageSelect(msg.code)
-
-	case WorkDirSubmit:
-		return t.runWorkDirSubmit(msg.value)
-
-	case OutputDirSubmit:
-		return t.runOutputDirSubmit(msg.value)
 
 	case AudioModelSelect:
 		next, cmd := t.runAudioModelSelect(msg.kind, msg.name)

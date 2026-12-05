@@ -5,9 +5,10 @@ import (
 	"fmt"
 	"strings"
 
+	"github.com/pardnchiu/go-pkg/utils/msg"
+
 	historystore "github.com/pardnchiu/agenvoy/internal/runtime/store"
 	tooltypes "github.com/pardnchiu/agenvoy/internal/tools/types"
-	utilsmsg "github.com/pardnchiu/agenvoy/internal/utils/msg"
 )
 
 func Restore(ctx context.Context, e *tooltypes.Executor, version int64, taskID0 string, paths []string) (string, error) {
@@ -26,11 +27,11 @@ func Restore(ctx context.Context, e *tooltypes.Executor, version int64, taskID0 
 	case version > 0:
 		out, err := historystore.RestoreTo(ctx, version, meta)
 		if err != nil {
-			return "", utilsmsg.Trace("historystore.RestoreTo", fmt.Sprintf("%d", version), err)
+			return "", msg.Trace("runtime/store: RestoreTo", fmt.Sprintf("%d", version), err)
 		}
 		return out, nil
 	case taskID == "":
-		return "", utilsmsg.New(utilsmsg.Invalid, "version", "version or task_id is required")
+		return "", msg.New(msg.Invalid, "version", "version or task_id is required")
 	}
 
 	filters := []historystore.Filter{{TaskID: taskID}}
@@ -45,7 +46,7 @@ func Restore(ctx context.Context, e *tooltypes.Executor, version int64, taskID0 
 	for _, filter := range filters {
 		lines, err := historystore.Undo(ctx, filter, meta)
 		if err != nil {
-			return "", utilsmsg.Trace("historystore.Undo", "", err)
+			return "", msg.Trace("runtime/store: Undo", "", err)
 		}
 		if len(lines) == 0 {
 			if filter.Path != "" {

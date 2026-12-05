@@ -3,17 +3,19 @@ package variant
 import (
 	"context"
 	"fmt"
+	"path/filepath"
+
+	"github.com/pardnchiu/go-pkg/utils/msg"
 
 	tooltypes "github.com/pardnchiu/agenvoy/internal/tools/types"
-	utilsmsg "github.com/pardnchiu/agenvoy/internal/utils/msg"
 )
 
 func writeToolPatch(ctx context.Context, e *tooltypes.Executor, name, tag, oldString, newString string, replaceAll bool) (string, error) {
 	if oldString == "" {
-		return "", utilsmsg.New(utilsmsg.Invalid, "old_string", "required when mode=patch")
+		return "", msg.New(msg.Invalid, "old_string", "required when mode=patch")
 	}
 	if oldString == newString {
-		return "", utilsmsg.New(utilsmsg.Invalid, "new_string", "no edit needed")
+		return "", msg.New(msg.Invalid, "new_string", "no edit needed")
 	}
 
 	target, err := toolTarget(name, tag, true)
@@ -27,5 +29,5 @@ func writeToolPatch(ctx context.Context, e *tooltypes.Executor, name, tag, oldSt
 	}
 	record(ctx, e, change, "", "write_tool")
 
-	return fmt.Sprintf("updated: %s", target), nil
+	return fmt.Sprintf("updated: %s", target) + checkToolDir(filepath.Dir(target)), nil
 }

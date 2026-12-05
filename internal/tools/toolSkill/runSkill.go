@@ -7,18 +7,17 @@ import (
 	"strings"
 
 	go_pkg_utils "github.com/pardnchiu/go-pkg/utils"
+	"github.com/pardnchiu/go-pkg/utils/msg"
 
 	"github.com/pardnchiu/agenvoy/configs"
 	"github.com/pardnchiu/agenvoy/internal/runtime"
 	toolregister "github.com/pardnchiu/agenvoy/internal/tools/register"
 	tooltypes "github.com/pardnchiu/agenvoy/internal/tools/types"
-	utilsmsg "github.com/pardnchiu/agenvoy/internal/utils/msg"
 )
 
 func registRunSkill() {
 	toolregister.Regist(toolregister.Def{
 		Name:        "run_skill",
-		SystemUse:   true,
 		AlwaysAllow: true,
 		Description: `Loads a named skill's reference material and its directory path into this turn; an unknown name returns the available skills instead. What comes back is reference, not a script to execute line by line: take the parts that fit.
 Use when a skill in the available-skills list fits the task, or the user names one ("use the X skill", "/X").
@@ -35,23 +34,23 @@ Changing a skill → write_skill.`,
 		},
 		Handler: func(_ context.Context, e *tooltypes.Executor, args json.RawMessage) (string, error) {
 			if e.SkillScanner == nil {
-				return "", utilsmsg.New(utilsmsg.Unavailable, "skill scanner", "unavailable in this execution")
+				return "", msg.New(msg.Unavailable, "skill scanner", "unavailable in this execution")
 			}
 
 			if len(args) < 1 {
-				return "", utilsmsg.New(utilsmsg.Invalid, "arguments", "required")
+				return "", msg.New(msg.Invalid, "arguments", "required")
 			}
 
 			var params struct {
 				Skill string `json:"skill"`
 			}
 			if err := json.Unmarshal(args, &params); err != nil {
-				return "", utilsmsg.Wrap(utilsmsg.Invalid, "json.Unmarshal", "", err)
+				return "", msg.Wrap(msg.Invalid, "json: Unmarshal", "", err)
 			}
 
 			name := strings.TrimSpace(params.Skill)
 			if name == "" {
-				return "", utilsmsg.New(utilsmsg.Invalid, "skill", "required")
+				return "", msg.New(msg.Invalid, "skill", "required")
 			}
 			skill, ok := e.SkillScanner.Skills.ByName[name]
 			if !ok {

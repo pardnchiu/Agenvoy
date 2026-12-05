@@ -25,29 +25,29 @@ func activityVerb(activity string) string {
 		case "read_files":
 			return "Reading"
 
-		case "write_file", "restore_file", "write_error":
+		case "write_file", "restore_file":
 			return "Writing"
 
-		case "run_command", "background_command":
+		case "store_error", "store_secret":
+			return "Memorizing"
+
+		case "run_command", "run_skill":
 			return "Running"
 
-		case "search_web", "error_history", "chat_history":
+		case "search_web", "read_history":
 			return "Searching"
 
 		case "fetch_page":
 			return "Fetching"
 
-		case "subagents", "background_subagents":
+		case "invoke_subagent":
 			return "Delegating"
 
 		case "find_files":
-			return "Listing"
+			return "Finding"
 
 		case "calculate":
 			return "Calculating"
-
-		case "run_skill":
-			return "Activating skill"
 		}
 		return tool
 	}

@@ -7,10 +7,10 @@ import (
 	"strings"
 
 	go_pkg_filesystem_reader "github.com/pardnchiu/go-pkg/filesystem/reader"
+	"github.com/pardnchiu/go-pkg/utils/msg"
 
 	toolregister "github.com/pardnchiu/agenvoy/internal/tools/register"
 	tooltypes "github.com/pardnchiu/agenvoy/internal/tools/types"
-	utilsmsg "github.com/pardnchiu/agenvoy/internal/utils/msg"
 )
 
 const maxFindResultBytes = 1 << 17
@@ -69,7 +69,7 @@ func registFindFiles() {
 		Concurrent:  true,
 		Description: `Locates files: the entries of a directory (list), the paths matching a filename glob (glob), or the files whose contents match an RE2 regex (search, paged).
 Use for "find the file", "what's in this folder", "which file contains this", "where is X defined", and for list_files / glob_files / search_files / grep; a path you are unsure of comes from here, never from a guess.
-Reading contents → read_files; past versions of a file → file_history.`,
+Reading contents → read_files; past versions of a file → restore_file.`,
 		Parameters: map[string]any{
 			"type": "object",
 			"properties": map[string]any{
@@ -153,10 +153,10 @@ Reading contents → read_files; past versions of a file → file_history.`,
 				Queries      []findQuery `json:"queries"`
 			}
 			if err := json.Unmarshal(args, &params); err != nil {
-				return "", utilsmsg.Wrap(utilsmsg.Invalid, "json: Unmarshal", "", err)
+				return "", msg.Wrap(msg.Invalid, "json: Unmarshal", "", err)
 			}
 			if len(params.Queries) == 0 {
-				return "", utilsmsg.New(utilsmsg.Invalid, "queries", "required")
+				return "", msg.New(msg.Invalid, "queries", "required")
 			}
 
 			mode := strings.ToLower(strings.TrimSpace(params.Mode))
@@ -182,7 +182,7 @@ Reading contents → read_files; past versions of a file → file_history.`,
 				}
 				return searchBatch(ctx, e, params.Queries, output, params.Offset, params.Limit, params.ContextLines, params.Multiline)
 			}
-			return "", utilsmsg.New(utilsmsg.Invalid, "mode", "unknown %q; available: list, glob, search", mode)
+			return "", msg.New(msg.Invalid, "mode", "unknown %q; available: list, glob, search", mode)
 		},
 	})
 }
@@ -204,7 +204,7 @@ func inferMode(queries []findQuery) string {
 func requirePattern(queries []findQuery, mode string) error {
 	for _, q := range queries {
 		if strings.TrimSpace(q.Pattern) == "" {
-			return utilsmsg.New(utilsmsg.Invalid, "pattern", "every query needs a pattern when mode=%s", mode)
+			return msg.New(msg.Invalid, "pattern", "every query needs a pattern when mode=%s", mode)
 		}
 	}
 	return nil

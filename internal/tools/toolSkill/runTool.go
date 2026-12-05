@@ -4,15 +4,15 @@ import (
 	"context"
 	"encoding/json"
 
+	"github.com/pardnchiu/go-pkg/utils/msg"
+
 	toolregister "github.com/pardnchiu/agenvoy/internal/tools/register"
 	tooltypes "github.com/pardnchiu/agenvoy/internal/tools/types"
-	utilsmsg "github.com/pardnchiu/agenvoy/internal/utils/msg"
 )
 
 func registRunTool() {
 	toolregister.Regist(toolregister.Def{
-		Name:      "run_tool",
-		SystemUse: true,
+		Name: "run_tool",
 		Description: `Calls a tool from the Tools list given before the user input and returns that tool's result.
 Use for every call to a tool that list names only; tools already in this request's tool definitions are called directly, not through here.
 Before the first call to a name, fetch its schema with find_tools(names=[...]), batching only the names the next step needs.`,
@@ -32,7 +32,7 @@ Before the first call to a name, fetch its schema with find_tools(names=[...]), 
 			"required": []string{"name"},
 		},
 		Handler: func(_ context.Context, _ *tooltypes.Executor, _ json.RawMessage) (string, error) {
-			return "", utilsmsg.New(utilsmsg.Internal, "run_tool", "resolved by the exec loop and cannot be dispatched directly")
+			return "", msg.New(msg.Internal, "run_tool", "resolved by the exec loop and cannot be dispatched directly")
 		},
 	})
 }

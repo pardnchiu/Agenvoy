@@ -16,6 +16,7 @@ import (
 
 	"github.com/charmbracelet/bubbles/textarea"
 	tea "github.com/charmbracelet/bubbletea"
+	"github.com/pardnchiu/go-pkg/utils/msg"
 
 	go_llm_router "github.com/pardnchiu/go-llm-router/core"
 	"github.com/pardnchiu/go-llm-router/core/api_key/claude"
@@ -45,7 +46,6 @@ import (
 	"github.com/pardnchiu/agenvoy/internal/runtime/daemon"
 	"github.com/pardnchiu/agenvoy/internal/runtime/torii"
 	"github.com/pardnchiu/agenvoy/internal/session/config"
-	utilsmsg "github.com/pardnchiu/agenvoy/internal/utils/msg"
 )
 
 type modelAddItem struct {
@@ -57,17 +57,11 @@ type modelAddItem struct {
 
 type ModelAddProviderPick struct{ provider string }
 type ModelAddAPIKeyReplace struct{ replace string }
-type ModelAddAPIKeySubmit struct{ key string }
 type ModelAddVectorNotice struct{}
-type ModelAddCompatNameSubmit struct{ name string }
-type ModelAddCompatURLSubmit struct{ url string }
-type ModelAddCompatKeySubmit struct{ key string }
 type ModelAddModelMultiPick struct{ chosen string }
 type ModelAddDone struct{ err error }
 type ModelAddAccountIDReplace struct{ replace string }
-type ModelAddAccountIDSubmit struct{ id string }
 type ModelAddGatewayIDPick struct{ chosen string }
-type ModelAddGatewayIDSubmit struct{ id string }
 type CompatModelsResult struct {
 	ids     []string
 	windows map[string]string
@@ -343,7 +337,7 @@ func runOAuthFlow(ctx context.Context, prov string) {
 			send(OAuthInfo{url: url})
 		})
 	default:
-		err = utilsmsg.New(utilsmsg.Invalid, "oauth provider", "unsupported %s", prov)
+		err = msg.New(msg.Invalid, "oauth provider", "unsupported %s", prov)
 	}
 	if err != nil {
 		send(OAuthFailed{err: err})
@@ -415,15 +409,9 @@ func (t TUI) openModelAddAPIKey() (TUI, tea.Cmd) {
 		}
 		return t, nil
 	}
-	t.popup = &Popup{
-		kind:  popupSecret,
-		title: fmt.Sprintf("%s API key", label),
-		input: newPopupInput("", false),
-		onConfirm: func(value string) any {
-			return ModelAddAPIKeySubmit{key: value}
-		},
-	}
-	return t, nil
+	return t.openInput(fmt.Sprintf("%s API key", label), "", "", inputSecret, func(t TUI, value string) (tea.Model, tea.Cmd) {
+		return t.runModelAddAPIKeySubmit(value)
+	})
 }
 
 func (t TUI) runModelAddAPIKeyReplace(replace string) (TUI, tea.Cmd) {
@@ -432,15 +420,9 @@ func (t TUI) runModelAddAPIKeyReplace(replace string) (TUI, tea.Cmd) {
 	}
 	if replace == "yes" {
 		label := strings.ToUpper(t.modelAdd.provider[:1]) + t.modelAdd.provider[1:]
-		t.popup = &Popup{
-			kind:  popupSecret,
-			title: fmt.Sprintf("%s API key (new)", label),
-			input: newPopupInput("", false),
-			onConfirm: func(value string) any {
-				return ModelAddAPIKeySubmit{key: value}
-			},
-		}
-		return t, nil
+		return t.openInput(fmt.Sprintf("%s API key (new)", label), "", "", inputSecret, func(t TUI, value string) (tea.Model, tea.Cmd) {
+			return t.runModelAddAPIKeySubmit(value)
+		})
 	}
 	if t.modelAdd.provider == "typesafe" {
 		return t.finishModelAddDecisionKey()
@@ -511,15 +493,9 @@ func (t TUI) openModelAddAccountID() (TUI, tea.Cmd) {
 		}
 		return t, nil
 	}
-	t.popup = &Popup{
-		kind:  popupText,
-		title: "Cloudflare account ID",
-		input: newPopupInput("", false),
-		onConfirm: func(value string) any {
-			return ModelAddAccountIDSubmit{id: strings.TrimSpace(value)}
-		},
-	}
-	return t, nil
+	return t.openInput("Cloudflare account ID", "", "", inputLine, func(t TUI, value string) (tea.Model, tea.Cmd) {
+		return t.runModelAddAccountIDSubmit(value)
+	})
 }
 
 func (t TUI) runModelAddAccountIDReplace(replace string) (TUI, tea.Cmd) {
@@ -527,15 +503,9 @@ func (t TUI) runModelAddAccountIDReplace(replace string) (TUI, tea.Cmd) {
 		return t, notice(msgError("model add state lost") + "\n")
 	}
 	if replace == "yes" {
-		t.popup = &Popup{
-			kind:  popupText,
-			title: "Cloudflare account ID (new)",
-			input: newPopupInput("", false),
-			onConfirm: func(value string) any {
-				return ModelAddAccountIDSubmit{id: strings.TrimSpace(value)}
-			},
-		}
-		return t, nil
+		return t.openInput("Cloudflare account ID (new)", "", "", inputLine, func(t TUI, value string) (tea.Model, tea.Cmd) {
+			return t.runModelAddAccountIDSubmit(value)
+		})
 	}
 	return t.openModelAddAPIKey()
 }
@@ -573,15 +543,9 @@ func (t TUI) runModelAddGatewayIDPick(chosen string) (TUI, tea.Cmd) {
 		return t, notice(msgError("model add state lost") + "\n")
 	}
 	if chosen == "custom" {
-		t.popup = &Popup{
-			kind:  popupText,
-			title: "Cloudflare AI Gateway ID",
-			input: newPopupInput("", false),
-			onConfirm: func(value string) any {
-				return ModelAddGatewayIDSubmit{id: strings.TrimSpace(value)}
-			},
-		}
-		return t, nil
+		return t.openInput("Cloudflare AI Gateway ID", "", "", inputLine, func(t TUI, value string) (tea.Model, tea.Cmd) {
+			return t.runModelAddGatewayIDSubmit(value)
+		})
 	}
 	if err := keychain.Set("CLOUDFLARE_GATEWAY_ID", "default"); err != nil {
 		t.modelAdd = nil
@@ -606,15 +570,9 @@ func (t TUI) runModelAddGatewayIDSubmit(id string) (TUI, tea.Cmd) {
 }
 
 func (t TUI) openModelAddCompatName() (TUI, tea.Cmd) {
-	t.popup = &Popup{
-		kind:  popupText,
-		title: "Compat provider name (ex. ollama)",
-		input: newPopupInput("", false),
-		onConfirm: func(value string) any {
-			return ModelAddCompatNameSubmit{name: strings.TrimSpace(value)}
-		},
-	}
-	return t, nil
+	return t.openInput("Compat provider name (ex. ollama)", "", "", inputLine, func(t TUI, value string) (tea.Model, tea.Cmd) {
+		return t.runModelAddCompatNameSubmit(value)
+	})
 }
 
 func (t TUI) runModelAddCompatNameSubmit(name string) (TUI, tea.Cmd) {
@@ -642,16 +600,9 @@ func (t TUI) runModelAddLocal(instance string) (TUI, tea.Cmd) {
 }
 
 func (t TUI) openModelAddCompatURL() (TUI, tea.Cmd) {
-	t.popup = &Popup{
-		kind:     popupText,
-		title:    "URL",
-		subtitle: "enter up to /v1 — e.g. http://localhost:11434/v1",
-		input:    newPopupInput("", false),
-		onConfirm: func(value string) any {
-			return ModelAddCompatURLSubmit{url: strings.TrimSpace(value)}
-		},
-	}
-	return t, nil
+	return t.openInput("URL", "enter up to /v1 — e.g. http://localhost:11434/v1", "", inputLine, func(t TUI, value string) (tea.Model, tea.Cmd) {
+		return t.runModelAddCompatURLSubmit(value)
+	})
 }
 
 func (t TUI) runModelAddCompatURLSubmit(url string) (TUI, tea.Cmd) {
@@ -671,15 +622,9 @@ func (t TUI) runModelAddCompatURLSubmit(url string) (TUI, tea.Cmd) {
 }
 
 func (t TUI) openModelAddCompatKey() (TUI, tea.Cmd) {
-	t.popup = &Popup{
-		kind:  popupSecret,
-		title: "API key (blank to skip)",
-		input: newPopupInput("", false),
-		onConfirm: func(value string) any {
-			return ModelAddCompatKeySubmit{key: strings.TrimSpace(value)}
-		},
-	}
-	return t, nil
+	return t.openInput("API key (blank to skip)", "", "", inputSecret, func(t TUI, value string) (tea.Model, tea.Cmd) {
+		return t.runModelAddCompatKeySubmit(value)
+	})
 }
 
 func (t TUI) runModelAddCompatKeySubmit(key string) (TUI, tea.Cmd) {
@@ -752,19 +697,13 @@ func (t TUI) openModelAddModelPick() (TUI, tea.Cmd) {
 		return t.openModelAddLoading(label), nil
 	}
 
-	t.popup = &Popup{
-		kind:  popupText,
-		title: fmt.Sprintf("Model name (prefix: %s)", prefix),
-		input: newPopupInput("", false),
-		onConfirm: func(value string) any {
-			name := strings.TrimSpace(value)
-			if name == "" {
-				return ModelAddModelMultiPick{chosen: ""}
-			}
-			return ModelAddModelMultiPick{chosen: name + "\x00"}
-		},
-	}
-	return t, nil
+	return t.openInput(fmt.Sprintf("Model name (prefix: %s)", prefix), "", "", inputLine, func(t TUI, value string) (tea.Model, tea.Cmd) {
+		name := value
+		if name == "" {
+			return t.runModelAddModelMultiPick("")
+		}
+		return t.runModelAddModelMultiPick(name + "\x00")
+	})
 }
 
 func (t TUI) openModelAddLoading(label string) TUI {

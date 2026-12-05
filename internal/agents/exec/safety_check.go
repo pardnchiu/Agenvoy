@@ -7,6 +7,7 @@ import (
 	go_llm_router "github.com/pardnchiu/go-llm-router/core"
 	go_pkg_filesystem_reader "github.com/pardnchiu/go-pkg/filesystem/reader"
 	go_pkg_utils "github.com/pardnchiu/go-pkg/utils"
+	"github.com/pardnchiu/go-pkg/utils/msg"
 
 	"github.com/pardnchiu/agenvoy/configs"
 	"github.com/pardnchiu/agenvoy/internal/agents/decision"
@@ -22,7 +23,7 @@ var safetyCriteria = map[string]any{
 }
 
 func isMutatingCommand(toolName, toolArgs string) bool {
-	return (toolName == "run_command" || toolName == "background_command") && !readonly.IsRunCommand(toolArgs)
+	return toolName == "run_command" && !readonly.IsRunCommand(toolArgs)
 }
 
 func unsafeByDecision(ctx context.Context, sessionID string, exec *tooltypes.Executor, toolName, toolArgs string, paths []string, flagged bool) (unsafe, decided bool) {
@@ -53,7 +54,7 @@ func unsafeByDecision(ctx context.Context, sessionID string, exec *tooltypes.Exe
 		},
 	})
 	if err != nil {
-		slog.Debug("[Unavailable] tool safety check: keep default rules",
+		slog.Debug(msg.Text(msg.Unavailable, "tool safety check: keep default rules"),
 			slog.String("session", sessionID),
 			slog.String("model", name),
 			slog.String("tool", toolName),

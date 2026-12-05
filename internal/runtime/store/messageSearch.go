@@ -6,8 +6,9 @@ import (
 	"strings"
 	"time"
 
+	"github.com/pardnchiu/go-pkg/utils/msg"
+
 	"github.com/pardnchiu/agenvoy/configs"
-	utilsmsg "github.com/pardnchiu/agenvoy/internal/utils/msg"
 )
 
 type Result struct {
@@ -58,7 +59,7 @@ func Search(sessionID, keyword, timeRange string, limit int) ([]Result, error) {
 	LIMIT ?
 	`, sessionID, term, after, before, limit)
 	if err != nil {
-		return nil, utilsmsg.Wrap(utilsmsg.Internal, "sql.DB Query", "[SELECT messages]", err)
+		return nil, msg.Wrap(msg.Internal, "sql: DB.Query", "[SELECT messages]", err)
 	}
 	defer rows.Close()
 

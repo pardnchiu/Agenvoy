@@ -8,6 +8,7 @@ import (
 
 	go_pkg_filesystem "github.com/pardnchiu/go-pkg/filesystem"
 	go_pkg_filesystem_reader "github.com/pardnchiu/go-pkg/filesystem/reader"
+	"github.com/pardnchiu/go-pkg/utils/msg"
 
 	"github.com/pardnchiu/agenvoy/internal/filesystem"
 )
@@ -31,7 +32,7 @@ func trustSkillPath() string {
 		return path
 	}
 	if err := os.Rename(legacy, path); err != nil {
-		slog.Warn("[Internal] os: Rename",
+		slog.Warn(msg.Text(msg.Internal, "os: Rename"),
 			slog.String("from", legacy),
 			slog.String("to", path),
 			slog.String("error", err.Error()))

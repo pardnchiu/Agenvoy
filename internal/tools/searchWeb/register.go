@@ -8,13 +8,13 @@ import (
 	"time"
 
 	go_pkg_utils "github.com/pardnchiu/go-pkg/utils"
+	"github.com/pardnchiu/go-pkg/utils/msg"
 
 	toolregister "github.com/pardnchiu/agenvoy/internal/tools/register"
 	"github.com/pardnchiu/agenvoy/internal/tools/searchWeb/googleRSS"
 	"github.com/pardnchiu/agenvoy/internal/tools/toolcache"
 	tooltypes "github.com/pardnchiu/agenvoy/internal/tools/types"
 	"github.com/pardnchiu/agenvoy/internal/utils"
-	utilsmsg "github.com/pardnchiu/agenvoy/internal/utils/msg"
 )
 
 var timeRanges = []string{"1h", "6h", "24h", "7d", "30d", "1y"}
@@ -96,12 +96,12 @@ Results are snippets: a result link worth citing → fetch_page; a URL already i
 				Q string `json:"q"`
 			}
 			if err := json.Unmarshal(args, &params); err != nil {
-				return "", utilsmsg.Wrap(utilsmsg.Invalid, "json.Unmarshal", "", err)
+				return "", msg.Wrap(msg.Invalid, "json: Unmarshal", "", err)
 			}
 
 			query := firstNonEmpty(params.Query, params.Keyword, params.Q)
 			if query == "" {
-				return "", utilsmsg.New(utilsmsg.Invalid, "query", "required")
+				return "", msg.New(msg.Invalid, "query", "required")
 			}
 
 			if !params.Force {
@@ -148,12 +148,12 @@ Results are snippets: a result link worth citing → fetch_page; a URL already i
 			wg.Wait()
 
 			if out.WebError != "" && out.NewsError != "" {
-				return "", utilsmsg.New(utilsmsg.Upstream, "search_web", "web: %s; news: %s", out.WebError, out.NewsError)
+				return "", msg.New(msg.Upstream, "search_web", "web: %s; news: %s", out.WebError, out.NewsError)
 			}
 
 			raw, err := utils.MarshalPlain(out)
 			if err != nil {
-				return "", utilsmsg.Wrap(utilsmsg.Internal, "utils.MarshalPlain", "", err)
+				return "", msg.Wrap(msg.Internal, "utils: MarshalPlain", "", err)
 			}
 			toolcache.Store(e.SessionID, go_pkg_utils.UUID(), "search_web", string(args), string(raw))
 			return keepRelated(ctx, e.Objective, query, string(raw)), nil

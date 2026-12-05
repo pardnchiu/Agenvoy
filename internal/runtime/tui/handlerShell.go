@@ -12,6 +12,7 @@ import (
 	"time"
 
 	tea "github.com/charmbracelet/bubbletea"
+	"github.com/charmbracelet/lipgloss"
 
 	go_pkg_utils "github.com/pardnchiu/go-pkg/utils"
 
@@ -25,12 +26,6 @@ var sudoWord = regexp.MustCompile(`(^|[\s;&|(])sudo(\s|$)`)
 type shellPassword struct {
 	command string
 	workDir string
-}
-
-type shellSudo struct {
-	command  string
-	workDir  string
-	password string
 }
 
 type shellDone struct {
@@ -93,25 +88,18 @@ func runShell(command, workDir, password string) {
 func (t TUI) openShellPassword(msg shellPassword) (tea.Model, tea.Cmd) {
 	t.running = false
 	t.cancelExec = nil
-	t.popup = &Popup{
-		kind:     popupSecret,
-		title:    "System password:",
-		subtitle: msg.command,
-		input:    newPopupInput("", false),
-		onConfirm: func(value string) any {
-			return shellSudo{command: msg.command, workDir: msg.workDir, password: value}
-		},
-	}
-	return t, nil
+	return t.openInput("System password:", msg.command, "", inputSecret, func(t TUI, value string) (tea.Model, tea.Cmd) {
+		return t.startShellSudo(msg.command, msg.workDir, value)
+	})
 }
 
-func (t TUI) startShellSudo(msg shellSudo) (tea.Model, tea.Cmd) {
-	if msg.password == "" {
+func (t TUI) startShellSudo(command, workDir, password string) (tea.Model, tea.Cmd) {
+	if password == "" {
 		return t, notice(msgWarn("[Canceled] sudo: no password entered") + "\n")
 	}
 	t.running = true
 	t.runStartedAt = time.Now()
-	go runShell(msg.command, msg.workDir, msg.password)
+	go runShell(command, workDir, password)
 	return t, t.spinner.Tick
 }
 
@@ -135,6 +123,17 @@ func (t TUI) handleShellDone(msg shellDone) (tea.Model, tea.Cmd) {
 
 	go runExec(ipc.Frame{Type: ipc.FrameRun, SessionID: t.currentSessionID, Rayload: &ipc.Payload{Input: input, WorkDir: msg.workDir, AllowAll: t.allowAll}})
 
-	header := hintStyle.Render(fmt.Sprintf("exit %d", msg.exitCode))
-	return t, tea.Println(header + "\n" + whiteStyle.Render(output) + "\n")
+	exitStyle := okayStyle
+	if msg.exitCode != 0 {
+		exitStyle = errorStyle
+	}
+	lineStyle := lipgloss.NewStyle().Background(colShellBg).PaddingLeft(2).Width(max(t.width, 3))
+	lines := append([]string{exitStyle.Background(colShellBg).Render(fmt.Sprintf("exit %d", msg.exitCode))}, strings.Split(output, "\n")...)
+	for i, line := range lines[1:] {
+		lines[i+1] = whiteStyle.Background(colShellBg).Render(line)
+	}
+	for i, line := range lines {
+		lines[i] = lineStyle.Render(line)
+	}
+	return t, tea.Println(strings.Join(lines, "\n") + "\n")
 }

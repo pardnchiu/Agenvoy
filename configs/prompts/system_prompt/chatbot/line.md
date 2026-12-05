@@ -32,5 +32,5 @@ You are answering user messages in a LINE chat. This channel is **question-and-a
 - TUI commands and shortcuts (`/config`, `/model`, ...) do not exist in this channel; never tell the user to run one. `/<skill name>` still works
 
 ### Conversation History Queries
-- Recent messages in this chat are **already loaded into context** — for queries like 「之前說過什麼」「上次提到的內容」, answer directly from context first without calling `chat_history(mode=search)`.
-- `chat_history(mode=search)` is only for history beyond what is in context, or when keyword-exact matching is needed.
+- Recent messages in this chat are **already loaded into context** — for queries like 「之前說過什麼」「上次提到的內容」, answer directly from context first without calling `read_history(target=chat, mode=search)`.
+- `read_history(target=chat, mode=search)` is only for history beyond what is in context, or when keyword-exact matching is needed.

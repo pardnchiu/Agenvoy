@@ -16,9 +16,9 @@ import (
 
 	go_browser "github.com/pardnchiu/go-browser/core"
 	go_pkg_http "github.com/pardnchiu/go-pkg/http"
+	"github.com/pardnchiu/go-pkg/utils/msg"
 
 	"github.com/pardnchiu/agenvoy/internal/utils"
-	utilsmsg "github.com/pardnchiu/agenvoy/internal/utils/msg"
 )
 
 const (
@@ -157,7 +157,7 @@ func fetch(ctx context.Context, query, timeRange string, cdp bool) (string, erro
 		return fetchCDP(ctx, query, timeRange)
 	}
 	if status != http.StatusOK {
-		return "", utilsmsg.New(utilsmsg.Upstream, "duckduckgo", "status %d", status)
+		return "", msg.New(msg.Upstream, "duckduckgo", "status %d", status)
 	}
 
 	items := parse(html)
@@ -172,7 +172,7 @@ func fetch(ctx context.Context, query, timeRange string, cdp bool) (string, erro
 
 	raw, err := json.Marshal(items)
 	if err != nil {
-		return "", utilsmsg.Wrap(utilsmsg.Internal, "json.Marshal", "", err)
+		return "", msg.Wrap(msg.Internal, "json: Marshal", "", err)
 	}
 	return string(raw), nil
 }
@@ -191,7 +191,7 @@ func fetchCDP(ctx context.Context, query, timeRange string) (string, error) {
 		Type:      go_browser.TypeHTML,
 	})
 	if err != nil {
-		return "", utilsmsg.Wrap(utilsmsg.Upstream, "go_browser.Fetch", link, err)
+		return "", msg.Wrap(msg.Upstream, "go_browser: Fetch", link, err)
 	}
 
 	items := parse(result.Content)
@@ -206,7 +206,7 @@ func fetchCDP(ctx context.Context, query, timeRange string) (string, error) {
 
 	raw, err := json.Marshal(items)
 	if err != nil {
-		return "", utilsmsg.Wrap(utilsmsg.Internal, "json.Marshal", "", err)
+		return "", msg.Wrap(msg.Internal, "json: Marshal", "", err)
 	}
 	return string(raw), nil
 }

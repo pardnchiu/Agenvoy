@@ -16,7 +16,7 @@ import (
 	usagelog "github.com/pardnchiu/agenvoy/internal/session/usage"
 )
 
-var commandTools = map[string]bool{"run_command": true, "background_command": true}
+var commandTools = map[string]bool{"run_command": true}
 
 func Command(ctx context.Context, sessionID, objective, toolName, toolArgs string) string {
 	if !commandTools[toolName] {

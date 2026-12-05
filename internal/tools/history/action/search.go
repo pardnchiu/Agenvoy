@@ -10,12 +10,13 @@ import (
 	"strings"
 	"time"
 
+	"github.com/pardnchiu/go-pkg/utils/msg"
+
 	"github.com/pardnchiu/agenvoy/configs"
 	historystore "github.com/pardnchiu/agenvoy/internal/runtime/store"
 	"github.com/pardnchiu/agenvoy/internal/runtime/torii"
 	sessionhistory "github.com/pardnchiu/agenvoy/internal/session/history"
 	tooltypes "github.com/pardnchiu/agenvoy/internal/tools/types"
-	utilsmsg "github.com/pardnchiu/agenvoy/internal/utils/msg"
 )
 
 type historyHit struct {
@@ -36,12 +37,12 @@ const (
 
 func searchMessages(ctx context.Context, e *tooltypes.Executor, keyword, match, timeRange string, limit int) (string, error) {
 	if e.SessionID == "" {
-		return "", utilsmsg.New(utilsmsg.NotFound, "session", "not exist")
+		return "", msg.New(msg.NotFound, "session", "not exist")
 	}
 
 	keyword = strings.TrimSpace(keyword)
 	if keyword == "" {
-		return "", utilsmsg.New(utilsmsg.Invalid, "keyword", "required when mode=search")
+		return "", msg.New(msg.Invalid, "keyword", "required when mode=search")
 	}
 
 	if match = strings.TrimSpace(match); match != "keyword" {

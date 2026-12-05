@@ -11,7 +11,7 @@ import (
 	"strconv"
 	"strings"
 
-	utilsmsg "github.com/pardnchiu/agenvoy/internal/utils/msg"
+	"github.com/pardnchiu/go-pkg/utils/msg"
 )
 
 // maxExactPowBits caps the estimated bit length of an exact integer power.
@@ -30,7 +30,7 @@ const maxExactPowBits = 4096
 var unaryFuncs = map[string]func(float64) (float64, error){
 	"sqrt": func(f float64) (float64, error) {
 		if f < 0 {
-			return 0, utilsmsg.New(utilsmsg.Invalid, "sqrt", "negative number")
+			return 0, msg.New(msg.Invalid, "sqrt", "negative number")
 		}
 		return math.Sqrt(f), nil
 	},
@@ -47,7 +47,7 @@ var unaryFuncs = map[string]func(float64) (float64, error){
 func positive(name string, fn func(float64) float64) func(float64) (float64, error) {
 	return func(f float64) (float64, error) {
 		if f <= 0 {
-			return 0, utilsmsg.New(utilsmsg.Invalid, name, "non-positive number")
+			return 0, msg.New(msg.Invalid, name, "non-positive number")
 		}
 		return fn(f), nil
 	}
@@ -84,7 +84,7 @@ func plain(fn func(float64) float64) func(float64) (float64, error) {
 // "0".
 func Calc(expression string) (string, error) {
 	if strings.TrimSpace(expression) == "" {
-		return "", utilsmsg.New(utilsmsg.Invalid, "expression", "required")
+		return "", msg.New(msg.Invalid, "expression", "required")
 	}
 
 	// parse and evaluate in a single pass; the parser carries no AST
@@ -125,7 +125,7 @@ func intVal(i *big.Int) value { return value{isInt: true, i: i} }
 // operation or reach the caller.
 func floatVal(f float64) (value, error) {
 	if math.IsNaN(f) || math.IsInf(f, 0) {
-		return value{}, utilsmsg.New(utilsmsg.Invalid, "expression", "result is not a finite number")
+		return value{}, msg.New(msg.Invalid, "expression", "result is not a finite number")
 	}
 	return value{f: f}, nil
 }
@@ -181,9 +181,9 @@ func (p *parser) peek() byte {
 // or end of input when nothing is left.
 func (p *parser) unexpected() error {
 	if p.pos >= len(p.src) {
-		return utilsmsg.New(utilsmsg.Invalid, "expression", "unexpected end of input")
+		return msg.New(msg.Invalid, "expression", "unexpected end of input")
 	}
-	return utilsmsg.New(utilsmsg.Invalid, "expression", "unexpected %q at position %d", p.src[p.pos], p.pos+1)
+	return msg.New(msg.Invalid, "expression", "unexpected %q at position %d", p.src[p.pos], p.pos+1)
 }
 
 // binaryPrec returns the precedence of a left-associative binary operator, or
@@ -329,7 +329,7 @@ func (p *parser) parseNumber() (value, error) {
 	if !isFloat {
 		i, ok := new(big.Int).SetString(text, 10)
 		if !ok {
-			return value{}, utilsmsg.New(utilsmsg.Invalid, "expression", "invalid number: %s; use decimal digits only", text)
+			return value{}, msg.New(msg.Invalid, "expression", "invalid number: %s; use decimal digits only", text)
 		}
 		return intVal(i), nil
 	}
@@ -337,7 +337,7 @@ func (p *parser) parseNumber() (value, error) {
 	// overflowing literal is rejected here rather than becoming +Inf
 	f, err := strconv.ParseFloat(text, 64)
 	if err != nil {
-		return value{}, utilsmsg.New(utilsmsg.Invalid, "expression", "invalid number: %s; use decimal digits only", text)
+		return value{}, msg.New(msg.Invalid, "expression", "invalid number: %s; use decimal digits only", text)
 	}
 	return floatVal(f)
 }
@@ -353,7 +353,7 @@ func (p *parser) parseCall() (value, error) {
 	}
 	name := p.src[start:p.pos]
 	if p.peek() != '(' {
-		return value{}, utilsmsg.New(utilsmsg.Invalid, "expression", "unknown name %q; only function calls such as sqrt(2) are supported", name)
+		return value{}, msg.New(msg.Invalid, "expression", "unknown name %q; only function calls such as sqrt(2) are supported", name)
 	}
 	p.pos++
 
@@ -407,12 +407,12 @@ func binary(op byte, left, right value) (value, error) {
 			return intVal(new(big.Int).Mul(left.i, right.i)), nil
 		case '/':
 			if right.i.Sign() == 0 {
-				return value{}, utilsmsg.New(utilsmsg.Invalid, "expression", "division by zero")
+				return value{}, msg.New(msg.Invalid, "expression", "division by zero")
 			}
 			return intVal(new(big.Int).Quo(left.i, right.i)), nil
 		case '%':
 			if right.i.Sign() == 0 {
-				return value{}, utilsmsg.New(utilsmsg.Invalid, "expression", "modulo by zero")
+				return value{}, msg.New(msg.Invalid, "expression", "modulo by zero")
 			}
 			return intVal(new(big.Int).Rem(left.i, right.i)), nil
 		}
@@ -427,16 +427,16 @@ func binary(op byte, left, right value) (value, error) {
 		return floatVal(lf * rf)
 	case '/':
 		if rf == 0 {
-			return value{}, utilsmsg.New(utilsmsg.Invalid, "expression", "division by zero")
+			return value{}, msg.New(msg.Invalid, "expression", "division by zero")
 		}
 		return floatVal(lf / rf)
 	case '%':
 		if rf == 0 {
-			return value{}, utilsmsg.New(utilsmsg.Invalid, "expression", "modulo by zero")
+			return value{}, msg.New(msg.Invalid, "expression", "modulo by zero")
 		}
 		return floatVal(math.Mod(lf, rf))
 	}
-	return value{}, utilsmsg.New(utilsmsg.Internal, "expression", "unhandled operator %q", op)
+	return value{}, msg.New(msg.Internal, "expression", "unhandled operator %q", op)
 }
 
 // power computes base^exp for both the "^" operator and pow(x, y). An integer
@@ -461,7 +461,7 @@ func power(base, exp value) (value, error) {
 // rather than being ignored.
 func call(name string, args []value) (value, error) {
 	if len(args) == 0 {
-		return value{}, utilsmsg.New(utilsmsg.Invalid, name, "requires arguments")
+		return value{}, msg.New(msg.Invalid, name, "requires arguments")
 	}
 
 	switch name {
@@ -478,7 +478,7 @@ func call(name string, args []value) (value, error) {
 		return best, nil
 	case "pow":
 		if len(args) != 2 {
-			return value{}, utilsmsg.New(utilsmsg.Invalid, "pow", "requires 2 arguments, got %d", len(args))
+			return value{}, msg.New(msg.Invalid, "pow", "requires 2 arguments, got %d", len(args))
 		}
 		return power(args[0], args[1])
 	}
@@ -491,10 +491,10 @@ func call(name string, args []value) (value, error) {
 		isUnary = true
 	}
 	if !isUnary {
-		return value{}, utilsmsg.New(utilsmsg.Invalid, "expression", "unknown function: %s", name)
+		return value{}, msg.New(msg.Invalid, "expression", "unknown function: %s", name)
 	}
 	if len(args) != 1 {
-		return value{}, utilsmsg.New(utilsmsg.Invalid, name, "requires 1 argument, got %d", len(args))
+		return value{}, msg.New(msg.Invalid, name, "requires 1 argument, got %d", len(args))
 	}
 
 	arg := args[0]

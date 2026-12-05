@@ -10,6 +10,7 @@ import (
 	"time"
 
 	go_pkg_http "github.com/pardnchiu/go-pkg/http"
+	"github.com/pardnchiu/go-pkg/utils/msg"
 
 	"github.com/pardnchiu/agenvoy/configs"
 )
@@ -143,10 +144,10 @@ func Warm(ctx context.Context) {
 		limitFailAt = time.Now()
 		limitMu.Unlock()
 		if err != nil {
-			slog.Debug("[Unavailable] compact.Warm: retry after "+limitRetry.String(), slog.String("error", err.Error()))
+			slog.Debug(msg.Text(msg.Unavailable, "agents/exec/compact: Warm: retry after "+limitRetry.String()), slog.String("error", err.Error()))
 			return
 		}
-		slog.Debug("[Upstream] compact.Warm: retry after "+limitRetry.String(),
+		slog.Debug(msg.Text(msg.Upstream, "agents/exec/compact: Warm: retry after "+limitRetry.String()),
 			slog.Int("status", status),
 			slog.Int("vendors", len(dic)))
 		return

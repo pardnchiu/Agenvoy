@@ -9,10 +9,10 @@ import (
 	"time"
 
 	go_pkg_utils "github.com/pardnchiu/go-pkg/utils"
+	"github.com/pardnchiu/go-pkg/utils/msg"
 
 	"github.com/pardnchiu/agenvoy/internal/filesystem"
 	"github.com/pardnchiu/agenvoy/internal/runtime"
-	utilsmsg "github.com/pardnchiu/agenvoy/internal/utils/msg"
 )
 
 var ErrOffline = errors.New("daemon offline")
@@ -126,7 +126,7 @@ func (c *Client) send(f Frame) error {
 	}
 	if err := c.enc.Encode(f); err != nil {
 		c.conn.Close()
-		return utilsmsg.Wrap(utilsmsg.Unavailable, "Encode", "", err)
+		return msg.Wrap(msg.Unavailable, "Encode", "", err)
 	}
 	return nil
 }

@@ -7,9 +7,8 @@ import (
 	"time"
 
 	go_pkg_filesystem_keychain "github.com/pardnchiu/go-pkg/filesystem/keychain"
+	"github.com/pardnchiu/go-pkg/utils/msg"
 	toriidb_daemon "github.com/pardnchiu/toriidb/core/daemon"
-
-	utilsmsg "github.com/pardnchiu/agenvoy/internal/utils/msg"
 )
 
 const openAIKeyName = "OPENAI_API_KEY"
@@ -34,12 +33,12 @@ func Init(path string) error {
 	once.Do(func() {
 		d, err := toriidb_daemon.New(path, go_pkg_filesystem_keychain.Get(openAIKeyName))
 		if err != nil {
-			initErr = utilsmsg.Wrap(utilsmsg.Internal, "toriidb.New", "", err)
+			initErr = msg.Wrap(msg.Internal, "toriidb_daemon: New", "", err)
 			return
 		}
 		if err := d.Start(); err != nil {
 			d.Close()
-			initErr = utilsmsg.Wrap(utilsmsg.Internal, "toriidb.Start", "", err)
+			initErr = msg.Wrap(msg.Internal, "toriidb_daemon: Daemon.Start", "", err)
 			return
 		}
 		instance = d

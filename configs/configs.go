@@ -94,7 +94,7 @@ var (
 	MAX_SESSION_TASKS          = DEFAULT_CONCURRENCY
 	MAX_BACKGROUND_TASKS       = DEFAULT_CONCURRENCY
 	MAX_BACKGROUND_TIMEOUT_MIN = 60
-	BACKGROUND_THRESHOLD_MIN   = 5
+	BACKGROUND_THRESHOLD_MIN   = 3
 
 	// * Watch
 	WATCH_KEYWORDS            = []string{"error", "err!", "fail", "fatal", "panic", "exception", "traceback", "segmentation fault", "core dumped", "out of memory", "permission denied", "command not found", "no such file"}
@@ -106,7 +106,7 @@ var (
 	WATCH_REPORT_MAX_BYTES    = 8 << 10
 
 	// * Tools
-	PRELOAD_TOOLS = []string{"find_tools", "run_tool", "reasoning_guide", "write_todo", "chat_history", "ask_user", "write_result"}
+	PRELOAD_TOOLS = []string{"find_tools", "run_tool", "read_guides", "write_todo", "read_history", "ask_user", "write_result"}
 
 	// * Pattern
 	RETRY_INTERVALS = []time.Duration{
@@ -282,14 +282,14 @@ var GuideOffice string
 //go:embed prompts/guide/figure.md
 var GuideFigure string
 
-//go:embed prompts/guide/hook.md
-var GuideHook string
+//go:embed prompts/guide/hook_generate.md
+var GuideHookGenerate string
 
-//go:embed prompts/guide/create_skill.md
-var GuideCreateSkill string
+//go:embed prompts/guide/skill_generate.md
+var GuideSkillGenerate string
 
-//go:embed prompts/guide/create_cron.md
-var GuideCreateCron string
+//go:embed prompts/guide/cron_generate.md
+var GuideCronGenerate string
 
 // * Configs
 

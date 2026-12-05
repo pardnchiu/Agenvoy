@@ -2,14 +2,11 @@ package skill
 
 import (
 	"fmt"
-	"slices"
 	"strings"
 	"unicode/utf8"
 
 	"github.com/pardnchiu/agenvoy/configs"
 )
-
-var allowedFrontKeys = []string{"name", "description"}
 
 func Validate(content, dirName string) []string {
 	loc := configs.FRONTMATTER_REGEX.FindStringSubmatchIndex(content)
@@ -23,13 +20,8 @@ func Validate(content, dirName string) []string {
 		if line == "" || line[0] == ' ' || line[0] == '\t' || line[0] == '#' {
 			continue
 		}
-		key, _, ok := strings.Cut(line, ":")
-		if !ok {
+		if !strings.Contains(line, ":") {
 			issues = append(issues, fmt.Sprintf("frontmatter line %q is not a key: value pair", line))
-			continue
-		}
-		if key = strings.TrimSpace(key); !slices.Contains(allowedFrontKeys, key) {
-			issues = append(issues, fmt.Sprintf("unexpected frontmatter key %q; allowed: %s", key, strings.Join(allowedFrontKeys, ", ")))
 		}
 	}
 

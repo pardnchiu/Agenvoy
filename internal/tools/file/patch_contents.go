@@ -10,12 +10,12 @@ import (
 	"strings"
 
 	go_pkg_filesystem "github.com/pardnchiu/go-pkg/filesystem"
+	"github.com/pardnchiu/go-pkg/utils/msg"
 
 	"github.com/pardnchiu/agenvoy/configs"
 	historystore "github.com/pardnchiu/agenvoy/internal/runtime/store"
 	"github.com/pardnchiu/agenvoy/internal/tools/file/boundary"
 	tooltypes "github.com/pardnchiu/agenvoy/internal/tools/types"
-	utilsmsg "github.com/pardnchiu/agenvoy/internal/utils/msg"
 )
 
 type patchContent struct {
@@ -27,20 +27,20 @@ type patchContent struct {
 
 func patchContents(ctx context.Context, e *tooltypes.Executor, targetPath string, patchContents []patchContent) (string, error) {
 	if len(patchContents) == 0 {
-		return "", utilsmsg.New(utilsmsg.Invalid, "patch_contents", "required when mode=patch")
+		return "", msg.New(msg.Invalid, "patch_contents", "required when mode=patch")
 	}
 
 	absPath, err := boundary.ResolveWriteIn(e.SessionID, e.WorkDir, targetPath)
 	if err != nil {
-		return "", utilsmsg.Trace("tools/file/boundary: ResolveWriteIn", "", err)
+		return "", msg.Trace("tools/file/boundary: ResolveWriteIn", "", err)
 	}
 
 	info, err := os.Stat(absPath)
 	if err != nil {
-		return "", utilsmsg.Wrap(utilsmsg.Internal, "os: Stat", "", err)
+		return "", msg.Wrap(msg.Internal, "os: Stat", "", err)
 	}
 	if info.Size() > configs.MAX_DOCUMENT_BYTES {
-		return "", utilsmsg.New(utilsmsg.Limit, "file", "too large (%d bytes, max %d MiB)", info.Size(), configs.MAX_DOCUMENT_BYTES>>20)
+		return "", msg.New(msg.Limit, "file", "too large (%d bytes, max %d MiB)", info.Size(), configs.MAX_DOCUMENT_BYTES>>20)
 	}
 	if err := requireFresh(e, absPath, info.ModTime()); err != nil {
 		return "", err
@@ -49,7 +49,7 @@ func patchContents(ctx context.Context, e *tooltypes.Executor, targetPath string
 	// NOTE: 1. get file snapshot
 	content, err := go_pkg_filesystem.ReadText(absPath)
 	if err != nil {
-		return "", utilsmsg.Wrap(utilsmsg.Internal, "go_pkg_filesystem: ReadText", "", err)
+		return "", msg.Wrap(msg.Internal, "go_pkg_filesystem: ReadText", "", err)
 	}
 	change := historystore.CaptureContent(absPath, content)
 
@@ -84,12 +84,12 @@ func patchContents(ctx context.Context, e *tooltypes.Executor, targetPath string
 
 	// NOTE: 5. ensuring content is edited
 	if strings.TrimSpace(content) == "" && strings.TrimSpace(oldContent) != "" {
-		return "", utilsmsg.New(utilsmsg.Invalid, "patch_contents", "every entry applied but %s would be left empty (it holds %d bytes); nothing written — re-read the file and narrow the anchors, or call write_file with mode=write if emptying it is the intent", absPath, len(oldContent))
+		return "", msg.New(msg.Invalid, "patch_contents", "every entry applied but %s would be left empty (it holds %d bytes); nothing written — re-read the file and narrow the anchors, or call write_file with mode=write if emptying it is the intent", absPath, len(oldContent))
 	}
 
 	// NOTE: 6. write file content
 	if err := go_pkg_filesystem.WriteFile(absPath, content, 0644); err != nil {
-		return "", utilsmsg.Wrap(utilsmsg.Internal, "go_pkg_filesystem: WriteFile", "", err)
+		return "", msg.Wrap(msg.Internal, "go_pkg_filesystem: WriteFile", "", err)
 	}
 
 	// NOTE: 7. record file before after
@@ -99,7 +99,7 @@ func patchContents(ctx context.Context, e *tooltypes.Executor, targetPath string
 	var unrecorded string
 	// NOTE: 8. record action for loop memory => show in the loop done to remind user what files edited in this loop
 	if err := historystore.Record(ctx, change, historystore.Meta{SessionID: e.SessionID, TaskID: e.PendingTask, Tool: "write_file"}); err != nil {
-		slog.Debug("[Internal] runtime/store: Record",
+		slog.Debug(msg.Text(msg.Internal, "runtime/store: Record"),
 			slog.String("path", absPath),
 			slog.String("error", err.Error()))
 		unrecorded = fmt.Sprintf("\nthe previous version was not recorded (%v), so this edit cannot be undone", err)
@@ -113,7 +113,7 @@ func verifyAnchors(content string, targets []patchContent, absPath string) error
 	for i, target := range targets {
 		label := fmt.Sprintf("patch_contents[%d]", i)
 		if target.OldString == "" {
-			return utilsmsg.New(utilsmsg.Invalid, label, "old_string is required")
+			return msg.New(msg.Invalid, label, "old_string is required")
 		}
 
 		if strings.Contains(content, target.OldString) {
@@ -131,10 +131,10 @@ func verifyAnchors(content string, targets []patchContent, absPath string) error
 		for j := range i {
 			// NOTE: any not found return error
 			if old != "" && strings.Contains(targets[j].NewString, old) {
-				return utilsmsg.New(utilsmsg.Invalid, label, "%q also occurs inside patch_contents[%d].new_string. Every anchor resolves against the bytes already on disk, so this entry cannot reach text another entry inserts. Nothing was written — re-read the file and rebuild every entry from its current bytes, merging entries that depend on each other into one", old, j)
+				return msg.New(msg.Invalid, label, "%q also occurs inside patch_contents[%d].new_string. Every anchor resolves against the bytes already on disk, so this entry cannot reach text another entry inserts. Nothing was written — re-read the file and rebuild every entry from its current bytes, merging entries that depend on each other into one", old, j)
 			}
 		}
-		return utilsmsg.Trace(label, "", anchorNotFound(content, target.OldString, absPath))
+		return msg.Trace(label, "", anchorNotFound(content, target.OldString, absPath))
 	}
 	return nil
 }
@@ -162,7 +162,7 @@ func anchorNotFound(content, old, absPath string) error {
 	}
 
 	if len(near) == 0 {
-		return utilsmsg.New(utilsmsg.NotFound, "old_string", "%q is not found in %s and nothing there resembles it; the file holds %d lines — re-read it and build the anchor from its current bytes", old, absPath, len(lines))
+		return msg.New(msg.NotFound, "old_string", "%q is not found in %s and nothing there resembles it; the file holds %d lines — re-read it and build the anchor from its current bytes", old, absPath, len(lines))
 	}
-	return utilsmsg.New(utilsmsg.NotFound, "old_string", "%q is not found in %s, but %s — copy the anchor from those exact bytes, whitespace included", old, absPath, strings.Join(near, "; "))
+	return msg.New(msg.NotFound, "old_string", "%q is not found in %s, but %s — copy the anchor from those exact bytes, whitespace included", old, absPath, strings.Join(near, "; "))
 }
