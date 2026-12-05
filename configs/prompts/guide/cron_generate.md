@@ -37,7 +37,7 @@ Follow the `skill_generate` guide for content, with these overrides:
 
 ### 5. Bind and report
 
-Before binding, finish the body with the `skill_generate` Finish checks; the last `write_skill` write or patch of `scheduler/<short>-<hash8>/SKILL.md` must report `valid`, and no `[TODO` placeholder may remain.
+Before binding, finish the body with the `skill_generate` Finish checks; every `write_skill` write or patch of `scheduler/<short>-<hash8>/SKILL.md` reports `valid` or every issue, fixed with patch until it reports `valid`, and no `[TODO` placeholder may remain.
 
 `write_schedule(mode=write, target=<task|cron>, time=<value>, skill_name="<short>-<hash8>")`. A skill without a binding never runs. On failure (skill not found, bad cron, time already past) stop and report the reason.
 

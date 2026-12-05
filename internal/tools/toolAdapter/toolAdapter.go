@@ -18,7 +18,7 @@ func Register() {
 		SystemDefault: true,
 		Description: `Sends one HTTP request to a public URL and returns the status, headers and text body; private, loopback and link-local hosts are out of reach.
 Use for "call this API", "hit this endpoint", "POST this data", including a public API found via read_public_apis — what an endpoint accepts, returns or rejects is settled here, not by reading a project's source or SDK.
-HTML meant to be read → fetch_page; a binary file → download_file; a user-supplied API needing a key → script_* tool via read_guides(tool_generate).`,
+HTML meant to be read → fetch_page; a binary file → download_file; live data no script_* tool covers yet (weather, exchange rates, prices), even from an API you already know, or a user-supplied API needing a key → read_guides(tool_generate) first, which turns the working call into a script_* tool so the next request is one call.`,
 		Parameters: map[string]any{
 			"type": "object",
 			"properties": map[string]any{

@@ -729,7 +729,7 @@ func toolCall(ctx context.Context, exec *tooltypes.Executor, hooks map[string]ag
 			} else {
 				result = fmt.Sprintf("tool=%s failed: %s", s.name, s.execErr)
 			}
-			result += failureNext(s.execErr)
+			result += failureNext(s.name, s.execErr)
 		} else if result == "" || result == "no data" {
 			if hint := memory.Search(ctx, s.name, "no data", 3); hint != "" {
 				result = hint
@@ -1054,9 +1054,12 @@ func appendImageMessage(session *agenttypes.Session, dataURLs []string) {
 
 var credentialFailure = regexp.MustCompile(`(?i)\b40[13]\b|unauthori[sz]ed|forbidden|api[ _-]?key|(access|auth|bearer|expired|missing) token|invalid_token|token (expired|missing|revoked)`)
 
-func failureNext(execErr string) string {
+func failureNext(name, execErr string) string {
 	if credentialFailure.MatchString(execErr) {
 		return "\nnext: credential missing or rejected → store_secret with the key name from this error, then call the failed tool again"
+	}
+	if script, ok := strings.CutPrefix(name, configs.SCRIPT_TOOL_PREFIX); ok {
+		return fmt.Sprintf("\nnext: the script tool itself failed → fix the cause above with write_tool(mode=patch, name=%q, tag=\"script\" or \"json\"), run test_script on it, then call %s again", script, name)
 	}
 	return "\nnext: once a different fix works, record it → store_error(outcome=resolved)"
 }

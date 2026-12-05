@@ -45,6 +45,6 @@ A key the skill needs is named `<BRAND>_API_KEY` and lives in the OS keychain un
 New and edited skills alike are done only after both checks pass:
 
 1. Run every new or changed script once through `run_command`, using the exact absolute-path command `SKILL.md` gives (with `network: true` when it fetches), on input that covers the normal case and one error case; fix and rerun until the output matches what `SKILL.md` promises.
-2. `SKILL.md` is `valid`: `write_skill` write and patch of `SKILL.md` end with valid or every frontmatter issue; fix every listed issue with `write_skill(mode=patch)` until it reports `valid`.
+2. `SKILL.md` is `valid`: every `write_skill` write or patch of `SKILL.md` reports `valid` or every frontmatter issue; fix the listed issues with `write_skill(mode=patch)` until it reports `valid`.
 
 Reply with the skill path, the files it contains, and the outcome of both checks.
