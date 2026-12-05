@@ -12,20 +12,10 @@ import (
 	go_pkg_utils "github.com/pardnchiu/go-pkg/utils"
 )
 
-type WorkDirSubmit struct {
-	value string
-}
-
 func (t TUI) commandWorkDir() TUI {
-	t.popup = &Popup{
-		kind:     popupText,
-		title:    "Work directory",
-		subtitle: "absolute, ~/ or relative to now " + t.cwd,
-		input:    newPopupInput(t.cwd, false),
-		onConfirm: func(value string) any {
-			return WorkDirSubmit{value: strings.TrimSpace(value)}
-		},
-	}
+	t, _ = t.openInput("Work directory", "absolute, ~/ or relative to now "+t.cwd, t.cwd, inputLine, func(t TUI, value string) (tea.Model, tea.Cmd) {
+		return t.runWorkDirSubmit(value)
+	})
 	return t
 }
 

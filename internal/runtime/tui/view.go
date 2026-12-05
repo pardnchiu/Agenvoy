@@ -481,6 +481,9 @@ func (t TUI) viewPopup() string {
 
 	case popupText:
 		p.input.SetWidth(max(width-10, 20))
+		if p.multiline {
+			p.input.SetHeight(listRows(6))
+		}
 		body = append(body, p.input.View())
 		if p.multiline {
 			appendFooter("Ctrl+s:confirm  Enter:newline  Esc:cancel")

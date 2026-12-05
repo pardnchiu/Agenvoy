@@ -20,11 +20,6 @@ type KeySelect struct {
 	key string
 }
 
-type KeySubmit struct {
-	key   string
-	value string
-}
-
 type KeyDeletePick struct {
 	key string
 }
@@ -111,14 +106,14 @@ func (t TUI) runKeyDelete(key string) (TUI, tea.Cmd) {
 }
 
 func (t TUI) openKeyValuePrompt(key string) (TUI, tea.Cmd) {
-	t.popup = &Popup{
-		kind:     popupText,
-		title:    "/key " + key,
-		input:    newPopupInput("", false),
-		subtitle: "Enter new value  Enter to submit  Esc to cancel",
-		onConfirm: func(value string) any {
-			return KeySubmit{key: key, value: strings.TrimSpace(value)}
-		},
-	}
-	return t, nil
+	return t.openInput("/key "+key, "Enter new value  Enter to submit  Esc to cancel", "", inputLine, func(t TUI, value string) (tea.Model, tea.Cmd) {
+		if value == "" {
+			return t, notice(msgError(fmt.Sprintf("key %s: value is required", key)) + "\n")
+		}
+		if err := keychain.Set(key, value); err != nil {
+			return t, notice(msgError(fmt.Sprintf("keychain.Set %s: %v", key, err)) + "\n")
+		}
+		slog.Debug("key updated", slog.String("key", key))
+		return t, nil
+	})
 }

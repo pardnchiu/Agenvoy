@@ -3,7 +3,6 @@ package tui
 import (
 	"context"
 	"log/slog"
-	"strings"
 	"time"
 
 	tea "github.com/charmbracelet/bubbletea"
@@ -42,16 +41,10 @@ func (t TUI) commandTelegram(parts []string) (TUI, tea.Cmd, bool) {
 }
 
 func (t TUI) openTelegramTokenPrompt() (TUI, tea.Cmd) {
-	t.popup = &Popup{
-		kind:     popupText,
-		title:    "Telegram Bot Token",
-		input:    newPopupInput("", false),
-		subtitle: "from @BotFather  Enter to submit  Esc to cancel",
-		onConfirm: func(value string) any {
-			return TelegramTokenSubmit{token: strings.TrimSpace(value)}
-		},
-	}
-	return t, nil
+	return t.openInput("Telegram Bot Token", "from @BotFather  Enter to submit  Esc to cancel", "", inputLine, func(t TUI, value string) (tea.Model, tea.Cmd) {
+		slog.Debug("tui: telegram verifying token")
+		return t, enableTelegram(value)
+	})
 }
 
 func enableTelegram(token string) tea.Cmd {
