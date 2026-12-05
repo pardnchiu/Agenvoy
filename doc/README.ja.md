@@ -29,7 +29,7 @@
 </p>
 
 > [!NOTE]
-> Agenvoy は現在、見直しと整理の期間中です。ファイルごとの進捗は[最適化の進捗](./optimization.md)をご覧ください。
+> v1.6.4 以降、WebUI と TUI は主に LLM の支援で生成し、開発者本人は harness のコアに専念します。
 
 ## クイックスタート
 
@@ -353,7 +353,10 @@ agen -p "Summarize today's commits" --stream
 
 1. 日常的なメイン用途にサブスクリプションモデルを選びます。例:
    - GitHub Copilot（$10/月）— `luna` モデルを選択。クォータの消費が日常利用に十分なほど遅く、ほとんどの作業に対応できる性能
+   - X Premium（$8/月）— お試しに向いているが、使用量が足りるかは各自で判断が必要
+   - Google AI Pro（$19.99/月）— `agy` CLI のインストールとログインが必要
    - OpenAI ChatGPT Plus（$20/月）
+   - Claude Pro（$20/月）— Claude Code のインストールとログインが必要
    - SuperGrok（$30/月）
 
 2. **強く推奨:** TypeSafe の Jev を decision model として追加します。[TypeSafe Console](https://console.typesafe.ai/keys) でキーを作成し、`/model add` → **API Key** → **TypeSafe** で追加してから、`/model` → **decision** で `typesafe@jev-latest` を選びます。課金は入力トークンのみ（10 億トークンあたり $42、出力は無料。2026-11-11 時点の [TypeSafe のモデルページ](https://docs.typesafe.ai/models)による）で、無関係な skill、記憶エントリ、検索結果、ページの定型部分、無関係なファイルや履歴の読み取りを各ターンから除外します。作者のマシンでは、skill エントリの 95.8% をターンコンテキストから除外できました。設定手順と測定結果: [Quickstart](https://agenvoy.com/quickstart-decision)。ページとファイルのフィルタリングの測定結果: [fetch_page](decision/fetchPage.md)、[read_files](decision/readFiles.md)。

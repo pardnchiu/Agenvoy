@@ -29,7 +29,7 @@
 </p>
 
 > [!NOTE]
-> Agenvoy is currently in a review-and-cleanup period. File-by-file progress: [Optimization Progress](./doc/optimization.md).
+> From v1.6.4 on, WebUI and TUI changes are made mainly with LLM assistance; the maintainer focuses on the harness core.
 
 ## Quick start
 
@@ -353,7 +353,10 @@ A cost-effective model setup to get started:
 
 1. Choose a subscription model for everyday primary use, such as:
    - GitHub Copilot ($10/mo) — pick the `luna` model: its quota drains slowly enough for daily use and it is capable enough for most work
+   - X Premium ($8/mo) — fine for trying things out; judge for yourself whether its usage covers your needs
+   - Google AI Pro ($19.99/mo) — requires the `agy` CLI installed and signed in
    - OpenAI ChatGPT Plus ($20/mo)
+   - Claude Pro ($20/mo) — requires Claude Code installed and signed in
    - SuperGrok ($30/mo)
 
 2. **Strongly recommended:** Add TypeSafe's Jev as the decision model: create a key in the [TypeSafe Console](https://console.typesafe.ai/keys), add it with `/model add` → **API Key** → **TypeSafe**, then pick `typesafe@jev-latest` under `/model` → **decision**. It is billed only on input tokens ($42 per billion, output free, per [TypeSafe's model page](https://docs.typesafe.ai/models) on 2026-11-11) and keeps irrelevant skills, memory entries, search results, page boilerplate, and unrelated file and history reads out of each turn; on the author's machine it left 95.8% of skill entries out of the turn context. Setup and measurements: [Quickstart](https://agenvoy.com/quickstart-decision); measured page and file filtering: [fetch_page](doc/decision/fetchPage.md), [read_files](doc/decision/readFiles.md).
