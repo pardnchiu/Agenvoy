@@ -94,6 +94,15 @@ func openHook(path string) tea.Cmd {
 	return nil
 }
 
+func (t TUI) openHookRemoveConfirm(path string) (TUI, tea.Cmd) {
+	return t.openConfirmRemove("Remove "+filepath.Base(path)+" ?", "it moves to "+filesystem.HookTrashDir,
+		func(t TUI) (TUI, tea.Cmd) { return t.runHookRemove(path) },
+		func(t TUI) (TUI, tea.Cmd) {
+			next, cmd, _ := t.commandHook()
+			return next, cmd
+		})
+}
+
 func (t TUI) runHookRemove(path string) (TUI, tea.Cmd) {
 	if !go_pkg_filesystem_reader.IsFile(path) {
 		next, cmd, _ := t.commandHook()

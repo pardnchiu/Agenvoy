@@ -20,11 +20,6 @@ type ToolRemovePick struct {
 	name string
 }
 
-type ToolRemoveConfirm struct {
-	name string
-	yes  bool
-}
-
 func (t TUI) commandTool() (TUI, tea.Cmd, bool) {
 	next, cmd := t.openLoading("/tool", toolPopup)
 	return next, cmd, true
@@ -114,20 +109,12 @@ func fillAllowTools(p *Popup) {
 }
 
 func (t TUI) openToolRemoveConfirm(name string) (TUI, tea.Cmd) {
-	t.popup = &Popup{
-		kind:     popupSingleSelect,
-		title:    "Remove " + name + " ?",
-		subtitle: "its folder moves to " + filesystem.ScriptToolTrashDir,
-		options:  []string{"No", "Yes"},
-		values:   []string{"no", "yes"},
-		onConfirm: func(chosen string) any {
-			return ToolRemoveConfirm{name: name, yes: chosen == "yes"}
-		},
-		onCancel: func() any {
-			return ToolRemoveConfirm{name: name}
-		},
-	}
-	return t, nil
+	return t.openConfirmRemove("Remove "+name+" ?", "its folder moves to "+filesystem.ScriptToolTrashDir,
+		func(t TUI) (TUI, tea.Cmd) { return t.runToolRemove(name) },
+		func(t TUI) (TUI, tea.Cmd) {
+			next, cmd, _ := t.commandTool()
+			return next, cmd
+		})
 }
 
 func (t TUI) runToolRemove(name string) (TUI, tea.Cmd) {

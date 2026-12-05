@@ -503,15 +503,6 @@ func (t TUI) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	case McpRemovePick:
 		return t.openMcpRemoveConfirm(msg.server)
 
-	case McpRemoveConfirm:
-		if !msg.yes {
-			next, cmd, _ := t.commandMcp(nil)
-			return next, cmd
-		}
-		next, cmd := t.runMcpRemove(msg.server)
-		next, _, _ = next.commandMcp(nil)
-		return next, cmd
-
 	case McpReconnectDone:
 		if msg.err != nil {
 			return t, notice(msgError(fmt.Sprintf("%s reconnect: %v", msg.server, msg.err)) + "\n")
@@ -599,15 +590,6 @@ func (t TUI) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 
 	case ModelRemovePick:
 		next, cmd := t.openModelRemoveConfirm(msg.name)
-		return next, cmd
-
-	case ModelRemoveConfirm:
-		if !msg.yes {
-			next, cmd, _ := t.commandModel(nil)
-			return next, cmd
-		}
-		next, cmd := t.runModelRemove(msg.name)
-		next, _, _ = next.commandModel(nil)
 		return next, cmd
 
 	case BotFieldPick:
@@ -740,16 +722,8 @@ func (t TUI) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		next, cmd := t.openToolRemoveConfirm(msg.name)
 		return next, cmd
 
-	case ToolRemoveConfirm:
-		if !msg.yes {
-			next, cmd, _ := t.commandTool()
-			return next, cmd
-		}
-		next, cmd := t.runToolRemove(msg.name)
-		return next, cmd
-
 	case HookRemovePick:
-		next, cmd := t.runHookRemove(msg.path)
+		next, cmd := t.openHookRemoveConfirm(msg.path)
 		return next, cmd
 
 	case ScheduleTestPick:
@@ -758,14 +732,6 @@ func (t TUI) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 
 	case ScheduleRemovePick:
 		next, cmd := t.openScheduleRemoveConfirm(msg.kind, msg.skill)
-		return next, cmd
-
-	case ScheduleRemoveConfirm:
-		if !msg.yes {
-			next, cmd := t.reopenSchedule()
-			return next, cmd
-		}
-		next, cmd := t.runScheduleRemove(msg.kind, msg.skill)
 		return next, cmd
 
 	case BackgroundCancelPick:
@@ -795,14 +761,6 @@ func (t TUI) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		next, cmd := t.openPendingDeleteConfirm(msg)
 		return next, cmd
 
-	case PendingDeleteConfirm:
-		if !msg.yes {
-			next, cmd, _ := t.commandPending()
-			return next, cmd
-		}
-		next, cmd := t.runPendingDelete(msg)
-		return next, cmd
-
 	case SessionDeletePick:
 		next, cmd := t.openSessionDeleteConfirm(msg.id)
 		return next, cmd
@@ -810,8 +768,11 @@ func (t TUI) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	case inputSubmit:
 		return msg.submit(t, msg.value)
 
-	case RemoveSessionConfirm:
-		return t.runRemoveSessionConfirm(msg)
+	case ConfirmRemove:
+		return t.runConfirmRemove(msg)
+
+	case confirmBack:
+		return msg.back(t)
 
 	case ResetSessionConfirm1:
 		if msg.mode != "summary" && msg.mode != "all" {
@@ -900,14 +861,6 @@ func (t TUI) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 
 	case KeyDeletePick:
 		next, cmd := t.openKeyDeleteConfirm(msg.key)
-		return next, cmd
-
-	case KeyDeleteConfirm:
-		if !msg.yes {
-			next, cmd, _ := t.commandKey(nil)
-			return next, cmd
-		}
-		next, cmd := t.runKeyDelete(msg.key)
 		return next, cmd
 
 	case ChannelSelect:

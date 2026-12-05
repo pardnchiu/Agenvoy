@@ -24,11 +24,6 @@ type KeyDeletePick struct {
 	key string
 }
 
-type KeyDeleteConfirm struct {
-	key string
-	yes bool
-}
-
 func (t TUI) commandKey(parts []string) (TUI, tea.Cmd, bool) {
 	if len(parts) > 1 {
 		cfg, err := config.Load()
@@ -73,20 +68,12 @@ func keyPopup() *Popup {
 }
 
 func (t TUI) openKeyDeleteConfirm(key string) (TUI, tea.Cmd) {
-	t.popup = &Popup{
-		kind:     popupSingleSelect,
-		title:    "Delete " + key + " ?",
-		subtitle: "removed from the OS keychain and from the recorded key list",
-		options:  []string{"No", "Yes"},
-		values:   []string{"no", "yes"},
-		onConfirm: func(chosen string) any {
-			return KeyDeleteConfirm{key: key, yes: chosen == "yes"}
-		},
-		onCancel: func() any {
-			return KeyDeleteConfirm{key: key}
-		},
-	}
-	return t, nil
+	return t.openConfirmRemove("Delete "+key+" ?", "removed from the OS keychain and from the recorded key list",
+		func(t TUI) (TUI, tea.Cmd) { return t.runKeyDelete(key) },
+		func(t TUI) (TUI, tea.Cmd) {
+			next, cmd, _ := t.commandKey(nil)
+			return next, cmd
+		})
 }
 
 func (t TUI) runKeyDelete(key string) (TUI, tea.Cmd) {

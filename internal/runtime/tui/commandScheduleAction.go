@@ -21,12 +21,6 @@ type ScheduleRemovePick struct {
 	skill string
 }
 
-type ScheduleRemoveConfirm struct {
-	kind  string
-	skill string
-	yes   bool
-}
-
 func (t TUI) reopenSchedule() (TUI, tea.Cmd) {
 	next, cmd, _ := t.commandScheduleMenu(nil)
 	return next, cmd
@@ -38,21 +32,9 @@ func (t TUI) runScheduleTest(skillName string) (TUI, tea.Cmd) {
 }
 
 func (t TUI) openScheduleRemoveConfirm(kind, skillName string) (TUI, tea.Cmd) {
-	t.popup = &Popup{
-		kind:     popupSingleSelect,
-		title:    fmt.Sprintf("Delete %s %q ?", kind, skillName),
-		subtitle: "the schedule entry is dropped and its skill directory moves to Trash",
-		options:  []string{"No", "Yes"},
-		values:   []string{"no", "yes"},
-		cursor:   0,
-		onConfirm: func(chosen string) any {
-			return ScheduleRemoveConfirm{kind: kind, skill: skillName, yes: chosen == "yes"}
-		},
-		onCancel: func() any {
-			return ScheduleRemoveConfirm{kind: kind, skill: skillName}
-		},
-	}
-	return t, nil
+	return t.openConfirmRemove(fmt.Sprintf("Delete %s %q ?", kind, skillName), "the schedule entry is dropped and its skill directory moves to Trash",
+		func(t TUI) (TUI, tea.Cmd) { return t.runScheduleRemove(kind, skillName) },
+		TUI.reopenSchedule)
 }
 
 func (t TUI) runScheduleRemove(kind, skillName string) (TUI, tea.Cmd) {
