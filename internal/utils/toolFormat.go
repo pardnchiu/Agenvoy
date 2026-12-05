@@ -69,7 +69,7 @@ var eventModeLabel = map[string]map[string]string{
 	"write_file":      {"write": "Write", "patch": "Edit", "remove": "Remove"},
 	"write_skill":     {"write": "Write", "patch": "Edit", "remove": "Remove", "copy": "Copy"},
 	"write_hook":      {"write": "Write", "patch": "Edit", "remove": "Remove", "validate": "Validate"},
-	"write_tool":      {"write": "Write", "patch": "Edit", "remove": "Remove", "validate": "Validate"},
+	"write_tool":      {"write": "Write", "patch": "Edit", "remove": "Remove"},
 }
 
 func FormatToolEvent(name, raw string) string {

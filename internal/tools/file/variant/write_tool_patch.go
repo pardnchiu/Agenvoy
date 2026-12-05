@@ -3,6 +3,7 @@ package variant
 import (
 	"context"
 	"fmt"
+	"path/filepath"
 
 	"github.com/pardnchiu/go-pkg/utils/msg"
 
@@ -28,5 +29,5 @@ func writeToolPatch(ctx context.Context, e *tooltypes.Executor, name, tag, oldSt
 	}
 	record(ctx, e, change, "", "write_tool")
 
-	return fmt.Sprintf("updated: %s", target), nil
+	return fmt.Sprintf("updated: %s", target) + checkToolDir(filepath.Dir(target)), nil
 }
