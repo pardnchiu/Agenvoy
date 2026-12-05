@@ -24,6 +24,10 @@ type RolePick struct {
 	name string
 }
 
+type RoleRemovePick struct {
+	name string
+}
+
 type RoleLoaded struct {
 	name    string
 	content string
@@ -72,7 +76,27 @@ func rolePopup() *Popup {
 		onConfirm: func(chosen string) any {
 			return RolePick{name: chosen}
 		},
+		onDelete: func(chosen string) any {
+			return RoleRemovePick{name: chosen}
+		},
+		canDelete: func(chosen string) bool { return chosen != "" },
 	}
+}
+
+func (t TUI) openRoleRemoveConfirm(name string) (TUI, tea.Cmd) {
+	return t.openConfirmRemove("Remove "+name+" ?", "the role file is deleted",
+		func(t TUI) (TUI, tea.Cmd) {
+			ctx, cancel := context.WithTimeout(context.Background(), roleTimeout)
+			defer cancel()
+			if _, err := daemon.Delete[map[string]any](ctx, "/v1/role", map[string]any{"name": name}); err != nil {
+				return t, notice(msgError(fmt.Sprintf("role remove %s: %v", name, err)) + "\n")
+			}
+			return t, nil
+		},
+		func(t TUI) (TUI, tea.Cmd) {
+			next, cmd, _ := t.commandRole()
+			return next, cmd
+		})
 }
 
 func (t TUI) runRolePick(msg RolePick) (TUI, tea.Cmd) {

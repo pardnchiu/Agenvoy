@@ -113,6 +113,17 @@ func (t TUI) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			return t.runMcpOAuthPaste(msg)
 		case RoutingTabLoaded:
 			return t.runRoutingTabLoaded(msg)
+		case SkillsInstallDone:
+			return t.runSkillsInstallDone(msg)
+		case ModelSelectApply:
+			t.popup = nil
+			next, cmd := t.update(msg.next)
+			nt, ok := next.(TUI)
+			if !ok || nt.popup != nil {
+				return next, cmd
+			}
+			nt, refresh, _ := nt.modelPopup(msg.tab)
+			return nt, tea.Batch(cmd, refresh)
 		case PopupLoaded:
 			return t.runPopupLoaded(msg)
 		case LogStream:
@@ -513,14 +524,11 @@ func (t TUI) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	case McpPermissionPick:
 		return t.runMcpPermissionPick(msg)
 
-	case SkillsInstallPick:
-		return t.runSkillsInstallPick(msg)
+	case SkillRemovePick:
+		return t.openSkillRemoveConfirm(msg.name)
 
 	case SkillsInstallDone:
 		return t.runSkillsInstallDone(msg)
-
-	case SkillSourcePick:
-		return t.runSkillSourcePick(msg)
 
 	case McpOAuthPaste:
 		return t.runMcpOAuthPaste(msg)
@@ -600,10 +608,6 @@ func (t TUI) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		next, cmd := t.openBotField(sid, msg.field)
 		return next, cmd
 
-	case BotCustomSubmit:
-		next, cmd := t.showBotCustomPopup(msg.name, msg.selfID)
-		return next, cmd
-
 	case BotPromptSubmit:
 		sid := strings.TrimSpace(t.currentSessionID)
 		if sid == "" {
@@ -611,8 +615,15 @@ func (t TUI) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		}
 		return t, t.botSaveCmd(sid, msg.selfID, msg.name, msg.body)
 
+	case BotCustomSubmit:
+		next, cmd := t.showBotCustomPopup(msg.name, msg.selfID)
+		return next, cmd
+
 	case RolePick:
 		return t.runRolePick(msg)
+
+	case RoleRemovePick:
+		return t.openRoleRemoveConfirm(msg.name)
 
 	case RoleLoaded:
 		return t.runRoleLoaded(msg)

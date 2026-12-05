@@ -3,6 +3,7 @@ package tui
 import (
 	"fmt"
 	"os"
+	"slices"
 	"strings"
 	"time"
 
@@ -395,7 +396,11 @@ func (t TUI) viewPopup() string {
 				}
 			} else if !p.readOnly {
 				head, tail := splitOptStyle(opt)
-				line = whiteStyle.Render(head)
+				style := whiteStyle
+				if i < len(p.values) && slices.Contains(p.mutedValues, p.values[i]) {
+					style = hintStyle
+				}
+				line = style.Render(head)
 				if tail != "" {
 					line += hintStyle.Render(tail)
 				}
@@ -407,24 +412,29 @@ func (t TUI) viewPopup() string {
 			}
 			body = append(body, marker+line)
 		}
-		action := "confirm"
+		action := "select"
+		if p.pendingId != "" {
+			action = "confirm"
+		}
 		if p.enterAction != "" {
 			action = p.enterAction
 		}
-		hint := "Enter:" + action + "  Esc:cancel"
-		if p.searchable {
-			hint = "Enter:" + action + "  Esc:close"
-			if p.input.Value() != "" {
-				hint = "Enter:" + action + "  Esc:clear"
-			}
+		hint := "Enter:" + action
+		if p.pendingId == "" && p.onEnter == nil && p.onConfirm == nil && p.onOpen != nil {
+			hint = ""
+		}
+		esc := "Esc:close"
+		if p.pendingId != "" || p.onCancel != nil {
+			esc = "Esc:cancel"
+		}
+		if p.searchable && p.input.Value() != "" {
+			esc = "Esc:clear"
 		}
 		if p.readOnly {
-			hint = "Esc:close"
+			hint = ""
+			esc = "Esc:close"
 		}
-		if p.onSpace != nil && p.onEnter == nil && p.onConfirm == nil {
-			hint = "Space:" + p.spaceAction
-		}
-		if p.onDelete != nil {
+		if p.deletable() {
 			hint += "  d:delete"
 		}
 		if p.onTag != nil {
@@ -436,10 +446,7 @@ func (t TUI) viewPopup() string {
 		if p.link() != "" {
 			hint += "  o:" + p.openLabel
 		}
-		if p.onSpace != nil && p.onEnter == nil && p.onConfirm == nil {
-			hint += "  Esc:close"
-		}
-		appendFooter(hint)
+		appendFooter(strings.TrimPrefix(hint+"  "+esc, "  "))
 
 	case popupMultiSelect:
 		if p.searchable && len(p.options) == 0 {
@@ -473,9 +480,12 @@ func (t TUI) viewPopup() string {
 			}
 			body = append(body, fmt.Sprintf("%s%s %s", cursor, check, line))
 		}
-		hint := "Space:toggle  Enter:confirm  Esc:cancel"
+		hint := "Enter:confirm  Space:toggle  Esc:cancel"
+		if p.pendingId == "" && p.onConfirm == nil && p.onToggle != nil {
+			hint = "Space:toggle  Esc:close"
+		}
 		if p.searchable && p.input.Value() != "" {
-			hint = "Space:toggle  Enter:confirm  Esc:clear"
+			hint = strings.TrimSuffix(strings.TrimSuffix(hint, "Esc:cancel"), "Esc:close") + "Esc:clear"
 		}
 		appendFooter(hint)
 
@@ -486,7 +496,7 @@ func (t TUI) viewPopup() string {
 		}
 		body = append(body, p.input.View())
 		if p.multiline {
-			appendFooter("Ctrl+s:confirm  Enter:newline  Esc:cancel")
+			appendFooter("Enter:newline  Ctrl+s:confirm  Esc:cancel")
 		} else {
 			appendFooter("Enter:confirm  Esc:cancel")
 		}

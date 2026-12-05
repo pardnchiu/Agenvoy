@@ -107,25 +107,26 @@ func mcpPermissionPopup(title, server string, tools []mcp.Tool) *Popup {
 	}
 }
 
-func syncAllRow(p *Popup, index int) {
+func syncAllRow(p *Popup, index int) tea.Cmd {
 	if len(p.options) < 2 {
-		return
+		return nil
 	}
 
 	if index == 0 {
 		for i := 1; i < len(p.options); i++ {
 			p.multi[i] = p.multi[0]
 		}
-		return
+		return nil
 	}
 
 	for i := 1; i < len(p.options); i++ {
 		if !p.multi[i] {
 			p.multi[0] = false
-			return
+			return nil
 		}
 	}
 	p.multi[0] = true
+	return nil
 }
 
 func (t TUI) runMcpPermissionPick(msg McpPermissionPick) (TUI, tea.Cmd) {

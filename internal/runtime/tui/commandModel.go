@@ -8,6 +8,7 @@ import (
 
 	tea "github.com/charmbracelet/bubbletea"
 
+	"github.com/pardnchiu/agenvoy/configs"
 	configbot "github.com/pardnchiu/agenvoy/internal/session/config/bot"
 )
 
@@ -59,7 +60,12 @@ func (t TUI) modelPopup(tab int) (TUI, tea.Cmd, bool) {
 	popup := &Popup{
 		kind:  popupSingleSelect,
 		title: "/model",
-		tabs:  []string{"model", "reasoning", "dispatch", "summary", "decision", "image", "stt", "tts"},
+		mutedValues: []string{
+			sessionModelPrefix + configbot.DefaultModel,
+			sessionReasoningPrefix + configs.REASONING_AUTO,
+			summaryPrefix, decisionPrefix, imagePrefix, sttPrefix, ttsPrefix,
+		},
+		tabs: []string{"model", "reasoning", "dispatch", "summary", "decision", "image", "stt", "tts"},
 	}
 
 	moved := false
@@ -84,6 +90,7 @@ func (t TUI) modelPopup(tab int) (TUI, tea.Cmd, bool) {
 		i, j := slices.Index(popup.values, chosen), slices.Index(popup.values, neighbor)
 		popup.options[i], popup.options[j] = markedLabel(chosen, j), markedLabel(neighbor, i)
 		moved = true
+		popup.enterAction = "confirm"
 		return nil
 	}
 	selectMsg := func(chosen string) any {
@@ -113,21 +120,23 @@ func (t TUI) modelPopup(tab int) (TUI, tea.Cmd, bool) {
 		}
 		return ModelScopeSelect{scope: chosen}
 	}
-	popup.onConfirm = func(chosen string) any {
+	popup.onEnter = func(p *Popup, chosen string) tea.Cmd {
 		next := selectMsg(chosen)
-		if !moved {
-			return next
-		}
-		var names []string
-		for _, v := range popup.values {
-			if name, ok := strings.CutPrefix(v, sessionModelPrefix); ok && name != configbot.DefaultModel {
-				names = append(names, name)
+		if moved {
+			var names []string
+			for _, v := range popup.values {
+				if name, ok := strings.CutPrefix(v, sessionModelPrefix); ok && name != configbot.DefaultModel {
+					names = append(names, name)
+				}
 			}
+			next = ModelOrderSave{names: names, next: next}
 		}
-		return ModelOrderSave{names: names, next: next}
+		tab := p.tabIdx
+		return func() tea.Msg { return ModelSelectApply{next: next, tab: tab} }
 	}
 	popup.onTab = func(p *Popup) tea.Cmd {
 		moved = false
+		p.enterAction = ""
 		p.styledLines = nil
 		p.onDelete, p.onTag, p.onMove = nil, nil, nil
 		p.searchable, p.allOptions, p.allValues = false, nil, nil

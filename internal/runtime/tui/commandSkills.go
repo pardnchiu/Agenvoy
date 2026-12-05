@@ -21,6 +21,7 @@ import (
 	agentsexecallowskill "github.com/pardnchiu/agenvoy/internal/agents/exec/allow/skill"
 	"github.com/pardnchiu/agenvoy/internal/filesystem"
 	"github.com/pardnchiu/agenvoy/internal/runtime"
+	historystore "github.com/pardnchiu/agenvoy/internal/runtime/store"
 	"github.com/pardnchiu/agenvoy/internal/session/config"
 )
 
@@ -34,14 +35,6 @@ var remoteSkills = []string{
 	"seo-optimize",
 	"version-generate",
 	"wiki-generate",
-}
-
-type SkillsInstallPick struct {
-	names []string
-}
-
-type SkillSourcePick struct {
-	enabled []string
 }
 
 type SkillsInstallDone struct {
@@ -96,22 +89,19 @@ func skillPopup() *Popup {
 			return nil
 		},
 	}
-	popup.onConfirm = func(chosen string) any {
-		var names []string
-		if chosen != "" {
-			names = strings.Split(chosen, "\x1F")
-		}
-		if popup.tabIdx == 2 {
-			return SkillSourcePick{enabled: names}
-		}
-		return SkillsInstallPick{names: names}
-	}
 	popup.onTab = func(p *Popup) tea.Cmd {
 		p.cursor = 0
 		p.styledLines = nil
+		p.onDelete, p.canDelete = nil, nil
 		if p.tabIdx == 2 {
 			p.kind = popupMultiSelect
 			p.enterAction = ""
+			p.onToggle = func(p *Popup, _ int) tea.Cmd {
+				if err := saveSkillSources(checkedValues(p)); err != nil {
+					p.subtitle = errorStyle.Render(fmt.Sprintf("skill source: %v", err))
+				}
+				return nil
+			}
 			p.subtitle = "checked: read  unchecked: skip  ~/.<source>/skills (claude also <cwd>/.claude/skills)"
 			p.options = slices.Clone(runtime.SkillSources)
 			p.values = runtime.SkillSources
@@ -121,6 +111,10 @@ func skillPopup() *Popup {
 		if p.tabIdx == 1 {
 			p.kind = popupMultiSelect
 			p.enterAction = ""
+			p.onToggle = func(p *Popup, _ int) tea.Cmd {
+				names := checkedValues(p)
+				return func() tea.Msg { return syncSkills(names) }
+			}
 			p.subtitle = "checked: git clone github.com/agenvoy/skill-<name>  unchecked: remove  " + filesystem.SystemDesignDir
 			p.options = slices.Clone(remoteSkills)
 			p.values = remoteSkills
@@ -128,7 +122,12 @@ func skillPopup() *Popup {
 			return nil
 		}
 		p.kind = popupSingleSelect
-		p.enterAction = "toggle"
+		p.enterAction = "change"
+		p.onToggle = nil
+		p.onDelete = func(chosen string) any {
+			return SkillRemovePick{name: chosen}
+		}
+		p.canDelete = userSkill
 		fillAllowSkills(p)
 		return nil
 	}
@@ -170,11 +169,55 @@ func fillAllowSkills(p *Popup) {
 	p.cursor = min(p.cursor, max(len(p.options)-1, 0))
 }
 
-func (t TUI) runSkillsInstallPick(msg SkillsInstallPick) (TUI, tea.Cmd) {
-	names := msg.names
-	return t, func() tea.Msg {
-		return syncSkills(names)
+type SkillRemovePick struct {
+	name string
+}
+
+func checkedValues(p *Popup) []string {
+	var list []string
+	for i, v := range p.values {
+		if p.multi[i] {
+			list = append(list, v)
+		}
 	}
+	return list
+}
+
+func userSkill(name string) bool {
+	scanner := agents.Scanner()
+	if scanner == nil {
+		return false
+	}
+	one := scanner.Lookup(name)
+	return one != nil && runtime.SkillSource(one.AbsPath) == "user"
+}
+
+func (t TUI) openSkillRemoveConfirm(name string) (TUI, tea.Cmd) {
+	return t.openConfirmRemove("Remove "+name+" ?", "its folder moves to "+filesystem.SkillTrashDir,
+		func(t TUI) (TUI, tea.Cmd) { return t.runSkillRemove(name) },
+		func(t TUI) (TUI, tea.Cmd) {
+			next, cmd, _ := t.commandSkills()
+			return next, cmd
+		})
+}
+
+func (t TUI) runSkillRemove(name string) (TUI, tea.Cmd) {
+	scanner := agents.Scanner()
+	if scanner == nil || !userSkill(name) {
+		return t, nil
+	}
+	dir := filepath.Dir(scanner.Lookup(name).AbsPath)
+	trashPath, err := filesystem.TrashDir(dir, filesystem.SkillTrashDir, filepath.Base(dir))
+	if err != nil {
+		return t, notice(msgError(fmt.Sprintf("skill remove: %v", err)) + "\n")
+	}
+	if err := historystore.RecordDelete(context.Background(), dir, trashPath, historystore.Meta{SessionID: t.currentSessionID, Tool: "skill"}); err != nil {
+		slog.Debug("historystore.RecordDelete",
+			slog.String("path", dir),
+			slog.String("error", err.Error()))
+	}
+	scanner.Scan()
+	return t, nil
 }
 
 func syncSkills(selected []string) SkillsInstallDone {
@@ -215,25 +258,25 @@ func syncSkills(selected []string) SkillsInstallDone {
 	return done
 }
 
-func (t TUI) runSkillSourcePick(msg SkillSourcePick) (TUI, tea.Cmd) {
+func saveSkillSources(enabled []string) error {
 	dic, err := config.Get()
 	if err != nil {
-		return t, notice(msgError(fmt.Sprintf("skill source: %v", err)) + "\n")
+		return err
 	}
 	disabled := []string{}
 	for _, name := range runtime.SkillSources {
-		if !slices.Contains(msg.enabled, name) {
+		if !slices.Contains(enabled, name) {
 			disabled = append(disabled, name)
 		}
 	}
 	dic["skill_source_disabled"] = disabled
 	if err := config.Write(dic); err != nil {
-		return t, notice(msgError(fmt.Sprintf("skill source: %v", err)) + "\n")
+		return err
 	}
 	if scanner := agents.Scanner(); scanner != nil {
 		scanner.Scan()
 	}
-	return t, nil
+	return nil
 }
 
 func (t TUI) runSkillsInstallDone(msg SkillsInstallDone) (TUI, tea.Cmd) {

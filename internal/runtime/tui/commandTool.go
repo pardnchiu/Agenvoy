@@ -29,7 +29,7 @@ func toolPopup() *Popup {
 	popup := &Popup{
 		kind:        popupSingleSelect,
 		title:       "/tool",
-		spaceAction: "toggle",
+		enterAction: "change",
 		openLabel:   "open folder",
 		onOpen: func(chosen string) string {
 			translator := runtimetooladapter.New(configs.SCRIPT_TOOL_PREFIX)
@@ -46,7 +46,7 @@ func toolPopup() *Popup {
 			return ToolRemovePick{name: chosen}
 		},
 	}
-	popup.onSpace = func(p *Popup, chosen string) tea.Cmd {
+	popup.onEnter = func(p *Popup, chosen string) tea.Cmd {
 		translator := runtimetooladapter.New(configs.SCRIPT_TOOL_PREFIX)
 		if err := translator.Scan(filesystem.ScriptToolsDir); err != nil {
 			slog.Warn("runtimetooladapter.Translator.Scan",

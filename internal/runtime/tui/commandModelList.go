@@ -56,7 +56,7 @@ func registeredModelOptions(sid string) (options, values []string, cursor int) {
 			label += "  " + okayStyle.Render("[dispatcher]")
 		}
 		if cfg.SummaryModel != "" && m.Name == cfg.SummaryModel {
-			label += "  " + okayStyle.Render("[summary]")
+			label += "  " + skillStyle.Render("[summary]")
 		}
 		switch tag := cfg.ModelTag[m.Name]; tag {
 		case "":
@@ -79,6 +79,11 @@ func (t TUI) runSessionModelSelect(name string) (TUI, tea.Cmd) {
 	}
 	configbot.SetModel(sid, name, "")
 	return t, nil
+}
+
+type ModelSelectApply struct {
+	next any
+	tab  int
 }
 
 type ModelOrderSave struct {
