@@ -846,6 +846,18 @@ func (t TUI) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	case HookOpenPick:
 		return t, openHook(msg.path)
 
+	case ToolRemovePick:
+		next, cmd := t.openToolRemoveConfirm(msg.name)
+		return next, cmd
+
+	case ToolRemoveConfirm:
+		if !msg.yes {
+			next, cmd, _ := t.commandTool()
+			return next, cmd
+		}
+		next, cmd := t.runToolRemove(msg.name)
+		return next, cmd
+
 	case HookRemovePick:
 		next, cmd := t.runHookRemove(msg.path)
 		return next, cmd

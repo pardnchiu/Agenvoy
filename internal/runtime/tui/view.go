@@ -421,6 +421,9 @@ func (t TUI) viewPopup() string {
 		if p.readOnly {
 			hint = "Esc:close"
 		}
+		if p.onSpace != nil && p.onEnter == nil && p.onConfirm == nil {
+			hint = "Space:" + p.spaceAction
+		}
 		if p.onDelete != nil {
 			hint += "  d:delete"
 		}
@@ -432,6 +435,9 @@ func (t TUI) viewPopup() string {
 		}
 		if p.link() != "" {
 			hint += "  o:" + p.openLabel
+		}
+		if p.onSpace != nil && p.onEnter == nil && p.onConfirm == nil {
+			hint += "  Esc:close"
 		}
 		appendFooter(hint)
 

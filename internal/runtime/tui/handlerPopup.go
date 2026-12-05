@@ -54,6 +54,7 @@ type Popup struct {
 	readOnly    bool
 	rawLines    bool
 	enterAction string
+	spaceAction string
 	logView     *logView
 
 	tabs        []string
@@ -92,6 +93,7 @@ type Popup struct {
 	onOpen    func(chosen string) string
 	openLabel string
 	onEnter   func(p *Popup, chosen string) tea.Cmd
+	onSpace   func(p *Popup, chosen string) tea.Cmd
 	onCancel  func() any
 	onClose   func()
 	back      *Popup
@@ -384,6 +386,16 @@ func (t TUI) updateSingleSelectPopup(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 		t = t.closePopup()
 		return t, popupNext(p, func() any { return next })
 
+	case tea.KeySpace:
+		if p.pendingId != "" || p.onSpace == nil || p.cursor >= len(p.options) {
+			break
+		}
+		chosen := p.options[p.cursor]
+		if p.values != nil && p.cursor < len(p.values) {
+			chosen = p.values[p.cursor]
+		}
+		return t, p.onSpace(p, chosen)
+
 	case tea.KeyEnter:
 		if len(p.options) == 0 {
 			break
@@ -394,6 +406,9 @@ func (t TUI) updateSingleSelectPopup(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 		chosen := p.options[p.cursor]
 		if p.values != nil && p.cursor < len(p.values) {
 			chosen = p.values[p.cursor]
+		}
+		if p.pendingId == "" && p.onSpace != nil && p.onEnter == nil && p.onConfirm == nil {
+			break
 		}
 		if p.pendingId == "" && p.onEnter != nil {
 			return t, p.onEnter(p, chosen)

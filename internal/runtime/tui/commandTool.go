@@ -1,8 +1,10 @@
 package tui
 
 import (
+	"context"
 	"fmt"
 	"log/slog"
+	"path/filepath"
 	"slices"
 
 	tea "github.com/charmbracelet/bubbletea"
@@ -10,8 +12,18 @@ import (
 	"github.com/pardnchiu/agenvoy/configs"
 	agentsexecallowtool "github.com/pardnchiu/agenvoy/internal/agents/exec/allow/tool"
 	"github.com/pardnchiu/agenvoy/internal/filesystem"
+	historystore "github.com/pardnchiu/agenvoy/internal/runtime/store"
 	runtimetooladapter "github.com/pardnchiu/agenvoy/internal/runtime/toolAdapter"
 )
+
+type ToolRemovePick struct {
+	name string
+}
+
+type ToolRemoveConfirm struct {
+	name string
+	yes  bool
+}
 
 func (t TUI) commandTool() (TUI, tea.Cmd, bool) {
 	next, cmd := t.openLoading("/tool", toolPopup)
@@ -22,9 +34,24 @@ func toolPopup() *Popup {
 	popup := &Popup{
 		kind:        popupSingleSelect,
 		title:       "/tool",
-		enterAction: "toggle",
+		spaceAction: "toggle",
+		openLabel:   "open folder",
+		onOpen: func(chosen string) string {
+			translator := runtimetooladapter.New(configs.SCRIPT_TOOL_PREFIX)
+			if err := translator.Scan(filesystem.ScriptToolsDir); err != nil {
+				return ""
+			}
+			_, dir, ok := translator.Lookup(chosen)
+			if !ok {
+				return ""
+			}
+			return dir
+		},
+		onDelete: func(chosen string) any {
+			return ToolRemovePick{name: chosen}
+		},
 	}
-	popup.onEnter = func(p *Popup, chosen string) tea.Cmd {
+	popup.onSpace = func(p *Popup, chosen string) tea.Cmd {
 		translator := runtimetooladapter.New(configs.SCRIPT_TOOL_PREFIX)
 		if err := translator.Scan(filesystem.ScriptToolsDir); err != nil {
 			slog.Warn("runtimetooladapter.Translator.Scan",
@@ -84,4 +111,46 @@ func fillAllowTools(p *Popup) {
 	p.options = optionColumn(names, settings)
 	p.values = names
 	p.cursor = min(p.cursor, max(len(p.options)-1, 0))
+}
+
+func (t TUI) openToolRemoveConfirm(name string) (TUI, tea.Cmd) {
+	t.popup = &Popup{
+		kind:     popupSingleSelect,
+		title:    "Remove " + name + " ?",
+		subtitle: "its folder moves to " + filesystem.ScriptToolTrashDir,
+		options:  []string{"No", "Yes"},
+		values:   []string{"no", "yes"},
+		onConfirm: func(chosen string) any {
+			return ToolRemoveConfirm{name: name, yes: chosen == "yes"}
+		},
+		onCancel: func() any {
+			return ToolRemoveConfirm{name: name}
+		},
+	}
+	return t, nil
+}
+
+func (t TUI) runToolRemove(name string) (TUI, tea.Cmd) {
+	translator := runtimetooladapter.New(configs.SCRIPT_TOOL_PREFIX)
+	if err := translator.Scan(filesystem.ScriptToolsDir); err != nil {
+		slog.Warn("runtimetooladapter.Translator.Scan",
+			slog.String("dir", filesystem.ScriptToolsDir),
+			slog.String("error", err.Error()))
+	}
+	_, dir, ok := translator.Lookup(name)
+	if !ok {
+		next, cmd, _ := t.commandTool()
+		return next, cmd
+	}
+	trashPath, err := filesystem.TrashDir(dir, filesystem.ScriptToolTrashDir, filepath.Base(dir))
+	if err != nil {
+		return t, notice(msgError(fmt.Sprintf("tool remove: %v", err)) + "\n")
+	}
+	if err := historystore.RecordDelete(context.Background(), dir, trashPath, historystore.Meta{SessionID: t.currentSessionID, Tool: "tool"}); err != nil {
+		slog.Debug("historystore.RecordDelete",
+			slog.String("path", dir),
+			slog.String("error", err.Error()))
+	}
+	next, cmd, _ := t.commandTool()
+	return next, cmd
 }
