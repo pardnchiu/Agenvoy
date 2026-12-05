@@ -29,7 +29,7 @@
 </p>
 
 > [!NOTE]
-> Agenvoy는 현재 검토 및 정리 기간입니다. 파일별 진행 상황: [최적화 진행 상황](./optimization.md).
+> v1.6.4부터 WebUI와 TUI는 주로 LLM의 도움으로 생성되며, 개발자 본인은 harness 핵심에 집중합니다.
 
 ## 빠른 시작
 
@@ -353,7 +353,10 @@ agen -p "Summarize today's commits" --stream
 
 1. 일상적인 주 모델로 구독형 모델을 선택합니다. 예:
    - GitHub Copilot ($10/월) — `luna` 모델 선택: 할당량이 천천히 소모되어 매일 쓰기에 충분하고, 대부분의 작업을 처리할 만큼 성능이 좋음
+   - X Premium ($8/월) — 맛보기용으로 적합하지만, 사용량이 충분한지는 직접 판단 필요
+   - Google AI Pro ($19.99/월) — `agy` CLI 설치 및 로그인 필요
    - OpenAI ChatGPT Plus ($20/월)
+   - Claude Pro ($20/월) — Claude Code 설치 및 로그인 필요
    - SuperGrok ($30/월)
 
 2. **강력 권장:** TypeSafe의 Jev를 decision model로 추가합니다: [TypeSafe Console](https://console.typesafe.ai/keys)에서 키를 만들고, `/model add` → **API Key** → **TypeSafe**로 추가한 뒤, `/model` → **decision**에서 `typesafe@jev-latest`를 선택합니다. 입력 token에만 과금되며(10억 token당 $42, 출력 무료, 2026-11-11 기준 [TypeSafe 모델 페이지](https://docs.typesafe.ai/models)), 관련 없는 skill, 메모리 항목, 검색 결과, 페이지 상용구, 관련 없는 파일 및 기록 읽기를 각 턴에서 제외합니다. 작성자의 컴퓨터에서는 skill 항목의 95.8%를 turn context에서 제외했습니다. 설정 방법과 측정 결과: [Quickstart](https://agenvoy.com/quickstart-decision); 페이지 및 파일 필터링 측정: [fetch_page](decision/fetchPage.md), [read_files](decision/readFiles.md).

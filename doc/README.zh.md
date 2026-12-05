@@ -29,7 +29,7 @@
 </p>
 
 > [!NOTE]
-> Agenvoy 目前處於檢查與整理期，逐檔進度請見[優化進度](./optimization.zh.md)。
+> 自 v1.6.4 起，WebUI 與 TUI 主要以 LLM 輔助生成，開發者本人專注於 harness 核心。
 
 ## 快速開始
 
@@ -353,7 +353,10 @@ agen -p "摘要今天的 commit" --stream
 
 1. 選擇一個訂閱制模型作為日常主要模型，例如：
    - GitHub Copilot（$10／月）—— 指定 `luna` 模型，額度損耗夠慢、能力也夠日常使用
+   - X Premium（$8／月）—— 適合嚐鮮，用量是否足夠需自行評估
+   - Google AI Pro（$19.99／月）—— 需搭配 `agy` CLI，先安裝並登入
    - OpenAI ChatGPT Plus（$20／月）
+   - Claude Pro（$20／月）—— 需搭配 Claude Code，先安裝並登入
    - SuperGrok（$30／月）
 
 2. **強力推薦：**以 TypeSafe 的 Jev 作為 decision model：在 [TypeSafe Console](https://console.typesafe.ai/keys) 建立金鑰，以 `/model add` → **API Key** → **TypeSafe** 加入，再到 `/model` → **decision** 選 `typesafe@jev-latest`。它只依輸入 token 計費（每十億 $42，輸出不收費，依 2026-11-11 [TypeSafe 模型頁](https://docs.typesafe.ai/models)），能把無關的 skill、記憶條目、搜尋結果、網頁樣板，以及無關的檔案與歷史讀取擋在每輪 context 之外；作者本機實測有 95.8% 的 skill 條目不必放進 turn context。設定步驟與實測數據見[新手入門](https://agenvoy.com/zh/quickstart-decision)；網頁與檔案篩選的實測見 [fetch_page](decision/fetchPage.zh.md)、[read_files](decision/readFiles.zh.md)。
