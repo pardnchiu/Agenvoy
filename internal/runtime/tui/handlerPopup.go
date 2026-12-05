@@ -48,12 +48,13 @@ type Popup struct {
 	values      []string
 	cursor      int
 	multi       map[int]bool
-	onToggle    func(p *Popup, index int)
+	onToggle    func(p *Popup, index int) tea.Cmd
 	maxVisible  int
 	visibleRows int
 	readOnly    bool
 	rawLines    bool
 	enterAction string
+	mutedValues []string
 	logView     *logView
 
 	tabs        []string
@@ -87,6 +88,7 @@ type Popup struct {
 
 	onConfirm func(chosen string) any
 	onDelete  func(chosen string) any
+	canDelete func(chosen string) bool
 	onTag     func(chosen string) any
 	onMove    func(chosen, neighbor string) error
 	onOpen    func(chosen string) string
@@ -366,7 +368,9 @@ func (t TUI) updateSingleSelectPopup(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 		var action func(chosen string) any
 		switch strings.ToLower(string(msg.Runes)) {
 		case "d":
-			action = p.onDelete
+			if p.deletable() {
+				action = p.onDelete
+			}
 		case "t":
 			action = p.onTag
 		}
@@ -397,6 +401,9 @@ func (t TUI) updateSingleSelectPopup(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 		}
 		if p.pendingId == "" && p.onEnter != nil {
 			return t, p.onEnter(p, chosen)
+		}
+		if p.pendingId == "" && p.onConfirm == nil && p.onOpen != nil {
+			break
 		}
 		if p.pendingId == "" {
 			cb := p.onConfirm
@@ -475,6 +482,13 @@ func (p *Popup) move(step int) {
 			return
 		}
 	}
+}
+
+func (p *Popup) deletable() bool {
+	if p.onDelete == nil || p.cursor >= len(p.values) {
+		return false
+	}
+	return p.canDelete == nil || p.canDelete(p.values[p.cursor])
 }
 
 func (p *Popup) link() string {
@@ -600,7 +614,7 @@ func (t TUI) updateMultiSelectPopup(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 	case tea.KeySpace:
 		p.multi[p.cursor] = !p.multi[p.cursor]
 		if p.onToggle != nil {
-			p.onToggle(p, p.cursor)
+			return t, p.onToggle(p, p.cursor)
 		}
 
 	case tea.KeyEsc:
@@ -610,6 +624,9 @@ func (t TUI) updateMultiSelectPopup(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 		return t, nil
 
 	case tea.KeyEnter:
+		if p.pendingId == "" && p.onConfirm == nil && p.onToggle != nil {
+			return t, nil
+		}
 		options, values, multi := p.options, p.values, p.multi
 		if p.searchable {
 			p.syncMulti()

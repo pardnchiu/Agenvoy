@@ -19,18 +19,6 @@ type mcpClientDraft struct {
 	secret string
 }
 
-type McpClientID struct {
-	id string
-}
-
-type McpClientSecret struct {
-	secret string
-}
-
-type McpClientRedirect struct {
-	uri string
-}
-
 type McpOAuthInfo struct {
 	url string
 }
@@ -47,42 +35,28 @@ type McpOAuthPaste struct {
 
 func (t TUI) openMcpClientID(server string) (TUI, tea.Cmd) {
 	t.mcpClient = &mcpClientDraft{server: server}
-	t.popup = &Popup{
-		kind:     popupText,
-		title:    fmt.Sprintf("%s  OAuth client ID", server),
-		subtitle: "from the provider console; register " + mcp.DefaultRedirectURI + " as its redirect URI",
-		input:    newPopupInput("", false),
-		onConfirm: func(value string) any {
-			return McpClientID{id: strings.TrimSpace(value)}
-		},
-	}
-	return t, nil
+	return t.openInput(fmt.Sprintf("%s  OAuth client ID", server), "from the provider console; register "+mcp.DefaultRedirectURI+" as its redirect URI", "", inputLine, func(t TUI, value string) (tea.Model, tea.Cmd) {
+		id := value
+		if id == "" {
+			t.mcpClient = nil
+			return t, notice(msgError("client id required") + "\n")
+		}
+		t.mcpClient.id = id
+		return t.openMcpClientSecret()
+	})
 }
 
 func (t TUI) openMcpClientSecret() (TUI, tea.Cmd) {
-	t.popup = &Popup{
-		kind:     popupSecret,
-		title:    "OAuth client secret (blank if public client)",
-		subtitle: "Google desktop clients issue one; PKCE-only servers do not",
-		input:    newPopupInput("", false),
-		onConfirm: func(value string) any {
-			return McpClientSecret{secret: strings.TrimSpace(value)}
-		},
-	}
-	return t, nil
+	return t.openInput("OAuth client secret (blank if public client)", "Google desktop clients issue one; PKCE-only servers do not", "", inputSecret, func(t TUI, value string) (tea.Model, tea.Cmd) {
+		t.mcpClient.secret = value
+		return t.openMcpClientRedirect()
+	})
 }
 
 func (t TUI) openMcpClientRedirect() (TUI, tea.Cmd) {
-	t.popup = &Popup{
-		kind:     popupText,
-		title:    "OAuth redirect URI (blank = " + mcp.DefaultRedirectURI + ")",
-		subtitle: "must match the provider console exactly",
-		input:    newPopupInput("", false),
-		onConfirm: func(value string) any {
-			return McpClientRedirect{uri: strings.TrimSpace(value)}
-		},
-	}
-	return t, nil
+	return t.openInput("OAuth redirect URI (blank = "+mcp.DefaultRedirectURI+")", "must match the provider console exactly", "", inputLine, func(t TUI, value string) (tea.Model, tea.Cmd) {
+		return t.runMcpClientSave(value)
+	})
 }
 
 func (t TUI) runMcpClientSave(redirectURI string) (TUI, tea.Cmd) {

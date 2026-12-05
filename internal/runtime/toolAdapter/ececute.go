@@ -67,12 +67,19 @@ func (t *Translator) Execute(ctx context.Context, name string, args json.RawMess
 		select {
 		case err := <-done:
 			if err != nil {
-				var exitErr *exec.ExitError
-				if errors.As(err, &exitErr) || stderr.Len() > 0 {
-					return "", msg.New(msg.Upstream, "script", "error: %s", strings.TrimSpace(stderr.String()))
-				}
 				if execCtx.Err() == context.DeadlineExceeded {
 					return "", msg.New(msg.Timeout, "script execution", "timeout: %s", timeout)
+				}
+				var exitErr *exec.ExitError
+				if errors.As(err, &exitErr) || stderr.Len() > 0 {
+					reason := strings.TrimSpace(stderr.String())
+					if reason == "" {
+						reason = strings.TrimSpace(stdout.String())
+					}
+					if reason == "" {
+						reason = err.Error()
+					}
+					return "", msg.New(msg.Upstream, "script", "error: %s", reason)
 				}
 				return "", msg.Wrap(msg.Internal, "exec", "", err)
 			}

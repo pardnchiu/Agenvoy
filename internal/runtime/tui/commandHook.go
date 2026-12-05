@@ -8,7 +8,6 @@ import (
 
 	tea "github.com/charmbracelet/bubbletea"
 
-	go_pkg_filesystem "github.com/pardnchiu/go-pkg/filesystem"
 	go_pkg_filesystem_reader "github.com/pardnchiu/go-pkg/filesystem/reader"
 
 	agentsexechook "github.com/pardnchiu/agenvoy/internal/agents/exec/hook"
@@ -56,12 +55,6 @@ func hookPopup() *Popup {
 			kind:        popupSingleSelect,
 			title:       "/hook",
 			styledLines: []string{hintStyle.Render("  no hook added yet  ask the agent to add one")},
-			options:     []string{filesystem.HooksDir},
-			values:      []string{filesystem.HooksDir},
-			enterAction: "open folder",
-			onConfirm: func(chosen string) any {
-				return HookOpenPick{path: chosen}
-			},
 		}
 	}
 
@@ -85,13 +78,17 @@ func hookPopup() *Popup {
 }
 
 func openHook(path string) tea.Cmd {
-	if path == filesystem.HooksDir {
-		if err := go_pkg_filesystem.CheckDir(path, true); err != nil {
-			return notice(msgError(fmt.Sprintf("hook dir: %v", err)) + "\n")
-		}
-	}
 	openBrowser(path)
 	return nil
+}
+
+func (t TUI) openHookRemoveConfirm(path string) (TUI, tea.Cmd) {
+	return t.openConfirmRemove("Remove "+filepath.Base(path)+" ?", "it moves to "+filesystem.HookTrashDir,
+		func(t TUI) (TUI, tea.Cmd) { return t.runHookRemove(path) },
+		func(t TUI) (TUI, tea.Cmd) {
+			next, cmd, _ := t.commandHook()
+			return next, cmd
+		})
 }
 
 func (t TUI) runHookRemove(path string) (TUI, tea.Cmd) {

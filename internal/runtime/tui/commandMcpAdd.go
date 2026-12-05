@@ -32,56 +32,16 @@ type mcpAddDraft struct {
 	auth           string
 }
 
-type McpAddName struct {
-	name string
-}
-
 type McpAddTransport struct {
 	transport string
-}
-
-type McpAddCommand struct {
-	command string
-}
-
-type McpAddArgs struct {
-	raw string
-}
-
-type McpAddEnv struct {
-	raw string
-}
-
-type McpAddURL struct {
-	url string
 }
 
 type McpAddAuthMethod struct {
 	method string
 }
 
-type McpAddBearerToken struct {
-	token string
-}
-
-type McpAddAPIKeyHeader struct {
-	header string
-}
-
-type McpAddAPIKeyValue struct {
-	value string
-}
-
-type McpAddBasicToken struct {
-	token string
-}
-
 type McpAddExtraHeaders struct {
 	yes bool
-}
-
-type McpAddHeaders struct {
-	raw string
 }
 
 type McpAddSaved struct {
@@ -92,16 +52,20 @@ type McpAddSaved struct {
 
 func (t TUI) commandMcpAdd() (TUI, tea.Cmd, bool) {
 	t.mcpAdd = &mcpAddDraft{}
-	t.popup = &Popup{
-		kind:     popupText,
-		title:    "MCP server name",
-		subtitle: "only [A-Za-z0-9_-]",
-		input:    newPopupInput("", false),
-		onConfirm: func(value string) any {
-			return McpAddName{name: strings.TrimSpace(value)}
-		},
-	}
-	return t, nil, true
+	next, cmd := t.openInput("MCP server name", "only [A-Za-z0-9_-]", "", inputLine, func(t TUI, value string) (tea.Model, tea.Cmd) {
+		name := value
+		if name == "" {
+			t.mcpAdd = nil
+			return t, notice(msgError("mcp name required") + "\n")
+		}
+		if !isValidMcpServerName(name) {
+			t.mcpAdd = nil
+			return t, notice(msgError("mcp name must match [A-Za-z0-9_-]") + "\n")
+		}
+		t.mcpAdd.name = name
+		return t.openMcpAddTransport()
+	})
+	return next, cmd, true
 }
 
 func (t TUI) openMcpAddTransport() (TUI, tea.Cmd) {
@@ -118,54 +82,41 @@ func (t TUI) openMcpAddTransport() (TUI, tea.Cmd) {
 }
 
 func (t TUI) openMcpAddCommand() (TUI, tea.Cmd) {
-	t.popup = &Popup{
-		kind:  popupText,
-		title: "Command (executable path or name)",
-		input: newPopupInput("", false),
-		onConfirm: func(value string) any {
-			return McpAddCommand{command: strings.TrimSpace(value)}
-		},
-	}
-	return t, nil
+	return t.openInput("Command (executable path or name)", "", "", inputLine, func(t TUI, value string) (tea.Model, tea.Cmd) {
+		command := value
+		if command == "" {
+			t.mcpAdd = nil
+			return t, notice(msgError("command required") + "\n")
+		}
+		t.mcpAdd.command = command
+		return t.openMcpAddArgs()
+	})
 }
 
 func (t TUI) openMcpAddArgs() (TUI, tea.Cmd) {
-	t.popup = &Popup{
-		kind:     popupText,
-		title:    "Args (comma-separated, blank to skip)",
-		subtitle: "example: --port,8080,--config,./cfg.json",
-		input:    newPopupInput("", false),
-		onConfirm: func(value string) any {
-			return McpAddArgs{raw: value}
-		},
-	}
-	return t, nil
+	return t.openInput("Args (comma-separated, blank to skip)", "example: --port,8080,--config,./cfg.json", "", inputLine, func(t TUI, value string) (tea.Model, tea.Cmd) {
+		t.mcpAdd.args = parseArgsCSV(value)
+		return t.openMcpAddEnv()
+	})
 }
 
 func (t TUI) openMcpAddEnv() (TUI, tea.Cmd) {
-	t.popup = &Popup{
-		kind:      popupText,
-		multiline: true,
-		title:     "Env (KEY=VALUE per line  ctrl+s submit  blank to skip)",
-		subtitle:  "example:\nAPI_KEY=${MY_KEY}\nREGION=us-west-1",
-		input:     newPopupInput("", true),
-		onConfirm: func(value string) any {
-			return McpAddEnv{raw: value}
-		},
-	}
-	return t, nil
+	return t.openInput("Env (KEY=VALUE per line  ctrl+s submit  blank to skip)", "example:\nAPI_KEY=${MY_KEY}\nREGION=us-west-1", "", inputMultiline, func(t TUI, value string) (tea.Model, tea.Cmd) {
+		t.mcpAdd.env = parseKV(value)
+		return t.finalizeMcpAdd()
+	})
 }
 
 func (t TUI) openMcpAddURL() (TUI, tea.Cmd) {
-	t.popup = &Popup{
-		kind:  popupText,
-		title: "URL",
-		input: newPopupInput("", false),
-		onConfirm: func(value string) any {
-			return McpAddURL{url: strings.TrimSpace(value)}
-		},
-	}
-	return t, nil
+	return t.openInput("URL", "", "", inputLine, func(t TUI, value string) (tea.Model, tea.Cmd) {
+		url := value
+		if url == "" {
+			t.mcpAdd = nil
+			return t, notice(msgError("url required") + "\n")
+		}
+		t.mcpAdd.url = url
+		return t.openMcpAddAuthMethod()
+	})
 }
 
 func (t TUI) openMcpAddExtraHeaders() (TUI, tea.Cmd) {
@@ -182,17 +133,10 @@ func (t TUI) openMcpAddExtraHeaders() (TUI, tea.Cmd) {
 }
 
 func (t TUI) openMcpAddHeaders() (TUI, tea.Cmd) {
-	t.popup = &Popup{
-		kind:      popupText,
-		multiline: true,
-		title:     "Extra headers (KEY=VALUE per line  ctrl+s submit  blank to skip)",
-		subtitle:  "example:\nX-Trace=1\nX-Client=agenvoy",
-		input:     newPopupInput("", true),
-		onConfirm: func(value string) any {
-			return McpAddHeaders{raw: value}
-		},
-	}
-	return t, nil
+	return t.openInput("Extra headers (KEY=VALUE per line  ctrl+s submit  blank to skip)", "example:\nX-Trace=1\nX-Client=agenvoy", "", inputMultiline, func(t TUI, value string) (tea.Model, tea.Cmd) {
+		t.mcpAdd.headers = mergeMcpHeaders(t.mcpAdd.headers, parseKV(value))
+		return t.finalizeMcpAdd()
+	})
 }
 
 func (t TUI) openMcpAddAuthMethod() (TUI, tea.Cmd) {
@@ -218,55 +162,34 @@ func (t TUI) openMcpAddAuthMethod() (TUI, tea.Cmd) {
 }
 
 func (t TUI) openMcpAddBearerToken() (TUI, tea.Cmd) {
-	t.popup = &Popup{
-		kind:     popupText,
-		title:    "Bearer token",
-		subtitle: "raw token or ${TOKEN}; Bearer is added automatically",
-		input:    newPopupInput("", false),
-		onConfirm: func(value string) any {
-			return McpAddBearerToken{token: strings.TrimSpace(value)}
-		},
-	}
-	return t, nil
+	return t.openInput("Bearer token", "raw token or ${TOKEN}; Bearer is added automatically", "", inputLine, func(t TUI, value string) (tea.Model, tea.Cmd) {
+		t.mcpAdd.headers = bearerAuthorizationHeader(value)
+		return t.openMcpAddExtraHeaders()
+	})
 }
 
 func (t TUI) openMcpAddAPIKeyHeader() (TUI, tea.Cmd) {
-	t.popup = &Popup{
-		kind:     popupText,
-		title:    "API key header name",
-		subtitle: "blank uses X-API-Key",
-		input:    newPopupInput("", false),
-		onConfirm: func(value string) any {
-			return McpAddAPIKeyHeader{header: strings.TrimSpace(value)}
-		},
-	}
-	return t, nil
+	return t.openInput("API key header name", "blank uses X-API-Key", "", inputLine, func(t TUI, value string) (tea.Model, tea.Cmd) {
+		t.mcpAdd.authHeaderName = value
+		if t.mcpAdd.authHeaderName == "" {
+			t.mcpAdd.authHeaderName = "X-API-Key"
+		}
+		return t.openMcpAddAPIKeyValue(t.mcpAdd.authHeaderName)
+	})
 }
 
 func (t TUI) openMcpAddAPIKeyValue(header string) (TUI, tea.Cmd) {
-	t.popup = &Popup{
-		kind:     popupText,
-		title:    fmt.Sprintf("%s value", header),
-		subtitle: "raw key or ${TOKEN}",
-		input:    newPopupInput("", false),
-		onConfirm: func(value string) any {
-			return McpAddAPIKeyValue{value: strings.TrimSpace(value)}
-		},
-	}
-	return t, nil
+	return t.openInput(fmt.Sprintf("%s value", header), "raw key or ${TOKEN}", "", inputLine, func(t TUI, value string) (tea.Model, tea.Cmd) {
+		t.mcpAdd.headers = apiKeyHeader(t.mcpAdd.authHeaderName, value)
+		return t.openMcpAddExtraHeaders()
+	})
 }
 
 func (t TUI) openMcpAddBasicToken() (TUI, tea.Cmd) {
-	t.popup = &Popup{
-		kind:     popupText,
-		title:    "Basic auth token",
-		subtitle: "base64 user:pass or ${BASIC_TOKEN}; Basic is added automatically",
-		input:    newPopupInput("", false),
-		onConfirm: func(value string) any {
-			return McpAddBasicToken{token: strings.TrimSpace(value)}
-		},
-	}
-	return t, nil
+	return t.openInput("Basic auth token", "base64 user:pass or ${BASIC_TOKEN}; Basic is added automatically", "", inputLine, func(t TUI, value string) (tea.Model, tea.Cmd) {
+		t.mcpAdd.headers = basicAuthorizationHeader(value)
+		return t.openMcpAddExtraHeaders()
+	})
 }
 
 func parseKV(raw string) map[string]string {

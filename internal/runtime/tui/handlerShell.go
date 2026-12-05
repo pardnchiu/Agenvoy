@@ -28,12 +28,6 @@ type shellPassword struct {
 	workDir string
 }
 
-type shellSudo struct {
-	command  string
-	workDir  string
-	password string
-}
-
 type shellDone struct {
 	command  string
 	workDir  string
@@ -94,25 +88,18 @@ func runShell(command, workDir, password string) {
 func (t TUI) openShellPassword(msg shellPassword) (tea.Model, tea.Cmd) {
 	t.running = false
 	t.cancelExec = nil
-	t.popup = &Popup{
-		kind:     popupSecret,
-		title:    "System password:",
-		subtitle: msg.command,
-		input:    newPopupInput("", false),
-		onConfirm: func(value string) any {
-			return shellSudo{command: msg.command, workDir: msg.workDir, password: value}
-		},
-	}
-	return t, nil
+	return t.openInput("System password:", msg.command, "", inputSecret, func(t TUI, value string) (tea.Model, tea.Cmd) {
+		return t.startShellSudo(msg.command, msg.workDir, value)
+	})
 }
 
-func (t TUI) startShellSudo(msg shellSudo) (tea.Model, tea.Cmd) {
-	if msg.password == "" {
+func (t TUI) startShellSudo(command, workDir, password string) (tea.Model, tea.Cmd) {
+	if password == "" {
 		return t, notice(msgWarn("[Canceled] sudo: no password entered") + "\n")
 	}
 	t.running = true
 	t.runStartedAt = time.Now()
-	go runShell(msg.command, msg.workDir, msg.password)
+	go runShell(command, workDir, password)
 	return t, t.spinner.Tick
 }
 

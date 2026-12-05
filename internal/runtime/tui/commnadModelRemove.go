@@ -16,23 +16,13 @@ type ModelRemovePick struct {
 	name string
 }
 
-type ModelRemoveConfirm struct {
-	name string
-	yes  bool
-}
-
 func (t TUI) openModelRemoveConfirm(name string) (TUI, tea.Cmd) {
-	t.popup = &Popup{
-		kind:     popupSingleSelect,
-		title:    "Remove " + name + " ?",
-		subtitle: "removed from the registry  stored credentials are kept",
-		options:  []string{"No", "Yes"},
-		values:   []string{"no", "yes"},
-		onConfirm: func(chosen string) any {
-			return ModelRemoveConfirm{name: name, yes: chosen == "yes"}
-		},
-	}
-	return t, nil
+	return t.openConfirmRemove("Remove "+name+" ?", "removed from the registry  stored credentials are kept",
+		func(t TUI) (TUI, tea.Cmd) { return t.runModelRemove(name) },
+		func(t TUI) (TUI, tea.Cmd) {
+			next, cmd, _ := t.commandModel(nil)
+			return next, cmd
+		})
 }
 
 func (t TUI) runModelRemove(name string) (TUI, tea.Cmd) {

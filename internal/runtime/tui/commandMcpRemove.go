@@ -13,23 +13,13 @@ type McpRemovePick struct {
 	server string
 }
 
-type McpRemoveConfirm struct {
-	server string
-	yes    bool
-}
-
 func (t TUI) openMcpRemoveConfirm(server string) (TUI, tea.Cmd) {
-	t.popup = &Popup{
-		kind:     popupSingleSelect,
-		title:    "Remove " + server + " ?",
-		subtitle: "the server is disconnected and its oauth credentials are cleared",
-		options:  []string{"No", "Yes"},
-		values:   []string{"no", "yes"},
-		onConfirm: func(chosen string) any {
-			return McpRemoveConfirm{server: server, yes: chosen == "yes"}
-		},
-	}
-	return t, nil
+	return t.openConfirmRemove("Remove "+server+" ?", "the server is disconnected and its oauth credentials are cleared",
+		func(t TUI) (TUI, tea.Cmd) { return t.runMcpRemove(server) },
+		func(t TUI) (TUI, tea.Cmd) {
+			next, cmd, _ := t.commandMcp(nil)
+			return next, cmd
+		})
 }
 
 func (t TUI) runMcpRemove(server string) (TUI, tea.Cmd) {
