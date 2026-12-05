@@ -32,7 +32,15 @@ func writeHookWrite(ctx context.Context, e *tooltypes.Executor, name, lang, cont
 	}
 	record(ctx, e, change, content, "write_hook")
 
-	return fmt.Sprintf("created: %s", absPath), nil
+	return fmt.Sprintf("created: %s", absPath) + checkHook(ctx, name), nil
+}
+
+func checkHook(ctx context.Context, name string) string {
+	path, issues := agentsexechook.Validate(ctx, strings.TrimSpace(name))
+	if len(issues) == 0 {
+		return fmt.Sprintf("\nvalid: %s", path)
+	}
+	return fmt.Sprintf("\ninvalid: %s\n- %s\nFix every issue with write_hook(mode=patch).", path, strings.Join(issues, "\n- "))
 }
 
 func hookPath(name, lang string) (string, error) {

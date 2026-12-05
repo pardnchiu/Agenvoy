@@ -185,10 +185,9 @@ func toolNeedsConfirmation(exec *tooltypes.Executor, toolName, toolArgs string, 
 }
 
 var readOnlyModes = map[string]bool{
-	"list":     true,
-	"read":     true,
-	"search":   true,
-	"validate": true,
+	"list":   true,
+	"read":   true,
+	"search": true,
 }
 
 var destructiveModes = map[string]bool{

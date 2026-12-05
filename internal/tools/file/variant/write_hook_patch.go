@@ -28,5 +28,5 @@ func writeHookPatch(ctx context.Context, e *tooltypes.Executor, name, oldString,
 	}
 	record(ctx, e, change, "", "write_hook")
 
-	return fmt.Sprintf("updated: %s", absPath), nil
+	return fmt.Sprintf("updated: %s", absPath) + checkHook(ctx, name), nil
 }
