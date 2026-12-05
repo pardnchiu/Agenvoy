@@ -330,7 +330,7 @@ command = "agen"
 
 ### 生命週期 Hook
 
-Hook 是在任務固定時間點執行的 Python 或 JavaScript 腳本，可以中止任務。檔名為 `<state>.py` 或 `<state>.js`，只從 `~/.config/agenvoy/hooks/` 讀取（不讀工作目錄的 `.config/agenvoy/hooks/`，clone 下來的 repo 無法帶入會自動執行的 hook）；兩者都有時執行 `.py`。可直接請 agent 新增或修改（讀 `hook_generate` guide 取得各 state 與其 stdin 欄位，以 `write_hook` 寫入、`write_hook(mode=validate)` 檢查格式、`test_script` 執行一次），或在 TUI 的 `/hook`、Web UI 的 **Hooks** 管理檔案。原本放在 `hooks/demo` 的各 state 範例腳本已移除（Removed after v1.6.1 (unreleased)），改由 `hook_generate` guide 列出各 state 的欄位。
+Hook 是在任務固定時間點執行的 Python 或 JavaScript 腳本，可以中止任務。檔名為 `<state>.py` 或 `<state>.js`，只從 `~/.config/agenvoy/hooks/` 讀取（不讀工作目錄的 `.config/agenvoy/hooks/`，clone 下來的 repo 無法帶入會自動執行的 hook）；兩者都有時執行 `.py`。可直接請 agent 新增或修改（讀 `hook_generate` guide 取得各 state 與其 stdin 欄位，以 `write_hook` 寫入（每次寫入後自動檢查格式）、`test_script` 執行一次），或在 TUI 的 `/hook`、Web UI 的 **Hooks** 管理檔案。原本放在 `hooks/demo` 的各 state 範例腳本已移除（Removed after v1.6.1 (unreleased)），改由 `hook_generate` guide 列出各 state 的欄位。
 
 | State | 執行時機 | stdin 欄位 | `success: 0` 時 |
 | --- | --- | --- | --- |
@@ -343,6 +343,26 @@ Hook 是在任務固定時間點執行的 Python 或 JavaScript 腳本，可以�
 | `after_task_cancel` | 使用者取消任務後 | `session`、`task_hash`、`input`、`error`、`input_totals`、`output_totals`、`hit_totals`、`time` | 忽略 |
 
 腳本從 stdin 讀取上述 JSON，在 `run_command` 的沙箱中執行，工作目錄為任務的工作目錄（沒有時為 `$HOME`），時限 30 秒（`HOOK_TIMEOUT`）；未設 `hook_network_disabled` 時允許網路。stdout 最後一行必須是 `{"success": 1|0, "debug": "...", "error": "..."}`；只有 `success: 0` 或 `error` 非空才會中止。崩潰、逾時、沙箱失敗或最後一行格式不符時略過該 hook：任務照通過繼續，並顯示 `<state>: skipped: <錯誤>` 的 hook 行。之前的 stdout 行與 stderr 以 `DEBUG` 寫入 daemon log。通過的 hook 若有 `debug`，會以 hook 行顯示在 TUI 與 Web 對話中，並保存在 session log。沒有腳本或檔案已移除的 state 一律通過。
+
+### 生成 Skill、Script tool 與 Hook
+
+請 agent 建立時，它會先讀對應的 guide（`read_guides` 的 `skill_generate`、`tool_generate` 或 `hook_generate`），再以 `write_skill`、`write_tool` 或 `write_hook` 寫入。每次 write 或 patch 寫入後立即檢查格式，回傳 `valid: <path>`，或 `invalid: <path>` 加上所有問題；agent 以 `mode=patch` 修到 valid，不詢問使用者。沒有獨立的 validate 步驟。
+
+- **Skill**：整理會觸發它的需求（不清楚時以一次 `ask_user` 問完）→ 優先沿用既有 skill 與工具 → 寫入 `SKILL.md` 與需要的 `scripts/`、`references/` → 檢查 `SKILL.md` frontmatter（`name` 為 hyphen-case 且等於目錄名、有 `description`、不超過 1024 字、不含角括號；可帶其他 key）→ 每支腳本以 `run_command` 跑一次正常與錯誤輸入。`mode=copy` 從其他位置複製 skill 目錄進來，之後同樣檢查 `SKILL.md`。
+- **Script tool**：只在沒有免金鑰的公開 API 可用時建立 → 寫入 `tool.json`，再寫 `script.py`（第一次寫入會回報另一個檔案不存在）→ 檢查工具目錄（只有已知 key、`name` 為 snake_case 且等於目錄名、`parameters` schema 合理、腳本存在）→ 以對應輸入跑 `test_script`，失敗則 patch 後重測，最多 3 次 → 呼叫新工具。
+- **Hook**：選定 state → 已安裝時 patch 既有的 `<state>.py`／`.js`，否則依範本 write → 檢查（讀取 stdin、提到 `success`／`debug`／`error`、通過 sandbox 內的語法檢查、沒有被 `.py` 蓋掉的 `.js`）→ 以能觸發規則的輸入跑 `test_script`，直到回傳預期的 `success`。
+
+```mermaid
+graph TB
+    Guide[read_guides：skill_generate／tool_generate／hook_generate] --> Write[write_skill／write_tool／write_hook：write 或 patch]
+    Copy[write_skill mode=copy] --> Check
+    Write --> Check{格式檢查}
+    Check -- invalid，列出所有問題 --> Patch[mode=patch]
+    Patch --> Check
+    Check -- valid --> Run[實際執行一次：skill 腳本用 run_command，tool 與 hook 用 test_script]
+    Run -- 輸出不符 --> Patch
+    Run -- 輸出符合 --> Done[回覆或呼叫新工具]
+```
 
 ### Session 分類
 
@@ -638,11 +658,11 @@ LAN access 只編進以 `make build ENABLE_LAN=1` 建置的 binary（build tag `
 | ---------- | --------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | 工具系統   | `find_tools`                      | 發現既有工具並以工具回傳交付其 schema（`mode=search\|list`） |
 |            | `run_tool`                        | 依名稱與 args 執行 TurnContext 工具清單中的工具（呼叫前先以 `find_tools` 取 schema）；`claude-code` provider 不提供 |
-|            | `write_tool`                      | 在 `~/.config/agenvoy/tools/script` 建立、修正或丟棄 script 工具的 `tool.json`／`script.py`，或不執行即檢查其格式（`mode=write\|patch\|remove\|validate`）。`⏸ safe` 下需確認 |
+|            | `write_tool`                      | 在 `~/.config/agenvoy/tools/script` 建立、修正或丟棄 script 工具的 `tool.json`／`script.py`（`mode=write\|patch\|remove`），每次寫入或修改後檢查格式並列出所有問題。`⏸ safe` 下需確認 |
 |            | `test_script`                     | 在沙箱內以 stdin 傳入 JSON 執行單一 `.py` 或 `.js` 腳本（上限 60 秒）並回傳其 stdout——上線前的 script 工具 `script.py`，或 hook 檔 |
 | Skill      | `run_skill`                       | 載入具名 skill 的參考素材                                                                                                                                                                                                                                                                 |
-|            | `write_skill`                     | 修改 `~/.config/agenvoy/skills` 的唯一途徑：寫入、修改或丟棄 skill（`mode=write\|patch\|remove`），或從其他位置整個複製含 `SKILL.md` 的 skill 目錄進來，含二進位檔（`mode=copy`；略過 symlink 與敏感檔，名稱已存在時拒絕），或檢查 skill 的 `SKILL.md` frontmatter（`mode=validate`）。改到已 trust 的 skill 會撤銷其 trust。`⏸ safe` 下需確認 |
-| Hook       | `write_hook`                      | 在 `~/.config/agenvoy/hooks/` 建立、修改或移除 hook 腳本，或不執行即檢查已安裝 hook 的格式（`mode=write\|patch\|remove\|validate`）；新 hook 預設為 Python，指定時才用 JavaScript。`⏸ safe` 下需確認 |
+|            | `write_skill`                     | 修改 `~/.config/agenvoy/skills` 的唯一途徑：寫入、修改或丟棄 skill（`mode=write\|patch\|remove`），或從其他位置整個複製含 `SKILL.md` 的 skill 目錄進來，含二進位檔（`mode=copy`；略過 symlink 與敏感檔，名稱已存在時拒絕）；寫入、修改或複製 `SKILL.md` 後檢查其 frontmatter 並列出所有問題。改到已 trust 的 skill 會撤銷其 trust。`⏸ safe` 下需確認 |
+| Hook       | `write_hook`                      | 在 `~/.config/agenvoy/hooks/` 建立、修改或移除 hook 腳本（`mode=write\|patch\|remove`），每次寫入或修改後檢查格式；新 hook 預設為 Python，指定時才用 JavaScript。`⏸ safe` 下需確認 |
 | 排程         | `find_schedules`                  | 列出本 session 的單次（`task`）與週期（`cron`）排程（`target=task\|cron\|all`） |
 |            | `write_schedule`                  | 把排程改到新時間（`mode=patch`）、取消排程（`mode=remove`），或把排程 skill 綁定到時間（`mode=write`，只用於 `cron_generate` 流程）；`target=task\|cron`。`⏸ safe` 下需確認 |
 | 檔案       | `find_files`                      | 以目錄、檔名樣式或內容定位（`mode=list\|glob\|search`）；glob 依修改時間由新到舊排列；search 以 `offset`／`limit` 分頁（每頁 256），回傳符合的路徑、次數與前 5 個命中行號（`output=files`），或帶行號的符合行，可加 `context_lines` 前後文（`output=content`）；`multiline` 讓 regex 可跨行比對 |
@@ -653,7 +673,7 @@ LAN access 只編進以 `make build ENABLE_LAN=1` 建置的 binary（build tag `
 | 執行環境       | `run_command`                     | 在工作目錄以沙箱約束執行二進位並等待結束；watcher（`--watch`、`chokidar`，或會啟動 watcher 的 package script，含經 `sh -c` 與 `package.json` 展開者）在前景執行時拒絕，只能以 `background: true` 執行。argv 命中唯讀白名單（`configs/jsons/read_only_command.json`，532 條，可用 `read_only_command` 追加）時不需確認，並與其他唯讀呼叫並行執行；`sh -c`／`bash -c` 腳本須每個內層指令都命中，且不含變數賦值、`export`、`printf -v`、算術與參數展開；版本查詢條目（`--version`、`-v`）須整個 argv 相符，git 全域旗標只收明列項；其餘除非命中使用者的 allow 規則、本輪全部允許，或處於 [auto 模式](#權限模式)，否則跳確認。argv 任一參數落在敏感路徑（`sensitive_path.json`）即取消命中，所以 `cat` 雖在清單內，`cat ~/.aws/credentials` 仍會跳確認。條目以 `bin`、`bin sub`、`bin sub sub` 三種形式比對，第四段永不參與比對，更長的形式只能收斂成這三種。沙箱禁網，`git clone`／`fetch`／`push`、`npm install`、`pip install`、`go mod download`、`curl`、`wget` 都會解析不到主機，除非該次呼叫帶 `network: true`；在 `⏸ safe` 下帶了就跳確認，也不再比對唯讀白名單。沙箱只允許寫入 `$HOME`，需寫入其外的絕對路徑時於 `write_paths` 宣告；root 擁有的目標以 argv `['sudo', '<binary>', ...]` 執行（不接受 sudo 參數，也不可放在 `sh -c` 內），會以 `sudo -n` 在沙箱外執行，取消時由 `sudo` 轉送 SIGTERM，root 程序會一併結束；`sandbox: false` 以使用者身分在沙箱外執行（Homebrew 需要，且不可加 sudo）。三者都須經使用者以系統密碼核准。執行失敗，或輸出看起來是網路或權限錯誤時，回傳內容附上重試提示：`network: true`（Command network 關閉時改為請使用者開啟）、對寫不進的路徑宣告 `write_paths`，最後才是 `sandbox: false`。`rm` 改為移至垃圾桶（`sudo rm` 會直接刪除）；macOS 的 `open` 改走 `open_file`。單純抓 URL 走 `fetch_page`／`http_request`；裝系統套件用 `sudo` 加 system prompt Host OS 行列出的套件管理器（該行也列出作業系統版本），或以 `sandbox: false` 執行 `brew`。`background: true`（僅限 TUI 請求，auto mode 下不可用）在背景啟動指令並立即回傳 task id：結束時回報輸出，輸出行命中錯誤關鍵字（`keywords`，內建預設清單）時，指令執行中也會回報；`timeout_min` 可提早停止。回報方式見[背景任務](#背景任務)，執行期間的輸出寫在 `sessions/<id>/background/<task>.log`，結束後刪除 |
 |            | `open_file`                       | 以系統預設處理程式開啟檔案、URL 或系統設定（如 `x-apple.systempreferences:`）；本機檔案免確認，URL 一律跳確認 |
 |            | `download_file`                   | 將 URL 存到 `output_file`（相對路徑放在輸出目錄下）。預設把原始回應串流寫入暫存檔再改名就位（`timeout` 預設 120 秒，上限 600），回傳 `url`、`output_file`、`size_bytes`，伺服器有送 `X-Sha256` 時另附 `sha256`；`render=true` 以帶使用者 Chrome 登入的瀏覽器渲染頁面，依 `output_type`（markdown／html／json）整頁存檔，不限大小                                                                                                                                                                                                                                                                      |
-| Agent 協調   | `invoke_subagent`                 | 將子任務委派到獨立 session（`mode=invoke\|list`）；invoke 必填 `model`（可為 `auto`，未註冊或 `pass` 層級的模型會被拒絕），`reasoning` 預設 `auto`，不合法的值直接報錯；子 session 固定排除 `invoke_subagent`、`invoke_background`、`write_file`、`restore_file`、`write_result`、`read_html_templates`、`generate_*`、`open_file`、`write_schedule`、`store_secret` 等寫檔或有持久副作用的工具 |
+| Agent 協調   | `invoke_subagent`                 | 將子任務委派到獨立 session（`mode=invoke\|list`）；invoke 必填 `model`（可為 `auto`，未註冊或 `pass` 層級的模型會被拒絕），`reasoning` 預設 `auto`，不合法的值直接報錯；子 session 固定排除 `invoke_subagent`、`write_file`、`restore_file`、`write_result`、`read_html_templates`、`generate_*`、`open_file`、`write_schedule`、`store_secret` 等寫檔或有持久副作用的工具 |
 |            | `write_todo`                      | 使用者即時看得到的任務清單                                                                                                                                                                                                                                                                |
 |            | `ask_user`                        | 暫停提問。TUI 為 inline 提問：執行不中斷、該次工具呼叫不設逾時，回答後接著跑。其他頻道則中止執行並把狀態寫成 pending 快照，由回答續跑（快照中 args 截 4 KiB、tool result 截 32 KiB） |
 | 網路       | `search_web`                      | DuckDuckGo 結果與 Google News 標題一次取得；有 decision model 時剔除與請求無關的結果                                                                                                                                                                                                                                                |
@@ -662,20 +682,20 @@ LAN access 只編進以 `make build ENABLE_LAN=1` 建置的 binary（build tag `
 |            | `read_public_apis`                | 免金鑰公開 API 目錄：列出分類，或某分類下每個 API 的說明、HTTPS 標記與文件網址；找到合適的就以 `fetch_page` 讀文件、`http_request` 呼叫，不建工具。需求明確對應分類時直接查該分類；分類不存在時錯誤附上分類清單 |
 |            | `read_html_templates`             | HTML 頁面範例庫（`mode=list\|read`） |
 | 狀態         | `read_history`                    | 本 session 的執行紀錄與對話（`target=chat`，`mode=list\|tool_list\|tool\|read\|search`），或跨 session 保留的工具失敗紀錄與對應解法（`target=error`，`mode=search\|read`） |
-|            | `write_error`                     | 儲存工具失敗與解決它的方法；只保留 `outcome=resolved` |
+|            | `store_error`                     | 儲存工具失敗與解決它的方法；只保留 `outcome=resolved` |
 |            | `read_guides`                     | 依 `topics` 一次取得多個主題的完整推理規則 |
 | 基礎支援   | `calculate`                       | 對字面數字做算術與數學函式；不支援單位、變數與日期（匯率以數字傳入）。只接受十進位字面值，`^` 為次方（優先序最高、右結合），整數維持精確，任一運算元為浮點數時結果為 float64，NaN／Inf 視為錯誤                                                                                                                                                                                                                                                                      |
 |            | `store_secret`                    | 遮蔽輸入並存入 keychain                                                                                                                                                                                                                                                                   |
 | 條件註冊   | `generate_image`                  | 文字生成圖片並存檔——image generator 為 off 時排除                                                                                                                                                                                                                                         |
 |            | `generate_audio`                  | 文字轉語音並存檔——未選 TTS 模型時排除                                                                                                                                                                                                                                                     |
 |            | `find_chatbots`、`send_to_chatbot` | 跨頻道推送——daemon 啟動時有啟用 Telegram 或 Discord 才註冊 |
-|            | `invoke_background`               | 在背景啟動 subagent，完成時回報存好的報告路徑，用於很可能超過 5 分鐘、或使用者要求晚點再通知的子任務；回報方式見[背景任務](#背景任務)；與 `run_command` 的 `background: true` 共用每個 session 的背景任務上限——非 TUI 請求與 auto mode 下排除 |
+|            | `invoke_subagent` (`background`)  | 在背景啟動 subagent，完成時回報存好的報告路徑，用於很可能超過 5 分鐘、或使用者要求晚點再通知的子任務；回報方式見[背景任務](#背景任務)；與 `run_command` 的 `background: true` 共用每個 session 的背景任務上限——非 TUI 請求與 auto mode 下拒絕 |
 
-工具依名稱排序，tool payload 只帶 `find_tools`、`run_tool`、`read_guides`、`write_todo`、`read_history`、`ask_user`、`write_result` 七個完整 schema，其餘工具只以名稱列在每輪注入的 TurnContext；模型先以 `find_tools` 取得 schema（以工具回傳內容交付，不寫回 tool payload），再經 `run_tool(name, args)` 呼叫。`find_tools` 會把通用的備援工具（`search_web`、`fetch_page`、`download_file`、`http_request`、`generate_image`、`generate_audio`）排在其他命中結果之後並標記 `system_default`，有合適的 MCP 或 script 工具時優先選它。未先取 schema 就呼叫時，執行器會自動回傳該 schema 並要求重新呼叫；直接以名稱呼叫這七個以外的工具會被拒絕。工具失敗的結果末尾附 `next:` 提示：錯誤指向憑證缺漏或被拒時指向 `store_secret`，其他情況提示改用別的方法成功後以 `write_error` 記錄。因此整個 session 的工具序列化結果逐位元組不變，prompt 快取得以保留。`claude-code` provider 不使用 `run_tool`：只收到工具名稱與完整的 `find_tools` schema，取得 schema 後直接以名稱呼叫。`write_file` 的 patch 模式以 `patch_contents` 傳入多筆 `{old_string, new_string}`（另可帶 `replace_all`）；`new_string` 取代 `old_string`，插入則是在 `new_string` 開頭重複 `old_string`。每一筆都對寫入前的磁碟原始內容比對，因此列出順序不影響結果。任一筆 `old_string` 為空或在磁碟上找不到（彎引號與直引號視為相同），整批都會拒絕，因為只要一個錨點不符，就代表模型對檔案的認知已過時；`old_string` 在未帶 `replace_all` 時比對到多處、兩筆覆蓋同一段，或整批套用後會讓非空檔案變成空白，也同樣整批拒絕。以上情況都不寫入。`old_string` 與 `new_string` 相同的筆會直接略過、不另回報，全部都被略過時不寫檔。刪除文字（`new_string` 為空）時，每個命中處後面緊接的換行也會一併刪除。
+工具依名稱排序，tool payload 只帶 `find_tools`、`run_tool`、`read_guides`、`write_todo`、`read_history`、`ask_user`、`write_result` 七個完整 schema，其餘工具只以名稱列在每輪注入的 TurnContext；模型先以 `find_tools` 取得 schema（以工具回傳內容交付，不寫回 tool payload），再經 `run_tool(name, args)` 呼叫。`find_tools` 會把通用的備援工具（`search_web`、`fetch_page`、`download_file`、`http_request`、`generate_image`、`generate_audio`）排在其他命中結果之後並標記 `system_default`，有合適的 MCP 或 script 工具時優先選它。未先取 schema 就呼叫時，執行器會自動回傳該 schema 並要求重新呼叫；直接以名稱呼叫這七個以外的工具會被拒絕。工具失敗的結果末尾附 `next:` 提示：錯誤指向憑證缺漏或被拒時指向 `store_secret`，其他情況提示改用別的方法成功後以 `store_error` 記錄。因此整個 session 的工具序列化結果逐位元組不變，prompt 快取得以保留。`claude-code` provider 不使用 `run_tool`：只收到工具名稱與完整的 `find_tools` schema，取得 schema 後直接以名稱呼叫。`write_file` 的 patch 模式以 `patch_contents` 傳入多筆 `{old_string, new_string}`（另可帶 `replace_all`）；`new_string` 取代 `old_string`，插入則是在 `new_string` 開頭重複 `old_string`。每一筆都對寫入前的磁碟原始內容比對，因此列出順序不影響結果。任一筆 `old_string` 為空或在磁碟上找不到（彎引號與直引號視為相同），整批都會拒絕，因為只要一個錨點不符，就代表模型對檔案的認知已過時；`old_string` 在未帶 `replace_all` 時比對到多處、兩筆覆蓋同一段，或整批套用後會讓非空檔案變成空白，也同樣整批拒絕。以上情況都不寫入。`old_string` 與 `new_string` 相同的筆會直接略過、不另回報，全部都被略過時不寫檔。刪除文字（`new_string` 為空）時，每個命中處後面緊接的換行也會一併刪除。
 
 ### 背景任務
 
-`invoke_background` 與 `run_command` 的 `background: true` 只在 TUI 請求時可用，auto mode 下不可用。每次呼叫開一條 leg；同一回合開的 leg 自成一組，存於 `sessions/<id>/background/job_*.json`，整組保留第一個非空的 `objective`（這組要達成什麼，需能獨立閱讀）與 `next`（拿到報告後要做什麼）。發起的任務不會等待：照常結束並寫入任務歷史。leg 回報時：
+`invoke_subagent` 與 `run_command` 的 `background: true` 只在 TUI 請求時可用，auto mode 下不可用。每次呼叫開一條 leg；同一回合開的 leg 自成一組，存於 `sessions/<id>/background/job_*.json`，整組保留第一個非空的 `objective`（這組要達成什麼，需能獨立閱讀）與 `next`（拿到報告後要做什麼）。發起的任務不會等待：照常結束並寫入任務歷史。leg 回報時：
 
 | 發起的任務 | 處理方式 |
 | --- | --- |

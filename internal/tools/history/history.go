@@ -23,7 +23,7 @@ func init() {
 		Concurrent:  true,
 		Description: `Looks back over what happened before, picked by target: this session's past runs with their tool calls, outputs, replies and messages (chat); tool failures kept across sessions, each with the fix that resolved it (error).
 Use for "what did we just do", "have we handled this before", "what did that search find", "show the report from earlier", "what did we talk about yesterday", and before re-running a fetch, search or report this session may already have (chat); "this tool keeps failing", "how did we fix this error last time", before a second retry with no error hint injected, or a tool reply "no data: {hash}" (error).
-Files in the workspace → read_files; past versions of a file or putting one back → restore_file; storing a confirmed fix → write_error; the full recovery loop → read_guides(topics=[tool_error]).`,
+Files in the workspace → read_files; past versions of a file or putting one back → restore_file; storing a confirmed fix → store_error; the full recovery loop → read_guides(topics=[tool_error]).`,
 		Parameters: map[string]any{
 			"type": "object",
 			"properties": map[string]any{

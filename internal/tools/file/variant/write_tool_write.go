@@ -11,6 +11,7 @@ import (
 	"github.com/pardnchiu/go-pkg/utils/msg"
 
 	"github.com/pardnchiu/agenvoy/internal/filesystem"
+	runtimetooladapter "github.com/pardnchiu/agenvoy/internal/runtime/toolAdapter"
 	tooltypes "github.com/pardnchiu/agenvoy/internal/tools/types"
 )
 
@@ -50,5 +51,13 @@ func writeToolWrite(ctx context.Context, e *tooltypes.Executor, name, tag, conte
 	}
 	record(ctx, e, change, content, "write_tool")
 
-	return fmt.Sprintf("created: %s", target), nil
+	return fmt.Sprintf("created: %s", target) + checkToolDir(filepath.Dir(target)), nil
+}
+
+func checkToolDir(dir string) string {
+	issues := runtimetooladapter.Validate(dir)
+	if len(issues) == 0 {
+		return fmt.Sprintf("\nvalid: %s", dir)
+	}
+	return fmt.Sprintf("\ninvalid: %s\n- %s\nFix every issue with write_tool: mode=write for a missing file, mode=patch for the rest.", dir, strings.Join(issues, "\n- "))
 }

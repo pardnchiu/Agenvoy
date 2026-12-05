@@ -330,7 +330,7 @@ command = "agen"
 
 ### 라이프사이클 훅
 
-Hook은 작업의 정해진 시점에 실행되며 작업을 멈출 수 있는 Python 또는 JavaScript 스크립트입니다. Hook은 `~/.config/agenvoy/hooks/`의 `<state>.py` 또는 `<state>.js`이며, 이 위치만 읽습니다(작업 디렉터리의 `.config/agenvoy/hooks/`는 무시되므로 clone한 저장소가 스스로 실행되는 hook을 가져올 수 없음). 둘 다 있으면 `.py`가 실행됩니다. agent에게 추가나 변경을 요청하거나(agent는 `hook_generate` 가이드에서 state와 stdin 필드를 읽고, `write_hook`으로 쓰고, `write_hook(mode=validate)`로 형식을 검사한 뒤 `test_script`로 한 번 실행함), TUI의 `/hook` 또는 Web UI의 **Hooks**에서 파일을 관리합니다. `hooks/demo` 아래의 state별 데모 스크립트는 제거되었으며(Removed after v1.6.1 (unreleased)), 대신 `hook_generate` 가이드가 각 state의 필드를 나열합니다.
+Hook은 작업의 정해진 시점에 실행되며 작업을 멈출 수 있는 Python 또는 JavaScript 스크립트입니다. Hook은 `~/.config/agenvoy/hooks/`의 `<state>.py` 또는 `<state>.js`이며, 이 위치만 읽습니다(작업 디렉터리의 `.config/agenvoy/hooks/`는 무시되므로 clone한 저장소가 스스로 실행되는 hook을 가져올 수 없음). 둘 다 있으면 `.py`가 실행됩니다. agent에게 추가나 변경을 요청하거나(agent는 `hook_generate` 가이드에서 state와 stdin 필드를 읽고, `write_hook`으로 쓰고(쓸 때마다 형식을 검사), `test_script`로 한 번 실행함), TUI의 `/hook` 또는 Web UI의 **Hooks**에서 파일을 관리합니다. `hooks/demo` 아래의 state별 데모 스크립트는 제거되었으며(Removed after v1.6.1 (unreleased)), 대신 `hook_generate` 가이드가 각 state의 필드를 나열합니다.
 
 | State | 실행 시점 | stdin 필드 | `success: 0` |
 | --- | --- | --- | --- |
@@ -343,6 +343,26 @@ Hook은 작업의 정해진 시점에 실행되며 작업을 멈출 수 있는 P
 | `after_task_cancel` | 사용자가 작업을 취소한 후 | `session`, `task_hash`, `input`, `error`, `input_totals`, `output_totals`, `hit_totals`, `time` | 무시 |
 
 스크립트는 그 JSON을 stdin으로 읽고, 작업의 작업 디렉터리(없으면 `$HOME`)에서 `run_command` sandbox 안에 30초 제한(`HOOK_TIMEOUT`)으로 실행됩니다. `hook_network_disabled`가 설정되어 있지 않으면 네트워크가 허용됩니다. stdout의 마지막 줄은 `{"success": 1|0, "debug": "...", "error": "..."}`여야 하며, `success: 0` 또는 비어 있지 않은 `error`만 작업을 멈춥니다. 충돌, timeout, sandbox 실패, 그 밖의 마지막 줄은 hook을 건너뜁니다. 작업은 통과한 것처럼 계속되며 `<state>: skipped: <error>` hook 줄이 표시됩니다. 그 이전의 stdout 줄과 stderr는 `DEBUG` 수준으로 daemon 로그에 기록됩니다. 통과한 hook의 `debug`는 TUI와 Web 채팅에 hook 줄로 표시되고 세션 로그에 보관됩니다. 스크립트가 없거나 파일이 제거된 state는 통과합니다.
+
+### Skill, script tool, 훅 생성
+
+agent에게 만들어 달라고 하면 먼저 해당 가이드(`read_guides`의 `skill_generate`, `tool_generate`, `hook_generate`)를 읽고 `write_skill`, `write_tool`, `write_hook`으로 씁니다. write나 patch를 할 때마다 바로 형식을 검사해 `valid: <path>`, 또는 `invalid: <path>`와 모든 문제를 돌려주며, agent는 묻지 않고 `mode=patch`로 valid가 될 때까지 고칩니다. 별도의 validate 단계는 없습니다.
+
+- **Skill**: 실행되어야 할 요청을 정리(불분명하면 `ask_user` 한 번으로 모두 질문) → 기존 skill과 도구를 우선 재사용 → `SKILL.md`와 필요한 `scripts/`, `references/` 작성 → `SKILL.md` frontmatter 검사(`name`은 hyphen-case이고 디렉터리 이름과 같음, `description` 있음, 1024자 이하, 꺾쇠괄호 없음. 다른 키는 허용) → 각 스크립트를 `run_command`로 정상 입력과 오류 입력에 한 번씩 실행. `mode=copy`는 다른 위치의 skill 디렉터리를 복사해 온 뒤 같은 방식으로 `SKILL.md`를 검사합니다.
+- **Script tool**: 키 없이 쓸 수 있는 공개 API로 해결되지 않을 때만 생성 → `tool.json`, 이어서 `script.py` 작성(첫 번째 쓰기에서는 다른 파일이 없다고 보고됨) → 도구 디렉터리 검사(알려진 키만, `name`은 snake_case이고 디렉터리 이름과 같음, `parameters` 스키마가 올바름, 스크립트 존재) → 맞는 입력으로 `test_script`, 실패하면 patch 후 재테스트(최대 3회) → 새 도구 호출.
+- **훅**: state 선택 → 설치되어 있으면 `<state>.py` / `.js`를 patch, 없으면 템플릿으로 write → 검사(stdin을 읽음, `success` / `debug` / `error`를 언급, 샌드박스 구문 검사 통과, `.py`에 가려진 `.js` 없음) → 규칙을 실행시키는 입력으로 `test_script`를 돌려 기대한 `success`가 나올 때까지 반복.
+
+```mermaid
+graph TB
+    Guide[read_guides: skill_generate / tool_generate / hook_generate] --> Write[write_skill / write_tool / write_hook: write 또는 patch]
+    Copy[write_skill mode=copy] --> Check
+    Write --> Check{형식 검사}
+    Check -- invalid, 모든 문제 나열 --> Patch[mode=patch]
+    Patch --> Check
+    Check -- valid --> Run[한 번 실행: skill 스크립트는 run_command, 도구와 훅은 test_script]
+    Run -- 출력이 다름 --> Patch
+    Run -- 기대한 출력 --> Done[응답하거나 새 도구 호출]
+```
 
 ### 세션 분류
 
@@ -639,11 +659,11 @@ LAN 접근은 `make build ENABLE_LAN=1`(build tag `lan`)로 빌드한 바이너�
 | --- | --- | --- |
 | Tools | `find_tools` | 존재하는 것을 찾고 도구의 schema를 도구 출력으로 반환(`mode=search\|list`) |
 | | `run_tool` | TurnContext 도구 목록의 도구를 이름과 args로 실행(먼저 `find_tools`로 schema를 가져옴). `claude-code` provider에는 제공되지 않음 |
-|  | `write_tool` | `~/.config/agenvoy/tools/script` 아래 script tool의 `tool.json` / `script.py`를 생성, patch, 휴지통 이동하거나, 실행하지 않고 형식을 검사(`mode=write\|patch\|remove\|validate`). `⏸ safe`에서는 확인 요청 |
+|  | `write_tool` | `~/.config/agenvoy/tools/script` 아래 script tool의 `tool.json` / `script.py`를 생성, patch, 휴지통 이동(`mode=write\|patch\|remove`). 쓰거나 patch할 때마다 형식을 검사하고 모든 문제를 나열. `⏸ safe`에서는 확인 요청 |
 |  | `test_script` | `.py` 또는 `.js` 스크립트 하나를 stdin JSON과 함께 sandbox에서 실행(60 s 제한)하고 stdout을 반환 — 적용 전 script tool의 `script.py`, 또는 hook 파일 |
 | Skills | `run_skill` | 지정한 skill의 참고 자료를 턴에 로드 |
-|  | `write_skill` | `~/.config/agenvoy/skills`를 변경하는 유일한 방법: skill 쓰기, patch, 휴지통 이동(`mode=write\|patch\|remove`), 또는 `SKILL.md`를 포함한 skill 디렉터리 전체를 다른 곳에서 바이너리 파일까지 복사(`mode=copy`. symlink와 민감 파일은 건너뛰고, 이미 있는 이름은 거부), 또는 skill의 `SKILL.md` frontmatter 검사(`mode=validate`). 신뢰된 skill을 변경하면 신뢰가 취소됨. `⏸ safe`에서는 확인 요청 |
-| Hooks | `write_hook` | `~/.config/agenvoy/hooks/`의 hook 스크립트를 생성, patch, 휴지통 이동하거나, 설치된 hook의 형식을 실행하지 않고 검사(`mode=write\|patch\|remove\|validate`). JavaScript를 요청하지 않으면 새 hook은 Python. `⏸ safe`에서는 확인 요청 |
+|  | `write_skill` | `~/.config/agenvoy/skills`를 변경하는 유일한 방법: skill 쓰기, patch, 휴지통 이동(`mode=write\|patch\|remove`), 또는 `SKILL.md`를 포함한 skill 디렉터리 전체를 다른 곳에서 바이너리 파일까지 복사(`mode=copy`. symlink와 민감 파일은 건너뛰고, 이미 있는 이름은 거부). `SKILL.md`를 쓰거나 patch, 복사하면 frontmatter를 검사하고 모든 문제를 나열. 신뢰된 skill을 변경하면 신뢰가 취소됨. `⏸ safe`에서는 확인 요청 |
+| Hooks | `write_hook` | `~/.config/agenvoy/hooks/`의 hook 스크립트를 생성, patch, 휴지통 이동(`mode=write\|patch\|remove`). 쓰거나 patch할 때마다 형식을 검사. JavaScript를 요청하지 않으면 새 hook은 Python. `⏸ safe`에서는 확인 요청 |
 | Scheduling | `find_schedules` | 이 세션의 일회성(`task`) 및 반복(`cron`) 실행을 나열(`target=task\|cron\|all`) |
 |  | `write_schedule` | 실행을 새 시간으로 이동(`mode=patch`), 취소(`mode=remove`), 또는 scheduler skill을 시간에 바인딩(`mode=write`, `cron_generate` 흐름에서만); `target=task\|cron`. `⏸ safe`에서는 확인 요청 |
 | Files | `find_files` | 디렉터리, 이름 패턴, 내용으로 찾기(`mode=list\|glob\|search`). glob은 최근 수정된 것부터 나열. search는 `offset`/`limit`(페이지당 256)로 페이지를 나누며, 일치하는 경로와 개수 및 처음 다섯 개의 일치 행(`output=files`) 또는 선택적 `context_lines`가 붙은 번호 매긴 일치 줄(`output=content`)을 반환. `multiline`은 regex가 여러 줄에 걸치게 함 |
@@ -654,7 +674,7 @@ LAN 접근은 `make build ENABLE_LAN=1`(build tag `lan`)로 빌드한 바이너�
 | Execution | `run_command` | sandbox 제약 아래 작업 디렉터리에서 바이너리를 실행하고 종료를 기다림. watcher(`--watch`, `chokidar`, 또는 watcher를 시작하는 패키지 스크립트. `sh -c`와 `package.json`까지 추적)는 foreground에서는 거부되며 `background: true`로만 실행됨. argv가 읽기 전용 allowlist(`configs/jsons/read_only_command.json`, 532개 항목, `read_only_command`로 확장 가능)와 일치하는 호출은 확인 없이 다른 읽기 전용 호출과 동시에 실행. `sh -c` / `bash -c` 스크립트는 내부 명령이 모두 일치하고 변수 할당, `export`, `printf -v`, 산술 또는 parameter 확장이 없을 때만 일치. 버전 항목(`--version`, `-v`)은 argv 전체가 일치해야 하며, git 전역 플래그는 명시적 목록으로 제한. 그 밖의 모든 것은 사용자 allow 규칙과 일치하거나, 턴 동안 모든 도구가 허용되었거나, [auto mode](#권한-모드)가 적용되지 않는 한 확인을 띄움. 민감 경로(`sensitive_path.json`)로 해석되는 argv token은 일치를 취소하므로, `cat`이 목록에 있어도 `cat ~/.aws/credentials`는 여전히 확인을 띄움. 항목은 `bin`, `bin sub`, `bin sub sub`로 매칭 — 네 번째 token은 절대 비교하지 않으므로 더 긴 형식은 이 셋 중 하나로 표현해야 함. sandbox는 네트워크를 거부하므로 `git clone`/`fetch`/`push`, `npm install`, `pip install`, `go mod download`, `curl`, `wget`은 호출이 `network: true`를 선언하지 않으면 호스트 해석에 실패하며, `network: true`는 `⏸ safe`에서 확인을 띄우고 읽기 전용 allowlist와 절대 일치하지 않음. sandbox는 `$HOME` 아래에서만 쓰기를 허용하므로 그 밖의 절대 경로는 `write_paths`에 선언해야 함. root 소유 대상은 argv `['sudo', '<binary>', ...]`(sudo 플래그 없음, `sh -c` 안에서는 절대 사용 불가)를 사용하며 sandbox 밖에서 `sudo -n`으로 실행되고, 취소하면 `sudo`를 통해 SIGTERM을 전달하므로 root 프로세스도 멈춤. `sandbox: false`는 sandbox 밖에서 사용자로 명령을 실행(Homebrew에 필요, sudo와 함께는 절대 불가). 세 가지 모두 시스템 비밀번호를 통한 사용자 승인이 필요. 실패한 호출, 또는 네트워크나 권한 오류로 보이는 출력은 재시도 힌트와 함께 반환: `network: true`(Command network가 꺼져 있으면 사용자가 켜야 한다는 메모), 쓰지 못한 경로를 위한 `write_paths`, 마지막으로 `sandbox: false`. `rm`은 대신 휴지통으로 이동(`sudo rm`은 삭제, `sh -c` 안의 `rm`은 거부). macOS의 `open`은 `open_file`을 거침. URL만 있으면 `fetch_page`/`http_request`를 거침. 시스템 패키지는 system prompt의 Host OS 줄(OS 버전도 제공)에 명시된 패키지 관리자와 `sudo`로, 또는 `sandbox: false`와 함께 `brew`로 설치. `background: true`(TUI 요청에서만, auto mode에서는 불가)는 명령을 백그라운드에서 시작하고 즉시 task id를 반환: 종료 시 출력을 보고하며, 오류 키워드(`keywords`, 기본 목록 내장)에 걸린 출력 줄은 실행 중에도 보고. `timeout_min`으로 일찍 중지. 전달은 [백그라운드 작업](#백그라운드-작업)을 따르며, 실시간 출력은 끝날 때까지 `sessions/<id>/background/<task>.log`에 보관 |
 | | `open_file` | 파일, URL, 시스템 설정(예: `x-apple.systempreferences:`)을 OS 기본 handler로 염. 로컬 파일은 확인이 필요 없고, URL은 항상 확인을 띄움 |
 | | `download_file` | URL을 디스크의 `output_file`에 저장(상대 경로는 출력 디렉터리 아래). 기본적으로 원시 응답을 임시 파일로 stream한 후 제자리로 이름을 바꾸며(`timeout` 120 s, 최대 600), `url`, `output_file`, `size_bytes`, 그리고 서버가 `X-Sha256`을 보내면 `sha256`을 반환. `render=true`는 사용자의 Chrome 로그인으로 브라우저에서 페이지를 렌더링하고 크기 제한 없이 `output_type` markdown, html, json으로 통째로 저장 |
-| Coordination | `invoke_subagent` | 하위 작업을 자체 세션에 위임(`mode=invoke\|list`). invoke는 `model`이 필수(`auto` 가능. 등록되지 않았거나 `pass` tier인 모델은 거부), `reasoning` 기본값은 `auto`이며 유효하지 않은 값은 오류. 하위 세션은 항상 파일을 쓰거나 지속적인 부작용이 있는 도구를 제외: `invoke_subagent`, `invoke_background`, `write_file`, `restore_file`, `write_result`, `read_html_templates`, `generate_*`, `open_file`, `write_schedule`, `store_secret` 등 |
+| Coordination | `invoke_subagent` | 하위 작업을 자체 세션에 위임(`mode=invoke\|list`). invoke는 `model`이 필수(`auto` 가능. 등록되지 않았거나 `pass` tier인 모델은 거부), `reasoning` 기본값은 `auto`이며 유효하지 않은 값은 오류. 하위 세션은 항상 파일을 쓰거나 지속적인 부작용이 있는 도구를 제외: `invoke_subagent`, `write_file`, `restore_file`, `write_result`, `read_html_templates`, `generate_*`, `open_file`, `write_schedule`, `store_secret` 등 |
 | | `write_todo` | 사용자가 지켜보는 실시간 체크리스트 |
 | | `ask_user` | 일시 정지하고 질문. TUI에서는 질문이 inline: run은 도구 timeout 없이 살아 있고 답을 받으면 계속됨. 그 밖의 모든 채널에서는 run이 멈추고 상태가 pending 작업으로 snapshot되며 답이 이를 재개(그 snapshot에서 args는 4 KiB, 도구 결과는 32 KiB까지 유지) |
 | Network | `search_web` | DuckDuckGo 결과와 Google News 헤드라인을 함께 반환. decision 모델이 있으면 요청과 관련 없는 결과는 버림 |
@@ -663,20 +683,20 @@ LAN 접근은 `make build ENABLE_LAN=1`(build tag `lan`)로 빌드한 바이너�
 |  | `read_public_apis` | key가 필요 없는 공개 API 디렉터리: 카테고리 이름, 또는 카테고리 안의 각 API와 설명, HTTPS 플래그, 문서 URL. 적합한 API는 `fetch_page`로 읽고 `http_request`로 호출하며 도구는 만들지 않음. 카테고리에 명확히 맞는 요청은 그 카테고리를 바로 호출하고, 알 수 없는 카테고리는 카테고리 목록을 반환 |
 |  | `read_html_templates` | 완성된 HTML 페이지 예시 갤러리(`mode=list\|read`) |
 | State | `read_history` | 이 세션의 action log와 메시지(`target=chat`, `mode=list\|tool_list\|tool\|read\|search`), 또는 세션 간에 보관되는 도구 실패와 각각을 해결한 수정 방법(`target=error`, `mode=search\|read`) |
-| | `write_error` | 도구 실패를 해결한 수정 방법과 함께 저장. `outcome=resolved`만 보관 |
+| | `store_error` | 도구 실패를 해결한 수정 방법과 함께 저장. `outcome=resolved`만 보관 |
 |  | `read_guides` | 모든 `topics` 항목의 전체 reasoning 규칙을 한 번의 호출로 가져옴 |
 | Support | `calculate` | 숫자 literal에 대한 산술 및 수학 함수. 단위, 변수, 날짜 없음(비율은 숫자로 전달). 10진 literal만 허용, `^`는 거듭제곱(가장 강하게 결합, 오른쪽 결합), 정수는 정확하게 유지, float 피연산자가 하나라도 있으면 결과는 float64, NaN / Inf는 오류 |
 | | `store_secret` | 마스킹된 프롬프트로 입력받아 keychain에 저장 |
 | Conditional | `generate_image` | 텍스트를 이미지로 변환해 디스크에 저장 — 이미지 생성기가 꺼져 있으면 제외 |
 | | `generate_audio` | 텍스트를 음성으로 변환해 디스크에 저장 — TTS 모델이 선택되지 않았으면 제외 |
 |  | `find_chatbots`, `send_to_chatbot` | 채널 간 push — daemon 시작 시 Telegram 또는 Discord가 활성화되어 있을 때만 등록 |
-|  | `invoke_background` | subagent leg를 백그라운드에서 시작하고 끝나면 저장된 보고서 경로를 보고. 5분을 넘길 가능성이 매우 높은 leg나 사용자가 나중에 알려 달라고 할 때 사용. 전달은 [백그라운드 작업](#백그라운드-작업)을 따름. 세션별 백그라운드 한도를 `run_command` `background: true`와 공유 — TUI 요청이 아니거나 auto mode이면 제외 |
+|  | `invoke_subagent` (`background`) | subagent leg를 백그라운드에서 시작하고 끝나면 저장된 보고서 경로를 보고. 5분을 넘길 가능성이 매우 높은 leg나 사용자가 나중에 알려 달라고 할 때 사용. 전달은 [백그라운드 작업](#백그라운드-작업)을 따름. 세션별 백그라운드 한도를 `run_command` `background: true`와 공유 — TUI 요청이 아니거나 auto mode이면 거부 |
 
-도구는 이름순으로 정렬되며, 도구 payload에는 일곱 개의 전체 schema만 담깁니다. `find_tools`, `run_tool`, `read_guides`, `write_todo`, `read_history`, `ask_user`, `write_result`이며, 그 밖의 모든 도구는 매 턴 주입되는 TurnContext에 이름만 나열됩니다. 모델은 `find_tools`로 schema를 가져온 다음(도구 payload에 다시 쓰지 않고 도구 출력으로 반환) `run_tool(name, args)`로 도구를 호출합니다. `find_tools`는 범용 fallback(`search_web`, `fetch_page`, `download_file`, `http_request`, `generate_image`, `generate_audio`)을 다른 일치 항목보다 아래에 두고 `system_default`로 표시하므로, 적합한 MCP 또는 script tool이 먼저 나옵니다. schema를 가져오기 전에 한 호출은 다시 호출하라는 요청과 함께 schema를 자동으로 돌려받으며, 이 일곱 개 외의 도구를 이름으로 직접 호출하면 거부됩니다. 실패한 도구 결과는 `next:` 힌트로 끝납니다. 오류가 누락되었거나 거부된 자격 증명을 가리키면 `store_secret`, 그렇지 않으면 다른 수정이 성공했을 때 `write_error`입니다. 따라서 직렬화된 도구 블록은 세션 내내 바이트 단위로 동일하게 유지되며 프롬프트 캐시가 유지됩니다. `claude-code` provider는 `run_tool`을 사용하지 않습니다. 도구 이름과 `find_tools`의 전체 schema만 받으며, schema를 얻으면 도구를 이름으로 직접 호출합니다. `write_file` patch mode는 `{old_string, new_string}`(선택적 `replace_all` 포함) 형태의 `patch_contents` 항목을 받습니다. `new_string`이 `old_string`을 대체하며, 삽입은 `new_string` 앞부분에 `old_string`을 반복해 표현합니다. 모든 항목은 적용되기 전에 디스크에 있는 그대로의 파일과 대조되므로 순서는 중요하지 않습니다. 비어 있거나 디스크에서 찾을 수 없는 `old_string`(둥근 따옴표와 곧은 따옴표는 같은 것으로 취급)은 배치 전체를 거부합니다. 잘못된 anchor 하나는 모델이 보는 파일이 오래되었다는 뜻이기 때문입니다. `replace_all` 없이 두 번 이상 일치하는 `old_string`, 같은 텍스트를 다루는 두 항목, 비어 있지 않은 파일을 비우거나 공백만 남기게 될 배치도 마찬가지입니다. 이런 경우에는 아무것도 쓰지 않습니다. `old_string`과 `new_string`이 같은 항목은 조용히 버려지며, 모든 항목이 버려지면 아무것도 쓰지 않습니다. 텍스트 삭제(빈 `new_string`)는 각 일치 항목 바로 뒤의 줄바꿈도 함께 제거합니다.
+도구는 이름순으로 정렬되며, 도구 payload에는 일곱 개의 전체 schema만 담깁니다. `find_tools`, `run_tool`, `read_guides`, `write_todo`, `read_history`, `ask_user`, `write_result`이며, 그 밖의 모든 도구는 매 턴 주입되는 TurnContext에 이름만 나열됩니다. 모델은 `find_tools`로 schema를 가져온 다음(도구 payload에 다시 쓰지 않고 도구 출력으로 반환) `run_tool(name, args)`로 도구를 호출합니다. `find_tools`는 범용 fallback(`search_web`, `fetch_page`, `download_file`, `http_request`, `generate_image`, `generate_audio`)을 다른 일치 항목보다 아래에 두고 `system_default`로 표시하므로, 적합한 MCP 또는 script tool이 먼저 나옵니다. schema를 가져오기 전에 한 호출은 다시 호출하라는 요청과 함께 schema를 자동으로 돌려받으며, 이 일곱 개 외의 도구를 이름으로 직접 호출하면 거부됩니다. 실패한 도구 결과는 `next:` 힌트로 끝납니다. 오류가 누락되었거나 거부된 자격 증명을 가리키면 `store_secret`, 그렇지 않으면 다른 수정이 성공했을 때 `store_error`입니다. 따라서 직렬화된 도구 블록은 세션 내내 바이트 단위로 동일하게 유지되며 프롬프트 캐시가 유지됩니다. `claude-code` provider는 `run_tool`을 사용하지 않습니다. 도구 이름과 `find_tools`의 전체 schema만 받으며, schema를 얻으면 도구를 이름으로 직접 호출합니다. `write_file` patch mode는 `{old_string, new_string}`(선택적 `replace_all` 포함) 형태의 `patch_contents` 항목을 받습니다. `new_string`이 `old_string`을 대체하며, 삽입은 `new_string` 앞부분에 `old_string`을 반복해 표현합니다. 모든 항목은 적용되기 전에 디스크에 있는 그대로의 파일과 대조되므로 순서는 중요하지 않습니다. 비어 있거나 디스크에서 찾을 수 없는 `old_string`(둥근 따옴표와 곧은 따옴표는 같은 것으로 취급)은 배치 전체를 거부합니다. 잘못된 anchor 하나는 모델이 보는 파일이 오래되었다는 뜻이기 때문입니다. `replace_all` 없이 두 번 이상 일치하는 `old_string`, 같은 텍스트를 다루는 두 항목, 비어 있지 않은 파일을 비우거나 공백만 남기게 될 배치도 마찬가지입니다. 이런 경우에는 아무것도 쓰지 않습니다. `old_string`과 `new_string`이 같은 항목은 조용히 버려지며, 모든 항목이 버려지면 아무것도 쓰지 않습니다. 텍스트 삭제(빈 `new_string`)는 각 일치 항목 바로 뒤의 줄바꿈도 함께 제거합니다.
 
 ### 백그라운드 작업
 
-`invoke_background`와 `background: true`인 `run_command`는 TUI 요청에서만 실행되며 auto mode에서는 실행되지 않습니다. 각 호출은 leg 하나를 시작합니다. 같은 턴에 시작된 leg들은 하나의 그룹을 이루어 `sessions/<id>/background/job_*.json`에 저장되며, 그룹 전체에서 처음으로 비어 있지 않은 `objective`(그룹의 목적. 단독으로 이해되도록 작성)와 `next`(보고서로 할 일)가 보관됩니다. 시작한 작업은 기다리지 않습니다. 정상적으로 끝나고 작업 기록에 기록됩니다. leg가 보고하면 다음과 같습니다.
+`invoke_subagent`와 `background: true`인 `run_command`는 TUI 요청에서만 실행되며 auto mode에서는 실행되지 않습니다. 각 호출은 leg 하나를 시작합니다. 같은 턴에 시작된 leg들은 하나의 그룹을 이루어 `sessions/<id>/background/job_*.json`에 저장되며, 그룹 전체에서 처음으로 비어 있지 않은 `objective`(그룹의 목적. 단독으로 이해되도록 작성)와 `next`(보고서로 할 일)가 보관됩니다. 시작한 작업은 기다리지 않습니다. 정상적으로 끝나고 작업 기록에 기록됩니다. leg가 보고하면 다음과 같습니다.
 
 | 시작한 작업 | 동작 |
 | --- | --- |

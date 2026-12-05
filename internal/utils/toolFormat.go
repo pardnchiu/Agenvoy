@@ -24,7 +24,6 @@ var eventLabel = map[string]string{
 	"open_file":           "Open",
 	"run_command":         "Run",
 	"run_skill":           "Run",
-	"invoke_background":   "Subagents",
 	"invoke_subagent":     "Subagents",
 	"restore_file":        "Restore",
 	"download_file":       "Download",
@@ -62,15 +61,15 @@ var primaryArgKeys = []string{
 }
 
 var eventModeLabel = map[string]map[string]string{
-	"invoke_subagent": {"list": "Subagents", "invoke": "Subagent"},
+	"invoke_subagent": {"list": "Subagents", "invoke": "Subagent", "background": "Background"},
 	"find_files":      {"list": "Files", "glob": "Search", "search": "Search"},
 	"write_schedule":  {"write": "Write", "patch": "Edit", "remove": "Remove"},
 	"restore_file":    {"list": "Versions", "read": "Versions"},
 	"run_command":     {"background": "Background"},
 	"write_file":      {"write": "Write", "patch": "Edit", "remove": "Remove"},
-	"write_skill":     {"write": "Write", "patch": "Edit", "remove": "Remove", "copy": "Copy", "validate": "Validate"},
-	"write_hook":      {"write": "Write", "patch": "Edit", "remove": "Remove", "validate": "Validate"},
-	"write_tool":      {"write": "Write", "patch": "Edit", "remove": "Remove", "validate": "Validate"},
+	"write_skill":     {"write": "Write", "patch": "Edit", "remove": "Remove", "copy": "Copy"},
+	"write_hook":      {"write": "Write", "patch": "Edit", "remove": "Remove"},
+	"write_tool":      {"write": "Write", "patch": "Edit", "remove": "Remove"},
 }
 
 func FormatToolEvent(name, raw string) string {
@@ -158,8 +157,8 @@ func eventArgs(name, mode, raw string, argMap map[string]any, arg func(...string
 	case "write_schedule":
 		return arg("skill_name")
 
-	case "invoke_subagent", "invoke_background":
-		if name == "invoke_subagent" && mode != "invoke" {
+	case "invoke_subagent":
+		if mode == "list" {
 			return ""
 		}
 		if target := arg("self_id"); target != "" {
@@ -280,6 +279,11 @@ func clipArgs(value any) any {
 }
 
 func eventMode(name string, argMap map[string]any) string {
+	if name == "invoke_subagent" {
+		if background, _ := argMap["background"].(bool); background && argMap["mode"] != "list" {
+			return "background"
+		}
+	}
 	if mode, ok := argMap["mode"].(string); ok && strings.TrimSpace(mode) != "" {
 		return strings.TrimSpace(mode)
 	}
@@ -478,29 +482,29 @@ func shellScript(argv []string) (string, bool) {
 }
 
 var toolDisplayName = map[string]string{
-	"search_web":        "Search",
-	"find_tools":        "Find",
-	"find_files":        "Find",
-	"read_history":      "Find",
-	"write_error":       "Write",
-	"find_chatbots":     "Find",
-	"read_files":        "Read",
-	"write_result":      "Write",
-	"write_file":        "Write",
-	"restore_file":      "Restore",
-	"run_command":       "Run",
-	"run_skill":         "Run",
-	"fetch_page":        "Fetch",
-	"write_todo":        "Plan",
-	"calculate":         "Calc",
-	"send_to_chatbot":   "Send",
-	"http_request":      "Send",
-	"find_schedules":    "Find",
-	"write_schedule":    "Cron",
-	"invoke_subagent":   "Subagent",
-	"invoke_background": "Background",
-	"download_file":     "Download",
-	"read_guides":       "Guide",
+	"search_web":      "Search",
+	"find_tools":      "Find",
+	"find_files":      "Find",
+	"read_history":    "Find",
+	"store_error":     "Memorize",
+	"store_secret":    "Store",
+	"find_chatbots":   "Find",
+	"read_files":      "Read",
+	"write_result":    "Write",
+	"write_file":      "Write",
+	"restore_file":    "Restore",
+	"run_command":     "Run",
+	"run_skill":       "Run",
+	"fetch_page":      "Fetch",
+	"write_todo":      "Plan",
+	"calculate":       "Calc",
+	"send_to_chatbot": "Send",
+	"http_request":    "Send",
+	"find_schedules":  "Find",
+	"write_schedule":  "Cron",
+	"invoke_subagent": "Subagent",
+	"download_file":   "Download",
+	"read_guides":     "Guide",
 }
 
 func IsPlugTool(name string) bool {
@@ -522,11 +526,15 @@ func IsSubagentInvoke(name, raw string) bool {
 		return false
 	}
 	var dic struct {
-		Mode string `json:"mode"`
-		Task string `json:"task"`
+		Mode       string `json:"mode"`
+		Task       string `json:"task"`
+		Background bool   `json:"background"`
 	}
 	if raw != "" {
 		_ = json.Unmarshal([]byte(raw), &dic)
+	}
+	if dic.Background {
+		return false
 	}
 	if mode := strings.TrimSpace(dic.Mode); mode != "" {
 		return mode == "invoke"

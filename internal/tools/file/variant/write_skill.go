@@ -14,20 +14,20 @@ import (
 func registEditSkill() {
 	toolregister.Regist(toolregister.Def{
 		Name: "write_skill",
-		Description: `Edits files under the skills directory: create or rewrite one (write), replace a string inside one (patch), trash a whole skill (remove), copy a whole skill directory in from elsewhere, binary files included (copy), or check one skill's SKILL.md frontmatter (validate); returns the affected path, or valid / every issue found.
-Use for "edit this skill", "add a skill file", "this skill needs adjusting", "delete that skill", "copy this skill into Agenvoy", "is this skill valid", "check this SKILL.md", and for patch_skill / remove_skill.
-Running a skill → run_skill; building a new skill from scratch → read_guides(topics=['skill_generate']) first; after writing or restructuring SKILL.md, check it with mode=validate; script tools → write_tool; hooks → write_hook; any other file → write_file.`,
+		Description: `Edits files under the skills directory: create or rewrite one (write), replace a string inside one (patch), trash a whole skill (remove), or copy a whole skill directory in from elsewhere, binary files included (copy); returns the affected path, and for SKILL.md also valid or every frontmatter issue found.
+Use for "edit this skill", "add a skill file", "this skill needs adjusting", "delete that skill", "copy this skill into Agenvoy", and for patch_skill / remove_skill.
+Running a skill → run_skill; building a new skill from scratch → read_guides(topics=['skill_generate']) first; write, patch and copy end with valid or every SKILL.md issue, so fix what it lists with patch until valid; script tools → write_tool; hooks → write_hook; any other file → write_file.`,
 		Parameters: map[string]any{
 			"type": "object",
 			"properties": map[string]any{
 				"mode": map[string]any{
 					"type":        "string",
-					"enum":        []string{"write", "patch", "remove", "copy", "validate"},
-					"description": "write: a first version or a full rewrite of one file (uses path). patch: a targeted edit (uses path). remove: moves the whole skill directory to .Trash (uses name). copy: copies the skill directory at from into the skills directory as name (fails if name exists). validate: after creating or restructuring a skill, checks the SKILL.md frontmatter at path (name format and match with the directory, description presence and length, no keys besides name and description); each issue names the field and the rule it breaks (e.g. name \"My_Skill\" must be hyphen-case), so fix every one yourself with patch (write_file outside the Agenvoy skills directory) and validate again until valid, without asking the user. Omitted: content → write, old_string → patch, from → copy, name alone → remove; validate is never inferred.",
+					"enum":        []string{"write", "patch", "remove", "copy"},
+					"description": "write: a first version or a full rewrite of one file (uses path). patch: a targeted edit (uses path). remove: moves the whole skill directory to .Trash (uses name). copy: copies the skill directory at from into the skills directory as name (fails if name exists). write, patch and copy check SKILL.md frontmatter after writing (name format and match with the directory, description presence and length; other keys are allowed); each issue names the field and the rule it breaks (e.g. name \"My_Skill\" must be hyphen-case), so fix every one yourself with patch until valid, without asking the user. Omitted: from → copy, content → write, old_string → patch, name alone → remove.",
 				},
 				"path": map[string]any{
 					"type":        "string",
-					"description": "mode=write / mode=patch: path relative to the skills directory, staying inside it, e.g. 'my-skill/SKILL.md', 'my-skill/scripts/01.md'. mode=validate: the skill directory (or its SKILL.md), relative to the skills directory, e.g. 'my-skill', 'scheduler/tsmc-stock-watch-a3f9b2c1', or an absolute / ~ path for another location, e.g. '~/.claude/skills/my-skill'.",
+					"description": "mode=write / mode=patch: path relative to the skills directory, staying inside it, e.g. 'my-skill/SKILL.md', 'my-skill/scripts/01.md'.",
 				},
 				"content": map[string]any{
 					"type":        "string",
@@ -74,16 +74,16 @@ Running a skill → run_skill; building a new skill from scratch → read_guides
 			mode := strings.ToLower(strings.TrimSpace(params.Mode))
 			if mode == "" {
 				switch {
+				case strings.TrimSpace(params.From) != "":
+					mode = "copy"
 				case params.Content != "":
 					mode = "write"
 				case params.OldString != "":
 					mode = "patch"
-				case strings.TrimSpace(params.From) != "":
-					mode = "copy"
 				case strings.TrimSpace(params.Name) != "":
 					mode = "remove"
 				default:
-					return "", msg.New(msg.Invalid, "mode", "required; available: write, patch, remove, copy, validate")
+					return "", msg.New(msg.Invalid, "mode", "required; available: write, patch, remove, copy")
 				}
 			}
 
@@ -96,10 +96,8 @@ Running a skill → run_skill; building a new skill from scratch → read_guides
 				return writeSkillRemove(ctx, e, params.Name)
 			case "copy":
 				return writeSkillCopy(e, params.From, params.Name)
-			case "validate":
-				return writeSkillValidate(e, params.Path)
 			}
-			return "", msg.New(msg.Invalid, "mode", "unknown %q; available: write, patch, remove, copy, validate", mode)
+			return "", msg.New(msg.Invalid, "mode", "unknown %q; available: write, patch, remove, copy", mode)
 		},
 	})
 }

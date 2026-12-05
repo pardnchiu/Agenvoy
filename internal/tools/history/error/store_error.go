@@ -13,9 +13,9 @@ import (
 	tooltypes "github.com/pardnchiu/agenvoy/internal/tools/types"
 )
 
-func registWriteError() {
+func registStoreError() {
 	toolregister.Regist(toolregister.Def{
-		Name:        "write_error",
+		Name:        "store_error",
 		AlwaysAllow: true,
 		Concurrent:  true,
 		Description: `Stores a tool failure together with the fix that resolved it, so a later read_history(target=error) search finds it; returns "recorded".
@@ -83,7 +83,7 @@ Looking up past failures and their fixes → read_history(target=error).`,
 			saveCtx := context.WithoutCancel(ctx)
 			go func() {
 				if _, err := memory.Save(saveCtx, e.SessionID, record); err != nil {
-					slog.Debug("write_error: memory.Save",
+					slog.Debug("store_error: memory.Save",
 						slog.String("tool", record.ToolName),
 						slog.String("error", err.Error()))
 				}

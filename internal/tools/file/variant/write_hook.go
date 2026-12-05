@@ -15,16 +15,16 @@ import (
 func registWriteHook() {
 	toolregister.Regist(toolregister.Def{
 		Name: "write_hook",
-		Description: `Edits a hook script under the hooks directory: create or rewrite it (write), replace a string inside the installed one (patch), trash the installed one (remove), or check the installed one's format without running it (validate); returns the affected path, or valid / every issue found.
-Use for "block X before sending", "stop when tokens exceed N", "notify me when a task finishes", "change / delete that hook", "is this hook valid" — read read_guides(topics=['hook_generate']) first; patch and remove need an installed hook, read with read_files from ~/.config/agenvoy/hooks/<state>.py or .js; after write or patch, check it with mode=validate then test_script on the hook file.
+		Description: `Edits a hook script under the hooks directory: create or rewrite it (write), replace a string inside the installed one (patch), or trash the installed one (remove); returns the affected path, and after write or patch also valid or every format issue found.
+Use for "block X before sending", "stop when tokens exceed N", "notify me when a task finishes", "change / delete that hook" — read read_guides(topics=['hook_generate']) first; patch and remove need an installed hook, read with read_files from ~/.config/agenvoy/hooks/<state>.py or .js; write and patch end with valid or every issue, so fix what it lists with patch until valid, then test_script on the hook file.
 Skills → write_skill; script tools → write_tool; any other file → write_file.`,
 		Parameters: map[string]any{
 			"type": "object",
 			"properties": map[string]any{
 				"mode": map[string]any{
 					"type":        "string",
-					"enum":        []string{"write", "patch", "remove", "validate"},
-					"description": "write: a first version when no hook is installed for the state, or a full rewrite. patch: a targeted edit of the installed hook, only when one is installed. remove: moves the installed hook to .Trash. validate: after write or patch, checks <name>.py or .js exists, no .js is shadowed by a .py, the script parses, reads stdin, and mentions success / debug / error for its last stdout line; fix every issue yourself with patch and validate again until valid, without asking the user. Omitted: content → write, old_string → patch, name alone → remove; validate is never inferred.",
+					"enum":        []string{"write", "patch", "remove"},
+					"description": "write: a first version when no hook is installed for the state, or a full rewrite. patch: a targeted edit of the installed hook, only when one is installed. remove: moves the installed hook to .Trash. write and patch then check that <name>.py or .js exists, no .js is shadowed by a .py, the script parses, reads stdin, and mentions success / debug / error for its last stdout line; fix every issue yourself with patch until valid, without asking the user. Omitted: content → write, old_string → patch, name alone → remove.",
 				},
 				"name": map[string]any{
 					"type":        "string",
@@ -90,10 +90,8 @@ Skills → write_skill; script tools → write_tool; any other file → write_fi
 				return writeHookPatch(ctx, e, params.Name, params.OldString, params.NewString, params.ReplaceAll)
 			case "remove":
 				return writeHookRemove(ctx, e, params.Name)
-			case "validate":
-				return writeHookValidate(ctx, params.Name)
 			}
-			return "", msg.New(msg.Invalid, "mode", "unknown %q; available: write, patch, remove, validate", mode)
+			return "", msg.New(msg.Invalid, "mode", "unknown %q; available: write, patch, remove", mode)
 		},
 	})
 }

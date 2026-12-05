@@ -147,7 +147,7 @@ if __name__ == "__main__":
 - No writes to sensitive directories (.ssh, .aws, .env)
 
 #### Script tool checklist
-1. write_tool(mode=validate, name) returns valid (tool.json keys, name = directory, parameters schema, script present)
+1. The last write_tool write or patch reports valid (tool.json keys, name = directory, parameters schema, script present)
 2. Script reads stdin JSON as first action: json.loads(sys.stdin.read() or "{}")
 3. All success paths output JSON via json.dumps()
 4. All error paths write stderr + exit non-zero
@@ -163,7 +163,7 @@ if __name__ == "__main__":
 1. Analyze the request: what the tool returns, which API or computation produces it, and its parameters.
 2. Follow "tool.json format" and "script.py template" above for the fields and the stdin / stdout shape.
 3. Write the tool: `write_tool(mode=write, name, tag="json", content)` = full tool.json, then `write_tool(mode=write, name, tag="script", content)` = full script.py.
-4. Test the script: `write_tool(mode=validate, name)`; every listed issue → `write_tool(mode=patch)` → validate again until valid. Then `test_script(path, input)` on the script.py path write_tool returned, with a JSON string matching the tool's parameters; on failure `write_tool(mode=patch, name, tag, old_string, new_string)` → re-test (max 3 retries).
+4. Test the script: the second write ends with valid or every issue; every listed issue → `write_tool(mode=patch)` until it reports valid. Then `test_script(path, input)` on the script.py path write_tool returned, with a JSON string matching the tool's parameters; on failure `write_tool(mode=patch, name, tag, old_string, new_string)` → re-test (max 3 retries).
 5. Call the new tool to answer the user's original request.
 
 All steps are tool calls. Text output only at the final step. `name` without prefix (runtime adds it). A key the API needs: `get_key()` in the script, `store_secret` when it is missing.

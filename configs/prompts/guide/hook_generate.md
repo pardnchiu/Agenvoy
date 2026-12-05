@@ -55,7 +55,7 @@ console.log(JSON.stringify(result));
 1. Analyze the request: what to block, log or notify, and which state above fires at that point.
 2. Check the fields that state receives in "Fields on stdin", and `read_files` `~/.config/agenvoy/hooks/<state>.py` (or `.js`; `.py` wins when both exist) to see whether a hook is already installed.
 3. Write the hook. When one is installed, each state has one file, so add the new rule with `write_hook(mode=patch, name=<state>)`, copying `old_string` from that script, instead of replacing what it already does. When none is installed, create it with `write_hook(mode=write, name=<state>)` from the template, putting the rule in `main(data)` and keeping its stdin parsing and final print. `write_hook` writes without asking; do not use write_file for hooks.
-4. Test the script. Run `write_hook(mode=validate, name=<state>)` and fix every issue with `write_hook(mode=patch)` until it returns valid. Then run `test_script(path=~/.config/agenvoy/hooks/<state>.py or .js, input=...)` with input that exercises the new rule, not run_command. Loop until it is right: an error or an unexpected `success` in the last stdout line → fix it with `write_hook(mode=patch)` → `test_script` again. Stop once it returns the expected `success` and message.
+4. Test the script. write and patch end with valid or every issue; fix every listed issue with `write_hook(mode=patch)` until it reports valid. Then run `test_script(path=~/.config/agenvoy/hooks/<state>.py or .js, input=...)` with input that exercises the new rule, not run_command. Loop until it is right: an error or an unexpected `success` in the last stdout line → fix it with `write_hook(mode=patch)` → `test_script` again. Stop once it returns the expected `success` and message.
 
 ### Output
 

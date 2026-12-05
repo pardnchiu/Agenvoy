@@ -24,32 +24,24 @@ func writeSkillSrite(ctx context.Context, e *tooltypes.Executor, path, content s
 		return "", err
 	}
 
-	content, fixes, err := fixSkillFile(absPath, content)
-	if err != nil {
-		return "", err
-	}
-
 	change := capture(absPath)
 	if err := go_pkg_filesystem.WriteFile(absPath, content, 0644); err != nil {
 		return "", msg.Wrap(msg.Internal, "go_pkg_filesystem: WriteFile", absPath, err)
 	}
 	record(ctx, e, change, content, "write_skill")
 
-	return fmt.Sprintf("created: %s", absPath) + fixes + revokeSkillTrust(e, absPath), nil
+	return fmt.Sprintf("created: %s", absPath) + checkSkillFile(absPath, content) + revokeSkillTrust(e, absPath), nil
 }
 
-func fixSkillFile(absPath, content string) (string, string, error) {
+func checkSkillFile(absPath, content string) string {
 	if filepath.Base(absPath) != "SKILL.md" {
-		return content, "", nil
+		return ""
 	}
-	fixed, fixes, err := skill.Fix(content, filepath.Base(filepath.Dir(absPath)))
-	if err != nil {
-		return "", "", err
+	issues := skill.Validate(content, filepath.Base(filepath.Dir(absPath)))
+	if len(issues) == 0 {
+		return fmt.Sprintf("\nvalid: %s", absPath)
 	}
-	if len(fixes) == 0 {
-		return fixed, "", nil
-	}
-	return fixed, "\nfrontmatter fixed: " + strings.Join(fixes, "; "), nil
+	return fmt.Sprintf("\ninvalid: %s\n- %s\nFix every issue with write_skill(mode=patch).", absPath, strings.Join(issues, "\n- "))
 }
 
 func skillPath(path string) (string, error) {

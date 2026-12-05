@@ -14,20 +14,20 @@ import (
 func registEditTool() {
 	toolregister.Regist(toolregister.Def{
 		Name: "write_tool",
-		Description: `Edits a script tool's files (tool.json schema, script.py runtime): create or overwrite one (write), replace a string inside one (patch), trash the whole tool (remove), or check its format without running it (validate); returns the affected path, or valid / every issue found.
-Use for "build a tool for this", "fix this tool", "this tool is broken", "delete that tool", "is this tool valid", "check this tool.json", and for patch_tool / remove_tool.
-Finding an existing tool → find_tools; building a new tool → read_guides(topics=['tool_generate']) first; after writing tool.json and script.py, check it with mode=validate then test_script on script.py before calling it; skill files → write_skill; hooks → write_hook; any other file → write_file.`,
+		Description: `Edits a script tool's files (tool.json schema, script.py runtime): create or overwrite one (write), replace a string inside one (patch), or trash the whole tool (remove); returns the affected path, and after write or patch also valid or every format issue found.
+Use for "build a tool for this", "fix this tool", "this tool is broken", "delete that tool", and for patch_tool / remove_tool.
+Finding an existing tool → find_tools; building a new tool → read_guides(topics=['tool_generate']) first; write and patch end with valid or every issue, so fix what it lists until valid, then test_script on script.py before calling it; skill files → write_skill; hooks → write_hook; any other file → write_file.`,
 		Parameters: map[string]any{
 			"type": "object",
 			"properties": map[string]any{
 				"mode": map[string]any{
 					"type":        "string",
-					"enum":        []string{"write", "patch", "remove", "validate"},
-					"description": "write: a first version or a full replacement of one file. patch: fixing an existing tool, e.g. after test_script failed or validate listed issues. remove: moves the whole tool directory to .Trash. validate: after writing or patching tool.json, checks tool.json is valid JSON with only known keys, name is snake_case and equals the directory, description is present and at most 1024 characters, parameters is a sound JSON Schema with every required entry in properties, and script.py exists; each issue names the field and the rule it breaks (e.g. parameters.required lists \"city\", which is not in parameters.properties), so fix every one yourself with patch and validate again until valid, without asking the user. Omitted: content → write, old_string → patch; remove and validate are never inferred.",
+					"enum":        []string{"write", "patch", "remove"},
+					"description": "write: a first version or a full replacement of one file. patch: fixing an existing tool, e.g. after test_script failed or the format check listed issues. remove: moves the whole tool directory to .Trash. write and patch then check the tool directory: tool.json is valid JSON with only known keys, name is snake_case and equals the directory, description is present and at most 1024 characters, parameters is a sound JSON Schema with every required entry in properties, and script.py exists; each issue names the field and the rule it breaks (e.g. parameters.required lists \"city\", which is not in parameters.properties), so fix every one yourself until valid, without asking the user; right after the first of the two writes, the other file is listed as missing. Omitted: content → write, old_string → patch; remove is never inferred.",
 				},
 				"name": map[string]any{
 					"type":        "string",
-					"description": "Tool directory name in snake_case without the 'script_' prefix the runtime adds, e.g. 'ip_geolocation_lookup'. patch, remove and validate need an existing tool.",
+					"description": "Tool directory name in snake_case without the 'script_' prefix the runtime adds, e.g. 'ip_geolocation_lookup'. patch and remove need an existing tool.",
 				},
 				"tag": map[string]any{
 					"type":        "string",
@@ -76,7 +76,7 @@ Finding an existing tool → find_tools; building a new tool → read_guides(top
 				case params.OldString != "":
 					mode = "patch"
 				default:
-					return "", msg.New(msg.Invalid, "mode", "required; available: write, patch, remove, validate")
+					return "", msg.New(msg.Invalid, "mode", "required; available: write, patch, remove")
 				}
 			}
 
@@ -87,10 +87,8 @@ Finding an existing tool → find_tools; building a new tool → read_guides(top
 				return writeToolPatch(ctx, e, params.Name, params.Tag, params.OldString, params.NewString, params.ReplaceAll)
 			case "remove":
 				return writeToolRemove(ctx, e, params.Name)
-			case "validate":
-				return writeToolValidate(params.Name)
 			}
-			return "", msg.New(msg.Invalid, "mode", "unknown %q; available: write, patch, remove, validate", mode)
+			return "", msg.New(msg.Invalid, "mode", "unknown %q; available: write, patch, remove", mode)
 		},
 	})
 }

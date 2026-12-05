@@ -43,6 +43,7 @@ type invokeParams struct {
 	SystemPrompt string   `json:"system_prompt,omitempty"`
 	New          *bool    `json:"new,omitempty"`
 	ExcludeTools []string `json:"exclude_tools,omitempty"`
+	Background   bool     `json:"background,omitempty"`
 	TimeoutMin   int      `json:"timeout_min,omitempty"`
 	Objective    string   `json:"objective,omitempty"`
 	Next         string   `json:"next,omitempty"`
