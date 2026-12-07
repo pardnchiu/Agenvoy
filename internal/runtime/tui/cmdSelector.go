@@ -49,6 +49,7 @@ var commands = []Command{
 	{"update", "update / upgrade  fetch latest release  rebuild  quit TUI"},
 	{"resume", "reload visible transcript  last 100 entries from action.log"},
 	{"log", "follow / tail daemon.log live  parsed and aligned  esc closes"},
+	{"background", "pick a running background task  follow its output live  esc closes"},
 	{"usage", "per-model token usage  session above, global below  24h / 7d / 28d"},
 	{"pending", "list / resume interrupted tasks  error recovery  ask_user resume"},
 	{"key", "update / rotate keychain value  pick from recorded keys"},
