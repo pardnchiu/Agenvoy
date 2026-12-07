@@ -13,7 +13,7 @@ import (
 	toolsfile "github.com/pardnchiu/agenvoy/internal/tools/file"
 )
 
-func resolveFilePath(raw string) (string, int, error) {
+func resolveFilePath(raw string, allowSensitive bool) (string, int, error) {
 	raw = strings.TrimSpace(raw)
 	if raw == "" {
 		return "", http.StatusBadRequest, os.ErrInvalid
@@ -26,7 +26,7 @@ func resolveFilePath(raw string) (string, int, error) {
 	if err != nil {
 		return "", http.StatusForbidden, err
 	}
-	if filesystem.IsSensitivePath(absPath) {
+	if !allowSensitive && filesystem.IsSensitivePath(absPath) {
 		return "", http.StatusForbidden, os.ErrPermission
 	}
 	return absPath, 0, nil
@@ -34,7 +34,7 @@ func resolveFilePath(raw string) (string, int, error) {
 
 func GetFile() gin.HandlerFunc {
 	return func(c *gin.Context) {
-		absPath, code, err := resolveFilePath(c.Query("path"))
+		absPath, code, err := resolveFilePath(c.Query("path"), c.Query("allow_sensitive") == "true")
 		if err != nil {
 			c.JSON(code, gin.H{"error": err.Error()})
 			return
@@ -56,7 +56,7 @@ func GetFile() gin.HandlerFunc {
 
 func OpenFile() gin.HandlerFunc {
 	return func(c *gin.Context) {
-		absPath, code, err := resolveFilePath(c.Query("path"))
+		absPath, code, err := resolveFilePath(c.Query("path"), false)
 		if err != nil {
 			c.JSON(code, gin.H{"error": err.Error()})
 			return

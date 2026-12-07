@@ -1,4 +1,5 @@
 {
+  "button_allow_sensitive": "Izinkan membaca file sensitif",
   "button_api_key": "API Key",
   "button_code": "kode: %s",
   "button_copy_content": "Salin konten",

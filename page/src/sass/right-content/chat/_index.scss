@@ -481,6 +481,14 @@ body[data-rendered="1"] section.right-content section.chat {
               color: var(--gray-3);
             }
 
+            &[data-sensitive="true"] > span {
+              color: var(--okay);
+            }
+
+            &[data-sensitive="false"] > span {
+              color: var(--error);
+            }
+
             @media (hover: hover) {
               &:hover {
                 background-color: var(--hover);
