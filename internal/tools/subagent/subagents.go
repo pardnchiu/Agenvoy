@@ -89,7 +89,7 @@ func registSubagents() {
 	}
 	properties["self_id"] = map[string]any{
 		"type":        "string",
-		"description": "mode=list: required, the delegated name to resolve (case-insensitive substring of the self id). mode=invoke: the self id of the existing non-temp session to run in, spelled exactly as mode=list prints it; set it verbatim when the user delegates by name, otherwise leave EMPTY. Never invent a descriptive label: an unmatched value resolves to nothing and the run becomes a temp session anyway. Broad parallel fan-out stays anonymous.",
+		"description": "mode=list: required, the delegated name to resolve (case-insensitive substring of the self id). mode=invoke: the self id of the existing non-temp session to run in, spelled exactly as mode=list prints it; set it verbatim when the user delegates by name, otherwise leave EMPTY. Never invent a descriptive label: an unmatched value resolves to nothing and the run becomes a temp session anyway.",
 		"default":     "",
 	}
 

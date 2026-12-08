@@ -23,7 +23,7 @@ Running a skill → run_skill; building a new skill from scratch → read_guides
 				"mode": map[string]any{
 					"type":        "string",
 					"enum":        []string{"write", "patch", "remove", "copy"},
-					"description": "write: a first version or a full rewrite of one file (uses path). patch: a targeted edit (uses path). remove: moves the whole skill directory to .Trash (uses name). copy: copies the skill directory at from into the skills directory as name (fails if name exists). write, patch and copy check SKILL.md frontmatter after writing (name format and match with the directory, description presence and length; other keys are allowed); each issue names the field and the rule it breaks (e.g. name \"My_Skill\" must be hyphen-case), so fix every one yourself with patch until valid, without asking the user. Omitted: from → copy, content → write, old_string → patch, name alone → remove.",
+					"description": "write: a first version or a full rewrite of one file (uses path). patch: a targeted edit (uses path). remove: moves the whole skill directory to .Trash (uses name). copy: copies the skill directory at from into the skills directory as name (fails if name exists). write, patch and copy then check SKILL.md frontmatter (name format and match with the directory, description presence and length; other keys allowed); each issue names the field and rule it breaks (e.g. name \"My_Skill\" must be hyphen-case): fix every one yourself with patch until valid, without asking the user. Omitted: from → copy, content → write, old_string → patch, name alone → remove.",
 				},
 				"path": map[string]any{
 					"type":        "string",

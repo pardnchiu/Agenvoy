@@ -57,13 +57,10 @@ go, js, ts, py, rs, java, c, cpp, cs, php, rb, swift, kt, sh, bash, sql, json, y
 **Unsupported — must not emit**
 
 - H4–H6
-- Tables
 - Dividers (`---`)
 - Task lists (`- [ ]`)
 - Footnotes (`[^1]`)
 - Image markdown `![]()`
-- HTML tags (`<b>`, `<div>`, etc.)
-- LaTeX / math
 
 **Limits**
 

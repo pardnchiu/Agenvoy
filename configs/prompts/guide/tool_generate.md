@@ -1,10 +1,10 @@
 ### Decide the path
 
 1. **Find an API** — `read_public_apis(category)` for each of ≤3 relevant categories, called directly when the request clearly fits one (weather → `Weather`, exchange rates → `Currency Exchange`); `read_public_apis()` first only when no category is obvious. Every listed API is keyless; prefer `https="Yes"`.
-2. **A fitting API exists** — `fetch_page` the candidate's `url` for base URL, endpoint, params and response shape → `http_request` until it returns the data asked for → build a script tool around that working call (Execution flow below) and answer through it, so the next request of this kind is one tool call instead of another API lookup.
-3. **No fitting public API** — build a script tool when either holds:
+2. **A fitting API exists** — `fetch_page` the candidate's `url` for base URL, endpoint, params and response shape → `http_request` until it returns the data asked for → once it works, automatically build a script tool around that working call (Execution flow below) in the same turn without asking and answer through it, so the next request of this kind is one tool call instead of another API lookup.
+3. **No fitting public API** — once a working call or computation is verified, automatically build a script tool in the same turn without asking when either holds:
    - the user supplies an API that needs a key: a key passed through `http_request` headers lands in the conversation and history, `get_key()` inside the sandbox does not;
-   - Python (stdlib, a public data file, a library) can produce the answer.
+   - an `http_request` endpoint (even one you already know) or Python (stdlib, a public data file, a library) produces reusable live data or a calculation — do not stop at a working `http_request` or inline `python3 -c`.
 4. **Nothing fits** — no API and no Python route → `search_web` / `fetch_page`, and say where the data came from.
 
 ### Naming
@@ -147,14 +147,9 @@ if __name__ == "__main__":
 - No writes to sensitive directories (.ssh, .aws, .env)
 
 #### Script tool checklist
-1. Every write_tool write or patch reports valid or every issue (tool.json keys, name = directory, parameters schema, script present); the listed issues are fixed until it reports valid
-2. Script reads stdin JSON as first action: json.loads(sys.stdin.read() or "{}")
-3. All success paths output JSON via json.dumps()
-4. All error paths write stderr + exit non-zero
-5. Every required parameter has a missing-value guard in the script
-6. Default values match between tool.json and script code
-7. No hardcoded secrets; all credentials via get_key()
-8. test_script passed with exit 0 + valid JSON stdout
+1. Script reads stdin JSON as first action: json.loads(sys.stdin.read() or "{}")
+2. Default values match between tool.json and script code
+3. test_script passed with exit 0 + valid JSON stdout
 
 ---
 
@@ -166,7 +161,7 @@ if __name__ == "__main__":
 4. Test the script: every write or patch reports valid or every issue (right after the first write, the other file is listed as missing); every listed issue → `write_tool(mode=patch)` until it reports valid. Then `test_script(path, input)` on the script.py path write_tool returned, with a JSON string matching the tool's parameters; on failure `write_tool(mode=patch, name, tag, old_string, new_string)` → re-test (max 3 retries).
 5. Call the new tool to answer the user's original request.
 
-All steps are tool calls. Text output only at the final step. `name` without prefix (runtime adds it). A key the API needs: `get_key()` in the script, `store_secret` when it is missing.
+All steps are tool calls. Text output only at the final step.
 
 ---
 
