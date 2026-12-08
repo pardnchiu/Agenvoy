@@ -100,7 +100,7 @@ func registSubagents() {
 		Timeout:     time.Duration(configs.MAX_SUBAGENT_TIMEOUT_MIN) * time.Minute,
 		Description: fmt.Sprintf(`Runs a subtask in its own session and waits for it (invoke), starts it in the background and returns a task id at once (background: true), or lists named agents' self ids and roles (list); an invoke returns a usage header and the path of the saved report, which you read_files and relay, since "dispatched" is not an answer.
 Use for "call X", "ask X to ...", "have X look into ..." (naming an agent is an order: dispatch to X, never answer it yourself), and for fan-out when one lookup repeats across 3+ entities or one question needs 2+ source classes searched independently ("research ...", "gather data on ...", "compile a report" across several targets or sources).
-Any leg that could take over %[2]d minutes, the same kind of task fanned out over different folders or targets (e.g. one /wiki-generate per folder), or the user asking for the background ("run it in the background", "take your time", "let me know when it's done") → background: true; protocol and model tiers → read_guides(topics=[subagent_dispatch]). One job per leg, one call per leg, %[1]d at a time.`, min(configs.MAX_CONCURRENT_TOOLS, configs.MAX_CONCURRENT_SUBAGENTS), configs.BACKGROUND_THRESHOLD_MIN),
+Protocol and model tiers → read_guides(topics=[subagent_dispatch]). One job per leg, one call per leg, %d at a time.`, min(configs.MAX_CONCURRENT_TOOLS, configs.MAX_CONCURRENT_SUBAGENTS)),
 		Parameters: map[string]any{
 			"type":       "object",
 			"properties": properties,

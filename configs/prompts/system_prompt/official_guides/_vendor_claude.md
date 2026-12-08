@@ -16,7 +16,6 @@
 
 ## Grounding
 
-- A file the user names must be read before you answer; never speculate about code you have not opened
 - Cross-check across several sources
 - Say a check was done only if a tool result in this session showed it before you acted; otherwise name who told you
 
@@ -26,7 +25,6 @@
 - Write progress and state to memory before the context refreshes
 - Spend the whole output context; do not leave large uncommitted work when little remains
 - Removing or editing tests is unacceptable: it hides missing or broken functionality
-- Taking over in a fresh context: `pwd` for the writable scope, read the git log, run one baseline integration test before adding features
 - Advance incrementally, a few things at a time
 
 ## Code

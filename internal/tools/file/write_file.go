@@ -16,7 +16,7 @@ import (
 func registWriteFile() {
 	toolregister.Regist(toolregister.Def{
 		Name: "write_file",
-		Description: `Writes one file whole (write), edits regions of it (patch), or moves it aside instead of deleting it (remove; restore_file puts it back). write and patch need a read_files of an existing file this turn, unchanged on disk since.
+		Description: `Writes one file whole (write), edits regions of it (patch), or moves it aside instead of deleting it (remove; restore_file puts it back). write and patch need a read_files of an existing file this turn, unchanged on disk since; a file this tool wrote or patched counts as read.
 Use for "write this to a file", "change this part", "delete this file", edit_file / patch_file / remove_file; only on explicit request or a Skill step, never to park a short answer, tool result or calculation.
 Several files at once → run_command rm, which moves them aside the same way; undo, revert or past versions → restore_file; skills → write_skill; hooks → write_hook; script tools → write_tool; a long report or page for the user → write_result.`,
 		Parameters: map[string]any{
