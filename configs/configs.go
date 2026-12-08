@@ -187,9 +187,6 @@ var SummaryPrompt string
 //go:embed prompts/system_prompt/system_prompt.md
 var SystemPrompt string
 
-//go:embed prompts/system_prompt/chatcompletions.md
-var ChatCompletionsSystemPrompt string
-
 //go:embed prompts/system_prompt/default_rule.md
 var DefaultRule string
 

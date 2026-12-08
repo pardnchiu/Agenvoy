@@ -46,7 +46,6 @@ var eventTypeByName = map[string]EventType{
 	"EventSuggest":         EventSuggest,
 	"EventPending":         EventPending,
 	"EventPendingEnd":      EventPendingEnd,
-	"EventClientToolCall":  EventClientToolCall,
 	"EventFileChanged":     EventFileChanged,
 	"EventAskPrompt":       EventAskPrompt,
 	"EventHookLog":         EventHookLog,
@@ -93,7 +92,6 @@ const (
 	EventTextDelta
 	EventSuggest
 	EventPending
-	EventClientToolCall
 	EventFileChanged
 	EventToolProgress
 	EventPendingEnd
@@ -167,8 +165,6 @@ func (e EventType) String() string {
 		return "EventPending"
 	case EventPendingEnd:
 		return "EventPendingEnd"
-	case EventClientToolCall:
-		return "EventClientToolCall"
 	case EventHookLog:
 		return "EventHookLog"
 	default:
@@ -177,33 +173,32 @@ func (e EventType) String() string {
 }
 
 type Event struct {
-	Type            EventType                `json:"type"`
-	WindowHash      string                   `json:"window_hash,omitempty"`
-	TaskHash        string                   `json:"task_hash,omitempty"`
-	PendingSession  string                   `json:"pending_session,omitempty"`
-	Source          string                   `json:"source,omitempty"`
-	Text            string                   `json:"text,omitempty"`
-	ToolName        string                   `json:"tool_name,omitempty"`
-	ToolArgs        string                   `json:"tool_args,omitempty"`
-	ToolID          string                   `json:"tool_id,omitempty"`
-	ConfirmHash     string                   `json:"confirm_hash,omitempty"`
-	Result          string                   `json:"result,omitempty"`
-	Model           string                   `json:"model,omitempty"`
-	Reasoning       string                   `json:"reasoning,omitempty"`
-	Usage           *go_llm_router.Usage     `json:"usage,omitempty"`
-	UsageInput      string                   `json:"usage_input,omitempty"`
-	ContextTokens   int                      `json:"context_tokens,omitempty"`
-	Duration        time.Duration            `json:"duration,omitempty"`
-	OutputElapsed   time.Duration            `json:"output_elapsed,omitempty"`
-	Todos           []TodoItem               `json:"todos,omitempty"`
-	Suggests        []string                 `json:"suggests,omitempty"`
-	Files           []string                 `json:"files,omitempty"`
-	Restricted      []string                 `json:"restricted,omitempty"`
-	Explain         string                   `json:"explain,omitempty"`
-	PasswordCached  bool                     `json:"password_cached,omitempty"`
-	ClientToolCalls []go_llm_router.ToolCall `json:"client_tool_calls,omitempty"`
-	Questions       []AskQuestion            `json:"questions,omitempty"`
-	Err             error                    `json:"-"`
+	Type           EventType            `json:"type"`
+	WindowHash     string               `json:"window_hash,omitempty"`
+	TaskHash       string               `json:"task_hash,omitempty"`
+	PendingSession string               `json:"pending_session,omitempty"`
+	Source         string               `json:"source,omitempty"`
+	Text           string               `json:"text,omitempty"`
+	ToolName       string               `json:"tool_name,omitempty"`
+	ToolArgs       string               `json:"tool_args,omitempty"`
+	ToolID         string               `json:"tool_id,omitempty"`
+	ConfirmHash    string               `json:"confirm_hash,omitempty"`
+	Result         string               `json:"result,omitempty"`
+	Model          string               `json:"model,omitempty"`
+	Reasoning      string               `json:"reasoning,omitempty"`
+	Usage          *go_llm_router.Usage `json:"usage,omitempty"`
+	UsageInput     string               `json:"usage_input,omitempty"`
+	ContextTokens  int                  `json:"context_tokens,omitempty"`
+	Duration       time.Duration        `json:"duration,omitempty"`
+	OutputElapsed  time.Duration        `json:"output_elapsed,omitempty"`
+	Todos          []TodoItem           `json:"todos,omitempty"`
+	Suggests       []string             `json:"suggests,omitempty"`
+	Files          []string             `json:"files,omitempty"`
+	Restricted     []string             `json:"restricted,omitempty"`
+	Explain        string               `json:"explain,omitempty"`
+	PasswordCached bool                 `json:"password_cached,omitempty"`
+	Questions      []AskQuestion        `json:"questions,omitempty"`
+	Err            error                `json:"-"`
 }
 
 type AskQuestion struct {

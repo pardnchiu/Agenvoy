@@ -13,7 +13,6 @@ import (
 
 	"github.com/pardnchiu/agenvoy/internal/locale"
 	"github.com/pardnchiu/agenvoy/internal/runtime/routes/handler"
-	completionshandler "github.com/pardnchiu/agenvoy/internal/runtime/routes/handler/chatCompletions"
 	runtimerouteshandlerhook "github.com/pardnchiu/agenvoy/internal/runtime/routes/handler/hook"
 	runtimerouteshandlertool "github.com/pardnchiu/agenvoy/internal/runtime/routes/handler/tool"
 	"github.com/pardnchiu/agenvoy/internal/utils"
@@ -43,8 +42,6 @@ func New() *gin.Engine {
 
 	pageIndex := registPage(r)
 
-	// * OpenAI compatible API
-	r.POST("/v1/chat/completions", jsonOnly(), completionshandler.ChatCompletions())
 	r.GET("/v1/models", handler.ListModels())
 	r.GET("/v1/models/*id", handler.GetModel())
 
@@ -226,7 +223,7 @@ func cors() gin.HandlerFunc {
 		if origin != "" && allowOrigin(origin) {
 			c.Header("Access-Control-Allow-Origin", origin)
 			c.Header("Access-Control-Allow-Methods", "GET, POST, PUT, PATCH, DELETE, OPTIONS")
-			c.Header("Access-Control-Allow-Headers", "Content-Type, Authorization, "+completionshandler.AgentHeader)
+			c.Header("Access-Control-Allow-Headers", "Content-Type, Authorization")
 			c.Header("Access-Control-Allow-Private-Network", "true")
 		}
 		c.Header("Vary", "Origin")

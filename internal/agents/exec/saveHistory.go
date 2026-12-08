@@ -20,10 +20,6 @@ import (
 func saveNewHistory(ctx context.Context, choice go_llm_router.OutputChoices, session *agenttypes.Session) error {
 	session.RawHistories = append(session.RawHistories, choice.Message)
 
-	if session.Stateless {
-		return nil
-	}
-
 	now := time.Now().UnixNano()
 	delta := make([]sessionhistory.Record, 0, len(session.RawHistories))
 	for _, message := range session.RawHistories {
