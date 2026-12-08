@@ -39,14 +39,14 @@ func registReasoningGuide() {
 		AlwaysAllow: true,
 		Concurrent:  true,
 		Description: `Returns the full rules for the topics below; call before acting on any match, with every matching topic in one call:
-- tool_error: a tool call just failed, before retrying it.
+- tool_error: the same tool call failed again, or a failure whose message does not show the fix — before the next attempt. A command that ran and exited non-zero with readable output is a result to act on, not a tool failure.
 - tool_generate: live external data (weather, FX, stock, geocoding, translation...) no script_*/ext_* covers, or the one found fails — before read_public_apis, http_request or write_tool.
 - web_search: non-smalltalk info query (people, orgs, facts, current events, prices).
 - market_analysis: stock / ETF / market analysis or an entry decision.
 - targeted_read: a file question needing only some symbols, sections or keywords.
 - ask_user: missing target, vague scope or spec, ambiguous time, scheduling without content, more than one fitting tool.
 - subagent_dispatch: one lookup across 3+ entities, one question needing 2+ independently searched source classes, a discovered set needing per-entity work, or a named session ("call X") — before invoke_subagent(mode=invoke).
-- write_todo: analysis / research / evaluation, or work needing more than one round of tool calls — before the first tool call; an active Skill follows the Skill Execution Rules.
+- write_todo: analysis / research / evaluation, or work with 3+ distinct steps — before the first tool call; an active Skill follows the Skill Execution Rules.
 - html_render: an HTML deliverable, before writing any markup.
 - office: creating or modifying .docx / .xlsx / .pptx, before writing the file.
 - figure: an answer that carries a chart, flowchart, diagram or formula, before writing it.

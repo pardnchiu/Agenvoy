@@ -7,6 +7,8 @@ import (
 	"fmt"
 	"log/slog"
 	"maps"
+	"os"
+	"path/filepath"
 	"regexp"
 	"slices"
 	"strings"
@@ -126,11 +128,12 @@ const (
 )
 
 type toolSlot struct {
-	idx  int
-	id   string
-	name string
-	args string
-	hash string
+	idx     int
+	id      string
+	name    string
+	args    string
+	rawArgs string
+	hash    string
 
 	state     int
 	preMsg    string
@@ -319,19 +322,22 @@ func toolCall(ctx context.Context, exec *tooltypes.Executor, hooks map[string]ag
 			toolName = toolName[:idx]
 		}
 		wrapped := toolName == "run_tool"
+		rawArgs := ""
 		if wrapped {
 			name, args, err := unwrapRunTool(exec, toolArg)
 			if err != nil {
 				slots[i] = toolSlot{
-					idx:    i,
-					id:     toolID,
-					name:   toolName,
-					args:   toolArg,
-					state:  slotValidateFailed,
-					preMsg: fmt.Sprintf("tool=run_tool failed: %s", err.Error()),
+					idx:     i,
+					id:      toolID,
+					name:    toolName,
+					args:    toolArg,
+					rawArgs: toolArg,
+					state:   slotValidateFailed,
+					preMsg:  fmt.Sprintf("tool=run_tool failed: %s", err.Error()),
 				}
 				continue
 			}
+			rawArgs = toolArg
 			toolName, toolArg = name, args
 		}
 		hashArg := toolArg
@@ -344,12 +350,13 @@ func toolCall(ctx context.Context, exec *tooltypes.Executor, hooks map[string]ag
 		hash := fmt.Sprintf("%v|%v", toolName, hashArg)
 
 		slots[i] = toolSlot{
-			idx:   i,
-			id:    toolID,
-			name:  toolName,
-			args:  toolArg,
-			hash:  hash,
-			state: slotReady,
+			idx:     i,
+			id:      toolID,
+			name:    toolName,
+			args:    toolArg,
+			rawArgs: rawArgs,
+			hash:    hash,
+			state:   slotReady,
 		}
 
 		interactive.RecordToolAttempt(exec.SessionID, exec.PendingTask, interactive.ToolAttempt{
@@ -710,6 +717,13 @@ func toolCall(ctx context.Context, exec *tooltypes.Executor, hooks map[string]ag
 			})
 			continue
 		case slotSkipped, slotSchemaMarked, slotValidateFailed:
+			if s.state == slotValidateFailed && s.rawArgs != "" {
+				events <- agenttypes.Event{
+					Type:     agenttypes.EventExecError,
+					ToolName: "run_tool",
+					Text:     "rejected; raw arguments: " + go_pkg_utils.TruncateString(s.rawArgs, configs.MAX_PENDING_ARGS_BYTES),
+				}
+			}
 			msg := go_llm_router.Message{
 				Role:       "tool",
 				Content:    s.preMsg,
@@ -737,6 +751,7 @@ func toolCall(ctx context.Context, exec *tooltypes.Executor, hooks map[string]ag
 				result = "no data"
 			}
 		}
+		result = capToolResult(exec.SessionID, s.id, result)
 
 		if (s.name == "write_file" || s.name == "restore_file") && s.execErr == "" {
 			invalidateReadFileCache(alreadyCall, s.args)
@@ -783,6 +798,32 @@ func toolCall(ctx context.Context, exec *tooltypes.Executor, hooks map[string]ag
 	appendImageMessage(sessionData, imageURLs)
 
 	return sessionData, alreadyCall, nil
+}
+
+var unsafeFileChar = regexp.MustCompile(`[^A-Za-z0-9_-]`)
+
+func capToolResult(sessionID, toolID, result string) string {
+	limit := configs.MAX_TOOL_RESULT_BYTES
+	if len(result) <= limit {
+		return result
+	}
+	if images, _ := splitImageResult(result); len(images) > 0 {
+		return result
+	}
+
+	head := strings.ToValidUTF8(result[:limit*3/4], "")
+	tail := strings.ToValidUTF8(result[len(result)-limit/4:], "")
+	note := fmt.Sprintf("[truncated %d of %d bytes", len(result)-len(head)-len(tail), len(result))
+	if sessionID != "" {
+		dir := filepath.Join(filesystem.SessionDir(sessionID), "tool_output")
+		path := filepath.Join(dir, unsafeFileChar.ReplaceAllString(toolID, "_")+".txt")
+		if err := os.MkdirAll(dir, 0o700); err == nil {
+			if err := os.WriteFile(path, []byte(result), 0o600); err == nil {
+				note += "; full output saved to " + path + ", read the part you need with read_files"
+			}
+		}
+	}
+	return head + "\n...\n" + note + "]\n...\n" + tail
 }
 
 func failToolEvent(exec *tooltypes.Executor, s *toolSlot, events chan<- agenttypes.Event, err error) {
@@ -925,6 +966,13 @@ func unwrapRunTool(exec *tooltypes.Executor, args string) (string, string, error
 	}
 
 	if params.Args == nil {
+		var fields map[string]json.RawMessage
+		_ = json.Unmarshal([]byte(args), &fields)
+		delete(fields, "name")
+		delete(fields, "args")
+		if len(fields) > 0 {
+			return "", "", msg.New(msg.Invalid, "run_tool args", "missing; received keys %v instead. Put the tool's arguments inside the \"args\" object: run_tool(name=%q, args={...})", slices.Sorted(maps.Keys(fields)), name)
+		}
 		params.Args = map[string]any{}
 	}
 	raw, err := json.Marshal(params.Args)
