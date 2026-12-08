@@ -1,7 +1,6 @@
 package handler
 
 import (
-	"cmp"
 	"context"
 	"net/http"
 
@@ -24,11 +23,6 @@ type Request struct {
 	TaskHash       string   `json:"task_hash,omitempty"`
 	EnableEdit     *bool    `json:"enable_edit,omitempty"`     // NOTE: 改為預設唯讀模式
 	EnableMarkdown *bool    `json:"enable_markdown,omitempty"` // NOTE: 增加關閉 Markdown
-
-	// WARN: 即將棄用
-	SSE          bool   `json:"sse,omitempty"`           // NOTE: 改用 Stream
-	SystemPrompt string `json:"system_prompt,omitempty"` // NOTE: 改用 Rule
-	PendingTask  string `json:"pending_task,omitempty"`  // NOTE: 改用 TaskHash
 }
 
 func Send() gin.HandlerFunc {
@@ -47,8 +41,8 @@ func Send() gin.HandlerFunc {
 			Reasoning:    req.Reasoning,
 			WorkDir:      req.WorkDir,
 			Skill:        req.Skill,
-			TaskHash:     cmp.Or(req.TaskHash, req.PendingTask), // NOTE: PendingTask 棄用時要記得改
-			Rule:         cmp.Or(req.Rule, req.SystemPrompt),    // NOTE: SystemPrompt 棄用時要記得改
+			TaskHash:     req.TaskHash,
+			Rule:         req.Rule,
 			ExcludeTools: req.ExcludeTools,
 			PlainText:    req.EnableMarkdown != nil && !*req.EnableMarkdown,
 			EnableEdit:   req.EnableEdit,
@@ -62,7 +56,7 @@ func Send() gin.HandlerFunc {
 			return
 		}
 
-		if cmp.Or(req.Stream, req.SSE) { // NOTE: SSE 棄用時要記得改
+		if req.Stream {
 			sendSSE(c, sessionID, req.Content, events)
 		} else {
 			sendResult(c, sessionID, req.Content, events)

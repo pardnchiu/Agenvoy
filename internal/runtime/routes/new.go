@@ -43,7 +43,6 @@ func New() *gin.Engine {
 	pageIndex := registPage(r)
 
 	r.GET("/v1/models", handler.ListModels())
-	r.GET("/v1/models/*id", handler.GetModel())
 
 	// * WebUI API
 	r.POST("/v1/send", jsonOnly(), handler.Send())
@@ -161,13 +160,6 @@ func New() *gin.Engine {
 	r.POST("/v1/channel/admin", localhostOnly(), handler.SetAdminChannel())
 	r.GET("/v1/channel/:channel/chats", localhostOnly(), handler.ListChannelChats())
 	r.DELETE("/v1/channel/:channel/chat", localhostOnly(), handler.DeleteChannelChat())
-
-	// ! will deprecate in the future
-	r.GET("/v1/rules", localhostOnly(), handler.ListRoles())
-	r.GET("/v1/rule/*name", localhostOnly(), handler.GetRole())
-	r.POST("/v1/rule", localhostOnly(), handler.CreateRole())
-	r.PATCH("/v1/rule", localhostOnly(), handler.UpdateRole())
-	r.DELETE("/v1/rule", localhostOnly(), handler.DeleteRole())
 
 	r.NoRoute(localhostOnly(), func(c *gin.Context) {
 		if strings.HasPrefix(c.Request.URL.Path, "/v1/") {

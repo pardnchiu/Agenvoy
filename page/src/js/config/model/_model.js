@@ -162,7 +162,7 @@ async function registeredModels() {
   try {
     const response = await fetch(`${API}/v1/models`);
     if (response.ok) {
-      return ((await response.json()).data || []).map((item) => item.id).filter((id) => id && id !== "auto");
+      return ((await response.json()).models || []).filter((id) => id && id !== "auto");
     }
   } catch (err) {
     console.error("registeredModels", err);
