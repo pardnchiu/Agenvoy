@@ -46,7 +46,7 @@ func registReasoningGuide() {
 - targeted_read: a file question needing only some symbols, sections or keywords.
 - ask_user: missing target, vague scope or spec, ambiguous time, scheduling without content, more than one fitting tool.
 - subagent_dispatch: one lookup across 3+ entities, one question needing 2+ independently searched source classes, a discovered set needing per-entity work, or a named session ("call X") — before invoke_subagent(mode=invoke).
-- write_todo: analysis / research / evaluation, or work with 3+ distinct steps — before the first tool call; an active Skill follows the Skill Execution Rules.
+- write_todo: analysis that gathers data across several sources or rounds before concluding, or an active Skill that spells out multiple steps — before the first tool call; direct work (fix, edit, build, run commands) never opens one.
 - html_render: an HTML deliverable, before writing any markup.
 - office: creating or modifying .docx / .xlsx / .pptx, before writing the file.
 - figure: an answer that carries a chart, flowchart, diagram or formula, before writing it.
