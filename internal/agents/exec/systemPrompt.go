@@ -151,7 +151,7 @@ func guideKeyMatches(model, key string) bool {
 }
 
 func officialGuideSection(model string) string {
-	if cfg, err := config.Load(); err == nil && cfg.OfficialGuideOff {
+	if cfg, err := config.Load(); err != nil || !cfg.OfficialGuideOn {
 		return ""
 	}
 
