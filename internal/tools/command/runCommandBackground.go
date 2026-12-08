@@ -24,12 +24,12 @@ func backgroundProperties() map[string]any {
 	maps.Copy(properties, map[string]any{
 		"background": map[string]any{
 			"type":        "boolean",
-			"description": fmt.Sprintf("true starts the command in the background and returns a task id at once; its output is reported when it exits, and also while it keeps running whenever a new line hits an error keyword. Set it when any of these holds: the job could take over %d minutes (full build, large install or download, long data job); it is a watcher (--watch, chokidar, npm run sass/build/dev), which only runs this way; the same command runs across different folders, one call per folder; or the user asks for the background (\"run it in the background\", \"take your time\", \"let me know when it's done\"), which always runs this way. Background legs started in the same turn form one group: while this task is open each report arrives here; once it has ended, the group runs objective + next as its own task when all of its legs finish. At most %d background tasks run per session, invoke_subagent with background: true included. Pairs with objective, next, timeout_min and keywords, which are read only when true.", configs.BACKGROUND_THRESHOLD_MIN, configs.MAX_BACKGROUND_TASKS),
+			"description": fmt.Sprintf("Pairs with objective, next, timeout_min, keywords (read only when true). true runs in background and returns a task id immediately, reporting on exit and whenever a new line matches an error keyword. Set true when any holds: job could take over %d min (full build, large install/download, long data job); watcher (--watch, chokidar, npm run sass/build/dev), which only runs this way; same command across multiple folders (one call per folder); or user asks (\"run it in the background\", \"take your time\", \"let me know when it's done\"), which always runs this way. Same-turn legs form one group (while open, reports arrive here; after this task ends, all finished legs trigger objective + next). Cap: %d/session (including invoke_subagent background=true).", configs.BACKGROUND_THRESHOLD_MIN, configs.MAX_BACKGROUND_TASKS),
 			"default":     false,
 		},
 		"timeout_min": map[string]any{
 			"type":        "integer",
-			"description": fmt.Sprintf("background=true: minutes before the command is killed and reported as timed out, 1-%d. Set it near the expected run time so a hung command fails early instead of holding the task for the full window; a watcher is stopped here and reports its output so far.", configs.MAX_BACKGROUND_TIMEOUT_MIN),
+			"description": fmt.Sprintf("Pairs with background=true: kill timeout in minutes (1-%d). Set near expected runtime so hung commands fail early; watchers stop here and report output so far.", configs.MAX_BACKGROUND_TIMEOUT_MIN),
 			"minimum":     1,
 			"maximum":     configs.MAX_BACKGROUND_TIMEOUT_MIN,
 			"default":     configs.MAX_BACKGROUND_TIMEOUT_MIN,
@@ -37,7 +37,7 @@ func backgroundProperties() map[string]any {
 		"keywords": map[string]any{
 			"type":        "array",
 			"items":       map[string]any{"type": "string"},
-			"description": "background=true: case-insensitive words that flag a new output line as a possible problem; a flagged stretch is reported with the recent output while the command keeps running. A non-empty list replaces the default set entirely, so pass one only when the tool reports failures in other words, e.g. ['warn', 'denied'].",
+			"description": "Pairs with background=true: case-insensitive words flagging a new output line for mid-run reporting with recent output. Non-empty replaces defaults entirely; pass only when the tool uses other failure words, e.g. ['warn', 'denied'].",
 			"default":     configs.WATCH_KEYWORDS,
 		},
 	})

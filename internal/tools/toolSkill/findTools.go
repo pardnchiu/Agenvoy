@@ -27,8 +27,8 @@ func registFindTools() {
 		Name:        "find_tools",
 		AlwaysAllow: true,
 		Concurrent:  true,
-		Description: `Returns full parameter schemas for the tools you name or describe (search), or every tool's name and one-line description (list).
-Use before the first run_tool call to a name, and for "what tools do you have", "find a tool for ...", "is there a tool that can ...", search_tools / list_tools; a capability that looks missing is checked here before anything is built.
+		Description: `Returns full parameter schemas for named/described tools (search), or every tool's name and one-line description (list).
+Use before the first run_tool call to a name, and for "what tools do you have", "find a tool for ...", "is there a tool that can ...", search_tools / list_tools; check here before building any capability that looks missing.
 Building a tool → write_tool; testing a script → test_script.`,
 		Parameters: map[string]any{
 			"type": "object",
@@ -36,17 +36,17 @@ Building a tool → write_tool; testing a script → test_script.`,
 				"mode": map[string]any{
 					"type":        "string",
 					"enum":        []string{"search", "list"},
-					"description": "search: full schemas for names or query; list: every tool's name and description, no schemas. Omitted: names or query given → search, otherwise list.",
+					"description": "search: full schemas for names or query; list: all tool names and descriptions, no schemas. Omitted: names/query given → search, else list.",
 				},
 				"names": map[string]any{
 					"type":        "array",
 					"items":       map[string]any{"type": "string"},
 					"maxItems":    maxSelectNames,
-					"description": "mode=search: exact names from the Tools list (case-insensitive), at most 16 per call; takes precedence over query. When several fit one intent, prefer mcp__* over script_*; system_default tools are the fallback when nothing else fits.",
+					"description": "mode=search: exact Tools-list names (case-insensitive), max 16/call; overrides query. When several fit, prefer mcp__* over script_*; system_default is the fallback when nothing else fits.",
 				},
 				"query": map[string]any{
 					"type":        "string",
-					"description": "mode=search, only when no listed name fits: space-separated English keywords that must all match a tool's name or description, e.g. 'weather forecast', 'pdf merge'; returns at most 5 tools per source (mcp, script, ext, system).",
+					"description": "mode=search, only when no listed name fits: space-separated English keywords (all must match name or description), e.g. 'weather forecast', 'pdf merge'; max 5 per source (mcp, script, ext, system).",
 				},
 			},
 		},
