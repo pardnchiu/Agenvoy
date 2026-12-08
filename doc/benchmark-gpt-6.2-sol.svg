@@ -1,0 +1,84 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1178" height="1210" viewBox="0 0 1178 1210" font-family="-apple-system, 'Helvetica Neue', Arial, sans-serif">
+<defs><linearGradient id="hl" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#14b8a6"/><stop offset="0.55" stop-color="#0ea5e9"/><stop offset="1" stop-color="#4f46e5"/></linearGradient></defs>
+<rect width="1178" height="1210" fill="#ffffff"/>
+<text x="60" y="70" font-size="30" font-weight="700" fill="#111827">Codex vs Agenvoy vs pi vs opencode</text>
+<text x="60" y="104" font-size="16" fill="#4b5563">Terminal-Bench, 3 easy tasks · gpt-6.2-sol · reasoning medium</text>
+<text x="60" y="180" font-size="34" font-weight="800" fill="#111827">Cost</text>
+<text x="60" y="208" font-size="15" fill="#4b5563">Mean cost per task, USD (input + output)</text>
+<rect x="100" y="287.8" width="90" height="252.2" rx="6" fill="#e5e7eb"/>
+<text x="145.0" y="275.8" font-size="19" font-weight="600" fill="#4b5563" text-anchor="middle">$0.1314</text>
+<text x="145.0" y="574" font-size="17" font-weight="400" fill="#111827" text-anchor="middle">Codex</text>
+<rect x="208" y="399.8" width="90" height="140.2" rx="6" fill="url(#hl)"/>
+<text x="253.0" y="387.8" font-size="19" font-weight="600" fill="#4b5563" text-anchor="middle">$0.0730</text>
+<text x="253.0" y="574" font-size="17" font-weight="700" fill="#111827" text-anchor="middle">Agenvoy</text>
+<rect x="316" y="438.4" width="90" height="101.6" rx="6" fill="#e5e7eb"/>
+<text x="361.0" y="426.4" font-size="26" font-weight="800" fill="#111827" text-anchor="middle">$0.0529</text>
+<text x="361.0" y="574" font-size="17" font-weight="400" fill="#111827" text-anchor="middle">pi</text>
+<rect x="424" y="309.5" width="90" height="230.5" rx="6" fill="#e5e7eb"/>
+<text x="469.0" y="297.5" font-size="19" font-weight="600" fill="#4b5563" text-anchor="middle">$0.1201</text>
+<text x="469.0" y="574" font-size="17" font-weight="400" fill="#111827" text-anchor="middle">opencode</text>
+<line x1="90" y1="540" x2="524" y2="540" stroke="#d1d5db" stroke-width="2"/>
+<text x="624" y="180" font-size="34" font-weight="800" fill="#111827">Fast</text>
+<text x="624" y="208" font-size="15" fill="#4b5563">Mean solve time per task, minutes</text>
+<rect x="664" y="429.6" width="90" height="110.4" rx="6" fill="#e5e7eb"/>
+<text x="709.0" y="417.6" font-size="15" font-weight="400" fill="#4b5563" text-anchor="middle">3/3 solved</text>
+<text x="709.0" y="395.6" font-size="26" font-weight="800" fill="#111827" text-anchor="middle">1.25</text>
+<text x="709.0" y="574" font-size="17" font-weight="400" fill="#111827" text-anchor="middle">Codex</text>
+<rect x="772" y="423.7" width="90" height="116.3" rx="6" fill="url(#hl)"/>
+<text x="817.0" y="411.7" font-size="15" font-weight="400" fill="#4b5563" text-anchor="middle">3/3 solved</text>
+<text x="817.0" y="389.7" font-size="19" font-weight="600" fill="#4b5563" text-anchor="middle">1.32</text>
+<text x="817.0" y="574" font-size="17" font-weight="700" fill="#111827" text-anchor="middle">Agenvoy</text>
+<rect x="880" y="427.4" width="90" height="112.6" rx="6" fill="#e5e7eb"/>
+<text x="925.0" y="415.4" font-size="15" font-weight="400" fill="#4b5563" text-anchor="middle">3/3 solved</text>
+<text x="925.0" y="393.4" font-size="19" font-weight="600" fill="#4b5563" text-anchor="middle">1.28</text>
+<text x="925.0" y="574" font-size="17" font-weight="400" fill="#111827" text-anchor="middle">pi</text>
+<rect x="988" y="332.9" width="90" height="207.1" rx="6" fill="#e5e7eb"/>
+<text x="1033.0" y="320.9" font-size="15" font-weight="400" fill="#4b5563" text-anchor="middle">3/3 solved</text>
+<text x="1033.0" y="298.9" font-size="19" font-weight="600" fill="#4b5563" text-anchor="middle">2.35</text>
+<text x="1033.0" y="574" font-size="17" font-weight="400" fill="#111827" text-anchor="middle">opencode</text>
+<line x1="654" y1="540" x2="1088" y2="540" stroke="#d1d5db" stroke-width="2"/>
+<text x="60" y="680" font-size="34" font-weight="800" fill="#111827">Input</text>
+<text x="60" y="708" font-size="15" fill="#4b5563">Mean uncached input tokens per task · input cost (incl. cache hits)</text>
+<rect x="100" y="832.9" width="90" height="207.1" rx="6" fill="#e5e7eb"/>
+<text x="145.0" y="820.9" font-size="15" font-weight="400" fill="#4b5563" text-anchor="middle">hit 93.4%</text>
+<text x="145.0" y="800.9" font-size="15" font-weight="400" fill="#4b5563" text-anchor="middle">$0.1023</text>
+<text x="145.0" y="778.9" font-size="19" font-weight="600" fill="#4b5563" text-anchor="middle">26.1k</text>
+<text x="145.0" y="1074" font-size="17" font-weight="400" fill="#111827" text-anchor="middle">Codex</text>
+<rect x="208" y="921.9" width="90" height="118.1" rx="6" fill="url(#hl)"/>
+<text x="253.0" y="909.9" font-size="15" font-weight="400" fill="#4b5563" text-anchor="middle">hit 85.2%</text>
+<text x="253.0" y="889.9" font-size="15" font-weight="400" fill="#4b5563" text-anchor="middle">$0.0458</text>
+<text x="253.0" y="867.9" font-size="19" font-weight="600" fill="#4b5563" text-anchor="middle">14.9k</text>
+<text x="253.0" y="1074" font-size="17" font-weight="700" fill="#111827" text-anchor="middle">Agenvoy</text>
+<rect x="316" y="964.3" width="90" height="75.7" rx="6" fill="#e5e7eb"/>
+<text x="361.0" y="952.3" font-size="15" font-weight="400" fill="#4b5563" text-anchor="middle">hit 88.4%</text>
+<text x="361.0" y="932.3" font-size="15" font-weight="400" fill="#4b5563" text-anchor="middle">$0.0311</text>
+<text x="361.0" y="910.3" font-size="26" font-weight="800" fill="#111827" text-anchor="middle">9.5k</text>
+<text x="361.0" y="1074" font-size="17" font-weight="400" fill="#111827" text-anchor="middle">pi</text>
+<rect x="424" y="849.4" width="90" height="190.6" rx="6" fill="#e5e7eb"/>
+<text x="469.0" y="837.4" font-size="15" font-weight="400" fill="#4b5563" text-anchor="middle">hit 93.1%</text>
+<text x="469.0" y="817.4" font-size="15" font-weight="400" fill="#4b5563" text-anchor="middle">$0.0925</text>
+<text x="469.0" y="795.4" font-size="19" font-weight="600" fill="#4b5563" text-anchor="middle">24.0k</text>
+<text x="469.0" y="1074" font-size="17" font-weight="400" fill="#111827" text-anchor="middle">opencode</text>
+<line x1="90" y1="1040" x2="524" y2="1040" stroke="#d1d5db" stroke-width="2"/>
+<text x="624" y="680" font-size="34" font-weight="800" fill="#111827">Output</text>
+<text x="624" y="708" font-size="15" fill="#4b5563">Mean output tokens per task · output cost</text>
+<rect x="664" y="832.9" width="90" height="207.1" rx="6" fill="#e5e7eb"/>
+<text x="709.0" y="820.9" font-size="15" font-weight="400" fill="#4b5563" text-anchor="middle">$0.0291</text>
+<text x="709.0" y="798.9" font-size="19" font-weight="600" fill="#4b5563" text-anchor="middle">2.9k</text>
+<text x="709.0" y="1074" font-size="17" font-weight="400" fill="#111827" text-anchor="middle">Codex</text>
+<rect x="772" y="845.8" width="90" height="194.2" rx="6" fill="url(#hl)"/>
+<text x="817.0" y="833.8" font-size="15" font-weight="400" fill="#4b5563" text-anchor="middle">$0.0272</text>
+<text x="817.0" y="811.8" font-size="19" font-weight="600" fill="#4b5563" text-anchor="middle">2.7k</text>
+<text x="817.0" y="1074" font-size="17" font-weight="700" fill="#111827" text-anchor="middle">Agenvoy</text>
+<rect x="880" y="884.5" width="90" height="155.5" rx="6" fill="#e5e7eb"/>
+<text x="925.0" y="872.5" font-size="15" font-weight="400" fill="#4b5563" text-anchor="middle">$0.0218</text>
+<text x="925.0" y="850.5" font-size="26" font-weight="800" fill="#111827" text-anchor="middle">2.2k</text>
+<text x="925.0" y="1074" font-size="17" font-weight="400" fill="#111827" text-anchor="middle">pi</text>
+<rect x="988" y="843.4" width="90" height="196.6" rx="6" fill="#e5e7eb"/>
+<text x="1033.0" y="831.4" font-size="15" font-weight="400" fill="#4b5563" text-anchor="middle">$0.0276</text>
+<text x="1033.0" y="809.4" font-size="19" font-weight="600" fill="#4b5563" text-anchor="middle">2.8k</text>
+<text x="1033.0" y="1074" font-size="17" font-weight="400" fill="#111827" text-anchor="middle">opencode</text>
+<line x1="654" y1="1040" x2="1088" y2="1040" stroke="#d1d5db" stroke-width="2"/>
+<line x1="60" y1="1144" x2="1118" y2="1144" stroke="#e5e7eb"/>
+<text x="60" y="1168" font-size="14" fill="#4b5563">fix-git · prove-plus-comm · cobol-modernization — 1 run each. Time = agent execution only (container build, install and verification excluded).</text><text x="60" y="1188" font-size="14" fill="#4b5563">Input = uncached input incl. cache write (cache hits excluded). Input cost = uncached × write price + cache hit × read price.</text>
+</svg>

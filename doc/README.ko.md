@@ -31,6 +31,22 @@
 > [!NOTE]
 > v1.6.4부터 WebUI와 TUI는 주로 LLM의 도움으로 생성되며, 개발자 본인은 harness 핵심에 집중합니다.
 
+## 벤치마크
+
+같은 모델, 다른 하네스로 [Terminal-Bench](https://www.tbench.ai/) 과제 3개(`fix-git`, `prove-plus-comm`, `cobol-modernization`)를 [harbor](https://github.com/harbor-framework/harbor)로 실행했습니다. reasoning은 `medium`, 과제당 1회입니다. 모든 하네스가 3/3을 풀었으며, 아래 표는 합계이고 각 열의 최솟값은 굵게 표시했습니다.
+
+| 하네스 | `claude-opus-5-5` 시간 | `claude-opus-5-5` 비용 | `gpt-6.2-sol` 시간 | `gpt-6.2-sol` 비용 |
+|---|--:|--:|--:|--:|
+| Claude Code / Codex | 7:31 | $0.96 | **3:45** | $0.39 |
+| **Agenvoy** | **4:24** | $0.79 | 3:57 | $0.22 |
+| pi | 6:24 | **$0.65** | 3:50 | **$0.16** |
+| opencode | 17:23 | $0.89 | 7:02 | $0.36 |
+
+<p align="center">
+  <img src="./benchmark-claude-opus-5-5.svg" alt="claude-opus-5-5에서 Claude Code, Agenvoy, pi, opencode 비교" width="49%">
+  <img src="./benchmark-gpt-6.2-sol.svg" alt="gpt-6.2-sol에서 Codex, Agenvoy, pi, opencode 비교" width="49%">
+</p>
+
 ## 빠른 시작
 
 1. **설치** (macOS / Linux; Windows에서는 WSL 안에서, Android에서는 내장 Terminal 또는 Termux의 Ubuntu 안에서 실행합니다 — 아래 참고):
@@ -313,35 +329,6 @@ OpenClaw, Hermes Agent, DeepSeek Harness, pi는 TypeScript 또는 Python 프로�
   </a>
 </p>
 
-v1.3.4 인터페이스 개편은 [Web UI 비교 (old / new, light / dark)](diff/README.md)를 참고하세요.
-
-## 제공자
-
-하나의 인터페이스 뒤에 11개 모델 제공자, 그리고 원하는 만큼의 OpenAI 호환 엔드포인트. 구독 경로 — Claude Code, Codex, Copilot, Grok Build, Antigravity — 는 API key 대신 이미 결제 중인 요금제로 로그인합니다.
-
-| 제공자 | 모델 / 경로 |
-| :-- | :-- |
-| Anthropic | Opus · Sonnet · Claude Code |
-| OpenAI | GPT-5.x · Codex OAuth |
-| Gemini | Pro · Flash · Antigravity |
-| GitHub Copilot | GitHub OAuth |
-| NVIDIA NIM | NIM API |
-| xAI Grok | API key (`xai`) · Grok Build OAuth (`grok`) · X 직접 검색 |
-| DeepSeek | Flash · Pro |
-| Mistral | API key |
-| Ollama Cloud | API key |
-| OpenRouter | 200+ 모델 |
-| Cloudflare | Workers AI |
-| + OpenAI 호환 | Ollama · LM Studio · vLLM 또는 셀프 호스팅 |
-
-## 셸에서 프롬프트 하나 실행
-
-```bash
-agen -p "Summarize today's commits" --stream
-```
-
-`agen -p`는 자체 프로세스에서 프롬프트 하나를 실행하고 응답을 출력합니다. 기본적으로 읽기 전용이며 샌드박스 안에서 실행됩니다. `--allow-edit`를 추가하면 쓰기가 허용되고, `--skip-sandbox`를 추가하면 `$HOME` 밖으로 나갈 수 있습니다. `--skip-sandbox`는 매우 위험합니다: 확인 없이 `sudo`와 `$HOME` 밖 경로를 허용합니다. 이 옵션은 명령줄에만 존재하며, `/v1/send`로는 샌드박스를 끌 수 없습니다. 모든 플래그는 [문서](doc.ko.md#단발성-프롬프트)를 참고하세요.
-
 ## 권장 설정
 
 > [!NOTE]
@@ -360,15 +347,6 @@ agen -p "Summarize today's commits" --stream
    - SuperGrok ($30/월)
 
 2. **강력 권장:** TypeSafe의 Jev를 decision model로 추가합니다: [TypeSafe Console](https://console.typesafe.ai/keys)에서 키를 만들고, `/model add` → **API Key** → **TypeSafe**로 추가한 뒤, `/model` → **decision**에서 `typesafe@jev-latest`를 선택합니다. 입력 token에만 과금되며(10억 token당 $42, 출력 무료, 2026-11-11 기준 [TypeSafe 모델 페이지](https://docs.typesafe.ai/models)), 관련 없는 skill, 메모리 항목, 검색 결과, 페이지 상용구, 관련 없는 파일 및 기록 읽기를 각 턴에서 제외합니다. 작성자의 컴퓨터에서는 skill 항목의 95.8%를 turn context에서 제외했습니다. 설정 방법과 측정 결과: [Quickstart](https://agenvoy.com/quickstart-decision); 페이지 및 파일 필터링 측정: [fetch_page](decision/fetchPage.md), [read_files](decision/readFiles.md).
-
-## 누구를 위한 것인가
-
-AI가 단순히 응답하는 것이 아니라 내가 제어하는 환경 안에서 일을 끝내기를 원한다면, Agenvoy가 적합합니다:
-
-- 리서치, 파일 작업, 반복 보고를 재사용 가능한 자동화로 바꾸고 싶은 사람
-- 로컬 데이터 제어와 샌드박스 가드레일을 갖춘 셀프 호스팅 에이전트를 원하는 개발자
-- Claude Code, Codex 및 다른 에이전트가 도구를 다시 만들지 않고 공유하기를 원하는 팀
-- Web, Telegram 또는 Discord를 통해 로컬 에이전트에 프라이빗하게 접근해야 하는 기술 운영자
 
 ## 검증된 설계
 
@@ -390,21 +368,6 @@ Agenvoy는 아래의 설계 방향을 이미 구현했으며, 이후 다른 팀�
 | 2026-06-03 [ask_user interruption async resume](https://github.com/agenvoy/Agenvoy/commit/137b322243)<br>2026-06-04 [preserve in-progress action memory across interruptions](https://github.com/agenvoy/Agenvoy/commit/a6b5e98f39)<br>2026-06-29 [pending task resume](https://github.com/agenvoy/Agenvoy/commit/757493e53b)<br>2026-07-03 [write_todo checklist flow](https://github.com/agenvoy/Agenvoy/commit/3b7c69cd05) | 체크포인트에서 긴 작업 재개 | 2026-08-04 [pi harness v2 in-memory storage](https://github.com/earendil-works/pi/commit/1d0c974713)<br>2026-08-05 [pi indexed harness recovery queries](https://github.com/earendil-works/pi/commit/591f22a618)<br>2026-08-05 [pi validate harness recovery record logs](https://github.com/earendil-works/pi/commit/a5953d2e15)<br>2026-08-05 [pi harness v2 jsonl backend](https://github.com/earendil-works/pi/commit/651d5d6a53)<br>2026-08-06 [pi atomic writes + torn-tail truncation](https://github.com/earendil-works/pi/commit/a838c069e6)<br>2026-08-14 [pi AgentHarness R3 generation recovery](https://github.com/earendil-works/pi/commit/a606448360)<br>2026-08-14 [pi AgentHarness R4 tool execution](https://github.com/earendil-works/pi/commit/d411d7b05e) |
 
 </details>
-
-## 문서
-
-전체 문서는 **[agenvoy.com](https://agenvoy.com/)**에서 확인할 수 있습니다.
-
-- [Getting Started](https://agenvoy.com/quickstart-install)
-- [Sessions & Agents](https://agenvoy.com/sessions)
-- [Providers](https://agenvoy.com/providers)
-- [Built-in Tools](https://agenvoy.com/built-in-tools-overview)
-- [MCP Server](https://agenvoy.com/mcp-server)
-- [MCP Client](https://agenvoy.com/mcp-client)
-- [Memory System](https://agenvoy.com/memory-system-overview)
-- [Skill System](https://agenvoy.com/skill-basics)
-- [Sandbox](https://agenvoy.com/sandbox-overview)
-- [Architecture](https://agenvoy.com/architecture)
 
 ## 라이선스
 

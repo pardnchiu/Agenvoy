@@ -1,4 +1,5 @@
 {
+  "button_allow_sensitive": "Cho phép đọc tệp nhạy cảm",
   "button_api_key": "API Key",
   "button_code": "mã: %s",
   "button_copy_content": "Sao chép nội dung",

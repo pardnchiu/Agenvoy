@@ -7,6 +7,7 @@ import (
 
 	tea "github.com/charmbracelet/bubbletea"
 
+	"github.com/pardnchiu/agenvoy/internal/filesystem"
 	"github.com/pardnchiu/agenvoy/internal/tools/interactive"
 )
 
@@ -95,4 +96,43 @@ func (t TUI) refreshBackground() (TUI, tea.Cmd) {
 		return t, tea.Batch(pollBackground(), t.spinner.Tick)
 	}
 	return t, pollBackground()
+}
+
+func (t TUI) commandBackground() (TUI, tea.Cmd, bool) {
+	sessionID := t.currentSessionID
+	legs := interactive.ListRunningBackground(sessionID)
+	if len(legs) == 0 {
+		t.popup = &Popup{
+			kind:        popupSingleSelect,
+			title:       "/background",
+			styledLines: []string{hintStyle.Render("  no running background task")},
+		}
+		return t, nil, true
+	}
+	options := make([]string, 0, len(legs))
+	values := make([]string, 0, len(legs))
+	for i, leg := range legs {
+		options = append(options, leg.Description+"  "+leg.ID)
+		values = append(values, strconv.Itoa(i))
+	}
+	t.popup = &Popup{
+		kind:     popupSingleSelect,
+		title:    "/background",
+		subtitle: fmt.Sprintf("%d running", len(legs)),
+		options:  options,
+		values:   values,
+		onConfirm: func(chosen string) any {
+			i, err := strconv.Atoi(chosen)
+			if err != nil || i >= len(legs) {
+				return nil
+			}
+			return BackgroundLogPick{session: sessionID, leg: legs[i]}
+		},
+	}
+	return t, nil, true
+}
+
+func (t TUI) openBackgroundLog(pick BackgroundLogPick) (TUI, tea.Cmd) {
+	title := "/background  " + pick.leg.Description
+	return t.openLogPopup(title, filesystem.BackgroundLogPath(pick.session, pick.leg.ID), "no output yet  the task may have finished"), nil
 }

@@ -31,6 +31,22 @@
 > [!NOTE]
 > From v1.6.4 on, WebUI and TUI changes are made mainly with LLM assistance; the maintainer focuses on the harness core.
 
+## Benchmark
+
+Same model, different harness, on 3 [Terminal-Bench](https://www.tbench.ai/) tasks (`fix-git`, `prove-plus-comm`, `cobol-modernization`) via [harbor](https://github.com/harbor-framework/harbor), reasoning `medium`, one run each. Every harness solved 3/3; totals below, lowest in bold.
+
+| Harness | `claude-opus-5-5` time | `claude-opus-5-5` cost | `gpt-6.2-sol` time | `gpt-6.2-sol` cost |
+|---|--:|--:|--:|--:|
+| Claude Code / Codex | 7:31 | $0.96 | **3:45** | $0.39 |
+| **Agenvoy** | **4:24** | $0.79 | 3:57 | $0.22 |
+| pi | 6:24 | **$0.65** | 3:50 | **$0.16** |
+| opencode | 17:23 | $0.89 | 7:02 | $0.36 |
+
+<p align="center">
+  <img src="./doc/benchmark-claude-opus-5-5.svg" alt="Claude Code vs Agenvoy vs pi vs opencode on claude-opus-5-5" width="49%">
+  <img src="./doc/benchmark-gpt-6.2-sol.svg" alt="Codex vs Agenvoy vs pi vs opencode on gpt-6.2-sol" width="49%">
+</p>
+
 ## Quick start
 
 1. **Install** (macOS / Linux; on Windows, run it inside WSL; on Android, run it in the built-in Terminal or inside Ubuntu on Termux — see below):
@@ -313,35 +329,6 @@ Same agent, same tools, same memory — from the terminal, chat apps, HTTP or ot
   </a>
 </p>
 
-See the [Web UI comparison (old / new, light / dark)](doc/diff/README.md) for the v1.3.4 interface refresh.
-
-## Providers
-
-Eleven model providers behind one interface, plus as many OpenAI-compatible endpoints as you want. Subscription routes — Claude Code, Codex, Copilot, Grok Build, Antigravity — sign in with the plan you already pay for instead of an API key.
-
-| Provider | Models / route |
-| :-- | :-- |
-| Anthropic | Opus · Sonnet · Claude Code |
-| OpenAI | GPT-5.x · Codex OAuth |
-| Gemini | Pro · Flash · Antigravity |
-| GitHub Copilot | GitHub OAuth |
-| NVIDIA NIM | NIM API |
-| xAI Grok | API key (`xai`) · Grok Build OAuth (`grok`) · searches X directly |
-| DeepSeek | Flash · Pro |
-| Mistral | API key |
-| Ollama Cloud | API key |
-| OpenRouter | 200+ models |
-| Cloudflare | Workers AI |
-| + OpenAI-compatible | Ollama · LM Studio · vLLM or self-hosted |
-
-## Run one prompt from the shell
-
-```bash
-agen -p "Summarize today's commits" --stream
-```
-
-`agen -p` runs one prompt in its own process and prints the reply. It is read-only and sandboxed by default; add `--allow-edit` to let it write and `--skip-sandbox` to let it leave `$HOME`. `--skip-sandbox` is very dangerous: it allows `sudo` and paths outside `$HOME` with no confirmation. It exists only on the command line; `/v1/send` cannot turn the sandbox off. See the [docs](doc/doc.md#one-shot-prompt) for every flag.
-
 ## Recommended setup
 
 > [!NOTE]
@@ -360,15 +347,6 @@ A cost-effective model setup to get started:
    - SuperGrok ($30/mo)
 
 2. **Strongly recommended:** Add TypeSafe's Jev as the decision model: create a key in the [TypeSafe Console](https://console.typesafe.ai/keys), add it with `/model add` → **API Key** → **TypeSafe**, then pick `typesafe@jev-latest` under `/model` → **decision**. It is billed only on input tokens ($42 per billion, output free, per [TypeSafe's model page](https://docs.typesafe.ai/models) on 2026-11-11) and keeps irrelevant skills, memory entries, search results, page boilerplate, and unrelated file and history reads out of each turn; on the author's machine it left 95.8% of skill entries out of the turn context. Setup and measurements: [Quickstart](https://agenvoy.com/quickstart-decision); measured page and file filtering: [fetch_page](doc/decision/fetchPage.md), [read_files](doc/decision/readFiles.md).
-
-## Who it's for
-
-If you want AI to complete work—not merely respond—within an environment you control, Agenvoy is for you:
-
-- People who want to turn research, file work, and recurring reporting into reusable automation
-- Developers who want a self-hosted agent with local data control and sandbox guardrails
-- Teams that want Claude Code, Codex, and other agents to share tools instead of rebuilding them
-- Technical operators who need private access to a local agent through the Web, Telegram, or Discord
 
 ## Validated designs
 
@@ -390,21 +368,6 @@ Agenvoy has already implemented the design directions below, and other teams hav
 | 2026-06-03 [ask_user interruption async resume](https://github.com/agenvoy/Agenvoy/commit/137b322243)<br>2026-06-04 [preserve in-progress action memory across interruptions](https://github.com/agenvoy/Agenvoy/commit/a6b5e98f39)<br>2026-06-29 [pending task resume](https://github.com/agenvoy/Agenvoy/commit/757493e53b)<br>2026-07-03 [write_todo checklist flow](https://github.com/agenvoy/Agenvoy/commit/3b7c69cd05) | Resume long tasks from a checkpoint | 2026-08-04 [pi harness v2 in-memory storage](https://github.com/earendil-works/pi/commit/1d0c974713)<br>2026-08-05 [pi indexed harness recovery queries](https://github.com/earendil-works/pi/commit/591f22a618)<br>2026-08-05 [pi validate harness recovery record logs](https://github.com/earendil-works/pi/commit/a5953d2e15)<br>2026-08-05 [pi harness v2 jsonl backend](https://github.com/earendil-works/pi/commit/651d5d6a53)<br>2026-08-06 [pi atomic writes + torn-tail truncation](https://github.com/earendil-works/pi/commit/a838c069e6)<br>2026-08-14 [pi AgentHarness R3 generation recovery](https://github.com/earendil-works/pi/commit/a606448360)<br>2026-08-14 [pi AgentHarness R4 tool execution](https://github.com/earendil-works/pi/commit/d411d7b05e) |
 
 </details>
-
-## Docs
-
-Full documentation at **[agenvoy.com](https://agenvoy.com/)**
-
-- [Getting Started](https://agenvoy.com/quickstart-install)
-- [Sessions & Agents](https://agenvoy.com/sessions)
-- [Providers](https://agenvoy.com/providers)
-- [Built-in Tools](https://agenvoy.com/built-in-tools-overview)
-- [MCP Server](https://agenvoy.com/mcp-server)
-- [MCP Client](https://agenvoy.com/mcp-client)
-- [Memory System](https://agenvoy.com/memory-system-overview)
-- [Skill System](https://agenvoy.com/skill-basics)
-- [Sandbox](https://agenvoy.com/sandbox-overview)
-- [Architecture](https://agenvoy.com/architecture)
 
 ## License
 

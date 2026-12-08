@@ -44,7 +44,7 @@ func GetConfig() gin.HandlerFunc {
 				c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
 				return
 			}
-			c.JSON(http.StatusOK, gin.H{"enabled": !cfg.OfficialGuideOff})
+			c.JSON(http.StatusOK, gin.H{"enabled": cfg.OfficialGuideOn})
 		case "security":
 			cfg, err := config.Load()
 			if err != nil {
@@ -219,7 +219,7 @@ func setOfficialGuide(c *gin.Context) {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
 		return
 	}
-	dic["official_guide_disabled"] = !*body.Enable
+	dic["official_guide_enabled"] = *body.Enable
 	if err := config.Write(dic); err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
 		return

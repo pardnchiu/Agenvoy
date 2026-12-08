@@ -29,8 +29,8 @@ func registWriteTodo() {
 		AlwaysAllow: true,
 		Concurrent:  true,
 		Description: `Shows the user a live task checklist; it records progress and runs nothing.
-Use for "analyze ...", "research ...", "investigate ...", "compare ...", "evaluate ...", "summarize all ...", a weekly report or a pre-market brief, and any answer that takes more than one round of tool calls: call it before the first tool call, or as soon as a running task grows past one round; N fanned-out searches or subagents are N steps.
-Smalltalk, or one lookup answered straight from one call → skip it.`,
+Use for analysis that gathers data across several sources or rounds before concluding ("analyze ...", "research ...", "compare ...", "evaluate ...", a weekly report or a pre-market brief), or an active Skill that spells out multiple steps: call it before the first tool call; N fanned-out searches or subagents are N steps.
+Smalltalk, a lookup, and direct work (fix, edit, build, run commands) of any length → skip it.`,
 		Parameters: map[string]any{
 			"type": "object",
 			"properties": map[string]any{

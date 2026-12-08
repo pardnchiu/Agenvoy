@@ -28,7 +28,7 @@ type Config struct {
 	TTSModel         string            `json:"tts_model"`
 	AdminChannel     string            `json:"admin_channel"`
 	OutputDir        string            `json:"output_dir"`
-	OfficialGuideOff bool              `json:"official_guide_disabled"`
+	OfficialGuideOn  bool              `json:"official_guide_enabled"`
 	CommandNetOff    bool              `json:"command_network_disabled"`
 	HookNetOff       bool              `json:"hook_network_disabled"`
 	LANAccess        bool              `json:"lan_access_enabled"`

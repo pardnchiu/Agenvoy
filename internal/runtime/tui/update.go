@@ -745,6 +745,9 @@ func (t TUI) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		next, cmd := t.openScheduleRemoveConfirm(msg.kind, msg.skill)
 		return next, cmd
 
+	case BackgroundLogPick:
+		return t.openBackgroundLog(msg)
+
 	case BackgroundCancelPick:
 		if len(msg.legs) == 0 {
 			return t, nil

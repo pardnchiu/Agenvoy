@@ -42,13 +42,13 @@ func (t TUI) openConfig(focus string) TUI {
 	if startup.State() {
 		startupValue = okayStyle.Render("enable")
 	}
-	officialValue := okayStyle.Render("enable")
+	officialValue := hintStyle.Render("disable")
 	cmdNetValue := okayStyle.Render("enable")
 	hookNetValue := okayStyle.Render("enable")
 	lanValue := hintStyle.Render("disable")
 	if cfg, err := config.Load(); err == nil {
-		if cfg.OfficialGuideOff {
-			officialValue = hintStyle.Render("disable")
+		if cfg.OfficialGuideOn {
+			officialValue = okayStyle.Render("enable")
 		}
 		if cfg.CommandNetOff {
 			cmdNetValue = hintStyle.Render("disable")
@@ -164,7 +164,7 @@ func (t TUI) toggleOfficialGuide() (TUI, tea.Cmd) {
 	if err != nil {
 		return t, notice(msgError(fmt.Sprintf("official-guide: %v", err)) + "\n")
 	}
-	dic["official_guide_disabled"] = !cfg.OfficialGuideOff
+	dic["official_guide_enabled"] = !cfg.OfficialGuideOn
 	if err := config.Write(dic); err != nil {
 		return t, notice(msgError(fmt.Sprintf("official-guide: %v", err)) + "\n")
 	}
