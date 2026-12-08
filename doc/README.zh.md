@@ -31,6 +31,22 @@
 > [!NOTE]
 > 自 v1.6.4 起，WebUI 與 TUI 主要以 LLM 輔助生成，開發者本人專注於 harness 核心。
 
+## 基準測試
+
+同一個模型、不同 harness，跑 3 題 [Terminal-Bench](https://www.tbench.ai/)（`fix-git`、`prove-plus-comm`、`cobol-modernization`），透過 [harbor](https://github.com/harbor-framework/harbor) 執行，reasoning `medium`，每題一次。所有 harness 都解出 3/3；下表為合計，各欄最低值為粗體。
+
+| Harness | `claude-opus-5-5` 時間 | `claude-opus-5-5` 花費 | `gpt-6.2-sol` 時間 | `gpt-6.2-sol` 花費 |
+|---|--:|--:|--:|--:|
+| Claude Code / Codex | 7:31 | $0.96 | **3:45** | $0.39 |
+| **Agenvoy** | **4:24** | $0.79 | 3:57 | $0.22 |
+| pi | 6:24 | **$0.65** | 3:50 | **$0.16** |
+| opencode | 17:23 | $0.89 | 7:02 | $0.36 |
+
+<p align="center">
+  <img src="./benchmark-claude-opus-5-5.svg" alt="Claude Code、Agenvoy、pi、opencode 在 claude-opus-5-5 的比較" width="49%">
+  <img src="./benchmark-gpt-6.2-sol.svg" alt="Codex、Agenvoy、pi、opencode 在 gpt-6.2-sol 的比較" width="49%">
+</p>
+
 ## 快速開始
 
 1. **安裝**（macOS／Linux；Windows 請在 WSL 裡執行；Android 請在內建 Terminal 或 Termux 的 Ubuntu 裡執行，見下方）：
@@ -313,35 +329,6 @@ OpenClaw、Hermes Agent、DeepSeek Harness 與 pi 是 TypeScript 或 Python 專�
   </a>
 </p>
 
-v1.3.4 介面改版前後的比較（old / new、淺色 / 深色）請見 [Web UI 介面差異比較](diff/README.zh.md)。
-
-## 供應商
-
-11 家模型供應商共用統一介面，另可接任意數量的 OpenAI 相容端點。Claude Code、Codex、Copilot、Grok Build、Antigravity 等訂閱可直接用既有方案登入，不必另買 API key。
-
-| 供應商 | 模型／驗證方式 |
-| :-- | :-- |
-| Anthropic | Opus · Sonnet · Claude Code |
-| OpenAI | GPT-5.x · Codex OAuth |
-| Gemini | Pro · Flash · Antigravity |
-| GitHub Copilot | GitHub OAuth |
-| NVIDIA NIM | NIM API |
-| xAI Grok | API 金鑰（`xai`）· Grok Build OAuth（`grok`）· 可直接搜尋 X |
-| DeepSeek | Flash · Pro |
-| Mistral | API 金鑰 |
-| Ollama Cloud | API 金鑰 |
-| OpenRouter | 200+ 模型 |
-| Cloudflare | Workers AI |
-| ＋OpenAI 相容端點 | Ollama · LM Studio · vLLM 或自架 |
-
-## 在終端機執行單次 prompt
-
-```bash
-agen -p "摘要今天的 commit" --stream
-```
-
-`agen -p` 在自己的程序內執行一則 prompt 並印出回覆，預設唯讀且留在沙箱；加上 `--allow-edit` 允許寫入、`--skip-sandbox` 允許離開 `$HOME`。`--skip-sandbox` 非常危險：不經確認即可使用 `sudo` 與 `$HOME` 外路徑。它只存在於命令列，`/v1/send` 無法關閉沙箱。完整旗標見[文件](doc.zh.md#單次執行)。
-
 ## 建議的模型設定
 
 > [!NOTE]
@@ -360,15 +347,6 @@ agen -p "摘要今天的 commit" --stream
    - SuperGrok（$30／月）
 
 2. **強力推薦：**以 TypeSafe 的 Jev 作為 decision model：在 [TypeSafe Console](https://console.typesafe.ai/keys) 建立金鑰，以 `/model add` → **API Key** → **TypeSafe** 加入，再到 `/model` → **decision** 選 `typesafe@jev-latest`。它只依輸入 token 計費（每十億 $42，輸出不收費，依 2026-11-11 [TypeSafe 模型頁](https://docs.typesafe.ai/models)），能把無關的 skill、記憶條目、搜尋結果、網頁樣板，以及無關的檔案與歷史讀取擋在每輪 context 之外；作者本機實測有 95.8% 的 skill 條目不必放進 turn context。設定步驟與實測數據見[新手入門](https://agenvoy.com/zh/quickstart-decision)；網頁與檔案篩選的實測見 [fetch_page](decision/fetchPage.zh.md)、[read_files](decision/readFiles.zh.md)。
-
-## 適合誰使用
-
-如果你希望 AI 不只回覆，而是能在你掌握的環境中完成工作，Agenvoy 適合你：
-
-- 想把研究、檔案處理、例行回報轉成可重用自動化流程的人
-- 想自架 AI Agent，同時保有本機資料與沙箱安全邊界的開發者
-- 想讓 Claude Code、Codex 與其他 Agent 共用工具、避免重複建置的團隊
-- 需要透過 Web、Telegram 或 Discord 私下存取本機 Agent 的技術工作者
 
 ## 被驗證的設計
 
@@ -390,21 +368,6 @@ agen -p "摘要今天的 commit" --stream
 | 2026-06-03 [ask_user interruption async resume](https://github.com/agenvoy/Agenvoy/commit/137b322243)<br>2026-06-04 [preserve in-progress action memory across interruptions](https://github.com/agenvoy/Agenvoy/commit/a6b5e98f39)<br>2026-06-29 [pending task resume](https://github.com/agenvoy/Agenvoy/commit/757493e53b)<br>2026-07-03 [write_todo checklist flow](https://github.com/agenvoy/Agenvoy/commit/3b7c69cd05) | 長任務定點恢復 | 2026-08-04 [pi harness v2 in-memory storage](https://github.com/earendil-works/pi/commit/1d0c974713)<br> 2026-08-05 [pi indexed harness recovery queries](https://github.com/earendil-works/pi/commit/591f22a618)<br>2026-08-05 [pi validate harness recovery record logs](https://github.com/earendil-works/pi/commit/a5953d2e15)<br>2026-08-05 [pi harness v2 jsonl backend](https://github.com/earendil-works/pi/commit/651d5d6a53)<br>2026-08-06 [pi atomic writes + torn-tail truncation](https://github.com/earendil-works/pi/commit/a838c069e6)<br>2026-08-14 [pi AgentHarness R3 generation recovery](https://github.com/earendil-works/pi/commit/a606448360)<br>2026-08-14 [pi AgentHarness R4 tool execution](https://github.com/earendil-works/pi/commit/d411d7b05e) |
 
 </details>
-
-## 文件
-
-完整文件請見 **[agenvoy.com](https://agenvoy.com/)**
-
-- [Getting Started](https://agenvoy.com/zh/quickstart-install)
-- [Sessions & Agents](https://agenvoy.com/sessions)
-- [Providers](https://agenvoy.com/providers)
-- [Built-in Tools](https://agenvoy.com/built-in-tools-overview)
-- [MCP Server](https://agenvoy.com/mcp-server)
-- [MCP Client](https://agenvoy.com/mcp-client)
-- [Memory System](https://agenvoy.com/memory-system-overview)
-- [Skill System](https://agenvoy.com/skill-basics)
-- [Sandbox](https://agenvoy.com/sandbox-overview)
-- [Architecture](https://agenvoy.com/architecture)
 
 ## License
 
