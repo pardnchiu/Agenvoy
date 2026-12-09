@@ -95,7 +95,7 @@ func startBackgroundCommand(ctx context.Context, e *tooltypes.Executor, argv, bi
 	if err != nil {
 		return "", err
 	}
-	return fmt.Sprintf("background command %s started. Keep working; its output arrives in this task while it is open, including output lines that hit an error keyword while the command keeps running. If this task ends first, the group runs its objective and next step on its own once every leg finishes. Live output is appended to %s until the command ends (then the file is removed): when asked how far it got, read its tail with read_files before answering.", id, filesystem.BackgroundLogPath(e.SessionID, id)), nil
+	return fmt.Sprintf("background command %s started. Keep working; its output arrives in this task while it is open, including output lines that hit an error keyword while the command keeps running. If this task ends first, the group runs its objective and next step on its own once every leg finishes. Live output is appended to %s, then the follow-up's activity, until its result is delivered (then the file is removed): when asked how far it got, read its tail with read_files before answering.", id, filesystem.BackgroundLogPath(e.SessionID, id)), nil
 }
 
 const tailHeadroom = 1 << 10

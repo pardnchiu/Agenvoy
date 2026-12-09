@@ -12,6 +12,7 @@ import (
 
 	agenttypes "github.com/pardnchiu/agenvoy/internal/agents/types"
 	"github.com/pardnchiu/agenvoy/internal/runtime"
+	"github.com/pardnchiu/agenvoy/internal/tools/interactive"
 	"github.com/pardnchiu/agenvoy/internal/utils"
 )
 
@@ -545,6 +546,9 @@ func renderAgentEvent(ev agenttypes.Event, sessionLabel, cwd string, width int, 
 		text := strings.TrimSpace(ev.Text)
 		if text == "" {
 			return "", false
+		}
+		if summary, ok := strings.CutPrefix(text, interactive.BACKGROUND_SUMMARY_PREFIX); ok {
+			return okayStyle.Render("⏺ ") + summary, true
 		}
 		return hintStyle.Render("❯ ") + okayStyle.Render(text), true
 

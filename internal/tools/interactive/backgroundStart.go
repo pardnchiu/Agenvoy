@@ -82,7 +82,7 @@ func StartBackground(ctx context.Context, sessionID, taskHash, group, workDir st
 	go func() {
 		defer ReleaseBackgroundSlot(sessionID)
 		defer cancel()
-		defer removeLog()
+		defer logFile.Close()
 		result := "failed: background task ended without a result"
 		defer func() {
 			if r := recover(); r != nil {

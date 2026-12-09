@@ -2,6 +2,7 @@ package tui
 
 import (
 	"fmt"
+	"slices"
 	"strconv"
 	"time"
 
@@ -12,7 +13,7 @@ import (
 )
 
 func backgroundCancelPopup(sessionID string) *Popup {
-	legs := interactive.ListRunningBackground(sessionID)
+	legs := slices.DeleteFunc(interactive.ListRunningBackground(sessionID), func(leg interactive.RunningLeg) bool { return leg.FollowUp })
 	if len(legs) == 0 {
 		return nil
 	}

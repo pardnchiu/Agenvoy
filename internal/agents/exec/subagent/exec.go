@@ -224,7 +224,7 @@ func Exec(ctx context.Context, task, sessionID, modelName, reasoning, systemProm
 	for ev := range events {
 		pubsub.Pub(sessID, ev)
 		sendEvent(parentEvents, displayName, ev)
-		writeBackgroundLog(bgLog, ev)
+		WriteBackgroundLog(bgLog, ev)
 
 		switch ev.Type {
 		case agentstypes.EventAgentResult:
