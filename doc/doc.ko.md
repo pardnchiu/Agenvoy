@@ -70,11 +70,11 @@ make build
 agen
 ```
 
-`make build`는 바이너리를 `/usr/local/bin/agen`에 설치하고(그래서 `sudo` 프롬프트가 표시됩니다) 번들 skill을 갱신하여 `~/.config/agenvoy/skills/.system`을 `extensions/skills`의 내용으로 교체합니다. Script tool에는 번들 사본이 없으며, `~/.config/agenvoy/tools`에서만 로드되고 작업 디렉터리에서는 절대 로드되지 않습니다.
+`make build`는 바이너리를 `~/.local/bin/agen`에 설치하고(`sudo`가 필요 없습니다) 번들 skill을 갱신하여 `~/.config/agenvoy/skills/.system`을 `extensions/skills`의 내용으로 교체합니다. Script tool에는 번들 사본이 없으며, `~/.config/agenvoy/tools`에서만 로드되고 작업 디렉터리에서는 절대 로드되지 않습니다.
 
 | 타깃 | 동작 |
 | --- | --- |
-| `make build` | 빌드(`HEAD`가 정확히 하나의 tag 위에 있으면 그 tag, 아니면 `(dev)`가 버전), `/usr/local/bin/agen`에 설치, 번들 skill 갱신 |
+| `make build` | 빌드(`HEAD`가 정확히 하나의 tag 위에 있으면 그 tag, 아니면 `(dev)`가 버전), `~/.local/bin/agen`에 설치, 번들 skill 갱신 |
 | `make build ENABLE_LAN=1` | `make build`와 동일하되 LAN 접근을 포함해 컴파일(build tag `lan`). 기본 빌드는 API를 LAN에 열 수 없음 |
 | `make app` | `stop` → `build` → TUI 실행 |
 | `make dev` | `stop` → `build` → `page/`를 디스크에서 제공(`AGENVOY_PAGE_DIR`)하며 TUI 실행. 프런트엔드 수정 시 재빌드 불필요 |

@@ -70,11 +70,11 @@ make build
 agen
 ```
 
-`make build` 會將二進位檔安裝至 `/usr/local/bin/agen`（因此需要 `sudo`），並以 `extensions/skills` 的內容重建 `~/.config/agenvoy/skills/.system`。script 工具沒有內建副本，只從 `~/.config/agenvoy/tools` 載入，不讀工作目錄。
+`make build` 會將二進位檔安裝至 `~/.local/bin/agen`（不需要 `sudo`），並以 `extensions/skills` 的內容重建 `~/.config/agenvoy/skills/.system`。script 工具沒有內建副本，只從 `~/.config/agenvoy/tools` 載入，不讀工作目錄。
 
 | Target                                  | 作用                                                                          |
 | --------------------------------------- | ----------------------------------------------------------------------------- |
-| `make build`                            | 建置（`HEAD` 剛好落在 tag 上時以該 tag 為版本，否則為 `(dev)`）、安裝到 `/usr/local/bin/agen`、更新內建 skill |
+| `make build`                            | 建置（`HEAD` 剛好落在 tag 上時以該 tag 為版本，否則為 `(dev)`）、安裝到 `~/.local/bin/agen`、更新內建 skill |
 | `make build ENABLE_LAN=1`               | 同 `make build`，另編進 LAN access（build tag `lan`）；預設 build 無法對區網開放 API |
 | `make app`                              | `stop` → `build` → 啟動 TUI                                                   |
 | `make dev`                              | `stop` → `build` → 啟動 TUI，`page/` 直接讀磁碟（`AGENVOY_PAGE_DIR`），前端改動免重建 |

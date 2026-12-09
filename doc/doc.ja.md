@@ -70,11 +70,11 @@ make build
 agen
 ```
 
-`make build` はバイナリを `/usr/local/bin/agen` にインストールし（そのため `sudo` のプロンプトが出ます）、同梱 skill を更新して `~/.config/agenvoy/skills/.system` を `extensions/skills` の内容で置き換えます。script tool には同梱版がなく、`~/.config/agenvoy/tools` からのみ読み込まれ、作業ディレクトリからは読み込まれません。
+`make build` はバイナリを `~/.local/bin/agen` にインストールし（`sudo` は不要です）、同梱 skill を更新して `~/.config/agenvoy/skills/.system` を `extensions/skills` の内容で置き換えます。script tool には同梱版がなく、`~/.config/agenvoy/tools` からのみ読み込まれ、作業ディレクトリからは読み込まれません。
 
 | ターゲット                              | 内容                                                                                                      |
 | --------------------------------------- | --------------------------------------------------------------------------------------------------------- |
-| `make build`                            | ビルド（`HEAD` がちょうどタグ上にあればそのタグ、そうでなければ `(dev)` をバージョンとする）、`/usr/local/bin/agen` へのインストール、同梱 skill の更新 |
+| `make build`                            | ビルド（`HEAD` がちょうどタグ上にあればそのタグ、そうでなければ `(dev)` をバージョンとする）、`~/.local/bin/agen` へのインストール、同梱 skill の更新 |
 | `make build ENABLE_LAN=1`               | `make build` と同じだが、LAN アクセスを組み込む（build tag `lan`）。デフォルトのビルドでは API を LAN に公開できない |
 | `make app`                              | `stop` → `build` → TUI を起動                                                                             |
 | `make dev`                              | `stop` → `build` → `page/` をディスクから配信（`AGENVOY_PAGE_DIR`）して TUI を起動。フロントエンドの編集に再ビルド不要 |

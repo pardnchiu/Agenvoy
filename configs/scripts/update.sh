@@ -13,7 +13,7 @@
 set -euo pipefail
 
 REPO="pardnchiu/Agenvoy"
-BIN_DIR="/usr/local/bin"
+BIN_DIR="${HOME}/.local/bin"
 AGENVOY_DIR="${HOME}/.config/agenvoy"
 SKILLS_DIR="${AGENVOY_DIR}/skills/.system"
 TOOLS_DIR="${AGENVOY_DIR}/tools/.system"
@@ -116,7 +116,7 @@ ensure_sudo() {
   command -v sudo >/dev/null 2>&1 || return 1
   sudo -n true 2>/dev/null && return 0
   if have_tty; then
-    warn "Need sudo to install into ${BIN_DIR}"
+    warn "Need sudo to install system packages"
     sudo -v </dev/tty >/dev/tty 2>/dev/tty && return 0
   fi
   return 1
@@ -353,24 +353,26 @@ stop_daemon_and_verify() {
 }
 
 # `command -v agen` succeeding proves nothing: a stale copy earlier on PATH
-# (~/.local/bin, brew) answers the same way and the user keeps running the old
+# (/usr/local/bin, brew) answers the same way and the user keeps running the old
 # binary while the updater reports success.
 verify_path_resolution() {
   hash -r 2>/dev/null || true
   local resolved
   resolved="$(command -v agen 2>/dev/null || true)"
   if [ -z "$resolved" ]; then
-    warn "${BIN_DIR} is not on PATH; run ${BIN_DIR}/agen directly or add it to PATH"
+    warn "${BIN_DIR} is not on PATH; add it with: echo 'export PATH=\"\$HOME/.local/bin:\$PATH\"' >> ~/.zshrc (or ~/.bashrc), then open a new shell"
   elif [ "$resolved" != "${BIN_DIR}/agen" ]; then
     warn "Another agen shadows the new install: $resolved (new binary is at ${BIN_DIR}/agen)"
+  fi
+  if [ -e /usr/local/bin/agen ]; then
+    warn "An older agen is still at /usr/local/bin/agen; remove it with: sudo rm /usr/local/bin/agen"
   fi
 }
 
 install_release() {
-  ensure_sudo || die "$(sudo_unavailable_reason)"
   log "Installing binary to ${BIN_DIR}"
-  $SUDO mkdir -p "$BIN_DIR"
-  $SUDO install -m 0755 "${TMP_DIR}/agen" "${BIN_DIR}/agen"
+  mkdir -p "$BIN_DIR"
+  install -m 0755 "${TMP_DIR}/agen" "${BIN_DIR}/agen"
   [ -x "${BIN_DIR}/agen" ] || die "Install failed: ${BIN_DIR}/agen is missing"
 
   # Wipe before copy: cp -R only overwrites same-named entries, so a skill
