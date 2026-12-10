@@ -617,11 +617,13 @@ func Execute(ctx context.Context, data ExecuteMeta, session *agenttypes.Session,
 				slog.String("error", err.Error()),
 				slog.Bool("timeout", isTimeout))
 
-			if isTimeout && timeoutRetryCount < configs.MAX_RETRY_TIMES {
+			dropped := isConnectionDropped(err)
+			if (isTimeout || dropped) && timeoutRetryCount < configs.MAX_RETRY_TIMES {
 				timeoutRetryCount++
-				slog.Debug("data.Agent.Send timed out, retrying same model",
+				slog.Debug("data.Agent.Send timed out or connection dropped, retrying same model",
 					slog.String("session", session.ID),
 					slog.String("name", modelName),
+					slog.Bool("dropped", dropped),
 					slog.Int("attempt", timeoutRetryCount+1))
 				select {
 				case <-execCtx.Done():
@@ -751,7 +753,6 @@ func Execute(ctx context.Context, data ExecuteMeta, session *agenttypes.Session,
 		} else {
 			emitReasoning(events, choice.Message.ReasoningContent, &shownReasoning)
 		}
-		choice.Message.ReasoningContent = ""
 
 		if len(choice.Message.ToolCalls) > 0 {
 			emptyCount = 0

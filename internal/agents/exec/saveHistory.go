@@ -67,6 +67,7 @@ func writeSessionHistEntry(ctx context.Context, sessionID string, msg go_llm_rou
 	if !torii.HasEmbedder() {
 		return
 	}
+	msg.ReasoningContent = ""
 	if content, ok := msg.Content.(string); ok {
 		msg.Content = configs.MESSAGE_PREFIX_REGEX.ReplaceAllString(content, "")
 	}

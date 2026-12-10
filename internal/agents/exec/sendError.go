@@ -3,7 +3,9 @@ package exec
 import (
 	"context"
 	"errors"
+	"io"
 	"strings"
+	"syscall"
 
 	go_llm_router "github.com/pardnchiu/go-llm-router/core"
 )
@@ -26,6 +28,16 @@ func isSendTimeoutError(err error, sendCtxErr error) bool {
 		return true
 	}
 	return false
+}
+
+func isConnectionDropped(err error) bool {
+	if errors.Is(err, syscall.ECONNRESET) || errors.Is(err, syscall.EPIPE) || errors.Is(err, io.ErrUnexpectedEOF) {
+		return true
+	}
+	s := err.Error()
+	return strings.Contains(s, "connection reset by peer") ||
+		strings.Contains(s, "broken pipe") ||
+		strings.Contains(s, "unexpected EOF")
 }
 
 func isReasoningRejected(err error) bool {
