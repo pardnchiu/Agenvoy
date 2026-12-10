@@ -33,18 +33,24 @@
 
 ## ベンチマーク
 
-同じモデル・異なるハーネスで、[Terminal-Bench](https://www.tbench.ai/) の 3 タスク（`fix-git`、`prove-plus-comm`、`cobol-modernization`）を [harbor](https://github.com/harbor-framework/harbor) 経由で実行しました。reasoning は `medium`、各タスク 1 回です。どのハーネスも 3/3 を解きました。下表は合計で、各列の最小値を太字にしています。
+同じモデル・異なるハーネスで、[Terminal-Bench](https://www.tbench.ai/) の 4 タスク（`fix-git`、`prove-plus-comm`、`cobol-modernization`、`overfull-hbox`）を [harbor](https://github.com/harbor-framework/harbor) 経由で各 3 回（ハーネスごとに計 12 回）実行しました。reasoning は `claude-opus-5-5` と `gpt-6.2-sol` が `medium`、`deepseek-flash`（DeepSeek 公式 API）が `low` です。`deepseek-flash` での pi（11/12）と opencode（10/12）を除き、どのハーネスも 12/12 を解きました。下表は 1 回あたりの平均（時間 / コスト）で、最小値を太字にしています。Claude Code と Codex は自社モデルと `deepseek-flash` のみで実行しました。
 
-| ハーネス | `claude-opus-5-5` 時間 | `claude-opus-5-5` コスト | `gpt-6.2-sol` 時間 | `gpt-6.2-sol` コスト |
-|---|--:|--:|--:|--:|
-| Claude Code / Codex | 7:31 | $0.96 | **3:45** | $0.39 |
-| **Agenvoy** | **4:24** | $0.79 | 3:57 | $0.22 |
-| pi | 6:24 | **$0.65** | 3:50 | **$0.16** |
-| opencode | 17:23 | $0.89 | 7:02 | $0.36 |
+| ハーネス | `claude-opus-5-5` | `gpt-6.2-sol` | `deepseek-flash` |
+| --- | --: | --: | --: |
+| Claude Code | 1:53 / $0.2856 | — | 2:28 / $0.0238 |
+| Codex | — | 0:59 / $0.1229 | 1:57 / $0.0162 |
+| **Agenvoy** | <mark>1:21</mark> / $0.2153 | <mark>0:40</mark> / <mark>$0.0561</mark> | <mark>1:03</mark> / <mark>$0.0068</mark> |
+| pi | 1:45 / <mark>$0.2065</mark> | 0:56 / $0.0562 | 1:20 / $0.0129 |
+| opencode | 2:28 / $0.2892 | 1:36 / $0.1082 | 2:26 / $0.0105 |
 
 <p align="center">
-  <img src="./benchmark-claude-opus-5-5.svg" alt="claude-opus-5-5 での Claude Code・Agenvoy・pi・opencode の比較" width="49%">
-  <img src="./benchmark-gpt-6.2-sol.svg" alt="gpt-6.2-sol での Codex・Agenvoy・pi・opencode の比較" width="49%">
+  <img src="./benchmark-claude-opus-5-5.svg" alt="claude-opus-5-5 での Claude Code・Agenvoy・pi・opencode の比較" width="100%">
+</p>
+<p align="center">
+  <img src="./benchmark-gpt-6.2-sol.svg" alt="gpt-6.2-sol での Codex・Agenvoy・pi・opencode の比較" width="100%">
+</p>
+<p align="center">
+  <img src="./benchmark-deepseek-flash.svg" alt="deepseek-flash での Claude Code・Codex・Agenvoy・pi・opencode の比較" width="100%">
 </p>
 
 ## クイックスタート

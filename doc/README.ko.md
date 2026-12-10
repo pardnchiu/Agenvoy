@@ -33,18 +33,24 @@
 
 ## 벤치마크
 
-같은 모델, 다른 하네스로 [Terminal-Bench](https://www.tbench.ai/) 과제 3개(`fix-git`, `prove-plus-comm`, `cobol-modernization`)를 [harbor](https://github.com/harbor-framework/harbor)로 실행했습니다. reasoning은 `medium`, 과제당 1회입니다. 모든 하네스가 3/3을 풀었으며, 아래 표는 합계이고 각 열의 최솟값은 굵게 표시했습니다.
+같은 모델, 다른 하네스로 [Terminal-Bench](https://www.tbench.ai/) 과제 4개(`fix-git`, `prove-plus-comm`, `cobol-modernization`, `overfull-hbox`)를 [harbor](https://github.com/harbor-framework/harbor)로 과제당 3회(하네스당 총 12회) 실행했습니다. reasoning은 `claude-opus-5-5`와 `gpt-6.2-sol`이 `medium`, `deepseek-flash`(DeepSeek 공식 API)가 `low`입니다. `deepseek-flash`의 pi(11/12)와 opencode(10/12)를 제외한 모든 하네스가 12/12를 풀었습니다. 아래 표는 1회당 평균(시간 / 비용)이며 최솟값은 굵게 표시했습니다. Claude Code와 Codex는 자사 모델과 `deepseek-flash`에서만 실행했습니다.
 
-| 하네스 | `claude-opus-5-5` 시간 | `claude-opus-5-5` 비용 | `gpt-6.2-sol` 시간 | `gpt-6.2-sol` 비용 |
-|---|--:|--:|--:|--:|
-| Claude Code / Codex | 7:31 | $0.96 | **3:45** | $0.39 |
-| **Agenvoy** | **4:24** | $0.79 | 3:57 | $0.22 |
-| pi | 6:24 | **$0.65** | 3:50 | **$0.16** |
-| opencode | 17:23 | $0.89 | 7:02 | $0.36 |
+| 하네스 | `claude-opus-5-5` | `gpt-6.2-sol` | `deepseek-flash` |
+| --- | --: | --: | --: |
+| Claude Code | 1:53 / $0.2856 | — | 2:28 / $0.0238 |
+| Codex | — | 0:59 / $0.1229 | 1:57 / $0.0162 |
+| **Agenvoy** | <mark>1:21</mark> / $0.2153 | <mark>0:40</mark> / <mark>$0.0561</mark> | <mark>1:03</mark> / <mark>$0.0068</mark> |
+| pi | 1:45 / <mark>$0.2065</mark> | 0:56 / $0.0562 | 1:20 / $0.0129 |
+| opencode | 2:28 / $0.2892 | 1:36 / $0.1082 | 2:26 / $0.0105 |
 
 <p align="center">
-  <img src="./benchmark-claude-opus-5-5.svg" alt="claude-opus-5-5에서 Claude Code, Agenvoy, pi, opencode 비교" width="49%">
-  <img src="./benchmark-gpt-6.2-sol.svg" alt="gpt-6.2-sol에서 Codex, Agenvoy, pi, opencode 비교" width="49%">
+  <img src="./benchmark-claude-opus-5-5.svg" alt="claude-opus-5-5에서 Claude Code, Agenvoy, pi, opencode 비교" width="100%">
+</p>
+<p align="center">
+  <img src="./benchmark-gpt-6.2-sol.svg" alt="gpt-6.2-sol에서 Codex, Agenvoy, pi, opencode 비교" width="100%">
+</p>
+<p align="center">
+  <img src="./benchmark-deepseek-flash.svg" alt="deepseek-flash에서 Claude Code, Codex, Agenvoy, pi, opencode 비교" width="100%">
 </p>
 
 ## 빠른 시작
