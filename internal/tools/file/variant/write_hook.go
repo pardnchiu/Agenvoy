@@ -16,7 +16,7 @@ func registWriteHook() {
 	toolregister.Regist(toolregister.Def{
 		Name: "write_hook",
 		Description: `Edits a hook script under the hooks directory: create or rewrite it (write), replace a string inside the installed one (patch), or trash the installed one (remove); returns the affected path, and after write or patch also valid or every format issue found.
-Use for "block X before sending", "stop when tokens exceed N", "notify me when a task finishes", "change / delete that hook" — read read_guides(topics=['hook_generate']) first; patch and remove need an installed hook, read with read_files from ~/.config/agenvoy/hooks/<state>.py or .js; write and patch end with valid or every issue, so fix what it lists with patch until valid, then test_script on the hook file.
+Use for "block X before sending", "stop when tokens exceed N", "notify me when a task finishes", "change / delete that hook" — read read_guides(topics=['hook_generate']) first; patch and remove need an installed hook, read with read_files from ~/.config/agenvoy/hooks/<state>.py or .js; once valid, test_script on the hook file.
 Skills → write_skill; script tools → write_tool; any other file → write_file.`,
 		Parameters: map[string]any{
 			"type": "object",

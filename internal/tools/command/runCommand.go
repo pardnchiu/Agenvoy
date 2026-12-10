@@ -30,6 +30,8 @@ import (
 	"github.com/pardnchiu/agenvoy/internal/utils/secret"
 )
 
+var BARE_ONLY_COMMANDS = map[string]bool{"sh": true, "bash": true, "sudo": true, "su": true, "rm": true, "cd": true, "open": true}
+
 func deniedCommandErr(binary string) error {
 	return msg.New(msg.Denied, "run_command", "%s is on denied_command and can never run; it cannot be approved and retrying changes nothing", binary)
 }
@@ -59,7 +61,7 @@ func sudoArgv(argv []string) ([]string, error) {
 
 var errOpenCommand = msg.New(msg.Denied, "open", "the sandbox has no route to the app-launch service (error -54); call open_file with the file path or URL instead")
 
-const systemPackageRoute = "a system package → the package manager named on the Host OS line: argv ['sudo', '<manager>', ...] (e.g. ['sudo', 'apt-get', 'install', '-y', '<pkg>']), or ['brew', 'install', '<pkg>'] with sandbox: false and never sudo; only when Host OS names none, find it with command -v"
+const systemPackageRoute = "a system package → Host OS's package manager: argv ['sudo', '<manager>', ...] (e.g. ['sudo', 'apt-get', 'install', '-y', '<pkg>']), or ['brew', 'install', '<pkg>'] with sandbox: false, never sudo; only when Host OS names none, check with command -v"
 
 func runCommand(ctx context.Context, e *tooltypes.Executor, argv, writePaths []string, network, unsandboxed bool, background *backgroundSpec) (string, error) {
 	if len(argv) == 0 {
@@ -73,7 +75,7 @@ func runCommand(ctx context.Context, e *tooltypes.Executor, argv, writePaths []s
 	binary := filepath.Base(argv[0])
 	denied := filesystem.DeniedCommand
 
-	if binary != argv[0] {
+	if binary != argv[0] && BARE_ONLY_COMMANDS[binary] {
 		return "", msg.New(msg.Invalid, "run_command", "%q must be a bare command name (%q), not a path", argv[0], binary)
 	}
 

@@ -43,7 +43,7 @@ func validateShellScript(script string, denied []string) error {
 			return false
 		}
 		base := filepath.Base(bin)
-		if bin != base {
+		if bin != base && BARE_ONLY_COMMANDS[base] {
 			bad = msg.New(msg.Invalid, "sh -c", "%q must be a bare command name (%q), not a path", bin, base)
 			return false
 		}

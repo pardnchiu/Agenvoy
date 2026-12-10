@@ -16,14 +16,14 @@ func registEditTool() {
 		Name: "write_tool",
 		Description: `Edits a script tool's files (tool.json schema, script.py runtime): create or overwrite one (write), replace a string inside one (patch), or trash the whole tool (remove); returns the affected path, and after write or patch also valid or every format issue found.
 Use for "build a tool for this", "fix this tool", "this tool is broken", "delete that tool", and for patch_tool / remove_tool.
-Finding an existing tool → find_tools; building a new tool → read_guides(topics=['tool_generate']) first; write and patch end with valid or every issue, so fix what it lists until valid, then test_script on script.py before calling it; skill files → write_skill; hooks → write_hook; any other file → write_file.`,
+Finding an existing tool → find_tools; building a new tool → read_guides(topics=['tool_generate']) first; once valid, test_script on script.py before calling it; skill files → write_skill; hooks → write_hook; any other file → write_file.`,
 		Parameters: map[string]any{
 			"type": "object",
 			"properties": map[string]any{
 				"mode": map[string]any{
 					"type":        "string",
 					"enum":        []string{"write", "patch", "remove"},
-					"description": "write: a first version or a full replacement of one file. patch: fixing an existing tool, e.g. after test_script failed or the format check listed issues. remove: moves the whole tool directory to .Trash. write and patch then check the tool directory: tool.json is valid JSON with only known keys, name is snake_case and equals the directory, description is present and at most 1024 characters, parameters is a sound JSON Schema with every required entry in properties, and script.py exists; each issue names the field and the rule it breaks (e.g. parameters.required lists \"city\", which is not in parameters.properties), so fix every one yourself until valid, without asking the user; right after the first of the two writes, the other file is listed as missing. Omitted: content → write, old_string → patch; remove is never inferred.",
+					"description": "write: a first version or a full replacement of one file. patch: fixing an existing tool, e.g. after test_script failed or the format check listed issues. remove: moves the whole tool directory to .Trash. write and patch then check tool.json (known keys, snake_case name equal to the directory, description ≤ 1024 characters, a sound JSON Schema) and that script.py exists; each issue names the field and rule it breaks (e.g. parameters.required lists \"city\", which is not in parameters.properties): fix every one yourself until valid, without asking the user. Right after the first of the two writes, the other file is listed as missing. Omitted: content → write, old_string → patch; remove is never inferred.",
 				},
 				"name": map[string]any{
 					"type":        "string",

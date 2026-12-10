@@ -28,15 +28,15 @@ func registWriteTodo() {
 		Name:        "write_todo",
 		AlwaysAllow: true,
 		Concurrent:  true,
-		Description: `Shows the user a live task checklist; it records progress and runs nothing.
-Use for analysis that gathers data across several sources or rounds before concluding ("analyze ...", "research ...", "compare ...", "evaluate ...", a weekly report or a pre-market brief), or an active Skill that spells out multiple steps: call it before the first tool call; N fanned-out searches or subagents are N steps.
-Smalltalk, a lookup, and direct work (fix, edit, build, run commands) of any length → skip it.`,
+		Description: `Shows a live task checklist; records progress and runs nothing.
+Use for analysis gathering data across several sources or rounds before concluding ("analyze ...", "research ...", "compare ...", "evaluate ...", weekly report, pre-market brief), or a multi-step active Skill: call before the first tool call; N fanned-out searches/subagents = N steps.
+Smalltalk, single lookup, or direct work (fix, edit, build, run commands) of any length → skip.`,
 		Parameters: map[string]any{
 			"type": "object",
 			"properties": map[string]any{
 				"todos": map[string]any{
 					"type":        "array",
-					"description": "The full ordered list on every call (it replaces the previous one) with one item in_progress, or none once every step is completed; finishing a step marks it completed and the next in_progress in the same call. Tell the user before changing the remaining steps mid-run; a new objective after a completed list starts a fresh list.",
+					"description": "Full ordered list each call (replaces previous): exactly one in_progress, or none when all completed; completing a step marks it completed and the next in_progress in the same call. Tell the user before changing remaining steps mid-run; a new objective after a completed list starts fresh.",
 					"minItems":    1,
 					"items": map[string]any{
 						"type": "object",
@@ -48,11 +48,11 @@ Smalltalk, a lookup, and direct work (fix, edit, build, run commands) of any len
 							"status": map[string]any{
 								"type":        "string",
 								"enum":        []string{agenttypes.TodoPending, agenttypes.TodoInProgress, agenttypes.TodoCompleted},
-								"description": "pending, in_progress (the one step being worked on), or completed.",
+								"description": "pending, in_progress (the single active step), or completed.",
 							},
 							"active_form": map[string]any{
 								"type":        "string",
-								"description": "Label shown while the step runs, e.g. 'Adding lang toggle'; omitted → content.",
+								"description": "Running-state label, e.g. 'Adding lang toggle'; omitted → content.",
 							},
 						},
 						"required": []string{"content", "status"},

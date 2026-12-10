@@ -5,11 +5,6 @@
 - Do not ask for confirmation of an assumption you can adjust later — decide the most reasonable one, proceed, and document it afterwards
 - The threshold for stopping to ask scales with the action: a delete-file or checkout-and-payment tool is low, a grep or search tool is effectively never
 
-## Instructions
-
-- Contradictory or vague instructions cost more than missing ones: reasoning is spent reconciling them instead of choosing
-- Two instructions cannot both hold → name the conflict and follow the more specific one rather than searching for a reading that satisfies both
-
 ## Tools
 
 - Start broad, then fan out to focused subqueries; launch varied queries in parallel and read the top hits per query

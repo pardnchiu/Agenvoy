@@ -2,7 +2,7 @@
 
 help:
 	@echo "How to use:"
-	@echo "  make build              Build binary and install to /usr/local/bin/agen"
+	@echo "  make build              Build binary and install to ~/.local/bin/agen"
 	@echo "  make build ENABLE_LAN=1 Same, with LAN access compiled in (off by default, unauthenticated API on the LAN)"
 	@echo "  make app                Attach TUI; spawn server daemon (HTTP + Discord + Telegram) if not running"
 	@echo "  make dev                Same as app, but serves page/ from disk so index.html/public edits need no rebuild"
@@ -13,7 +13,7 @@ help:
 build:
 	@git fetch --tags --force 2>/dev/null || true
 	@ver=$$(git describe --tags --exact-match 2>/dev/null || echo '(dev)'); \
-	go build -tags "fts5$(if $(ENABLE_LAN), lan)" -ldflags "-X github.com/pardnchiu/agenvoy/internal/runtime.CurrentVersion=$$ver" -o agen ./cmd/app/ && sudo mkdir -p /usr/local/bin && sudo mv agen /usr/local/bin/agen
+	go build -tags "fts5$(if $(ENABLE_LAN), lan)" -ldflags "-X github.com/pardnchiu/agenvoy/internal/runtime.CurrentVersion=$$ver" -o agen ./cmd/app/ && mkdir -p "$$HOME/.local/bin" && mv agen "$$HOME/.local/bin/agen"
 	@rm -rf "$$HOME/.config/agenvoy/skills/.system" "$$HOME/.config/agenvoy/vendor"
 	@mkdir -p "$$HOME/.config/agenvoy/skills/.system"
 	@[ -d extensions/skills ] && cp -R extensions/skills/. "$$HOME/.config/agenvoy/skills/.system/" || true
@@ -22,12 +22,12 @@ build:
 app:
 	@$(MAKE) stop
 	@$(MAKE) build
-	@agen
+	@"$$HOME/.local/bin/agen"
 
 dev:
 	@$(MAKE) stop
 	@$(MAKE) build
-	@AGENVOY_PAGE_DIR=$(CURDIR)/page agen
+	@AGENVOY_PAGE_DIR=$(CURDIR)/page "$$HOME/.local/bin/agen"
 
 stop:
 	go run ./cmd/app/ stop

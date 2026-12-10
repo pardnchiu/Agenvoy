@@ -70,11 +70,11 @@ make build
 agen
 ```
 
-`make build` installs the binary to `/usr/local/bin/agen` (hence the `sudo` prompt) and refreshes the bundled skills, replacing `~/.config/agenvoy/skills/.system` with the contents of `extensions/skills`. Script tools have no bundled copy; they load only from `~/.config/agenvoy/tools`, never from the work directory.
+`make build` installs the binary to `~/.local/bin/agen` (no `sudo` needed) and refreshes the bundled skills, replacing `~/.config/agenvoy/skills/.system` with the contents of `extensions/skills`. Script tools have no bundled copy; they load only from `~/.config/agenvoy/tools`, never from the work directory.
 
 | Target                                  | What it does                                                                                              |
 | --------------------------------------- | --------------------------------------------------------------------------------------------------------- |
-| `make build`                            | Build (version is the tag at `HEAD` when `HEAD` is exactly on one, otherwise `(dev)`), install to `/usr/local/bin/agen`, refresh bundled skills |
+| `make build`                            | Build (version is the tag at `HEAD` when `HEAD` is exactly on one, otherwise `(dev)`), install to `~/.local/bin/agen`, refresh bundled skills |
 | `make build ENABLE_LAN=1`               | Same as `make build`, with LAN access compiled in (build tag `lan`); the default build cannot open the API to the LAN |
 | `make app`                              | `stop` → `build` → launch the TUI                                                                         |
 | `make dev`                              | `stop` → `build` → launch the TUI with `page/` served from disk (`AGENVOY_PAGE_DIR`), so frontend edits need no rebuild |

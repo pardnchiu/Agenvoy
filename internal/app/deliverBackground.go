@@ -3,10 +3,16 @@ package app
 import (
 	"context"
 	"errors"
+	"fmt"
+	"io"
 	"log/slog"
+	"os"
+	"time"
 
 	"github.com/pardnchiu/agenvoy/internal/agents/exec"
+	"github.com/pardnchiu/agenvoy/internal/agents/exec/subagent"
 	agentstypes "github.com/pardnchiu/agenvoy/internal/agents/types"
+	"github.com/pardnchiu/agenvoy/internal/filesystem"
 	"github.com/pardnchiu/agenvoy/internal/runtime"
 	"github.com/pardnchiu/agenvoy/internal/tools/interactive"
 )
@@ -37,6 +43,23 @@ func DeliverBackgroundUpdate(sessionID, jobID, id, text string) {
 
 func RunBackgroundJob(job interactive.BackgroundJob) {
 	go func() {
+		defer interactive.CloseBackgroundJob(job.SessionID, job.ID)
+		logs := make([]io.Writer, 0, len(job.Legs))
+		for _, leg := range job.Legs {
+			path := filesystem.BackgroundLogPath(job.SessionID, leg.ID)
+			file, err := os.OpenFile(path, os.O_CREATE|os.O_WRONLY|os.O_APPEND, 0o600)
+			if err != nil {
+				slog.Warn("os.OpenFile",
+					slog.String("path", path),
+					slog.String("error", err.Error()))
+				continue
+			}
+			defer file.Close()
+			logs = append(logs, file)
+		}
+		bgLog := io.MultiWriter(logs...)
+		fmt.Fprintf(bgLog, "%s follow-up: started\n", time.Now().Format("15:04:05"))
+
 		input := interactive.BackgroundJobInput(job)
 		origin := runtime.OriginOf(job.SessionID)
 		ctx := agentstypes.WithWindowHash(agentstypes.WithOrigin(context.Background(), origin), job.WindowHash)
@@ -51,7 +74,8 @@ func RunBackgroundJob(job interactive.BackgroundJob) {
 		events, wait := exec.Stream(ctx, job.SessionID, 64, func(stream chan<- agentstypes.Event) error {
 			return exec.Run(ctx, data, stream, false)
 		})
-		for range events {
+		for ev := range events {
+			subagent.WriteBackgroundLog(bgLog, ev)
 		}
 		if err := wait(); err != nil {
 			slog.Warn("exec.Run",

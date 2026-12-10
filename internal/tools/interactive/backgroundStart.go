@@ -33,11 +33,11 @@ func BackgroundGoalProperties() map[string]any {
 	return map[string]any{
 		"objective": map[string]any{
 			"type":        "string",
-			"description": "What this background group is for, written to stand alone: once this task has ended, the follow-up run sees only objective, next, the leg reports and this task's id. Legs started in the same turn form one group; the first non-empty value wins.",
+			"description": "Pairs with background=true: standalone goal for the background group (after this task ends, the follow-up sees only objective, next, leg reports, and this task's id). Same-turn legs share one group; first non-empty wins.",
 		},
 		"next": map[string]any{
 			"type":        "string",
-			"description": "What to do with the reports once every leg of the group has finished after this task has ended, e.g. 'compare the three reports and push a summary to telegram'. While this task is still open, each report arrives here instead.",
+			"description": "Pairs with background=true: action once all group legs finish after this task ends, e.g. 'compare the three reports and push a summary to telegram' (while open, each report arrives here instead).",
 		},
 	}
 }
@@ -82,7 +82,7 @@ func StartBackground(ctx context.Context, sessionID, taskHash, group, workDir st
 	go func() {
 		defer ReleaseBackgroundSlot(sessionID)
 		defer cancel()
-		defer removeLog()
+		defer logFile.Close()
 		result := "failed: background task ended without a result"
 		defer func() {
 			if r := recover(); r != nil {

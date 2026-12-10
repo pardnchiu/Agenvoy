@@ -107,7 +107,7 @@ var (
 	WATCH_REPORT_MAX_BYTES    = 8 << 10
 
 	// * Tools
-	PRELOAD_TOOLS = []string{"find_tools", "run_tool", "run_command", "read_guides", "write_todo", "read_history", "ask_user", "write_result"}
+	PRELOAD_TOOLS = []string{"find_tools", "run_tool", "run_command", "read_guides", "write_todo", "ask_user", "read_files"}
 
 	// * Pattern
 	RETRY_INTERVALS = []time.Duration{
@@ -186,9 +186,6 @@ var SummaryPrompt string
 
 //go:embed prompts/system_prompt/system_prompt.md
 var SystemPrompt string
-
-//go:embed prompts/system_prompt/chatcompletions.md
-var ChatCompletionsSystemPrompt string
 
 //go:embed prompts/system_prompt/default_rule.md
 var DefaultRule string

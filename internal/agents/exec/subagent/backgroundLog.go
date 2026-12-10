@@ -8,7 +8,7 @@ import (
 	agentstypes "github.com/pardnchiu/agenvoy/internal/agents/types"
 )
 
-func writeBackgroundLog(w io.Writer, ev agentstypes.Event) {
+func WriteBackgroundLog(w io.Writer, ev agentstypes.Event) {
 	if w == nil {
 		return
 	}

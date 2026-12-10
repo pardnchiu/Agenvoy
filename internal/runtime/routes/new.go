@@ -13,7 +13,6 @@ import (
 
 	"github.com/pardnchiu/agenvoy/internal/locale"
 	"github.com/pardnchiu/agenvoy/internal/runtime/routes/handler"
-	completionshandler "github.com/pardnchiu/agenvoy/internal/runtime/routes/handler/chatCompletions"
 	runtimerouteshandlerhook "github.com/pardnchiu/agenvoy/internal/runtime/routes/handler/hook"
 	runtimerouteshandlertool "github.com/pardnchiu/agenvoy/internal/runtime/routes/handler/tool"
 	"github.com/pardnchiu/agenvoy/internal/utils"
@@ -43,10 +42,7 @@ func New() *gin.Engine {
 
 	pageIndex := registPage(r)
 
-	// * OpenAI compatible API
-	r.POST("/v1/chat/completions", jsonOnly(), completionshandler.ChatCompletions())
 	r.GET("/v1/models", handler.ListModels())
-	r.GET("/v1/models/*id", handler.GetModel())
 
 	// * WebUI API
 	r.POST("/v1/send", jsonOnly(), handler.Send())
@@ -165,13 +161,6 @@ func New() *gin.Engine {
 	r.GET("/v1/channel/:channel/chats", localhostOnly(), handler.ListChannelChats())
 	r.DELETE("/v1/channel/:channel/chat", localhostOnly(), handler.DeleteChannelChat())
 
-	// ! will deprecate in the future
-	r.GET("/v1/rules", localhostOnly(), handler.ListRoles())
-	r.GET("/v1/rule/*name", localhostOnly(), handler.GetRole())
-	r.POST("/v1/rule", localhostOnly(), handler.CreateRole())
-	r.PATCH("/v1/rule", localhostOnly(), handler.UpdateRole())
-	r.DELETE("/v1/rule", localhostOnly(), handler.DeleteRole())
-
 	r.NoRoute(localhostOnly(), func(c *gin.Context) {
 		if strings.HasPrefix(c.Request.URL.Path, "/v1/") {
 			c.JSON(http.StatusNotFound, gin.H{"error": gin.H{
@@ -226,7 +215,7 @@ func cors() gin.HandlerFunc {
 		if origin != "" && allowOrigin(origin) {
 			c.Header("Access-Control-Allow-Origin", origin)
 			c.Header("Access-Control-Allow-Methods", "GET, POST, PUT, PATCH, DELETE, OPTIONS")
-			c.Header("Access-Control-Allow-Headers", "Content-Type, Authorization, "+completionshandler.AgentHeader)
+			c.Header("Access-Control-Allow-Headers", "Content-Type, Authorization")
 			c.Header("Access-Control-Allow-Private-Network", "true")
 		}
 		c.Header("Vary", "Origin")

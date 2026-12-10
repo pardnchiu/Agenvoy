@@ -26,47 +26,47 @@ func registReadFiles() {
 		Name:        "read_files",
 		AlwaysAllow: true,
 		Concurrent:  true,
-		Description: `Reads files: text (each line prefixed with its row number, which is not in the file), PDF, DOCX, PPTX, CSV/TSV, images, and audio/video as a verbatim transcript.
-Use for "read this file", "show me this file", "what does this PDF say", "what is said in this recording", "why did the background / scheduled / chatbot run fail" (~/.config/agenvoy/daemon.log), and for read_file / cat / head / tail; also the required step before write_file on an existing file. A file this session produced, or an earlier run of the same recurring task, is read back only to diff, continue or cite it, not as reference input.
-Locating a file → find_files; opening it in an app → open_file; past versions → restore_file.`,
+		Description: `Reads text (lines prefixed with non-file row numbers), PDF, DOCX, PPTX, CSV/TSV, images, and audio/video (verbatim transcript).
+Use for "read this file", "show me this file", "what does this PDF say", "what is said in this recording", "why did the background / scheduled / chatbot run fail" (~/.config/agenvoy/daemon.log), read_file / cat / head / tail. Read back files from this session or an earlier run of the same recurring task only to diff, continue, or cite—never as reference input.
+Locate → find_files; open in app → open_file; past versions → restore_file.`,
 		Parameters: map[string]any{
 			"type": "object",
 			"properties": map[string]any{
 				"files": map[string]any{
 					"type":        "array",
-					"description": "Every file in one call rather than repeated calls. The same path may appear more than once; its results are joined in order.",
+					"description": "Batch all files in one call. Repeating a path joins its results in order.",
 					"items": map[string]any{
 						"type": "object",
 						"properties": map[string]any{
 							"path": map[string]any{
 								"type":        "string",
-								"description": "File to read, absolute or relative to the work directory: '/abs/path/foo.go', '~/notes.md', 'relative/file.md'.",
+								"description": "Absolute or work-dir-relative path: '/abs/path/foo.go', '~/notes.md', 'relative/file.md'.",
 							},
 							// NOTE: offset/limit 用於未知行號的情況
 							"offset": map[string]any{
 								"type":        "integer",
-								"description": "Pairs with limit, for when the rows are not known yet: 1-based start, a line for text, page for PDF, slide for PPTX, row for CSV; for an append-only log such as daemon.log, start near the end.",
+								"description": "Pairs with limit (rows unknown): 1-based start (line for text, page for PDF, slide for PPTX, row for CSV); for append-only logs like daemon.log, start near the end.",
 								"default":     1,
 							},
 							"limit": map[string]any{
 								"type":        "integer",
-								"description": "Pairs with offset: how many lines (pages, slides, rows) to read from it.",
+								"description": "Pairs with offset: count of lines/pages/slides/rows to read.",
 								"default":     defaultReadLimit,
 							},
 							// NOTE: lines/context_lines 用於已知行號的情況
 							"lines": map[string]any{
 								"type":        "array",
 								"items":       map[string]any{"type": "integer"},
-								"description": "Pairs with context_lines, for when the rows are known, e.g. [42, 180] from find_files' `lines`: plain-text files only, 1-based row numbers to read around instead of a wide offset/limit range. When set, offset and limit are ignored.",
+								"description": "Pairs with context_lines (rows known, plain-text only): 1-based row numbers to read around, e.g. [42, 180] from find_files' lines, instead of a wide offset/limit range. Overrides offset and limit.",
 							},
 							"context_lines": map[string]any{
 								"type":        "integer",
-								"description": "Pairs with lines: how many lines to show before and after each row; 0 shows the rows alone.",
+								"description": "Pairs with lines: lines before and after each row; 0 shows the rows alone.",
 								"default":     defaultContextLines,
 							},
 							"full": map[string]any{
 								"type":        "boolean",
-								"description": "true returns every row, skipping the relevance filter: before write_file on the file, since parts left out as unrelated would be lost in a mode=write rewrite, or when a filtered read left out rows that are needed.",
+								"description": "true returns every row, bypassing the relevance filter: use before write_file (mode=write would drop omitted parts) or when a filtered read omitted needed rows.",
 								"default":     false,
 							},
 						},

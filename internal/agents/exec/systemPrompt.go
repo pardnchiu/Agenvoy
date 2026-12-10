@@ -235,22 +235,6 @@ func mergeGuideSections(layers ...string) string {
 	return builder.String()
 }
 
-func getChatCompletionsSystemPrompt(workDir string, model string) string {
-	return strings.NewReplacer(
-		"{{.SystemOS}}", getSystemInfo().os,
-		"{{.WorkPath}}", workDir,
-		"{{.HostNote}}", hostNoteSection(),
-		"{{.ReplyLanguage}}", replyLanguage(),
-		"{{.MCPInstructions}}", mcpInstructionsSection(),
-		"{{.OfficialGuide}}", officialGuideSection(model),
-		"{{.GuardrailRules}}", guardrailRules,
-	).Replace(configs.ChatCompletionsSystemPrompt)
-}
-
-func BuildChatCompletionsSystemPrompts(workDir string, model string) []go_llm_router.Message {
-	return []go_llm_router.Message{{Role: "system", Content: getChatCompletionsSystemPrompt(workDir, model)}}
-}
-
 func skillListBlock(scanner *runtime.SkillScanner, excludeSkills []string) string {
 	if scanner == nil {
 		return ""
