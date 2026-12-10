@@ -28,6 +28,9 @@ func isReadOnlyArgv(argv []string) bool {
 		return false
 	}
 	bin := filepath.Base(argv[0])
+	if bin != argv[0] {
+		return false
+	}
 	if bin == "git" {
 		var ok bool
 		if argv, ok = stripSafeGitGlobalFlags(argv); !ok {

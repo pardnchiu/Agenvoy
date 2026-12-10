@@ -30,6 +30,8 @@ import (
 	"github.com/pardnchiu/agenvoy/internal/utils/secret"
 )
 
+var BARE_ONLY_COMMANDS = map[string]bool{"sh": true, "bash": true, "sudo": true, "su": true, "rm": true, "cd": true, "open": true}
+
 func deniedCommandErr(binary string) error {
 	return msg.New(msg.Denied, "run_command", "%s is on denied_command and can never run; it cannot be approved and retrying changes nothing", binary)
 }
@@ -73,7 +75,7 @@ func runCommand(ctx context.Context, e *tooltypes.Executor, argv, writePaths []s
 	binary := filepath.Base(argv[0])
 	denied := filesystem.DeniedCommand
 
-	if binary != argv[0] {
+	if binary != argv[0] && BARE_ONLY_COMMANDS[binary] {
 		return "", msg.New(msg.Invalid, "run_command", "%q must be a bare command name (%q), not a path", argv[0], binary)
 	}
 

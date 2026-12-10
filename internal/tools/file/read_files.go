@@ -27,7 +27,7 @@ func registReadFiles() {
 		AlwaysAllow: true,
 		Concurrent:  true,
 		Description: `Reads text (lines prefixed with non-file row numbers), PDF, DOCX, PPTX, CSV/TSV, images, and audio/video (verbatim transcript).
-Use for "read this file", "show me this file", "what does this PDF say", "what is said in this recording", "why did the background / scheduled / chatbot run fail" (~/.config/agenvoy/daemon.log), read_file / cat / head / tail; required before write_file on an existing file. Read back files from this session or an earlier run of the same recurring task only to diff, continue, or cite—never as reference input.
+Use for "read this file", "show me this file", "what does this PDF say", "what is said in this recording", "why did the background / scheduled / chatbot run fail" (~/.config/agenvoy/daemon.log), read_file / cat / head / tail. Read back files from this session or an earlier run of the same recurring task only to diff, continue, or cite—never as reference input.
 Locate → find_files; open in app → open_file; past versions → restore_file.`,
 		Parameters: map[string]any{
 			"type": "object",

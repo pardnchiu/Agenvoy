@@ -105,7 +105,97 @@ func patchContents(ctx context.Context, e *tooltypes.Executor, targetPath string
 		unrecorded = fmt.Sprintf("\nthe previous version was not recorded (%v), so this edit cannot be undone", err)
 	}
 
-	return fmt.Sprintf("successfully updated %s", absPath) + unrecorded, nil
+	return patchReceipt(absPath, oldContent, content, spans) + unrecorded, nil
+}
+
+type lineRange struct {
+	start int
+	end   int
+	delta int
+}
+
+const maxDisplayedLineRanges = 20
+
+func patchReceipt(path, oldContent, newContent string, spans []patchTarget) string {
+	size := len(newContent)
+	if info, err := os.Stat(path); err == nil {
+		size = int(info.Size())
+	}
+
+	lineCount := 0
+	if newContent != "" {
+		lineCount = len(strings.Split(strings.TrimRight(newContent, "\n"), "\n"))
+	}
+
+	changed := formatChangedLines(oldContent, newContent, spans, lineCount)
+	return fmt.Sprintf(
+		"successfully updated: %s (%d bytes, %d lines on disk)\nchanged lines: %s\nThis is the file's real content. The elided write argument left in history is a context-saving marker, not what was written — do not rewrite the file to \"restore\" it.",
+		path, size, lineCount, changed,
+	)
+}
+
+func changedLineRanges(oldContent, newContent string, spans []patchTarget, totalLines int) []lineRange {
+	var ranges []lineRange
+	byteDelta := 0
+	for _, span := range spans {
+		newStart := span.start + byteDelta
+		newEnd := newStart + len(span.text)
+		byteDelta += len(span.text) - (span.end - span.start)
+
+		startLine := rowAt(newContent, newStart)
+		endLine := startLine
+		if len(span.text) > 0 {
+			endLine = rowAt(newContent, newEnd-1)
+		} else if totalLines > 0 && startLine > totalLines {
+			startLine = totalLines
+			endLine = totalLines
+		}
+		delta := strings.Count(span.text, "\n") - strings.Count(oldContent[span.start:span.end], "\n")
+
+		if n := len(ranges); n > 0 && startLine <= ranges[n-1].end {
+			if endLine > ranges[n-1].end {
+				ranges[n-1].end = endLine
+			}
+			ranges[n-1].delta += delta
+			continue
+		}
+		ranges = append(ranges, lineRange{start: startLine, end: endLine, delta: delta})
+	}
+	return ranges
+}
+
+func formatChangedLines(oldContent, newContent string, spans []patchTarget, totalLines int) string {
+	ranges := changedLineRanges(oldContent, newContent, spans, totalLines)
+	if len(ranges) == 0 {
+		return "none"
+	}
+
+	limit := len(ranges)
+	extra := 0
+	if limit > maxDisplayedLineRanges {
+		extra = limit - maxDisplayedLineRanges
+		limit = maxDisplayedLineRanges
+	}
+
+	parts := make([]string, 0, limit)
+	for _, r := range ranges[:limit] {
+		span := fmt.Sprintf("%d", r.start)
+		if r.end > r.start {
+			span = fmt.Sprintf("%d-%d", r.start, r.end)
+		}
+		switch {
+		case r.delta > 0:
+			span = fmt.Sprintf("%s (+%d)", span, r.delta)
+		case r.delta < 0:
+			span = fmt.Sprintf("%s (%d)", span, r.delta)
+		}
+		parts = append(parts, span)
+	}
+	out := strings.Join(parts, ", ")
+	if extra > 0 {
+		out += fmt.Sprintf(" (+%d more)", extra)
+	}
+	return out
 }
 
 // NOTE: ensuring patch contents exist in the content
