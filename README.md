@@ -33,7 +33,7 @@
 
 ## Benchmark
 
-Same model, different harness, on 4 [Terminal-Bench](https://www.tbench.ai/) tasks (`fix-git`, `prove-plus-comm`, `cobol-modernization`, `overfull-hbox`) via [harbor](https://github.com/harbor-framework/harbor), 3 runs each (12 runs per harness). Reasoning is `medium` for `claude-opus-5-5` and `gpt-6.2-sol`, `low` for `deepseek-flash` (official DeepSeek API). Every harness solved 12/12 except pi (11/12) and opencode (10/12) on `deepseek-flash`. Below are per-run means as time / cost, lowest in bold; Claude Code and Codex ran on their own vendor's model and on `deepseek-flash`.
+Same model, different harness, on 4 [Terminal-Bench](https://www.tbench.ai/) tasks (`fix-git`, `prove-plus-comm`, `cobol-modernization`, `overfull-hbox`) via [harbor](https://github.com/harbor-framework/harbor), 3 runs each (12 runs per harness). Reasoning is `medium` for `claude-opus-5-5` and `gpt-6.2-sol`, `low` for `deepseek-flash` (official DeepSeek API). Every harness solved 12/12 except pi (11/12) and opencode (10/12) on `deepseek-flash`. Below are per-run means as time / cost, lowest highlighted; Claude Code and Codex ran on their own vendor's model and on `deepseek-flash`.
 
 | Harness | `claude-opus-5-5` | `gpt-6.2-sol` | `deepseek-flash` |
 | --- | --: | --: | --: |

@@ -33,7 +33,7 @@
 
 ## ベンチマーク
 
-同じモデル・異なるハーネスで、[Terminal-Bench](https://www.tbench.ai/) の 4 タスク（`fix-git`、`prove-plus-comm`、`cobol-modernization`、`overfull-hbox`）を [harbor](https://github.com/harbor-framework/harbor) 経由で各 3 回（ハーネスごとに計 12 回）実行しました。reasoning は `claude-opus-5-5` と `gpt-6.2-sol` が `medium`、`deepseek-flash`（DeepSeek 公式 API）が `low` です。`deepseek-flash` での pi（11/12）と opencode（10/12）を除き、どのハーネスも 12/12 を解きました。下表は 1 回あたりの平均（時間 / コスト）で、最小値を太字にしています。Claude Code と Codex は自社モデルと `deepseek-flash` のみで実行しました。
+同じモデル・異なるハーネスで、[Terminal-Bench](https://www.tbench.ai/) の 4 タスク（`fix-git`、`prove-plus-comm`、`cobol-modernization`、`overfull-hbox`）を [harbor](https://github.com/harbor-framework/harbor) 経由で各 3 回（ハーネスごとに計 12 回）実行しました。reasoning は `claude-opus-5-5` と `gpt-6.2-sol` が `medium`、`deepseek-flash`（DeepSeek 公式 API）が `low` です。`deepseek-flash` での pi（11/12）と opencode（10/12）を除き、どのハーネスも 12/12 を解きました。下表は 1 回あたりの平均（時間 / コスト）で、最小値をハイライトしています。Claude Code と Codex は自社モデルと `deepseek-flash` のみで実行しました。
 
 | ハーネス | `claude-opus-5-5` | `gpt-6.2-sol` | `deepseek-flash` |
 | --- | --: | --: | --: |

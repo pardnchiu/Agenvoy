@@ -33,7 +33,7 @@
 
 ## 벤치마크
 
-같은 모델, 다른 하네스로 [Terminal-Bench](https://www.tbench.ai/) 과제 4개(`fix-git`, `prove-plus-comm`, `cobol-modernization`, `overfull-hbox`)를 [harbor](https://github.com/harbor-framework/harbor)로 과제당 3회(하네스당 총 12회) 실행했습니다. reasoning은 `claude-opus-5-5`와 `gpt-6.2-sol`이 `medium`, `deepseek-flash`(DeepSeek 공식 API)가 `low`입니다. `deepseek-flash`의 pi(11/12)와 opencode(10/12)를 제외한 모든 하네스가 12/12를 풀었습니다. 아래 표는 1회당 평균(시간 / 비용)이며 최솟값은 굵게 표시했습니다. Claude Code와 Codex는 자사 모델과 `deepseek-flash`에서만 실행했습니다.
+같은 모델, 다른 하네스로 [Terminal-Bench](https://www.tbench.ai/) 과제 4개(`fix-git`, `prove-plus-comm`, `cobol-modernization`, `overfull-hbox`)를 [harbor](https://github.com/harbor-framework/harbor)로 과제당 3회(하네스당 총 12회) 실행했습니다. reasoning은 `claude-opus-5-5`와 `gpt-6.2-sol`이 `medium`, `deepseek-flash`(DeepSeek 공식 API)가 `low`입니다. `deepseek-flash`의 pi(11/12)와 opencode(10/12)를 제외한 모든 하네스가 12/12를 풀었습니다. 아래 표는 1회당 평균(시간 / 비용)이며 최솟값은 강조 표시했습니다. Claude Code와 Codex는 자사 모델과 `deepseek-flash`에서만 실행했습니다.
 
 | 하네스 | `claude-opus-5-5` | `gpt-6.2-sol` | `deepseek-flash` |
 | --- | --: | --: | --: |
