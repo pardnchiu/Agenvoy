@@ -33,15 +33,15 @@
 
 ## ベンチマーク
 
-同じモデル・異なるハーネスで、[Terminal-Bench](https://www.tbench.ai/) の 4 タスク（`fix-git`、`prove-plus-comm`、`cobol-modernization`、`overfull-hbox`）を [harbor](https://github.com/harbor-framework/harbor) 経由で各 3 回（ハーネスごとに計 12 回）実行しました。reasoning は `claude-opus-5-5` と `gpt-6.2-sol` が `medium`、`deepseek-flash`（DeepSeek 公式 API）が `low` です。`deepseek-flash` での pi（11/12）と opencode（10/12）を除き、どのハーネスも 12/12 を解きました。下表は 1 回あたりの平均（時間 / コスト）で、最小値をハイライトしています。Claude Code と Codex は自社モデルと `deepseek-flash` のみで実行しました。
+同じモデル・異なるハーネスで、[Terminal-Bench](https://www.tbench.ai/) の 4 タスク（`fix-git`、`prove-plus-comm`、`cobol-modernization`、`overfull-hbox`）を [harbor](https://github.com/harbor-framework/harbor) 経由で各 3 回（ハーネスごとに計 12 回）実行しました。reasoning は `claude-opus-5-5` と `gpt-6.2-sol` が `medium`、`deepseek-flash`（DeepSeek 公式 API、コストはすべてオフピーク料金で計算）が `low` です。`deepseek-flash` での pi（11/12）と opencode（10/12）を除き、どのハーネスも 12/12 を解きました。下表は 1 回あたりの平均（時間 / コスト）で、最小値をハイライトしています。Claude Code と Codex は自社モデルと `deepseek-flash` のみで実行しました。
 
 | ハーネス | `claude-opus-5-5` | `gpt-6.2-sol` | `deepseek-flash` |
 | --- | --: | --: | --: |
-| Claude Code | 1:53 / $0.2856 | — | 2:28 / $0.0238 |
-| Codex | — | 0:59 / $0.1229 | 1:57 / $0.0162 |
-| **Agenvoy** | <mark>1:21</mark> / $0.2153 | <mark>0:40</mark> / <mark>$0.0561</mark> | <mark>1:03</mark> / <mark>$0.0068</mark> |
-| pi | 1:45 / <mark>$0.2065</mark> | 0:56 / $0.0562 | 1:20 / $0.0129 |
-| opencode | 2:28 / $0.2892 | 1:36 / $0.1082 | 2:26 / $0.0105 |
+| Claude Code | 1:53 / $0.2856 | — | 2:28 / $0.0209 |
+| Codex | — | 0:59 / $0.1229 | 1:57 / $0.0120 |
+| **Agenvoy** | <mark>1:21</mark> / $0.2153 | <mark>0:40</mark> / <mark>$0.0561</mark> | <mark>1:03</mark> / $0.0068 |
+| pi | 1:45 / <mark>$0.2065</mark> | 0:56 / $0.0562 | 1:20 / $0.0069 |
+| opencode | 2:28 / $0.2892 | 1:36 / $0.1082 | 2:26 / <mark>$0.0058</mark> |
 
 <p align="center">
   <img src="./benchmark-claude-opus-5-5.svg" alt="claude-opus-5-5 での Claude Code・Agenvoy・pi・opencode の比較" width="100%">

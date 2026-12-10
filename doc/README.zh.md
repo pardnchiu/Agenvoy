@@ -33,15 +33,15 @@
 
 ## 基準測試
 
-同一個模型、不同 harness，跑 4 題 [Terminal-Bench](https://www.tbench.ai/)（`fix-git`、`prove-plus-comm`、`cobol-modernization`、`overfull-hbox`），透過 [harbor](https://github.com/harbor-framework/harbor) 執行，每題 3 次（每個 harness 共 12 次）。`claude-opus-5-5` 與 `gpt-6.2-sol` 的 reasoning 為 `medium`，`deepseek-flash`（DeepSeek 官方 API）為 `low`。除了 `deepseek-flash` 上的 pi（11/12）與 opencode（10/12），所有 harness 都解出 12/12。下表為每次平均的「時間 / 花費」，最低值以螢光標示；Claude Code 與 Codex 只跑自家模型與 `deepseek-flash`。
+同一個模型、不同 harness，跑 4 題 [Terminal-Bench](https://www.tbench.ai/)（`fix-git`、`prove-plus-comm`、`cobol-modernization`、`overfull-hbox`），透過 [harbor](https://github.com/harbor-framework/harbor) 執行，每題 3 次（每個 harness 共 12 次）。`claude-opus-5-5` 與 `gpt-6.2-sol` 的 reasoning 為 `medium`，`deepseek-flash`（DeepSeek 官方 API，花費一律以離峰價計算）為 `low`。除了 `deepseek-flash` 上的 pi（11/12）與 opencode（10/12），所有 harness 都解出 12/12。下表為每次平均的「時間 / 花費」，最低值以螢光標示；Claude Code 與 Codex 只跑自家模型與 `deepseek-flash`。
 
 | Harness | `claude-opus-5-5` | `gpt-6.2-sol` | `deepseek-flash` |
 | --- | --: | --: | --: |
-| Claude Code | 1:53 / $0.2856 | — | 2:28 / $0.0238 |
-| Codex | — | 0:59 / $0.1229 | 1:57 / $0.0162 |
-| **Agenvoy** | <mark>1:21</mark> / $0.2153 | <mark>0:40</mark> / <mark>$0.0561</mark> | <mark>1:03</mark> / <mark>$0.0068</mark> |
-| pi | 1:45 / <mark>$0.2065</mark> | 0:56 / $0.0562 | 1:20 / $0.0129 |
-| opencode | 2:28 / $0.2892 | 1:36 / $0.1082 | 2:26 / $0.0105 |
+| Claude Code | 1:53 / $0.2856 | — | 2:28 / $0.0209 |
+| Codex | — | 0:59 / $0.1229 | 1:57 / $0.0120 |
+| **Agenvoy** | <mark>1:21</mark> / $0.2153 | <mark>0:40</mark> / <mark>$0.0561</mark> | <mark>1:03</mark> / $0.0068 |
+| pi | 1:45 / <mark>$0.2065</mark> | 0:56 / $0.0562 | 1:20 / $0.0069 |
+| opencode | 2:28 / $0.2892 | 1:36 / $0.1082 | 2:26 / <mark>$0.0058</mark> |
 
 <p align="center">
   <img src="./benchmark-claude-opus-5-5.svg" alt="Claude Code、Agenvoy、pi、opencode 在 claude-opus-5-5 的比較" width="100%">

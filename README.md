@@ -33,15 +33,15 @@
 
 ## Benchmark
 
-Same model, different harness, on 4 [Terminal-Bench](https://www.tbench.ai/) tasks (`fix-git`, `prove-plus-comm`, `cobol-modernization`, `overfull-hbox`) via [harbor](https://github.com/harbor-framework/harbor), 3 runs each (12 runs per harness). Reasoning is `medium` for `claude-opus-5-5` and `gpt-6.2-sol`, `low` for `deepseek-flash` (official DeepSeek API). Every harness solved 12/12 except pi (11/12) and opencode (10/12) on `deepseek-flash`. Below are per-run means as time / cost, lowest highlighted; Claude Code and Codex ran on their own vendor's model and on `deepseek-flash`.
+Same model, different harness, on 4 [Terminal-Bench](https://www.tbench.ai/) tasks (`fix-git`, `prove-plus-comm`, `cobol-modernization`, `overfull-hbox`) via [harbor](https://github.com/harbor-framework/harbor), 3 runs each (12 runs per harness). Reasoning is `medium` for `claude-opus-5-5` and `gpt-6.2-sol`, `low` for `deepseek-flash` (official DeepSeek API, all costs at off-peak prices). Every harness solved 12/12 except pi (11/12) and opencode (10/12) on `deepseek-flash`. Below are per-run means as time / cost, lowest highlighted; Claude Code and Codex ran on their own vendor's model and on `deepseek-flash`.
 
 | Harness | `claude-opus-5-5` | `gpt-6.2-sol` | `deepseek-flash` |
 | --- | --: | --: | --: |
-| Claude Code | 1:53 / $0.2856 | — | 2:28 / $0.0238 |
-| Codex | — | 0:59 / $0.1229 | 1:57 / $0.0162 |
-| **Agenvoy** | <mark>1:21</mark> / $0.2153 | <mark>0:40</mark> / <mark>$0.0561</mark> | <mark>1:03</mark> / <mark>$0.0068</mark> |
-| pi | 1:45 / <mark>$0.2065</mark> | 0:56 / $0.0562 | 1:20 / $0.0129 |
-| opencode | 2:28 / $0.2892 | 1:36 / $0.1082 | 2:26 / $0.0105 |
+| Claude Code | 1:53 / $0.2856 | — | 2:28 / $0.0209 |
+| Codex | — | 0:59 / $0.1229 | 1:57 / $0.0120 |
+| **Agenvoy** | <mark>1:21</mark> / $0.2153 | <mark>0:40</mark> / <mark>$0.0561</mark> | <mark>1:03</mark> / $0.0068 |
+| pi | 1:45 / <mark>$0.2065</mark> | 0:56 / $0.0562 | 1:20 / $0.0069 |
+| opencode | 2:28 / $0.2892 | 1:36 / $0.1082 | 2:26 / <mark>$0.0058</mark> |
 
 <p align="center">
   <img src="./doc/benchmark-claude-opus-5-5.svg" alt="Claude Code vs Agenvoy vs pi vs opencode on claude-opus-5-5" width="100%">
