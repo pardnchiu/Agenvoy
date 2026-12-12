@@ -3,6 +3,7 @@ package command
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"os"
 	"os/exec"
@@ -156,7 +157,17 @@ func runCommand(ctx context.Context, e *tooltypes.Executor, argv, writePaths []s
 	err = go_pkg_sandbox.Run(cmd)
 	output := sink.text()
 	if err != nil {
-		return fmt.Sprintf("%s\nError: %s%s", output, err.Error(), failureHint(output, binds, unsandboxed, network)), nil
+		reason := strings.TrimSpace(output)
+		if reason == "" {
+			reason = err.Error()
+		} else {
+			reason = err.Error() + ": " + reason
+		}
+		label := msg.Upstream
+		if errors.Is(ctx.Err(), context.DeadlineExceeded) {
+			label = msg.Timeout
+		}
+		return "", msg.New(label, "run_command", "%s%s", go_pkg_utils.TruncateString(reason, 1024), failureHint(output, binds, unsandboxed, network))
 	}
 
 	if strings.TrimSpace(output) == "" {

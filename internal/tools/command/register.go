@@ -23,6 +23,8 @@ func Register() {
 		Timeout: configs.RUN_COMMAND_TIMEOUT,
 		Description: fmt.Sprintf(`Runs one binary in the work directory and returns combined stdout/stderr on exit; rm moves targets to trash.
 Use for "run this", "build it", "run the tests", "lint / format the code", and local git (commit, branch, merge).
+Several checks → one script that runs them all.
+Searching which edits make a check pass → pick a fitting search for that script: greedy on a measurable score (e.g. total error size), beam search or random restarts / simulated annealing to escape a local optimum, binary search for a threshold, backtracking with pruning for hard constraints; print progress each step. Never brute-force all combinations — each candidate costs a full run.
 "how far along is it?" on a running background task → read_files the log path from its start result, never guess from missing reports; cat / head / tail → read_files; ls / find / grep / rg → find_files; a URL → fetch_page or http_request; %s; opening a file or link in an app → open_file.`, systemPackageRoute),
 		Parameters: map[string]any{
 			"type":       "object",

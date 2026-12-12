@@ -42,6 +42,8 @@ type Executor struct {
 	pathModTime     map[string]time.Time
 	EnableChallenge *bool
 	challengeMu     sync.Mutex
+	RepeatHit       bool
+	RepeatHits      int
 }
 
 const challengeKeep = 30 * time.Minute
