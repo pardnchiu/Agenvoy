@@ -33,25 +33,26 @@
 
 ## Benchmark
 
-Same model, different harness, on 4 [Terminal-Bench](https://www.tbench.ai/) tasks (`fix-git`, `prove-plus-comm`, `cobol-modernization`, `overfull-hbox`) via [harbor](https://github.com/harbor-framework/harbor), 3 runs each (12 runs per harness). Reasoning is `medium` for `claude-opus-5-5` and `gpt-6.2-sol`, `low` for `deepseek-flash` (official DeepSeek API, all costs at off-peak prices). Every harness solved 12/12 except pi (11/12) and opencode (10/12) on `deepseek-flash`. Below are per-run means as time / cost, lowest highlighted; Claude Code and Codex ran on their own vendor's model and on `deepseek-flash`.
+Same model, different harness, on 4 [Terminal-Bench](https://www.tbench.ai/) tasks (`fix-git`, `prove-plus-comm`, `cobol-modernization`, `overfull-hbox`) via [harbor](https://github.com/harbor-framework/harbor). `claude-opus-5-5`, `gpt-6.2-sol` and `deepseek-flash` ran 3 times per task (12 runs per harness); the small MoE model `qwen4-35b-a3b` (OpenRouter) ran 6 times per task (24 runs per harness) because small models are less stable from run to run. Reasoning is `low` for `deepseek-flash` (official DeepSeek API, all costs at off-peak prices) and `medium` for the rest. Every harness solved 12/12 except pi (11/12) and opencode (10/12) on `deepseek-flash`; on `qwen4-35b-a3b` Agenvoy solved 23/24, Codex and pi 22/24, Claude Code and opencode 20/24. Below are per-run means as time and cost, lowest highlighted; Claude Code and Codex ran on their own vendor's model, `deepseek-flash` and `qwen4-35b-a3b`.
 
-| Harness | `claude-opus-5-5` | `gpt-6.2-sol` | `deepseek-flash` |
-| --- | --: | --: | --: |
-| Claude Code | 1:53 / $0.2856 | — | 2:28 / $0.0209 |
-| Codex | — | 0:59 / $0.1229 | 1:57 / $0.0120 |
-| **Agenvoy** | <mark>1:21</mark> / $0.2153 | <mark>0:40</mark> / <mark>$0.0561</mark> | <mark>1:03</mark> / $0.0068 |
-| pi | 1:45 / <mark>$0.2065</mark> | 0:56 / $0.0562 | 1:20 / $0.0069 |
-| opencode | 2:28 / $0.2892 | 1:36 / $0.1082 | 2:26 / <mark>$0.0058</mark> |
+| Harness | `claude-opus-5-5` | `gpt-6.2-sol` | `deepseek-flash` | `qwen4-35b-a3b` |
+| --- | --: | --: | --: | --: |
+| Claude Code | 1:53<br>$0.2856 | — | 2:28<br>$0.0209 | 5:08<br>$0.0342 |
+| Codex | — | 0:59<br>$0.1229 | 1:57<br>$0.0120 | 3:37<br>$0.0172 |
+| **Agenvoy** | <mark>1:21</mark><br>$0.2153 | <mark>0:40</mark><br><mark>$0.0561</mark> | <mark>1:03</mark><br>$0.0068 | <mark>1:17</mark><br><mark>$0.0059</mark> |
+| pi | 1:45<br><mark>$0.2065</mark> | 0:56<br>$0.0562 | 1:20<br>$0.0069 | 2:20<br>$0.0113 |
+| opencode | 2:28<br>$0.2892 | 1:36<br>$0.1082 | 2:26<br><mark>$0.0058</mark> | 4:48<br>$0.0238 |
 
-<p align="center">
-  <img src="./doc/benchmark-claude-opus-5-5.svg" alt="Claude Code vs Agenvoy vs pi vs opencode on claude-opus-5-5" width="100%">
-</p>
-<p align="center">
-  <img src="./doc/benchmark-gpt-6.2-sol.svg" alt="Codex vs Agenvoy vs pi vs opencode on gpt-6.2-sol" width="100%">
-</p>
-<p align="center">
-  <img src="./doc/benchmark-deepseek-flash.svg" alt="Claude Code vs Codex vs Agenvoy vs pi vs opencode on deepseek-flash" width="100%">
-</p>
+<table style="width:100%;table-layout:fixed">
+  <tr>
+    <td width="50%" style="width:50%"><a href="https://agenvoy.com/benchmark-terminal-bench-2026-12-10#claude-opus-5-5"><img src="./doc/benchmark-claude-opus-5-5.svg" alt="Claude Code vs Agenvoy vs pi vs opencode on claude-opus-5-5" width="100%"></a></td>
+    <td width="50%" style="width:50%"><a href="https://agenvoy.com/benchmark-terminal-bench-2026-12-10#gpt-62-sol"><img src="./doc/benchmark-gpt-6.2-sol.svg" alt="Codex vs Agenvoy vs pi vs opencode on gpt-6.2-sol" width="100%"></a></td>
+  </tr>
+  <tr>
+    <td width="50%" style="width:50%"><a href="https://agenvoy.com/benchmark-terminal-bench-2026-12-10#deepseek-flash"><img src="./doc/benchmark-deepseek-flash.svg" alt="Claude Code vs Codex vs Agenvoy vs pi vs opencode on deepseek-flash" width="100%"></a></td>
+    <td width="50%" style="width:50%"><a href="https://agenvoy.com/benchmark-terminal-bench-2026-12-12"><img src="./doc/benchmark-qwen4-35b-a3b.svg" alt="Claude Code vs Codex vs Agenvoy vs pi vs opencode on qwen4-35b-a3b" width="100%"></a></td>
+  </tr>
+</table>
 
 ## Quick start
 
