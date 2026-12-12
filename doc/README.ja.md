@@ -33,25 +33,26 @@
 
 ## ベンチマーク
 
-同じモデル・異なるハーネスで、[Terminal-Bench](https://www.tbench.ai/) の 4 タスク（`fix-git`、`prove-plus-comm`、`cobol-modernization`、`overfull-hbox`）を [harbor](https://github.com/harbor-framework/harbor) 経由で各 3 回（ハーネスごとに計 12 回）実行しました。reasoning は `claude-opus-5-5` と `gpt-6.2-sol` が `medium`、`deepseek-flash`（DeepSeek 公式 API、コストはすべてオフピーク料金で計算）が `low` です。`deepseek-flash` での pi（11/12）と opencode（10/12）を除き、どのハーネスも 12/12 を解きました。下表は 1 回あたりの平均（時間 / コスト）で、最小値をハイライトしています。Claude Code と Codex は自社モデルと `deepseek-flash` のみで実行しました。
+同じモデル・異なるハーネスで、[Terminal-Bench](https://www.tbench.ai/) の 4 タスク（`fix-git`、`prove-plus-comm`、`cobol-modernization`、`overfull-hbox`）を [harbor](https://github.com/harbor-framework/harbor) 経由で実行しました。`claude-opus-5-5`・`gpt-6.2-sol`・`deepseek-flash` は各タスク 3 回（ハーネスごとに計 12 回）、小型 MoE モデル `qwen4-35b-a3b`（OpenRouter）は実行ごとの安定性が低いため各タスク 6 回（ハーネスごとに計 24 回）です。reasoning は `deepseek-flash`（DeepSeek 公式 API、コストはすべてオフピーク料金で計算）が `low`、それ以外は `medium` です。`deepseek-flash` での pi（11/12）と opencode（10/12）を除き、どのハーネスも 12/12 を解きました。`qwen4-35b-a3b` では Agenvoy が 23/24、Codex と pi が 22/24、Claude Code と opencode が 20/24 です。下表は 1 回あたりの平均（時間とコスト）で、最小値をハイライトしています。Claude Code と Codex は自社モデル・`deepseek-flash`・`qwen4-35b-a3b` のみで実行しました。
 
-| ハーネス | `claude-opus-5-5` | `gpt-6.2-sol` | `deepseek-flash` |
-| --- | --: | --: | --: |
-| Claude Code | 1:53 / $0.2856 | — | 2:28 / $0.0209 |
-| Codex | — | 0:59 / $0.1229 | 1:57 / $0.0120 |
-| **Agenvoy** | <mark>1:21</mark> / $0.2153 | <mark>0:40</mark> / <mark>$0.0561</mark> | <mark>1:03</mark> / $0.0068 |
-| pi | 1:45 / <mark>$0.2065</mark> | 0:56 / $0.0562 | 1:20 / $0.0069 |
-| opencode | 2:28 / $0.2892 | 1:36 / $0.1082 | 2:26 / <mark>$0.0058</mark> |
+| ハーネス | `claude-opus-5-5` | `gpt-6.2-sol` | `deepseek-flash` | `qwen4-35b-a3b` |
+| --- | --: | --: | --: | --: |
+| Claude Code | 1:53<br>$0.2856 | — | 2:28<br>$0.0209 | 5:08<br>$0.0342 |
+| Codex | — | 0:59<br>$0.1229 | 1:57<br>$0.0120 | 3:37<br>$0.0172 |
+| **Agenvoy** | <mark>1:21</mark><br>$0.2153 | <mark>0:40</mark><br><mark>$0.0561</mark> | <mark>1:03</mark><br>$0.0068 | <mark>1:17</mark><br><mark>$0.0059</mark> |
+| pi | 1:45<br><mark>$0.2065</mark> | 0:56<br>$0.0562 | 1:20<br>$0.0069 | 2:20<br>$0.0113 |
+| opencode | 2:28<br>$0.2892 | 1:36<br>$0.1082 | 2:26<br><mark>$0.0058</mark> | 4:48<br>$0.0238 |
 
-<p align="center">
-  <img src="./benchmark-claude-opus-5-5.svg" alt="claude-opus-5-5 での Claude Code・Agenvoy・pi・opencode の比較" width="100%">
-</p>
-<p align="center">
-  <img src="./benchmark-gpt-6.2-sol.svg" alt="gpt-6.2-sol での Codex・Agenvoy・pi・opencode の比較" width="100%">
-</p>
-<p align="center">
-  <img src="./benchmark-deepseek-flash.svg" alt="deepseek-flash での Claude Code・Codex・Agenvoy・pi・opencode の比較" width="100%">
-</p>
+<table style="width:100%;table-layout:fixed">
+  <tr>
+    <td width="50%" style="width:50%"><a href="https://agenvoy.com/ja/benchmark-terminal-bench-2026-12-10#claude-opus-5-5"><img src="./benchmark-claude-opus-5-5.svg" alt="claude-opus-5-5 での Claude Code・Agenvoy・pi・opencode の比較" width="100%"></a></td>
+    <td width="50%" style="width:50%"><a href="https://agenvoy.com/ja/benchmark-terminal-bench-2026-12-10#gpt-62-sol"><img src="./benchmark-gpt-6.2-sol.svg" alt="gpt-6.2-sol での Codex・Agenvoy・pi・opencode の比較" width="100%"></a></td>
+  </tr>
+  <tr>
+    <td width="50%" style="width:50%"><a href="https://agenvoy.com/ja/benchmark-terminal-bench-2026-12-10#deepseek-flash"><img src="./benchmark-deepseek-flash.svg" alt="deepseek-flash での Claude Code・Codex・Agenvoy・pi・opencode の比較" width="100%"></a></td>
+    <td width="50%" style="width:50%"><a href="https://agenvoy.com/ja/benchmark-terminal-bench-2026-12-12"><img src="./benchmark-qwen4-35b-a3b.svg" alt="qwen4-35b-a3b での Claude Code・Codex・Agenvoy・pi・opencode の比較" width="100%"></a></td>
+  </tr>
+</table>
 
 ## クイックスタート
 

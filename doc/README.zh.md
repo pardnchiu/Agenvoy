@@ -33,25 +33,26 @@
 
 ## 基準測試
 
-同一個模型、不同 harness，跑 4 題 [Terminal-Bench](https://www.tbench.ai/)（`fix-git`、`prove-plus-comm`、`cobol-modernization`、`overfull-hbox`），透過 [harbor](https://github.com/harbor-framework/harbor) 執行，每題 3 次（每個 harness 共 12 次）。`claude-opus-5-5` 與 `gpt-6.2-sol` 的 reasoning 為 `medium`，`deepseek-flash`（DeepSeek 官方 API，花費一律以離峰價計算）為 `low`。除了 `deepseek-flash` 上的 pi（11/12）與 opencode（10/12），所有 harness 都解出 12/12。下表為每次平均的「時間 / 花費」，最低值以螢光標示；Claude Code 與 Codex 只跑自家模型與 `deepseek-flash`。
+同一個模型、不同 harness，跑 4 題 [Terminal-Bench](https://www.tbench.ai/)（`fix-git`、`prove-plus-comm`、`cobol-modernization`、`overfull-hbox`），透過 [harbor](https://github.com/harbor-framework/harbor) 執行。`claude-opus-5-5`、`gpt-6.2-sol`、`deepseek-flash` 每題 3 次（每個 harness 共 12 次）；小型 MoE 模型 `qwen4-35b-a3b`（OpenRouter）因為每次執行的穩定性較低，每題跑 6 次（每個 harness 共 24 次）。`deepseek-flash`（DeepSeek 官方 API，花費一律以離峰價計算）的 reasoning 為 `low`，其餘為 `medium`。除了 `deepseek-flash` 上的 pi（11/12）與 opencode（10/12），所有 harness 都解出 12/12；`qwen4-35b-a3b` 上 Agenvoy 解出 23/24，Codex 與 pi 22/24，Claude Code 與 opencode 20/24。下表為每次平均的時間與花費，最低值以螢光標示；Claude Code 與 Codex 只跑自家模型、`deepseek-flash` 與 `qwen4-35b-a3b`。
 
-| Harness | `claude-opus-5-5` | `gpt-6.2-sol` | `deepseek-flash` |
-| --- | --: | --: | --: |
-| Claude Code | 1:53 / $0.2856 | — | 2:28 / $0.0209 |
-| Codex | — | 0:59 / $0.1229 | 1:57 / $0.0120 |
-| **Agenvoy** | <mark>1:21</mark> / $0.2153 | <mark>0:40</mark> / <mark>$0.0561</mark> | <mark>1:03</mark> / $0.0068 |
-| pi | 1:45 / <mark>$0.2065</mark> | 0:56 / $0.0562 | 1:20 / $0.0069 |
-| opencode | 2:28 / $0.2892 | 1:36 / $0.1082 | 2:26 / <mark>$0.0058</mark> |
+| Harness | `claude-opus-5-5` | `gpt-6.2-sol` | `deepseek-flash` | `qwen4-35b-a3b` |
+| --- | --: | --: | --: | --: |
+| Claude Code | 1:53<br>$0.2856 | — | 2:28<br>$0.0209 | 5:08<br>$0.0342 |
+| Codex | — | 0:59<br>$0.1229 | 1:57<br>$0.0120 | 3:37<br>$0.0172 |
+| **Agenvoy** | <mark>1:21</mark><br>$0.2153 | <mark>0:40</mark><br><mark>$0.0561</mark> | <mark>1:03</mark><br>$0.0068 | <mark>1:17</mark><br><mark>$0.0059</mark> |
+| pi | 1:45<br><mark>$0.2065</mark> | 0:56<br>$0.0562 | 1:20<br>$0.0069 | 2:20<br>$0.0113 |
+| opencode | 2:28<br>$0.2892 | 1:36<br>$0.1082 | 2:26<br><mark>$0.0058</mark> | 4:48<br>$0.0238 |
 
-<p align="center">
-  <img src="./benchmark-claude-opus-5-5.svg" alt="Claude Code、Agenvoy、pi、opencode 在 claude-opus-5-5 的比較" width="100%">
-</p>
-<p align="center">
-  <img src="./benchmark-gpt-6.2-sol.svg" alt="Codex、Agenvoy、pi、opencode 在 gpt-6.2-sol 的比較" width="100%">
-</p>
-<p align="center">
-  <img src="./benchmark-deepseek-flash.svg" alt="Claude Code、Codex、Agenvoy、pi、opencode 在 deepseek-flash 的比較" width="100%">
-</p>
+<table style="width:100%;table-layout:fixed">
+  <tr>
+    <td width="50%" style="width:50%"><a href="https://agenvoy.com/zh/benchmark-terminal-bench-2026-12-10#claude-opus-5-5"><img src="./benchmark-claude-opus-5-5.svg" alt="Claude Code、Agenvoy、pi、opencode 在 claude-opus-5-5 的比較" width="100%"></a></td>
+    <td width="50%" style="width:50%"><a href="https://agenvoy.com/zh/benchmark-terminal-bench-2026-12-10#gpt-62-sol"><img src="./benchmark-gpt-6.2-sol.svg" alt="Codex、Agenvoy、pi、opencode 在 gpt-6.2-sol 的比較" width="100%"></a></td>
+  </tr>
+  <tr>
+    <td width="50%" style="width:50%"><a href="https://agenvoy.com/zh/benchmark-terminal-bench-2026-12-10#deepseek-flash"><img src="./benchmark-deepseek-flash.svg" alt="Claude Code、Codex、Agenvoy、pi、opencode 在 deepseek-flash 的比較" width="100%"></a></td>
+    <td width="50%" style="width:50%"><a href="https://agenvoy.com/zh/benchmark-terminal-bench-2026-12-12"><img src="./benchmark-qwen4-35b-a3b.svg" alt="Claude Code、Codex、Agenvoy、pi、opencode 在 qwen4-35b-a3b 的比較" width="100%"></a></td>
+  </tr>
+</table>
 
 ## 快速開始
 

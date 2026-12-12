@@ -1,6 +1,6 @@
 # Agenvoy - 문서
 
-최종 업데이트: 2026-11-28
+최종 업데이트: 2026-12-12
 
 > [README](./README.ko.md)로 돌아가기
 
@@ -147,7 +147,7 @@ Agenvoy는 현재 Telegram과 Discord를 지원합니다. 두 연동 모두 로�
 | `hook_network_disabled` | `false` | `true`면 네트워크를 거부한 상태로 hook 실행. 네트워크 오류로 실패한 hook은 `/config` → **Hook network**를 안내 |
 | `lan_access_enabled` | `false` | `true`면 모든 사설 또는 IPv4 link-local 인터페이스 주소의 `17989` 포트에서도 API를 제공. `make build ENABLE_LAN=1`로 빌드한 바이너리만 읽음. [HTTP API 레퍼런스](#http-api-레퍼런스) 참조. `/config` → **LAN access** |
 
-`reply_lang`은 `auto`, `configs/jsons/reply_lang.json`에 나열된 코드(`en`, `zh-TW`, `zh-HK`, `zh-CN`, `ja`, `ko`, `es`, `fr`, `de`, `pt`, `it`, `ru`, `vi`, `th`, `id`, `ar`), 또는 그 밖의 임의 언어 이름을 받으며, 언어 이름은 적힌 그대로 모델에 전달됩니다. `zh-TW`와 `zh-HK`는 별개입니다. 대만과 홍콩의 번체 중국어는 어휘와 표현이 다릅니다. 이 설정은 agent system prompt, `/v1/chat/completions` system prompt, 생성되는 follow-up 제안, 세션 요약에 적용됩니다. Web UI 언어도 이 설정으로 정해집니다(`GET /v1/i18n` 참조). **Config › System**에서 설정하면 실행 중인 daemon에 즉시 적용됩니다. daemon은 `config.json`도 감시하므로 직접 수정한 내용도 저장하는 즉시 적용됩니다.
+`reply_lang`은 `auto`, `configs/jsons/reply_lang.json`에 나열된 코드(`en`, `zh-TW`, `zh-HK`, `zh-CN`, `ja`, `ko`, `es`, `fr`, `de`, `pt`, `it`, `ru`, `vi`, `th`, `id`, `ar`), 또는 그 밖의 임의 언어 이름을 받으며, 언어 이름은 적힌 그대로 모델에 전달됩니다. `zh-TW`와 `zh-HK`는 별개입니다. 대만과 홍콩의 번체 중국어는 어휘와 표현이 다릅니다. 이 설정은 agent system prompt, 생성되는 follow-up 제안, 세션 요약에 적용됩니다. Web UI 언어도 이 설정으로 정해집니다(`GET /v1/i18n` 참조). **Config › System**에서 설정하면 실행 중인 daemon에 즉시 적용됩니다. daemon은 `config.json`도 감시하므로 직접 수정한 내용도 저장하는 즉시 적용됩니다.
 
 `output_dir`은 저장할 때 `~`를 확장하고 디렉터리를 생성합니다. 생성할 수 없는 경로는 거부되며, 나중에 사용할 수 없게 된 경로는 기본값으로 fallback합니다. **Config › System**은 이 값을 실행 중인 daemon에 즉시 적용합니다. 같은 탭에는 실행 중인 버전과 최신 release가 나란히 표시되며, 둘이 다를 때만 `agen update`를 실행하는 터미널을 여는 **update** 버튼이 표시됩니다. License 카드는 GitHub의 해당 소스로 연결됩니다. TUI의 `/config`(응답 언어, 출력 디렉터리, 네트워크 및 LAN 스위치)는 직접 수정할 때와 같은 방식으로 `config.json`에 기록합니다. 같은 탭의 **Security** 섹션에서는 Command network, Hook network, LAN access(`/v1/config/security`)를 전환합니다. LAN access는 LAN 빌드에서만 표시됩니다.
 
@@ -186,7 +186,7 @@ compat 채널은 요청 body와 `Authorization: Bearer <key>`만 전달하며 �
 
 ### 에이전트 선택 및 확인 라우팅
 
-요청이 `/<skill_name>`으로 시작하거나 Skill과 일치하면 dispatcher는 그 Skill의 설명을 선택 힌트로 받습니다. 예약된 Skill 실행은 subagent 경로를 거치며, 이 경로는 힌트 없이 Skill 본문을 요청으로 전달합니다. 턴 도중 모델이 `run_skill`로 로드한 Skill은 모델을 다시 선택하지 않습니다. 따라서 모델 선택은 사용자 텍스트에만 의존하지 않고 현재 활성화된 작업 계약을 반영합니다. 프롬프트를 조립하는 동안 Agenvoy는 공통 공식 운영 가이드와, 설정되어 있으면 선택된 모델에 맞는 가이드를 추가합니다.
+요청이 `/<skill_name>`으로 시작하거나 Skill과 일치하면 dispatcher는 그 Skill의 설명을 선택 힌트로 받습니다. 예약된 Skill 실행은 subagent 경로를 거치며, 이 경로는 힌트 없이 Skill 본문을 요청으로 전달합니다. 턴 도중 모델이 `run_skill`로 로드한 Skill은 모델을 다시 선택하지 않습니다. 따라서 모델 선택은 사용자 텍스트에만 의존하지 않고 현재 활성화된 작업 계약을 반영합니다. 프롬프트를 조립하는 동안 Agenvoy는 100B 미만 소형 모델에 간결한 `system_prompt_small.md` 템플릿을 선택하며, 활성화되어 있을 때(기본값 꺼짐, `official_guide_enabled`로 제어) 공식 운영 가이드와 선택된 모델에 맞는 가이드를 추가합니다.
 
 ### 모델 티어
 
@@ -382,17 +382,18 @@ agen
 
 | 명령 | 용도 |
 | --- | --- |
-| `/model` | 라우팅 역할별로 하나씩 8개 탭: **model**은 세션 모델을 고르고(`auto` 또는 등록된 모델. `d`는 강조된 모델을 제거하고 그 모델을 쓰는 세션을 `auto`로 재설정, `t`는 tier 설정, `w` / `s`는 위 / 아래로 이동해 fallback 순서 변경, Enter로 저장) provider를 `add`함(`o`는 provider console 열기), **reasoning**은 세션 수준(`auto` 또는 고정값) 선택, **dispatch**는 라우팅 모델 또는 `Decision Model` 선택, **summary**는 요약 모델 선택(`auto`는 해제), **decision**은 decision 모델 선택(`disable`은 끄기), **image** / **stt** / **tts**는 해당 역할의 모델 또는 provider 선택(`disable`은 해제). `/model <tab>` 또는 `/model add`는 해당 화면을 바로 염 |
+| `/model` | 라우팅 역할별로 하나씩 8개 탭: **model**은 세션 모델을 고르고(`auto` 또는 등록된 모델. Enter는 창을 닫지 않고 그 자리에서 적용, `d`는 강조된 모델을 제거하고 그 모델을 쓰는 세션을 `auto`로 재설정, `t`는 tier 설정, `w` / `s`는 위 / 아래로 이동해 fallback 순서 변경 후 `Enter:confirm`으로 저장) provider를 `add`함(`o`는 provider console 열기), **reasoning**은 세션 수준(`auto` 또는 고정값) 선택, **dispatch**는 라우팅 모델 또는 `Decision Model` 선택, **summary**는 요약 모델 선택(`auto`는 해제), **decision**은 decision 모델 선택(`disable`은 끄기), **image** / **stt** / **tts**는 해당 역할의 모델 또는 provider 선택(`disable`은 해제). `/model <tab>` 또는 `/model add`는 해당 화면을 바로 염 |
 | `/mcp` | MCP server 나열(`d`는 제거)과 새 server `add`. server별로 로그인, OAuth client 설정, 항상 허용할 `tools` 선택(첫 행 `all`), 재연결 |
 | `/session` `/new` | self id로 다른 세션으로 전환(`d`는 삭제)하거나 새로 만듦. 목록이 두 개 이상의 접두사에 걸치면 `all` / `cli-` / `tg-` / `dc-` / `chat-` / `temp-` 탭으로 나뉨. `/session` 목록에서 현재 세션의 `name` / `self id` / `role`도 편집(`/session name\|id\|role`은 해당 항목을 바로 염) |
 | `/compact` `/reset` | 세 탭이 있는 팝업 하나: `summary`는 현재 rolling summary를 읽기 전용으로 표시, `compact`는 LLM 분석으로 중복 대화를 버림, `reset`은 세션을 재설정(이중 확인): `summary`는 먼저 요약을 재생성해 유지, `all`은 요약까지 삭제. `/compact`는 compact 탭, `/reset`은 reset 탭으로 열림 |
-| `/tool` | `~/.config/agenvoy/tools/script` 아래의 script tool. `enter`는 강조된 도구를 `allow`(묻지 않고 실행)와 `ask` 사이에서 전환하며 `~/.config/agenvoy/allow_tool`에 저장. `tool.json`에 `always_allow`가 설정된 도구는 `allow  tool.json`으로 표시되며 그 파일을 편집해야만 변경 가능 |
-| `/skill` | 세 탭. `permission`: Enter는 강조된 skill을 `trust` / `ask` 사이에서 전환([신뢰 수준](#권한-모드) 참조), `o`는 강조된 skill의 폴더를 염. `system`: 공식 skill 다중 선택. 체크하면 `github.com/agenvoy/skill-<name>`을 `~/.config/agenvoy/skills/.system_design/<name>`에 clone, 체크 해제하면 제거. `source`: 읽을 외부 skill source 다중 선택(`claude`, `codex`, `copilot`, `opencode`, `agents`, 즉 `~/.<source>/skills`). 체크 해제한 것은 건너뜀 |
-| `/role` | 역할(제목 + 설명) 나열, 추가, 편집 |
+| `/tool` | `~/.config/agenvoy/tools/script` 아래의 script tool. `enter`는 강조된 도구를 `allow`(묻지 않고 실행)와 `ask` 사이에서 전환하며 `~/.config/agenvoy/allow_tool`에 저장, `o`는 폴더 열기, `d`는 확인 후 도구 휴지통으로 이동. `tool.json`에 `always_allow`가 설정된 도구는 `allow  tool.json`으로 표시되며 그 파일을 편집해야만 변경 가능 |
+| `/skill` | 세 탭. `permission`: Enter는 강조된 skill을 `trust` / `ask` 사이에서 전환([신뢰 수준](#권한-모드) 참조), `o`는 강조된 skill의 폴더를 열고, `d`는 user source skill을 삭제. `system`: 공식 skill 다중 선택(Space로 즉시 적용). 체크하면 `github.com/agenvoy/skill-<name>`을 `~/.config/agenvoy/skills/.system_design/<name>`에 clone, 체크 해제하면 제거. `source`: 읽을 외부 skill source 다중 선택(`claude`, `codex`, `copilot`, `opencode`, `agents`, 즉 `~/.<source>/skills`, Space로 즉시 적용). 체크 해제한 것은 건너뜀 |
+| `/role` | 역할(제목 + 설명) 나열, 추가, 편집, 삭제(`d`) |
 | `/channel` | `telegram`과 `discord` 두 탭: 활성화(token은 저장 전 검증) 또는 비활성화, `d`는 인증된 채팅 취소 |
 | `/config` | 검색 가능한 설정 목록. `enter`로 강조된 항목 변경: 로그인 시 시작(macOS는 launchd agent, Linux는 systemd user unit), 응답 / WebUI 언어(`auto`는 각 메시지를, Web UI에서는 브라우저 언어를 따름), output dir(생성 파일 저장 위치, 비우면 `~/Downloads`), channel admin(새 채팅 인증 코드를 받는 인증된 채팅, 비우면 로그에만 기록), official guide(공식 모델 가이드 주입 여부), command network(`command_network_disabled`), hook network(`hook_network_disabled`), LAN access(`lan_access_enabled`, `make build ENABLE_LAN=1` 바이너리에서만 표시, 켤 때 먼저 확인을 요청) |
 | `/schedule` | 반복(cron) 및 일회성(task) 항목을 한 목록에 표시. `enter`는 즉시 실행, `d`는 삭제. 추가나 편집은 agent에게 요청 |
 | `/pending` | 중단된 작업(`ask_user`, 오류 복구) 나열 및 재개. `d`는 확인 후 하나를 삭제 |
+| `/background` | 실행 중인 백그라운드 작업의 로그 출력을 실시간으로 추적 |
 | `/hook` | 설치된 hook 스크립트 나열(`.py`와 `.js`. `(primary)`는 state에 둘 다 있을 때 실행되는 `.py`를 표시). `enter`는 파일 열기, `d`는 `~/.config/agenvoy/hooks/.Trash`로 이동. 설치된 것이 없으면 `enter`는 hooks 폴더를 염. [라이프사이클 훅](#라이프사이클-훅) 참조 |
 | `/resume` `/log` `/usage` | 보이는 대화 기록 다시 로드. `daemon.log`를 팝업으로 열기(마지막 256 KiB, 최대 2000개 항목, 시간 / 수준 / 메시지로 파싱하며 줄바꿈된 줄은 메시지에 맞춰 정렬하고 수준은 Web UI와 같은 색으로 표시. 열려 있는 동안 새 줄이 stream으로 들어오며 위로 스크롤하기 전까지 맨 아래를 따라감). 위쪽에는 이 세션, 아래쪽에는 모든 세션(24h / 7d / 28d)의 모델별 token 사용량 표시 |
 | `/key` | 저장된 자격 증명 편집(`d`는 삭제) |
@@ -448,7 +449,7 @@ git diff | agen -p "" --allow-edit -m auto -r high
 
 backend는 이벤트가 result, SSE, pending, multilog handler를 거치는 동안 `[SEND_FILE:...]` marker를 보존하므로, 전달 메타데이터를 채널 소비자가 계속 사용할 수 있습니다. 웹 대시보드는 메시지 텍스트를 렌더링할 때만 이 marker를 제거하므로, 사용자는 내부 전송 marker 없이 응답 본문을 봅니다.
 
-웹 채팅은 응답을 rich markdown으로 렌더링합니다. ```` ```chartjs ```` 블록은 차트(bar, line, pie, doughnut, radar, polarArea, scatter, bubble)로, ```` ```mermaid ```` 블록은 다이어그램(flowchart, sequenceDiagram, stateDiagram-v2, classDiagram, erDiagram, gantt, timeline)으로 바뀌고, ```` ```math ```` 블록과 inline `$...$`는 KaTeX로 렌더링되며, 그 밖의 코드 블록은 문법 강조됩니다. 파싱에 실패한 블록은 대신 소스를 표시합니다. Telegram과 Discord는 일반 markdown만 받습니다. 웹 채팅은 모델과 reasoning 선택을 브라우저 쿠키(`agenvoy_model`, `agenvoy_reasoning`)에 보관하고 각 `/v1/send`와 함께 보내며, 세션에는 절대 기록하지 않습니다. 로드할 때는 쿠키에 아직 사용 가능한 값이 없으면 세션의 기본값을 표시합니다.
+웹 채팅은 응답을 rich markdown으로 렌더링합니다. ```` ```chartjs ```` 블록은 차트(bar, line, pie, doughnut, radar, polarArea, scatter, bubble)로, ```` ```mermaid ```` 블록은 다이어그램(flowchart, sequenceDiagram, stateDiagram-v2, classDiagram, erDiagram, gantt, timeline)으로 바뀌고, ```` ```math ```` 블록과 inline `$...$`는 KaTeX로 렌더링되며, 그 밖의 코드 블록은 문법 강조됩니다. 파싱에 실패한 블록은 대신 소스를 표시합니다. Telegram과 Discord는 일반 markdown만 받습니다. 웹 채팅은 모델과 reasoning 선택을 브라우저 쿠키(`agenvoy_model`, `agenvoy_reasoning`)에 보관하고 각 `/v1/send`와 함께 보내며, 세션에는 절대 기록하지 않습니다. 로드할 때는 쿠키에 아직 사용 가능한 값이 없으면 세션의 기본값을 표시합니다. 파일 미리 보기 헤더에는 자물쇠 토글(상태는 쿠키에 저장)이 있어 켜면 미리 보기에서만 민감한 파일 읽기를 허용하며 다른 파일 경로는 계속 차단됩니다.
 
 Monitor, Config, Features는 독립된 페이지입니다. `/monitor/<tab>`(`usage`, `history`, `lessons`, `details`, `daemon`), `/config/<tab>`(`model`, `mcp`, `keychain`, `system`), `/features/<tab>`(`roles`, `schedule`, `tools`, `skills`, `hooks`)이며, `/monitor`, `/config`, `/features`와 알 수 없는 탭은 그룹의 첫 번째 탭으로 redirect(302)됩니다.
 
@@ -466,8 +467,6 @@ curl --fail-with-body -sS \
   -d '{"content":"List the available tools","persist":false}' \
   http://127.0.0.1:17989/v1/send
 ```
-
-`/v1/chat/completions`는 OpenAI 호환이며 stateless입니다. 연속성이 필요하면 매 요청에 이전 메시지를 포함하십시오. `reasoning_effort`는 `none` `low` `medium` `high` `xhigh` `max`(및 alias `minimal` `extra` `ultra`)를 받습니다. 생략되었거나 인식할 수 없는 값은 세션 수준을 사용하고, 세션 수준이 `auto`이면 selector의 수준을, 그 밖에는 `medium`을 사용합니다.
 
 ### MCP 서버 모드
 
@@ -495,7 +494,7 @@ printf '%s\n' \
 
 ## HTTP API 레퍼런스
 
-daemon은 loopback(`127.0.0.1`과 `[::1]`)에 bind하며 read-header timeout은 10초입니다. 모든 경로는 먼저 `Host`를 검사합니다. `localhost`, `127.0.0.1`, `::1`(포트 무관)만 통과하고 그 밖은 403을 받으므로, DNS rebinding 페이지는 자신의 도메인을 통해 API에 접근할 수 없습니다. **local**로 표시된 endpoint는 추가로 요청이 `127.0.0.1`/`::1`에서 시작되어야 합니다(`localhostOnly()` guard). 이들은 자격 증명, config 파일, 프로세스 생명 주기를 관리하며 원격 client가 아닌 같은 머신의 대시보드용입니다. loopback이 아닌 `Origin` header를 가진 `POST`, `PUT`, `PATCH`, `DELETE`는 403으로 거부되며, `/v1/send`와 `/v1/chat/completions`는 `Content-Type: application/json`만 받으므로(그 밖은 415), 웹 페이지가 form이나 `text/plain` 요청으로 run을 일으킬 수 없습니다.
+daemon은 loopback(`127.0.0.1`과 `[::1]`)에 bind하며 read-header timeout은 10초입니다. 모든 경로는 먼저 `Host`를 검사합니다. `localhost`, `127.0.0.1`, `::1`(포트 무관)만 통과하고 그 밖은 403을 받으므로, DNS rebinding 페이지는 자신의 도메인을 통해 API에 접근할 수 없습니다. **local**로 표시된 endpoint는 추가로 요청이 `127.0.0.1`/`::1`에서 시작되어야 합니다(`localhostOnly()` guard). 이들은 자격 증명, config 파일, 프로세스 생명 주기를 관리하며 원격 client가 아닌 같은 머신의 대시보드용입니다. loopback이 아닌 `Origin` header를 가진 `POST`, `PUT`, `PATCH`, `DELETE`는 403으로 거부되며, `/v1/send`는 `Content-Type: application/json`만 받으므로(그 밖은 415), 웹 페이지가 form이나 `text/plain` 요청으로 run을 일으킬 수 없습니다.
 
 LAN 접근은 `make build ENABLE_LAN=1`(build tag `lan`)로 빌드한 바이너리에만 컴파일됩니다. 기본 빌드는 LAN에서 절대 수신하지 않으며, TUI와 Web UI에서 설정을 숨기고, `POST /v1/config/security`의 `lan_access`에 403으로 응답합니다. LAN 빌드에서 `lan_access_enabled`를 켜면(`/config` → **LAN access**, 기본값 꺼짐. daemon이 재시작 없이 변경을 적용) daemon은 각 사설 또는 IPv4 link-local 인터페이스 주소의 `17989` 포트에서도 수신하며, `Host`, `Origin`, **local** guard는 해당 인터페이스 서브넷 안의 IP literal도 받습니다(도메인 이름은 절대 받지 않음). 그러면 그 네트워크의 모든 기기가 비밀번호 없이 **local** endpoint를 포함한 API를 사용할 수 있으므로, 짧게 사용할 때만 켜십시오. 제한된 확인(`password`) 승인은 여전히 이 머신에서만 받습니다.
 
@@ -503,8 +502,7 @@ LAN 접근은 `make build ENABLE_LAN=1`(build tag `lan`)로 빌드한 바이너�
 
 | 메서드 | 경로 | 설명 |
 | --- | --- | --- |
-| `POST` | `/v1/send` | agent 요청 실행: `{content, stream?, session_id?, persist?, model?, reasoning?, work_dir?, skill?, rule?, task_hash?, exclude_tools?, enable_edit?, enable_markdown?}`. `model`과 `reasoning`은 이 요청에만 적용되며 세션 기본값을 절대 바꾸지 않음. `model`을 생략하면 세션 모델을 사용하고, `auto`는 세션이 고정되어 있어도 dispatcher를 실행하며, `reasoning`을 생략하면 세션 수준을 사용. `stream:true`는 SSE 이벤트를 반환. `rule`은 추가 system 지시를 더함. `task_hash`는 아직 백그라운드 job이 있는 동안 그 pending 작업을 재개. `session_id`가 없으면 `temp-` 세션(`persist:true`이면 `chat-`)을 만들며, 그 세션이 이미 실행 중이면 content를 steer로 보내고 응답은 `{session_id}`. `content`가 비어 있으면 400. `enable_edit`를 설정했거나 웹 확인 listener가 없는 요청은 auto mode로 실행: 아무것도 묻지 않고, `enable_edit:true`(쓰기와 읽기 전용이 아닌 명령)가 아니면 읽기 전용이며, 항상 sandbox 안에 머물고(`$HOME` 밖의 경로, `sudo`, `sandbox:false`는 거부), `ask_user`, `store_secret`, 백그라운드 도구가 없으며, 세션의 경로 허가를 비운 상태로 시작. 차단된 호출은 무엇이 허용하게 하는지 반환. sandbox를 벗어나는 HTTP 필드는 없음(`enable_sandbox`는 더 이상 받지 않음). sandbox 안의 hook, script tool, `network: true` 명령이 loopback에서 API를 호출할 수 있으므로, 터미널의 `agen -p --skip-sandbox`만 이를 할 수 있음. `enable_markdown:false`(기본값 `true`)는 markdown 문법 없는 일반 텍스트 응답을 요청. 이전의 `sse`, `system_prompt`, `pending_task`는 `stream`, `rule`, `task_hash`의 alias로 아직 허용되며 이후 제거될 예정 |
-| `POST` | `/v1/chat/completions` | Stateless OpenAI 호환 chat completion. |
+| `POST` | `/v1/send` | agent 요청 실행: `{content, stream?, session_id?, persist?, model?, reasoning?, work_dir?, skill?, rule?, task_hash?, exclude_tools?, enable_edit?, enable_markdown?}`. `model`과 `reasoning`은 이 요청에만 적용되며 세션 기본값을 절대 바꾸지 않음. `model`을 생략하면 세션 모델을 사용하고, `auto`는 세션이 고정되어 있어도 dispatcher를 실행하며, `reasoning`을 생략하면 세션 수준을 사용. `stream:true`는 SSE 이벤트를 반환. `rule`은 추가 system 지시를 더함. `task_hash`는 아직 백그라운드 job이 있는 동안 그 pending 작업을 재개. `session_id`가 없으면 `temp-` 세션(`persist:true`이면 `chat-`)을 만들며, 그 세션이 이미 실행 중이면 content를 steer로 보내고 응답은 `{session_id}`. `content`가 비어 있으면 400. `enable_edit`를 설정했거나 웹 확인 listener가 없는 요청은 auto mode로 실행: 아무것도 묻지 않고, `enable_edit:true`(쓰기와 읽기 전용이 아닌 명령)가 아니면 읽기 전용이며, 항상 sandbox 안에 머물고(`$HOME` 밖의 경로, `sudo`, `sandbox:false`는 거부), `ask_user`, `store_secret`, 백그라운드 도구가 없으며, 세션의 경로 허가를 비운 상태로 시작. 차단된 호출은 무엇이 허용하게 하는지 반환. sandbox를 벗어나는 HTTP 필드는 없음(`enable_sandbox`는 더 이상 받지 않음). sandbox 안의 hook, script tool, `network: true` 명령이 loopback에서 API를 호출할 수 있으므로, 터미널의 `agen -p --skip-sandbox`만 이를 할 수 있음. `enable_markdown:false`(기본값 `true`)는 markdown 문법 없는 일반 텍스트 응답을 요청 |
 | `GET` | `/v1/info/version` | 컴파일 시 기록된 빌드 버전(`{version, dev}`). tag 없는 빌드면 `dev`가 true. |
 | `GET` | `/v1/i18n` | Web UI 사전, `{lang, dict}`. 언어는 `reply_lang`을 따르며, `auto`이면 `?lang=`(브라우저 언어, 비었거나 알 수 없으면 `en`)에서 정함. 해당 언어에 없는 key는 영어로 fallback. |
 | `GET` | `/v1/log` | SSE stream. query가 없으면 daemon `slog` 레코드만 전달(`source`를 수준으로 하는 `EventDaemonLog` frame). TUI header가 표시하는 것과 같은 피드이며 새 채팅 인증 코드도 포함하므로, daemon frame은 loopback 호출자에게만 붙음. `?sessions=a,b`는 같은 연결에 해당 세션의 이벤트를 추가하고, `replay=0`은 backlog를 건너뛰며, `daemon=0`은 daemon frame을 뺌. 원격 호출자는 `sessions`를 반드시 전달해야 함. 세션 이벤트는 backend가 포맷한 텍스트를 담음: `trace`(thinking 또는 도구 호출 줄), `tool_display`(도구 호출과 확인용), 확인의 경우 `confirm_title`, `restricted_lines`, `restricted_note`. 따라서 모든 화면이 같은 문구를 표시. |
@@ -515,8 +513,7 @@ LAN 접근은 `make build ENABLE_LAN=1`(build tag `lan`)로 빌드한 바이너�
 
 | 메서드 | 경로 | 설명 |
 | --- | --- | --- |
-| `GET` | `/v1/models` | 등록된 모델 나열(OpenAI `{object:"list", data:[...]}` 형태에 `auto`를 포함한 이름 배열 `models` 추가). |
-| `GET` | `/v1/models/*id` | 등록된 모델 하나 읽기. |
+| `GET` | `/v1/models` | 등록된 모델 나열(`auto`를 포함한 `{"models": [...]}` 배열). |
 | `POST` `DELETE` | `/v1/models` `/v1/models/*name` | **local** — `POST`는 `{prefix, models}`를 받아 그 prefix의 등록 모델을 `models` 전체 집합으로 교체(나열되지 않은 모델은 제거)하고 `{ok, added, removed}`를 반환. `prefix`는 `GET /v1/providers`의 provider id 또는 로컬 / 사용자 지정 endpoint 이름(`ollama`, `llama.cpp`, 또는 `POST /v1/provider/compat/key`로 기록한 것). `DELETE`는 모델 하나를 제거하며, 존재하지 않으면 404를 반환하고, 그 모델을 쓰는 세션을 `auto`로 재설정. |
 | `GET` `POST` | `/v1/model` | **local** — 모델 라우팅: `dispatcher`, `summary`, `image`, `decision`, `stt`, `tts`. 읽을 때는 `image_options`, `image_providers`, `decision_options`, `audio_providers`도 반환. `dispatcher`와 `summary`는 등록된 모델(`prefix@model`)을 지정. `image`는 provider endpoint(`openai`, `codex`, `xai`, `grok`, `gemini`, `openrouter`)를 지정하는데, 각 provider의 이미지 모델이 `go-llm-router` 안에 고정되어 있기 때문. `decision`은 `decision_options`의 모델을 지정. `stt`와 `tts`는 `GET /v1/model/audio`가 제공하는 각 선택지의 모델을 지정. `POST`는 부분 갱신: 생략(또는 `null`)한 필드는 그대로, `""`는 해제, `off`는 `image`만 해제. 알 수 없는 모델, provider, 사용할 수 없는 오디오 모델은 거부되며 아무것도 기록되지 않음. `dispatcher_beta`는 boolean이며, decision 모델이 설정되지 않은 상태에서 `true`로 설정하면 400. 두 동사 모두 같은 객체를 반환. |
 | `GET` | `/v1/model/audio` | **local** — 설정된 OpenAI, Gemini, OpenRouter provider에서 도출한 사용 가능한 `stt_options`와 `tts_options` 나열. 각 목록은 15분 동안 캐시. |
@@ -597,7 +594,6 @@ LAN 접근은 `make build ENABLE_LAN=1`(build tag `lan`)로 빌드한 바이너�
 | `GET` | `/v1/roles` | **local** — `prompts/` 아래 `.md` 파일로 저장된 세션 프롬프트 역할 나열. payload는 이를 `roles` 아래에, 이전 client를 위해 `rules` 아래에도 담음. |
 | `GET` | `/v1/role/*name` | **local** — 역할 하나 읽기. |
 | `POST` `PATCH` `DELETE` | `/v1/role` | **local** — 역할 생성 / 갱신(선택적 `rename` 포함) / 삭제. |
-| — | `/v1/rule[s]` | **local** — 위 다섯 경로의 이전 이름. 여전히 같은 handler로 연결됨. |
 | `GET` | `/v1/tools` | **local** — `~/.config/agenvoy/tools/script` 아래의 script tool을 `{tools:[{name, description, allowed, always_allow, files}], allow_path}`로 반환. `files`는 각 도구의 파일 경로를 나열하고, `allowed`는 도구가 `allow_tool`에 있거나 `tool.json`에 `always_allow`가 설정되어 있으면 true이며, `allow_path`는 `allow_tool` 파일. |
 | `GET` | `/v1/tool/*name` | **local** — script tool 하나(`script_<name>`)를 `{name, description, path, allowed, always_allow, files:[{path, content}]}`로 반환하며 `tool.json`이 먼저. dotfile, symlink, 거부 또는 민감 경로, UTF-8이 아닌 파일, 1 MiB 초과 파일은 제외. 이름이 없으면 400, 알 수 없는 도구는 404. |
 | `POST` | `/v1/tool/allow` | **local** — `{name}`으로 script tool 하나를 `allow_tool`에서 전환하고 `{ok, allowed}`를 반환. 알 수 없는 도구는 404, `tool.json`에 `always_allow`가 설정되어 있으면 409. |
@@ -635,7 +631,7 @@ LAN 접근은 `make build ENABLE_LAN=1`(build tag `lan`)로 빌드한 바이너�
 | `GET` `POST` | `/v1/config/system` | **local** — System 탭 읽기/설정. `GET`은 `{reply_lang, languages:[{code,label}]}`를 반환하며 `languages`는 `auto`가 맨 앞인 select 선택지. `POST` `{reply_lang}`는 알려진 code를 정규화해 `config.json`에 쓰고 실행 중인 daemon에 즉시 적용. 빈 문자열은 `auto`, 알 수 없는 값은 적힌 그대로 유지되어 언어 이름으로 모델에 전달. |
 | `GET` | `/v1/config/reply_lang` | **local** — 설정된 응답 언어의 읽기 전용 view로, 프롬프트용 형태. `{reply_lang, name, directive}`를 반환: `reply_lang`은 저장된 code, `name`은 사람이 읽을 수 있는 언어 이름(`auto`이면 빈 값), `directive`는 지역별 표현 메모를 포함한 완성된 지시 문장(`auto`이면 빈 값으로, 각 메시지의 언어를 따른다는 뜻). 값은 `POST /v1/config/system`으로 설정. |
 | `GET` `POST` | `/v1/config/output_dir` | **local** — `output_dir` 읽기/설정. `GET`은 `{output_dir, resolved}`를 반환하며 `resolved`는 실제로 사용 중인 디렉터리. `POST` `{output_dir}`는 `~`를 확장하고 디렉터리를 만들고 `config.json`에 쓴 뒤 실행 중인 daemon에 즉시 적용하며 `{ok, output_dir, resolved}`로 응답. 빈 문자열은 기본값을 복원하고, 만들 수 없는 경로는 400. |
-| `GET` `POST` | `/v1/config/official_guide` | **local** — 공식 모델 가이드 주입 여부 읽기/설정. `GET`은 `{enabled}`를 반환. `POST` `{enable}`은 `config.json`에 `official_guide_disabled`를 씀. |
+| `GET` `POST` | `/v1/config/official_guide` | **local** — 공식 모델 가이드 주입 여부 읽기/설정(기본값 꺼짐). `GET`은 `{enabled}`를 반환. `POST` `{enable}`은 `config.json`에 `official_guide_enabled`를 씀. |
 | `GET` `POST` | `/v1/config/skill_source` | **local** — 외부 skill source 읽기/설정. `GET`은 `{sources, disabled}`를 반환. `POST` `{disabled:[...]}`. 알 수 없는 source는 400이며, 저장 후 skill을 다시 스캔. |
 | `GET` `POST` | `/v1/config/security` | **local** — Security 스위치 읽기/설정. `GET`은 `{command_network, hook_network, lan_access, lan_available}`를 반환(`true`는 네트워크 허용 / LAN 켜짐. `lan_available`은 이 빌드에 LAN 접근이 컴파일되어 있는지이며, 없으면 `lan_access`는 항상 `false`). `POST`는 세 boolean 중 아무것이나 받아 `config.json`에 `command_network_disabled`, `hook_network_disabled`, `lan_access_enabled`를 쓰고 `{ok}`를 반환. 셋 중 아무것도 없는 body는 400, LAN 접근이 없는 빌드에서 `lan_access`는 403. |
 | `GET` | `/v1/system/update` | **local** — `{version, latest, update_available}`를 반환. `latest`는 GitHub의 latest-release redirect가 가리키는 tag이며, 둘이 다르면 `update_available`이 true. release를 확인할 수 없으면 `{version, error}`와 함께 502. |
@@ -692,7 +688,7 @@ LAN 접근은 `make build ENABLE_LAN=1`(build tag `lan`)로 빌드한 바이너�
 |  | `find_chatbots`, `send_to_chatbot` | 채널 간 push — daemon 시작 시 Telegram 또는 Discord가 활성화되어 있을 때만 등록 |
 |  | `invoke_subagent` (`background`) | subagent leg를 백그라운드에서 시작하고 끝나면 저장된 보고서 경로를 보고. 5분을 넘길 가능성이 매우 높은 leg나 사용자가 나중에 알려 달라고 할 때 사용. 전달은 [백그라운드 작업](#백그라운드-작업)을 따름. 세션별 백그라운드 한도를 `run_command` `background: true`와 공유 — TUI 요청이 아니거나 auto mode이면 거부 |
 
-도구는 이름순으로 정렬되며, 도구 payload에는 일곱 개의 전체 schema만 담깁니다. `find_tools`, `run_tool`, `read_guides`, `write_todo`, `read_history`, `ask_user`, `write_result`이며, 그 밖의 모든 도구는 매 턴 주입되는 TurnContext에 이름만 나열됩니다. 모델은 `find_tools`로 schema를 가져온 다음(도구 payload에 다시 쓰지 않고 도구 출력으로 반환) `run_tool(name, args)`로 도구를 호출합니다. `find_tools`는 범용 fallback(`search_web`, `fetch_page`, `download_file`, `http_request`, `generate_image`, `generate_audio`)을 다른 일치 항목보다 아래에 두고 `system_default`로 표시하므로, 적합한 MCP 또는 script tool이 먼저 나옵니다. schema를 가져오기 전에 한 호출은 다시 호출하라는 요청과 함께 schema를 자동으로 돌려받으며, 이 일곱 개 외의 도구를 이름으로 직접 호출하면 거부됩니다. 실패한 도구 결과는 `next:` 힌트로 끝납니다. 오류가 누락되었거나 거부된 자격 증명을 가리키면 `store_secret`, 그렇지 않으면 다른 수정이 성공했을 때 `store_error`입니다. 따라서 직렬화된 도구 블록은 세션 내내 바이트 단위로 동일하게 유지되며 프롬프트 캐시가 유지됩니다. `claude-code` provider는 `run_tool`을 사용하지 않습니다. 도구 이름과 `find_tools`의 전체 schema만 받으며, schema를 얻으면 도구를 이름으로 직접 호출합니다. `write_file` patch mode는 `{old_string, new_string}`(선택적 `replace_all` 포함) 형태의 `patch_contents` 항목을 받습니다. `new_string`이 `old_string`을 대체하며, 삽입은 `new_string` 앞부분에 `old_string`을 반복해 표현합니다. 모든 항목은 적용되기 전에 디스크에 있는 그대로의 파일과 대조되므로 순서는 중요하지 않습니다. 비어 있거나 디스크에서 찾을 수 없는 `old_string`(둥근 따옴표와 곧은 따옴표는 같은 것으로 취급)은 배치 전체를 거부합니다. 잘못된 anchor 하나는 모델이 보는 파일이 오래되었다는 뜻이기 때문입니다. `replace_all` 없이 두 번 이상 일치하는 `old_string`, 같은 텍스트를 다루는 두 항목, 비어 있지 않은 파일을 비우거나 공백만 남기게 될 배치도 마찬가지입니다. 이런 경우에는 아무것도 쓰지 않습니다. `old_string`과 `new_string`이 같은 항목은 조용히 버려지며, 모든 항목이 버려지면 아무것도 쓰지 않습니다. 텍스트 삭제(빈 `new_string`)는 각 일치 항목 바로 뒤의 줄바꿈도 함께 제거합니다.
+도구는 이름순으로 정렬되며, 도구 payload에는 여덟 개의 전체 schema만 담깁니다. `find_tools`, `run_tool`, `run_command`, `read_guides`, `write_todo`, `ask_user`, `read_files`, `write_file`이며, 그 밖의 모든 도구는 매 턴 주입되는 TurnContext에 이름만 나열됩니다. 모델은 `find_tools`로 schema를 가져온 다음(도구 payload에 다시 쓰지 않고 도구 출력으로 반환) `run_tool(name, args)`로 도구를 호출합니다. `find_tools`는 범용 fallback(`search_web`, `fetch_page`, `download_file`, `http_request`, `generate_image`, `generate_audio`)을 다른 일치 항목보다 아래에 두고 `system_default`로 표시하므로, 적합한 MCP 또는 script tool이 먼저 나옵니다. schema를 가져오기 전에 한 호출은 다시 호출하라는 요청과 함께 schema를 자동으로 돌려받으며, 이 여덟 개 외의 도구를 이름으로 직접 호출하면 거부됩니다. 동일한 도구 호출은 캐시 출력 대신 충돌 오류를 반환하고, 유사한 `run_command` 호출은 정규화된 토큰 유사도와 파일 내용 다이제스트로 차단하며, `run_command` 실패 시 구조화된 `msg.Upstream` / `msg.Timeout` 오류를 반환합니다. 반복이 누적되면 샘플링 온도를 단계적으로 올리고 5회 시 루프를 중단합니다. `write_file(mode=write)`로 기존 파일을 덮어쓰면 `overwrite`를 반환하고, `mode=patch`는 디스크 크기·총 줄 수·병합된 변경 줄 범위와 증감을 보고하며, `read_files` 캐시 무효화는 `AbsPath`와 `RealPath`로 경로를 정규화합니다. 실패한 도구 결과는 `next:` 힌트로 끝납니다. 오류가 누락되었거나 거부된 자격 증명을 가리키면 `store_secret`, 그렇지 않으면 다른 수정이 성공했을 때 `store_error`입니다. 따라서 직렬화된 도구 블록은 세션 내내 바이트 단위로 동일하게 유지되며 프롬프트 캐시가 유지됩니다. `claude-code` provider는 `run_tool`을 사용하지 않습니다. 도구 이름과 `find_tools`의 전체 schema만 받으며, schema를 얻으면 도구를 이름으로 직접 호출합니다. `write_file` patch mode는 `{old_string, new_string}`(선택적 `replace_all` 포함) 형태의 `patch_contents` 항목을 받습니다. `new_string`이 `old_string`을 대체하며, 삽입은 `new_string` 앞부분에 `old_string`을 반복해 표현합니다. 모든 항목은 적용되기 전에 디스크에 있는 그대로의 파일과 대조되므로 순서는 중요하지 않습니다. 비어 있거나 디스크에서 찾을 수 없는 `old_string`(둥근 따옴표와 곧은 따옴표는 같은 것으로 취급)은 배치 전체를 거부합니다. 잘못된 anchor 하나는 모델이 보는 파일이 오래되었다는 뜻이기 때문입니다. `replace_all` 없이 두 번 이상 일치하는 `old_string`, 같은 텍스트를 다루는 두 항목, 비어 있지 않은 파일을 비우거나 공백만 남기게 될 배치도 마찬가지입니다. 이런 경우에는 아무것도 쓰지 않습니다. `old_string`과 `new_string`이 같은 항목은 조용히 버려지며, 모든 항목이 버려지면 아무것도 쓰지 않습니다. 텍스트 삭제(빈 `new_string`)는 각 일치 항목 바로 뒤의 줄바꿈도 함께 제거합니다.
 
 ### 백그라운드 작업
 
