@@ -119,6 +119,11 @@ func getSystemPrompt(workDir string, extraSystemPrompt string, sessionID string,
 		personaSection = sb.String()
 	}
 
+	template := configs.SystemPrompt
+	if isSmallModel(model) {
+		template = configs.SystemPromptSmall
+	}
+
 	return strings.NewReplacer(
 		"{{.SystemOS}}", systemOS,
 		"{{.OutputDir}}", filesystem.OutputDir(),
@@ -130,7 +135,7 @@ func getSystemPrompt(workDir string, extraSystemPrompt string, sessionID string,
 		"{{.GuardrailRules}}", guardrailRules,
 		"{{.ExtraSystemPrompt}}", extraSection,
 		"{{.FigureScope}}", figureScope(sessionID),
-	).Replace(configs.SystemPrompt)
+	).Replace(template)
 }
 
 func replyLanguage() string {

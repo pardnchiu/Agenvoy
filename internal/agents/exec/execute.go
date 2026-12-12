@@ -403,6 +403,7 @@ func Execute(ctx context.Context, data ExecuteMeta, session *agenttypes.Session,
 	alreadyCall := make(map[string]string)
 	turnAllowAll := interactive.LoadPendingAllowTurn(session.ID, exec.PendingTask)
 	emptyCount := 0
+	repeatTimes := 0
 	compactFailed := false
 	lastInputTokens := 0
 	var shownReasoning []string
@@ -505,11 +506,33 @@ func Execute(ctx context.Context, data ExecuteMeta, session *agenttypes.Session,
 		sendStart := time.Now()
 		sendCtx, cancelSend := context.WithTimeout(execCtx, time.Duration(configs.AGENT_SEND_TIMEOUT_SEC)*time.Second)
 		sendAgent := data.Agent
+		repeatHit := exec.RepeatHit
+		exec.RepeatHit = false
+		if repeatHit {
+			repeatTimes++
+		}
+		switch {
+		case isSmallModel(sendAgent.Name()):
+			if repeatTimes >= 4 {
+				sendCtx = go_llm_router.WithTemperature(sendCtx, go_llm_router.TemperatureHigh)
+			} else if repeatHit || repeatTimes >= 2 {
+				sendCtx = go_llm_router.WithTemperature(sendCtx, go_llm_router.TemperatureNone)
+			} else {
+				sendCtx = go_llm_router.WithTemperature(sendCtx, go_llm_router.TemperatureMedium)
+			}
+		case repeatTimes >= 6:
+			sendCtx = go_llm_router.WithTemperature(sendCtx, go_llm_router.TemperatureHigh)
+		case repeatTimes >= 4:
+			sendCtx = go_llm_router.WithTemperature(sendCtx, go_llm_router.TemperatureMedium)
+		case repeatHit || repeatTimes >= 2:
+			sendCtx = go_llm_router.WithTemperature(sendCtx, go_llm_router.TemperatureNone)
+		}
+		sendTools := exec.Tools
 		resultCh := make(chan sendOutcome, 1)
 		sendDone := make(chan struct{})
 		go func() {
 			defer close(sendDone)
-			r, c, textEmitted, reasoned, e := streamSend(sendCtx, sendAgent, assembled, exec.Tools, reasoning, fast.Mode(sendCtx), events, &shownReasoning)
+			r, c, textEmitted, reasoned, e := streamSend(sendCtx, sendAgent, assembled, sendTools, reasoning, fast.Mode(sendCtx), events, &shownReasoning)
 			resultCh <- sendOutcome{resp: r, code: c, err: e, textEmitted: textEmitted, reasoned: reasoned}
 		}()
 
@@ -674,6 +697,9 @@ func Execute(ctx context.Context, data ExecuteMeta, session *agenttypes.Session,
 					session.ToolHistories = nil
 				}
 				alreadyCall = make(map[string]string)
+				exec.RepeatHit = false
+				exec.RepeatHits = 0
+				repeatTimes = 0
 				sendFailCount = 0
 				timeoutRetryCount = 0
 				rateLimitRetryCount = 0
@@ -784,6 +810,9 @@ func Execute(ctx context.Context, data ExecuteMeta, session *agenttypes.Session,
 					return execCtx.Err()
 				}
 				return err
+			}
+			if exec.RepeatHits >= repeatLimit {
+				break
 			}
 			continue
 		}

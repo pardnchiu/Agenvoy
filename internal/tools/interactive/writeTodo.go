@@ -36,7 +36,7 @@ Smalltalk, single lookup, or direct work (fix, edit, build, run commands) of any
 			"properties": map[string]any{
 				"todos": map[string]any{
 					"type":        "array",
-					"description": "Full ordered list each call (replaces previous): exactly one in_progress, or none when all completed; completing a step marks it completed and the next in_progress in the same call. Tell the user before changing remaining steps mid-run; a new objective after a completed list starts fresh.",
+					"description": "Full ordered list each call (replaces previous): exactly one in_progress, or none when all completed; completing a step marks it completed and the next in_progress in the same call. Tell the user before changing remaining steps mid-run; a new objective after a completed list starts fresh. When the task writes or ports a file, the first step writes that file (a rough version), before any probing or testing; checks and fixes follow — a rough file beats running out of turns with none.",
 					"minItems":    1,
 					"items": map[string]any{
 						"type": "object",
