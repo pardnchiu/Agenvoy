@@ -29,7 +29,7 @@
 </p>
 
 > [!NOTE]
-> 自 v1.6.4 起，WebUI 與 TUI 主要以 LLM 輔助生成，開發者本人專注於 harness 核心。
+> 自 v1.6.4 起，WebUI 與 TUI 主要以 LLM 輔助生成。
 
 ## 基準測試
 

@@ -706,6 +706,35 @@ Cancelling or pausing the starting task stops its legs; a single leg is cancelle
 
 See [Architecture](./architecture.md) for module relationships, data flows, and security boundaries. Traditional Chinese: [架構](./architecture.zh.md).
 
+## Development skills
+
+Skills used to assist with developing and maintaining this repository. All are LLM-driven:
+
+### Documentation generation
+
+| Skill | Purpose |
+| :-- | :-- |
+| [skill-commit-generate](https://github.com/agenvoy/skill-commit-generate) | Commit message generation |
+| [skill-version-generate](https://github.com/agenvoy/skill-version-generate) | Release tag & changelog generation |
+| [skill-readme-generate](https://github.com/agenvoy/skill-readme-generate) | README generation |
+| [skill-wiki-generate](https://github.com/agenvoy/skill-wiki-generate) | Documentation site generation |
+| [skill-seo-optimize](https://github.com/agenvoy/skill-seo-optimize) | Keyword analysis & SEO optimization |
+
+### Project optimization
+
+| Skill | Purpose |
+| :-- | :-- |
+| [skill-log-optimize](https://github.com/agenvoy/skill-log-optimize) | Log and error message formatting |
+| [skill-extract-official-guide](https://github.com/agenvoy/skill-extract-official-guide) | Official model prompting guide extraction |
+| [skill-prompt-optimize](https://github.com/agenvoy/skill-prompt-optimize) | System prompt, tool description & skill description optimization |
+
+### Testing & review
+
+| Skill | Purpose |
+| :-- | :-- |
+| [skill-go-vuln-scan](https://github.com/agenvoy/skill-go-vuln-scan) | Vulnerability analysis |
+| [skill-go-test-generate](https://github.com/agenvoy/skill-go-test-generate) | Go test file generation |
+
 ## License
 
 This project is dual-licensed: [AGPL-3.0](../LICENSE) for open source use, or a commercial license for use that cannot meet its source-disclosure requirement — see [COMMERCIAL.md](../COMMERCIAL.md).

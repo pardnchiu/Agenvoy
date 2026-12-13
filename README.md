@@ -29,7 +29,7 @@
 </p>
 
 > [!NOTE]
-> From v1.6.4 on, WebUI and TUI changes are made mainly with LLM assistance; the maintainer focuses on the harness core.
+> From v1.6.4 on, WebUI and TUI changes are made mainly with LLM assistance.
 
 ## Benchmark
 

@@ -705,6 +705,35 @@ LAN access 只編進以 `make build ENABLE_LAN=1` 建置的 binary（build tag `
 
 請參閱完整的 [Architecture](./architecture.md) 與繁體中文 [架構](./architecture.zh.md)。
 
+## 開發輔助 Skills
+
+用於輔助本專案開發與維護的 skill，皆以 LLM 驅動：
+
+### 文件生成
+
+| Skill | 用途 |
+| :-- | :-- |
+| [skill-commit-generate](https://github.com/agenvoy/skill-commit-generate) | Commit message 生成 |
+| [skill-version-generate](https://github.com/agenvoy/skill-version-generate) | Tag 與變更日誌內容生成 |
+| [skill-readme-generate](https://github.com/agenvoy/skill-readme-generate) | README 文件生成 |
+| [skill-wiki-generate](https://github.com/agenvoy/skill-wiki-generate) | 文件網站生成 |
+| [skill-seo-optimize](https://github.com/agenvoy/skill-seo-optimize) | 關鍵字分析與 SEO 優化 |
+
+### 專案優化
+
+| Skill | 用途 |
+| :-- | :-- |
+| [skill-log-optimize](https://github.com/agenvoy/skill-log-optimize) | Log 與錯誤訊息格式優化 |
+| [skill-extract-official-guide](https://github.com/agenvoy/skill-extract-official-guide) | 官方模型指南萃取 |
+| [skill-prompt-optimize](https://github.com/agenvoy/skill-prompt-optimize) | System prompt / tool description / skill description 優化 |
+
+### 測試與審查
+
+| Skill | 用途 |
+| :-- | :-- |
+| [skill-go-vuln-scan](https://github.com/agenvoy/skill-go-vuln-scan) | 漏洞分析 |
+| [skill-go-test-generate](https://github.com/agenvoy/skill-go-test-generate) | Go 測試檔生成 |
+
 ## License
 
 本專案採雙授權：開源使用適用 [AGPL-3.0](../LICENSE)，無法滿足其原始碼公開義務者可洽詢商業授權，詳見 [COMMERCIAL.zh.md](./COMMERCIAL.zh.md)。
