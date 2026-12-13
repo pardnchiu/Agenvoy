@@ -45,10 +45,10 @@ func Verify(ctx context.Context, password string) error {
 		return nil
 	}
 	if verifyCtx.Err() != nil {
-		return msg.New(msg.Timeout, "password check", "timed out")
+		return msg.New(msg.Timeout, "sudo: -v", "no response within %s", verifyTimeout)
 	}
 	if strings.Contains(strings.ToLower(string(out)), "incorrect password") {
-		return msg.New(msg.Denied, "password", "incorrect password")
+		return msg.New(msg.Denied, "password", "incorrect")
 	}
-	return msg.New(msg.Internal, "password check", "failed")
+	return msg.Wrap(msg.Internal, "sudo: -v", "", err)
 }

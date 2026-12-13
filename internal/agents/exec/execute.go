@@ -315,6 +315,9 @@ func Execute(ctx context.Context, data ExecuteMeta, session *agenttypes.Session,
 		data.ExcludeTools = append(data.ExcludeTools,
 			"find_chatbots", "send_to_chatbot")
 	}
+	if agy.Is(data.Agent.Name()) {
+		data.ExcludeTools = append(data.ExcludeTools, "search_web")
+	}
 
 	if claudecode.Is(data.Agent.Name()) || agy.Is(data.Agent.Name()) {
 		exec.Tools = slices.DeleteFunc(slices.Clone(exec.AllTools), func(t go_llm_router.Tool) bool {

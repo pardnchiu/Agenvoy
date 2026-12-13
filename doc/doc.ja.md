@@ -706,6 +706,35 @@ LAN アクセスは `make build ENABLE_LAN=1`（build tag `lan`）でビルド�
 
 モジュールの関係、データフロー、セキュリティ境界については [アーキテクチャ](./architecture.ja.md) を参照してください。英語版：[Architecture](./architecture.md)。
 
+## 開発補助スキル
+
+本リポジトリの開発・保守を支援するために使用しているスキルです。いずれも LLM で動作します：
+
+### ドキュメント生成
+
+| スキル | 用途 |
+| :-- | :-- |
+| [skill-commit-generate](https://github.com/agenvoy/skill-commit-generate) | コミットメッセージ生成 |
+| [skill-version-generate](https://github.com/agenvoy/skill-version-generate) | タグ・変更履歴の生成 |
+| [skill-readme-generate](https://github.com/agenvoy/skill-readme-generate) | README 生成 |
+| [skill-wiki-generate](https://github.com/agenvoy/skill-wiki-generate) | ドキュメントサイト生成 |
+| [skill-seo-optimize](https://github.com/agenvoy/skill-seo-optimize) | キーワード分析・SEO 最適化 |
+
+### プロジェクト最適化
+
+| スキル | 用途 |
+| :-- | :-- |
+| [skill-log-optimize](https://github.com/agenvoy/skill-log-optimize) | ログ・エラーメッセージの形式最適化 |
+| [skill-extract-official-guide](https://github.com/agenvoy/skill-extract-official-guide) | 公式モデルプロンプトガイドの抽出 |
+| [skill-prompt-optimize](https://github.com/agenvoy/skill-prompt-optimize) | System prompt / tool description / skill description の最適化 |
+
+### テスト・レビュー
+
+| スキル | 用途 |
+| :-- | :-- |
+| [skill-go-vuln-scan](https://github.com/agenvoy/skill-go-vuln-scan) | 脆弱性分析 |
+| [skill-go-test-generate](https://github.com/agenvoy/skill-go-test-generate) | Go テストファイル生成 |
+
 ## ライセンス
 
 このプロジェクトはデュアルライセンスです：オープンソースでの利用には [AGPL-3.0](../LICENSE)、ソース開示の要件を満たせない利用には商用ライセンス。[COMMERCIAL.md](../COMMERCIAL.md) を参照してください。

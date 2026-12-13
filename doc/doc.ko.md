@@ -706,6 +706,35 @@ LAN 접근은 `make build ENABLE_LAN=1`(build tag `lan`)로 빌드한 바이너�
 
 모듈 관계, 데이터 흐름, 보안 경계는 [아키텍처](./architecture.ko.md)를 참조하십시오. 영어 원문: [Architecture](./architecture.md).
 
+## 개발 보조 스킬
+
+이 저장소의 개발 및 유지보수를 지원하는 스킬입니다. 모두 LLM으로 동작합니다:
+
+### 문서 생성
+
+| 스킬 | 용도 |
+| :-- | :-- |
+| [skill-commit-generate](https://github.com/agenvoy/skill-commit-generate) | 커밋 메시지 생성 |
+| [skill-version-generate](https://github.com/agenvoy/skill-version-generate) | 태그 및 변경 이력 생성 |
+| [skill-readme-generate](https://github.com/agenvoy/skill-readme-generate) | README 생성 |
+| [skill-wiki-generate](https://github.com/agenvoy/skill-wiki-generate) | 문서 사이트 생성 |
+| [skill-seo-optimize](https://github.com/agenvoy/skill-seo-optimize) | 키워드 분석 및 SEO 최적화 |
+
+### 프로젝트 최적화
+
+| 스킬 | 용도 |
+| :-- | :-- |
+| [skill-log-optimize](https://github.com/agenvoy/skill-log-optimize) | 로그 및 오류 메시지 형식 최적화 |
+| [skill-extract-official-guide](https://github.com/agenvoy/skill-extract-official-guide) | 공식 모델 프롬프트 가이드 추출 |
+| [skill-prompt-optimize](https://github.com/agenvoy/skill-prompt-optimize) | System prompt / tool description / skill description 최적화 |
+
+### 테스트 및 검토
+
+| 스킬 | 용도 |
+| :-- | :-- |
+| [skill-go-vuln-scan](https://github.com/agenvoy/skill-go-vuln-scan) | 취약점 분석 |
+| [skill-go-test-generate](https://github.com/agenvoy/skill-go-test-generate) | Go 테스트 파일 생성 |
+
 ## 라이선스
 
 이 프로젝트는 이중 라이선스입니다. 오픈 소스 사용에는 [AGPL-3.0](../LICENSE)이 적용되며, 그 소스 공개 의무를 충족할 수 없는 사용에는 상용 라이선스가 적용됩니다 — [COMMERCIAL.md](../COMMERCIAL.md)를 참조하십시오.

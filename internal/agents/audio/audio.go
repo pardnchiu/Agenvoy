@@ -86,7 +86,7 @@ func Options(ctx context.Context, target int) []string {
 				return nil, nil
 			})
 			if err != nil {
-				slog.Debug(msg.Text(msg.Upstream, "agents/audio: Options"),
+				slog.Debug(msg.Text(msg.Upstream, "runtime/torii: CachedList"),
 					slog.String("provider", name),
 					slog.String("error", err.Error()))
 				return

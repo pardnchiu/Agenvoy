@@ -73,7 +73,7 @@ func Options(ctx context.Context) []string {
 				return nil, nil
 			})
 			if err != nil {
-				slog.Debug(msg.Text(msg.Upstream, "agents/image: Options"),
+				slog.Debug(msg.Text(msg.Upstream, "runtime/torii: CachedList"),
 					slog.String("provider", name),
 					slog.String("error", err.Error()))
 				return
