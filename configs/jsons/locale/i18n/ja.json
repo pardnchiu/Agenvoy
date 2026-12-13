@@ -1,4 +1,5 @@
 {
+  "button_allow_sensitive": "機密ファイルの読み取りを許可",
   "button_api_key": "API キー",
   "button_code": "コード：%s",
   "button_copy_content": "内容をコピー",

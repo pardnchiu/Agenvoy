@@ -98,26 +98,26 @@ func registAskUser() {
 		Name:        "ask_user",
 		Timeout:     toolregister.NoToolTimeout,
 		AlwaysAllow: true,
-		Description: `Asks the user one or more questions; the answers come back as this call's result, or, on channels that cannot wait, the run ends here and a new turn resumes from state with them.
-Use for requests whose target, scope, format or timing is not fixed by what they said, an active Skill's SKILL.md, or data a tool can fetch (git state, files), e.g. "remind me later", "clean up the project", "write me a report"; and when more than one tool fits. A bare /<skill> command is fully specified by its SKILL.md: run it without asking.
-API keys, tokens and passwords → store_secret.`,
+		Description: `Asks the user one or more questions; returns answers directly, or on non-blocking channels ends the run so a new turn resumes from state.
+Use when target, scope, format, or timing is not fixed by the message, active SKILL.md, or fetchable data (git state, files), e.g. "remind me later", "clean up the project", "write me a report"; and when multiple tools fit. A bare /<skill> is fully specified by its SKILL.md: run without asking.
+API keys, tokens, passwords → store_secret.`,
 		Parameters: map[string]any{
 			"type": "object",
 			"properties": map[string]any{
 				"questions": map[string]any{
 					"type":        "array",
-					"description": "Asked in order; an item with options is a choice, one without is free text.",
+					"description": "Asked in order.",
 					"minItems":    1,
 					"items": map[string]any{
 						"type": "object",
 						"properties": map[string]any{
 							"question": map[string]any{
 								"type":        "string",
-								"description": "The question itself, kept short, e.g. 'Confirm?'.",
+								"description": "Short question text, e.g. 'Confirm?'.",
 							},
 							"detail": map[string]any{
 								"type":        "string",
-								"description": "Supporting context shown under the question, such as detected items or current values.",
+								"description": "Supporting context below the question, e.g. detected items or current values.",
 							},
 							"options": map[string]any{
 								"type":        "array",
@@ -126,12 +126,12 @@ API keys, tokens and passwords → store_secret.`,
 							},
 							"multi_select": map[string]any{
 								"type":        "boolean",
-								"description": "With options: true allows several picks, false exactly one.",
+								"description": "Pairs with options: true allows multiple picks, false one.",
 								"default":     false,
 							},
 							"secret": map[string]any{
 								"type":        "boolean",
-								"description": "Free text only (ignored with options): true masks the input; the answer still comes back to you, so credentials go through store_secret instead.",
+								"description": "Free text only (ignored with options): true masks input; answer still returns to you, so use store_secret for credentials.",
 								"default":     false,
 							},
 						},
@@ -140,21 +140,21 @@ API keys, tokens and passwords → store_secret.`,
 				},
 				"state": map[string]any{
 					"type":        "object",
-					"description": "What a resumed turn needs to continue if the run ends here; objective and next_steps must be non-empty.",
+					"description": "Resume context if the run ends here; objective and next_steps must be non-empty.",
 					"properties": map[string]any{
 						"objective": map[string]any{
 							"type":        "string",
-							"description": "The user's request, verbatim or paraphrased.",
+							"description": "User's request, verbatim or paraphrased.",
 						},
 						"completed": map[string]any{
 							"type":        "array",
 							"items":       map[string]any{"type": "string"},
-							"description": "Steps already done, each with its key result; [] when nothing is done yet.",
+							"description": "Completed steps with key results; [] if none.",
 						},
 						"next_steps": map[string]any{
 							"type":        "array",
 							"items":       map[string]any{"type": "string"},
-							"description": "What to do once the answers arrive.",
+							"description": "Steps to run once answers arrive.",
 						},
 					},
 					"required": []string{"objective", "completed", "next_steps"},

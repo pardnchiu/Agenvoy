@@ -1,4 +1,5 @@
 {
+  "button_allow_sensitive": "允許讀取敏感檔案",
   "button_api_key": "API 金鑰",
   "button_code": "代碼：%s",
   "button_copy_content": "複製內容",

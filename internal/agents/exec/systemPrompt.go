@@ -121,6 +121,11 @@ func getSystemPrompt(workDir string, extraSystemPrompt string, sessionID string,
 		personaSection = sb.String()
 	}
 
+	template := configs.SystemPrompt
+	if isSmallModel(model) {
+		template = configs.SystemPromptSmall
+	}
+
 	return strings.NewReplacer(
 		"{{.SystemOS}}", systemOS,
 		"{{.OutputDir}}", filesystem.OutputDir(),
@@ -132,7 +137,7 @@ func getSystemPrompt(workDir string, extraSystemPrompt string, sessionID string,
 		"{{.GuardrailRules}}", guardrailRules,
 		"{{.ExtraSystemPrompt}}", extraSection,
 		"{{.FigureScope}}", figureScope(sessionID),
-	).Replace(configs.SystemPrompt)
+	).Replace(template)
 }
 
 func replyLanguage() string {
@@ -153,7 +158,7 @@ func guideKeyMatches(model, key string) bool {
 }
 
 func officialGuideSection(model string) string {
-	if cfg, err := config.Load(); err == nil && cfg.OfficialGuideOff {
+	if cfg, err := config.Load(); err != nil || !cfg.OfficialGuideOn {
 		return ""
 	}
 
@@ -235,22 +240,6 @@ func mergeGuideSections(layers ...string) string {
 		}
 	}
 	return builder.String()
-}
-
-func getChatCompletionsSystemPrompt(workDir string, model string) string {
-	return strings.NewReplacer(
-		"{{.SystemOS}}", getSystemInfo().os,
-		"{{.WorkPath}}", workDir,
-		"{{.HostNote}}", hostNoteSection(),
-		"{{.ReplyLanguage}}", replyLanguage(),
-		"{{.MCPInstructions}}", mcpInstructionsSection(),
-		"{{.OfficialGuide}}", officialGuideSection(model),
-		"{{.GuardrailRules}}", guardrailRules,
-	).Replace(configs.ChatCompletionsSystemPrompt)
-}
-
-func BuildChatCompletionsSystemPrompts(workDir string, model string) []go_llm_router.Message {
-	return []go_llm_router.Message{{Role: "system", Content: getChatCompletionsSystemPrompt(workDir, model)}}
 }
 
 func skillListBlock(scanner *runtime.SkillScanner, excludeSkills []string) string {

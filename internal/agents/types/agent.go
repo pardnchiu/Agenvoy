@@ -135,7 +135,6 @@ type Session struct {
 	ContextHistories []go_llm_router.Message
 	Sender           string
 	SendAt           int64
-	Stateless        bool
 }
 
 func ClaudeCodeEnabled() bool {

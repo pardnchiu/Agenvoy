@@ -78,6 +78,7 @@ type BackgroundJob struct {
 	AllowAll   bool             `json:"allow_all,omitempty"`
 	Objective  string           `json:"objective,omitempty"`
 	Next       string           `json:"next,omitempty"`
+	Settling   bool             `json:"settling,omitempty"`
 	Legs       []BackgroundTask `json:"legs,omitempty"`
 }
 
@@ -332,16 +333,33 @@ func formatBackgroundSection(finished []BackgroundTask, running int) string {
 	return sb.String()
 }
 
-func TakeBackgroundReport(sessionID, parentTask string) string {
+const BACKGROUND_SUMMARY_PREFIX = "Background: "
+
+func TakeBackgroundReport(sessionID, parentTask string) (report, summary string) {
 	if parentTask == "" {
-		return ""
+		return "", ""
 	}
 	finished, running := backgroundToReport(unstagedLegs(sessionID, parentTask))
 	if len(finished) == 0 {
-		return ""
+		return "", ""
 	}
 	markBackgroundReported(sessionID, finished)
-	return backgroundResumeHeader(finished) + "\n" + formatBackgroundSection(finished, running)
+	return backgroundResumeHeader(finished) + "\n" + formatBackgroundSection(finished, running), backgroundSummary(finished, running)
+}
+
+func backgroundSummary(finished []BackgroundTask, running int) string {
+	parts := make([]string, 0, len(finished)+1)
+	for _, b := range finished {
+		state := "updated"
+		if b.Done {
+			state = "finished"
+		}
+		parts = append(parts, strings.Join(strings.Fields(b.Description), " ")+" "+state)
+	}
+	if running > 0 {
+		parts = append(parts, fmt.Sprintf("%d still running", running))
+	}
+	return BACKGROUND_SUMMARY_PREFIX + strings.Join(parts, ", ")
 }
 
 type stagedReport struct {
@@ -430,25 +448,53 @@ func SettleBackground(sessionID, parentTask string) {
 	jobMu.Lock()
 	var ready []BackgroundJob
 	for _, job := range parentJobs(sessionID, parentTask) {
-		if slices.ContainsFunc(job.Legs, func(leg BackgroundTask) bool { return !leg.Done }) {
+		if job.Settling || slices.ContainsFunc(job.Legs, func(leg BackgroundTask) bool { return !leg.Done }) {
 			continue
 		}
-		if err := os.Remove(filesystem.BackgroundJobPath(sessionID, job.ID)); err != nil && !os.IsNotExist(err) {
-			slog.Warn("os.Remove",
-				slog.String("path", filesystem.BackgroundJobPath(sessionID, job.ID)),
+		if backgroundTrigger == nil || !slices.ContainsFunc(job.Legs, func(leg BackgroundTask) bool { return !leg.Reported || len(leg.Updates) > 0 }) {
+			removeJob(job)
+			continue
+		}
+		job.Settling = true
+		if err := writeJob(&job); err != nil {
+			slog.Warn("writeJob",
+				slog.String("session", sessionID),
+				slog.String("job", job.ID),
 				slog.String("error", err.Error()))
+			removeJob(job)
+			continue
 		}
-		if slices.ContainsFunc(job.Legs, func(leg BackgroundTask) bool { return !leg.Reported || len(leg.Updates) > 0 }) {
-			ready = append(ready, job)
-		}
+		ready = append(ready, job)
 	}
 	jobMu.Unlock()
 
-	if backgroundTrigger == nil {
-		return
-	}
 	for _, job := range ready {
 		backgroundTrigger(job)
+	}
+}
+
+func CloseBackgroundJob(sessionID, jobID string) {
+	jobMu.Lock()
+	defer jobMu.Unlock()
+
+	job, err := readJob(filesystem.BackgroundJobPath(sessionID, jobID))
+	if err != nil {
+		return
+	}
+	removeJob(job)
+}
+
+func removeJob(job BackgroundJob) {
+	paths := []string{filesystem.BackgroundJobPath(job.SessionID, job.ID)}
+	for _, leg := range job.Legs {
+		paths = append(paths, filesystem.BackgroundLogPath(job.SessionID, leg.ID))
+	}
+	for _, path := range paths {
+		if err := os.Remove(path); err != nil && !os.IsNotExist(err) {
+			slog.Warn("os.Remove",
+				slog.String("path", path),
+				slog.String("error", err.Error()))
+		}
 	}
 }
 

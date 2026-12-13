@@ -1,4 +1,5 @@
 {
+  "button_allow_sensitive": "Разрешить чтение конфиденциальных файлов",
   "button_api_key": "API-ключ",
   "button_code": "код: %s",
   "button_copy_content": "Копировать содержимое",

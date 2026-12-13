@@ -19,7 +19,7 @@ Ask for whatever is missing in one `ask_user` call (both questions together when
 ### 3. Create the skill directory
 
 1. `run_command(argv=["uuidgen"])`; the first 8 hex characters, lowercased, are `<hash8>`. Never invent it.
-2. `<short>`: hyphen-case from the task, no `scheduler-` prefix, no hash; `<short>-<hash8>` stays within 128 characters. Never add a `scheduler-` prefix anywhere: the directory already says it.
+2. `<short>`: hyphen-case from the task, no hash; `<short>-<hash8>` stays within 128 characters. Never add a `scheduler-` prefix anywhere: the directory already says it.
 3. `write_skill(mode=write, path="scheduler/<short>-<hash8>/SKILL.md")` with `name: <short>-<hash8>`, a one-line `description`, and `## 任務` / `## 輸出格式` sections.
 
 To move an existing schedule to a new time, skip this step and reuse its full name (from the earlier reply, or `find_schedules`).
@@ -37,7 +37,7 @@ Follow the `skill_generate` guide for content, with these overrides:
 
 ### 5. Bind and report
 
-Before binding, finish the body with the `skill_generate` Finish checks; every `write_skill` write or patch of `scheduler/<short>-<hash8>/SKILL.md` reports `valid` or every issue, fixed with patch until it reports `valid`, and no `[TODO` placeholder may remain.
+Before binding, finish the body with the `skill_generate` Finish checks, and no `[TODO` placeholder may remain.
 
 `write_schedule(mode=write, target=<task|cron>, time=<value>, skill_name="<short>-<hash8>")`. A skill without a binding never runs. On failure (skill not found, bad cron, time already past) stop and report the reason.
 

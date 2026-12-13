@@ -84,10 +84,8 @@ func StopBackground(sessionID, taskHash string) {
 	jobMu.Lock()
 	defer jobMu.Unlock()
 	for _, job := range parentJobs(sessionID, taskHash) {
-		if err := os.Remove(filesystem.BackgroundJobPath(sessionID, job.ID)); err != nil && !os.IsNotExist(err) {
-			slog.Warn("os.Remove",
-				slog.String("path", filesystem.BackgroundJobPath(sessionID, job.ID)),
-				slog.String("error", err.Error()))
+		if !job.Settling {
+			removeJob(job)
 		}
 	}
 }
@@ -133,6 +131,12 @@ func CancelBackgroundLeg(sessionID, jobID, id string) error {
 	jobMu.Lock()
 	job, err = readJob(filesystem.BackgroundJobPath(sessionID, jobID))
 	if err == nil {
+		logPath := filesystem.BackgroundLogPath(sessionID, id)
+		if err := os.Remove(logPath); err != nil && !os.IsNotExist(err) {
+			slog.Warn("os.Remove",
+				slog.String("path", logPath),
+				slog.String("error", err.Error()))
+		}
 		job.Legs = slices.DeleteFunc(job.Legs, func(leg BackgroundTask) bool { return leg.ID == id })
 		if len(job.Legs) == 0 {
 			if err := os.Remove(filesystem.BackgroundJobPath(sessionID, jobID)); err != nil && !os.IsNotExist(err) {
@@ -166,6 +170,7 @@ type RunningLeg struct {
 	JobID       string
 	ID          string
 	Description string
+	FollowUp    bool
 }
 
 func ListRunningBackground(sessionID string) []RunningLeg {
@@ -180,8 +185,8 @@ func ListRunningBackground(sessionID string) []RunningLeg {
 			continue
 		}
 		for _, leg := range job.Legs {
-			if !leg.Done {
-				list = append(list, RunningLeg{JobID: job.ID, ID: leg.ID, Description: leg.Description})
+			if !leg.Done || job.Settling {
+				list = append(list, RunningLeg{JobID: job.ID, ID: leg.ID, Description: leg.Description, FollowUp: job.Settling})
 			}
 		}
 	}

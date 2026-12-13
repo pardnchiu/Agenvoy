@@ -82,6 +82,9 @@ func (t TUI) handleCommand(cmd string) (TUI, tea.Cmd, bool) {
 	case "/log":
 		return t.commandLog()
 
+	case "/background":
+		return t.commandBackground()
+
 	case "/usage":
 		return t.commandUsage()
 

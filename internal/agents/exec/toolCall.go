@@ -2,18 +2,24 @@ package exec
 
 import (
 	"context"
+	"crypto/sha256"
+	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"fmt"
 	"log/slog"
 	"maps"
+	"os"
+	"path/filepath"
 	"regexp"
 	"slices"
 	"strings"
 	"sync"
 	"time"
+	"unicode"
 
 	go_llm_router "github.com/pardnchiu/go-llm-router/core"
+	go_pkg_filesystem "github.com/pardnchiu/go-pkg/filesystem"
 	go_pkg_utils "github.com/pardnchiu/go-pkg/utils"
 	"github.com/pardnchiu/go-pkg/utils/msg"
 
@@ -126,11 +132,12 @@ const (
 )
 
 type toolSlot struct {
-	idx  int
-	id   string
-	name string
-	args string
-	hash string
+	idx     int
+	id      string
+	name    string
+	args    string
+	rawArgs string
+	hash    string
 
 	state     int
 	preMsg    string
@@ -224,18 +231,43 @@ func isReadOnlyMode(toolArgs string) bool {
 	return readOnlyModes[strings.TrimSpace(p.Mode)]
 }
 
-func invalidateReadFileCache(alreadyCall map[string]string, writeArgsJSON string) {
+func invalidateReadFileCache(alreadyCall map[string]string, writeArgsJSON, baseDir string) {
 	var p struct {
 		Filename string `json:"filename"`
 	}
 	if json.Unmarshal([]byte(writeArgsJSON), &p) != nil || p.Filename == "" {
 		return
 	}
+	target := cachePath(baseDir, p.Filename)
 	for key := range alreadyCall {
-		if strings.HasPrefix(key, "read_files|") && strings.Contains(key, p.Filename) {
+		rest, ok := strings.CutPrefix(key, "read_files|")
+		if !ok {
+			continue
+		}
+		var r struct {
+			Files []struct {
+				Path string `json:"path"`
+			} `json:"files"`
+		}
+		if json.Unmarshal([]byte(rest), &r) != nil {
 			delete(alreadyCall, key)
+			continue
+		}
+		for _, f := range r.Files {
+			if cachePath(baseDir, f.Path) == target {
+				delete(alreadyCall, key)
+				break
+			}
 		}
 	}
+}
+
+func cachePath(baseDir, path string) string {
+	abs := go_pkg_utils.AbsPath(baseDir, path)
+	if real, err := go_pkg_filesystem.RealPath(abs); err == nil {
+		return real
+	}
+	return abs
 }
 
 var isWriteLikeTool = map[string]bool{
@@ -319,19 +351,22 @@ func toolCall(ctx context.Context, exec *tooltypes.Executor, hooks map[string]ag
 			toolName = toolName[:idx]
 		}
 		wrapped := toolName == "run_tool"
+		rawArgs := ""
 		if wrapped {
 			name, args, err := unwrapRunTool(exec, toolArg)
 			if err != nil {
 				slots[i] = toolSlot{
-					idx:    i,
-					id:     toolID,
-					name:   toolName,
-					args:   toolArg,
-					state:  slotValidateFailed,
-					preMsg: fmt.Sprintf("tool=run_tool failed: %s", err.Error()),
+					idx:     i,
+					id:      toolID,
+					name:    toolName,
+					args:    toolArg,
+					rawArgs: toolArg,
+					state:   slotValidateFailed,
+					preMsg:  fmt.Sprintf("tool=run_tool failed: %s", err.Error()),
 				}
 				continue
 			}
+			rawArgs = toolArg
 			toolName, toolArg = name, args
 		}
 		hashArg := toolArg
@@ -342,14 +377,21 @@ func toolCall(ctx context.Context, exec *tooltypes.Executor, hooks map[string]ag
 			}
 		}
 		hash := fmt.Sprintf("%v|%v", toolName, hashArg)
+		cmdDigest := ""
+		if toolName == "run_command" {
+			if cmdDigest = commandFileDigest(toolArg, exec.WorkDir); cmdDigest != "" {
+				hash += commandDigestSep + cmdDigest
+			}
+		}
 
 		slots[i] = toolSlot{
-			idx:   i,
-			id:    toolID,
-			name:  toolName,
-			args:  toolArg,
-			hash:  hash,
-			state: slotReady,
+			idx:     i,
+			id:      toolID,
+			name:    toolName,
+			args:    toolArg,
+			rawArgs: rawArgs,
+			hash:    hash,
+			state:   slotReady,
 		}
 
 		interactive.RecordToolAttempt(exec.SessionID, exec.PendingTask, interactive.ToolAttempt{
@@ -374,13 +416,17 @@ func toolCall(ctx context.Context, exec *tooltypes.Executor, hooks map[string]ag
 		}
 
 		if cached, ok := alreadyCall[hash]; ok && cached != "" {
-			cachedContent := strings.TrimSpace(cached)
-			if images, rest := splitImageResult(cached); len(images) > 0 {
-				cachedContent = imageLoadedMessage(toolName, len(images), rest)
-				slots[i].imageURLs = images
-			}
 			slots[i].state = slotCached
-			slots[i].preMsg = cachedContent
+			slots[i].preMsg = fmt.Sprintf(repeatCallErr, toolName, toolName)
+			exec.RepeatHit = true
+			exec.RepeatHits++
+			continue
+		}
+		if toolName == "run_command" && isSimilarCommand(alreadyCall, toolArg, cmdDigest) {
+			slots[i].state = slotCached
+			slots[i].preMsg = fmt.Sprintf(similarCallErr, toolName, toolName)
+			exec.RepeatHit = true
+			exec.RepeatHits++
 			continue
 		}
 
@@ -710,6 +756,13 @@ func toolCall(ctx context.Context, exec *tooltypes.Executor, hooks map[string]ag
 			})
 			continue
 		case slotSkipped, slotSchemaMarked, slotValidateFailed:
+			if s.state == slotValidateFailed && s.rawArgs != "" {
+				events <- agenttypes.Event{
+					Type:     agenttypes.EventExecError,
+					ToolName: "run_tool",
+					Text:     "rejected; raw arguments: " + go_pkg_utils.TruncateString(s.rawArgs, configs.MAX_PENDING_ARGS_BYTES),
+				}
+			}
 			msg := go_llm_router.Message{
 				Role:       "tool",
 				Content:    s.preMsg,
@@ -737,9 +790,10 @@ func toolCall(ctx context.Context, exec *tooltypes.Executor, hooks map[string]ag
 				result = "no data"
 			}
 		}
+		result = capToolResult(exec.SessionID, s.id, result)
 
 		if (s.name == "write_file" || s.name == "restore_file") && s.execErr == "" {
-			invalidateReadFileCache(alreadyCall, s.args)
+			invalidateReadFileCache(alreadyCall, s.args, boundary.BaseDir(exec.WorkDir))
 		}
 		if isWriteLikeTool[s.name] && s.execErr == "" {
 			calls[i].Function.Arguments = truncateWriteArgs(calls[i].Function.Arguments)
@@ -783,6 +837,32 @@ func toolCall(ctx context.Context, exec *tooltypes.Executor, hooks map[string]ag
 	appendImageMessage(sessionData, imageURLs)
 
 	return sessionData, alreadyCall, nil
+}
+
+var unsafeFileChar = regexp.MustCompile(`[^A-Za-z0-9_-]`)
+
+func capToolResult(sessionID, toolID, result string) string {
+	limit := configs.MAX_TOOL_RESULT_BYTES
+	if len(result) <= limit {
+		return result
+	}
+	if images, _ := splitImageResult(result); len(images) > 0 {
+		return result
+	}
+
+	head := strings.ToValidUTF8(result[:limit*3/4], "")
+	tail := strings.ToValidUTF8(result[len(result)-limit/4:], "")
+	note := fmt.Sprintf("[truncated %d of %d bytes", len(result)-len(head)-len(tail), len(result))
+	if sessionID != "" {
+		dir := filepath.Join(filesystem.SessionDir(sessionID), "tool_output")
+		path := filepath.Join(dir, unsafeFileChar.ReplaceAllString(toolID, "_")+".txt")
+		if err := os.MkdirAll(dir, 0o700); err == nil {
+			if err := os.WriteFile(path, []byte(result), 0o600); err == nil {
+				note += "; full output saved to " + path + ", read the part you need with read_files"
+			}
+		}
+	}
+	return head + "\n...\n" + note + "]\n...\n" + tail
 }
 
 func failToolEvent(exec *tooltypes.Executor, s *toolSlot, events chan<- agenttypes.Event, err error) {
@@ -925,6 +1005,13 @@ func unwrapRunTool(exec *tooltypes.Executor, args string) (string, string, error
 	}
 
 	if params.Args == nil {
+		var fields map[string]json.RawMessage
+		_ = json.Unmarshal([]byte(args), &fields)
+		delete(fields, "name")
+		delete(fields, "args")
+		if len(fields) > 0 {
+			return "", "", msg.New(msg.Invalid, "run_tool args", "missing; received keys %v instead. Put the tool's arguments inside the \"args\" object: run_tool(name=%q, args={...})", slices.Sorted(maps.Keys(fields)), name)
+		}
 		params.Args = map[string]any{}
 	}
 	raw, err := json.Marshal(params.Args)
@@ -1052,7 +1139,128 @@ func appendImageMessage(session *agenttypes.Session, dataURLs []string) {
 	session.ToolHistories = append(session.ToolHistories, go_llm_router.Message{Role: "user", Content: parts})
 }
 
+var commandDigits = regexp.MustCompile(`\d+`)
+
 var credentialFailure = regexp.MustCompile(`(?i)\b40[13]\b|unauthori[sz]ed|forbidden|api[ _-]?key|(access|auth|bearer|expired|missing) token|invalid_token|token (expired|missing|revoked)`)
+
+const (
+	repeatCallErr = "tool=%s failed: [Conflict] %s: identical call already made in this task, so it was not run; its result is already above"
+	repeatLimit   = 5
+
+	similarCallErr          = "tool=%s failed: [Conflict] %s: same command as one already run in this task with only paths, names or numbers changed, so it was not run; its result is already above — put the variants in one script or change approach"
+	similarCommandThreshold = 0.75
+	similarCommandMinTokens = 3
+
+	commandDigestSep      = "\x00files:"
+	commandDigestMaxFiles = 16
+	commandDigestMaxBytes = 1 << 20
+)
+
+func isSimilarCommand(alreadyCall map[string]string, args, digest string) bool {
+	cur := commandTokens(args)
+	if len(cur) < similarCommandMinTokens {
+		return false
+	}
+	for key, cached := range alreadyCall {
+		rest, ok := strings.CutPrefix(key, "run_command|")
+		if !ok || cached == "" {
+			continue
+		}
+		rest, prevDigest, _ := strings.Cut(rest, commandDigestSep)
+		if prevDigest != digest {
+			continue
+		}
+		prev := commandTokens(rest)
+		inter := 0
+		for tok := range cur {
+			if _, hit := prev[tok]; hit {
+				inter++
+			}
+		}
+		if float64(inter)/float64(len(cur)+len(prev)-inter) >= similarCommandThreshold {
+			return true
+		}
+	}
+	return false
+}
+
+func commandTokens(args string) map[string]struct{} {
+	var p struct {
+		Argv []string `json:"argv"`
+	}
+	if json.Unmarshal([]byte(args), &p) != nil {
+		return nil
+	}
+	argv := p.Argv
+	if len(argv) >= 3 && (argv[0] == "sh" || argv[0] == "bash") && argv[1] == "-c" {
+		argv = argv[2:]
+	}
+	tokens := make(map[string]struct{})
+	for _, part := range argv {
+		for tok := range strings.FieldsFuncSeq(part, isCommandSeparator) {
+			switch {
+			case strings.Contains(tok, "/"):
+				tok = "<path>"
+			default:
+				tok = commandDigits.ReplaceAllString(tok, "<n>")
+			}
+			tokens[tok] = struct{}{}
+		}
+	}
+	return tokens
+}
+
+func commandFileDigest(args, workDir string) string {
+	var p struct {
+		Argv []string `json:"argv"`
+	}
+	if json.Unmarshal([]byte(args), &p) != nil {
+		return ""
+	}
+	dir := workDir
+	seen := map[string]bool{}
+	sum := sha256.New()
+	count := 0
+	for _, part := range p.Argv {
+		tokens := slices.Collect(strings.FieldsFuncSeq(part, isCommandSeparator))
+		for i, tok := range tokens {
+			if tok == "cd" && i+1 < len(tokens) {
+				next := tokens[i+1]
+				if !filepath.IsAbs(next) {
+					next = filepath.Join(dir, next)
+				}
+				dir = next
+				continue
+			}
+			path := tok
+			if !filepath.IsAbs(path) {
+				path = filepath.Join(dir, path)
+			}
+			if seen[path] || count >= commandDigestMaxFiles {
+				continue
+			}
+			info, err := os.Stat(path)
+			if err != nil || !info.Mode().IsRegular() || info.Size() > commandDigestMaxBytes {
+				continue
+			}
+			raw, err := os.ReadFile(path)
+			if err != nil {
+				continue
+			}
+			seen[path] = true
+			count++
+			sum.Write(raw)
+		}
+	}
+	if count == 0 {
+		return ""
+	}
+	return hex.EncodeToString(sum.Sum(nil))
+}
+
+func isCommandSeparator(r rune) bool {
+	return unicode.IsSpace(r) || strings.ContainsRune(";&|<>()'\"", r)
+}
 
 func failureNext(name, execErr string) string {
 	if credentialFailure.MatchString(execErr) {

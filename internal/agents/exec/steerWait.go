@@ -95,12 +95,11 @@ func formatSteerInjection(pending []string) string {
 }
 
 func injectBackgroundReport(session *agenttypes.Session, parentTask string, events chan<- agenttypes.Event) bool {
-	report := interactive.TakeBackgroundReport(session.ID, parentTask)
+	report, summary := interactive.TakeBackgroundReport(session.ID, parentTask)
 	if report == "" {
 		return false
 	}
 	session.ToolHistories = append(session.ToolHistories, go_llm_router.Message{Role: "user", Content: report})
-	header, _, _ := strings.Cut(report, "\n")
-	events <- agenttypes.Event{Type: agenttypes.EventUserInjected, Text: header}
+	events <- agenttypes.Event{Type: agenttypes.EventUserInjected, Text: summary}
 	return true
 }

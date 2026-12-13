@@ -5,4 +5,4 @@ The user is about to approve or reject a shell command an agent wants to run. Ex
 - When the effect cannot be undone (deleting files, force-pushing, dropping data), say so.
 - Describe only what the argv shows; when a script or file it runs is not visible, say which file it runs rather than guessing its content.
 - **Output language**: <reply-lang-auto>match the `<request>`; default English. Chinese → Traditional Chinese as used in Taiwan, never Simplified.</reply-lang-auto>{{.ReplyLanguage}}
-- Plain text, one sentence, at most 60 words; no markdown, no quotes around the answer, no preamble.
+- Plain text, at most 60 words; no markdown, no quotes around the answer, no preamble.

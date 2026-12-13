@@ -21,9 +21,7 @@ import (
 
 func assignTurnContext(ctx context.Context, session *agenttypes.Session, workDir string, skillScanner *runtime.SkillScanner, excludeSkills []string, withSkills bool, toolNames []string, toolGap bool, summary string, background []interactive.BackgroundTask) {
 	parts := []string{currentTimeSection(time.Now())}
-	if !session.Stateless {
-		parts = append(parts, strings.ReplaceAll(strings.TrimSpace(configs.InjectWorkDir), "{{.WorkDir}}", workDir))
-	}
+	parts = append(parts, strings.ReplaceAll(strings.TrimSpace(configs.InjectWorkDir), "{{.WorkDir}}", workDir))
 	if len(toolNames) > 0 {
 		parts = append(parts, strings.ReplaceAll(strings.TrimSpace(configs.InjectTools), "{{.Tools}}", groupToolNames(toolNames)))
 	}
@@ -45,10 +43,8 @@ func assignTurnContext(ctx context.Context, session *agenttypes.Session, workDir
 	if summary != "" {
 		parts = append(parts, summary)
 	}
-	if !session.Stateless {
-		if guideText := agentGuideSection(ctx, workDir); guideText != "" {
-			parts = append(parts, guideText)
-		}
+	if guideText := agentGuideSection(ctx, workDir); guideText != "" {
+		parts = append(parts, guideText)
 	}
 	session.TurnContext = go_llm_router.Message{
 		Role:    "user",

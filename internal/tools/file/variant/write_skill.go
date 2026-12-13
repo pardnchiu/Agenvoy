@@ -16,14 +16,14 @@ func registEditSkill() {
 		Name: "write_skill",
 		Description: `Edits files under the skills directory: create or rewrite one (write), replace a string inside one (patch), trash a whole skill (remove), or copy a whole skill directory in from elsewhere, binary files included (copy); returns the affected path, and for SKILL.md also valid or every frontmatter issue found.
 Use for "edit this skill", "add a skill file", "this skill needs adjusting", "delete that skill", "copy this skill into Agenvoy", and for patch_skill / remove_skill.
-Running a skill → run_skill; building a new skill from scratch → read_guides(topics=['skill_generate']) first; write, patch and copy end with valid or every SKILL.md issue, so fix what it lists with patch until valid; script tools → write_tool; hooks → write_hook; any other file → write_file.`,
+Running a skill → run_skill; building a new skill from scratch → read_guides(topics=['skill_generate']) first; script tools → write_tool; hooks → write_hook; any other file → write_file.`,
 		Parameters: map[string]any{
 			"type": "object",
 			"properties": map[string]any{
 				"mode": map[string]any{
 					"type":        "string",
 					"enum":        []string{"write", "patch", "remove", "copy"},
-					"description": "write: a first version or a full rewrite of one file (uses path). patch: a targeted edit (uses path). remove: moves the whole skill directory to .Trash (uses name). copy: copies the skill directory at from into the skills directory as name (fails if name exists). write, patch and copy check SKILL.md frontmatter after writing (name format and match with the directory, description presence and length; other keys are allowed); each issue names the field and the rule it breaks (e.g. name \"My_Skill\" must be hyphen-case), so fix every one yourself with patch until valid, without asking the user. Omitted: from → copy, content → write, old_string → patch, name alone → remove.",
+					"description": "write: a first version or a full rewrite of one file (uses path). patch: a targeted edit (uses path). remove: moves the whole skill directory to .Trash (uses name). copy: copies the skill directory at from into the skills directory as name (fails if name exists). write, patch and copy then check SKILL.md frontmatter (name format and match with the directory, description presence and length; other keys allowed); each issue names the field and rule it breaks (e.g. name \"My_Skill\" must be hyphen-case): fix every one yourself with patch until valid, without asking the user. Omitted: from → copy, content → write, old_string → patch, name alone → remove.",
 				},
 				"path": map[string]any{
 					"type":        "string",

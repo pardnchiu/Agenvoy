@@ -58,7 +58,6 @@ type ExecuteMeta struct {
 	FileInputs        []string
 	ExcludeTools      []string
 	ExcludeSkills     []string
-	ClientTools       []go_llm_router.Tool
 	ExtraSystemPrompt string
 	Reasoning         string
 	AllowAll          bool
@@ -120,10 +119,9 @@ func Execute(ctx context.Context, data ExecuteMeta, session *agenttypes.Session,
 		defer markRunning(session.ID)()
 		defer ClearSteer(session.ID)
 
-		stateless := session.Stateless
 		terminalRecorded := &atomic.Bool{}
 		defer func() {
-			if execErr == nil || stateless || terminalRecorded.Load() {
+			if execErr == nil || terminalRecorded.Load() {
 				return
 			}
 			errEvent := agenttypes.ErrorEvent(execErr)
@@ -177,7 +175,7 @@ func Execute(ctx context.Context, data ExecuteMeta, session *agenttypes.Session,
 						terminalRecorded.Store(true)
 					}
 				}
-				if !stateless && ev.Source == "" {
+				if ev.Source == "" {
 					sessionlog.Record(sid, ev)
 				}
 				if isDcPush {
@@ -262,7 +260,7 @@ func Execute(ctx context.Context, data ExecuteMeta, session *agenttypes.Session,
 	}
 
 	keepPending := true
-	if !session.Stateless && session.ID != "" {
+	if session.ID != "" {
 		if data.PendingTask != "" {
 			exec.PendingTask = data.PendingTask
 			exec.SeedFiles(interactive.LoadPendingFiles(session.ID, data.PendingTask))
@@ -320,6 +318,9 @@ func Execute(ctx context.Context, data ExecuteMeta, session *agenttypes.Session,
 	if strings.HasPrefix(session.ID, "ln-") {
 		data.ExcludeTools = append(data.ExcludeTools,
 			"generate_image", "generate_audio", "ask_user", "store_secret")
+	}
+	if agy.Is(data.Agent.Name()) {
+		data.ExcludeTools = append(data.ExcludeTools, "search_web")
 	}
 
 	if claudecode.Is(data.Agent.Name()) || agy.Is(data.Agent.Name()) {
@@ -386,19 +387,9 @@ func Execute(ctx context.Context, data ExecuteMeta, session *agenttypes.Session,
 		assignSkill(session, data.Skill)
 	}
 
-	clientTools := make(map[string]bool, len(data.ClientTools))
-	for _, t := range data.ClientTools {
-		name := strings.TrimSpace(t.Function.Name)
-		if name == "" {
-			continue
-		}
-		clientTools[name] = true
-		exec.Tools = append(exec.Tools, t)
-	}
-
 	if claudecode.Is(data.Agent.Name()) || agy.Is(data.Agent.Name()) {
 		for _, t := range exec.Tools {
-			if name := t.Function.Name; name != "find_tools" && !clientTools[name] {
+			if name := t.Function.Name; name != "find_tools" {
 				exec.UnmarkedTools[name] = true
 			}
 		}
@@ -417,8 +408,9 @@ func Execute(ctx context.Context, data ExecuteMeta, session *agenttypes.Session,
 	var usage go_llm_router.Usage
 	var sendElapsedTotal time.Duration
 	alreadyCall := make(map[string]string)
-	turnAllowAll := !session.Stateless && interactive.LoadPendingAllowTurn(session.ID, exec.PendingTask)
+	turnAllowAll := interactive.LoadPendingAllowTurn(session.ID, exec.PendingTask)
 	emptyCount := 0
+	repeatTimes := 0
 	compactFailed := false
 	lastInputTokens := 0
 	var shownReasoning []string
@@ -521,11 +513,33 @@ func Execute(ctx context.Context, data ExecuteMeta, session *agenttypes.Session,
 		sendStart := time.Now()
 		sendCtx, cancelSend := context.WithTimeout(execCtx, time.Duration(configs.AGENT_SEND_TIMEOUT_SEC)*time.Second)
 		sendAgent := data.Agent
+		repeatHit := exec.RepeatHit
+		exec.RepeatHit = false
+		if repeatHit {
+			repeatTimes++
+		}
+		switch {
+		case isSmallModel(sendAgent.Name()):
+			if repeatTimes >= 4 {
+				sendCtx = go_llm_router.WithTemperature(sendCtx, go_llm_router.TemperatureHigh)
+			} else if repeatHit || repeatTimes >= 2 {
+				sendCtx = go_llm_router.WithTemperature(sendCtx, go_llm_router.TemperatureNone)
+			} else {
+				sendCtx = go_llm_router.WithTemperature(sendCtx, go_llm_router.TemperatureMedium)
+			}
+		case repeatTimes >= 6:
+			sendCtx = go_llm_router.WithTemperature(sendCtx, go_llm_router.TemperatureHigh)
+		case repeatTimes >= 4:
+			sendCtx = go_llm_router.WithTemperature(sendCtx, go_llm_router.TemperatureMedium)
+		case repeatHit || repeatTimes >= 2:
+			sendCtx = go_llm_router.WithTemperature(sendCtx, go_llm_router.TemperatureNone)
+		}
+		sendTools := exec.Tools
 		resultCh := make(chan sendOutcome, 1)
 		sendDone := make(chan struct{})
 		go func() {
 			defer close(sendDone)
-			r, c, textEmitted, reasoned, e := streamSend(sendCtx, sendAgent, assembled, exec.Tools, reasoning, fast.Mode(sendCtx), events, &shownReasoning)
+			r, c, textEmitted, reasoned, e := streamSend(sendCtx, sendAgent, assembled, sendTools, reasoning, fast.Mode(sendCtx), events, &shownReasoning)
 			resultCh <- sendOutcome{resp: r, code: c, err: e, textEmitted: textEmitted, reasoned: reasoned}
 		}()
 
@@ -633,11 +647,13 @@ func Execute(ctx context.Context, data ExecuteMeta, session *agenttypes.Session,
 				slog.String("error", err.Error()),
 				slog.Bool("timeout", isTimeout))
 
-			if isTimeout && timeoutRetryCount < configs.MAX_RETRY_TIMES {
+			dropped := isConnectionDropped(err)
+			if (isTimeout || dropped) && timeoutRetryCount < configs.MAX_RETRY_TIMES {
 				timeoutRetryCount++
-				slog.Debug("data.Agent.Send timed out, retrying same model",
+				slog.Debug("data.Agent.Send timed out or connection dropped, retrying same model",
 					slog.String("session", session.ID),
 					slog.String("name", modelName),
+					slog.Bool("dropped", dropped),
 					slog.Int("attempt", timeoutRetryCount+1))
 				select {
 				case <-execCtx.Done():
@@ -688,6 +704,9 @@ func Execute(ctx context.Context, data ExecuteMeta, session *agenttypes.Session,
 					session.ToolHistories = nil
 				}
 				alreadyCall = make(map[string]string)
+				exec.RepeatHit = false
+				exec.RepeatHits = 0
+				repeatTimes = 0
 				sendFailCount = 0
 				timeoutRetryCount = 0
 				rateLimitRetryCount = 0
@@ -767,7 +786,6 @@ func Execute(ctx context.Context, data ExecuteMeta, session *agenttypes.Session,
 		} else {
 			emitReasoning(events, choice.Message.ReasoningContent, &shownReasoning)
 		}
-		choice.Message.ReasoningContent = ""
 
 		if len(choice.Message.ToolCalls) > 0 {
 			emptyCount = 0
@@ -780,27 +798,6 @@ func Execute(ctx context.Context, data ExecuteMeta, session *agenttypes.Session,
 					}
 				}
 			}
-			if len(clientTools) > 0 {
-				var handoff []go_llm_router.ToolCall
-				for _, call := range choice.Message.ToolCalls {
-					if clientTools[strings.TrimSpace(call.Function.Name)] {
-						handoff = append(handoff, call)
-					}
-				}
-				if len(handoff) > 0 {
-					events <- agenttypes.Event{Type: agenttypes.EventClientToolCall, ClientToolCalls: handoff}
-					emitChangedFiles()
-					events <- agenttypes.Event{
-						Type:     agenttypes.EventDone,
-						Model:    data.Agent.Name(),
-						Usage:    &usage,
-						Duration: time.Since(execStart),
-					}
-					keepPending = false
-					return nil
-				}
-			}
-
 			session, alreadyCall, err = toolCall(execCtx, exec, hooks, choice, session, events, resp.Usage, usage, allowAll, alreadyCall, &turnAllowAll)
 			if err != nil {
 				if errors.Is(err, ErrAskUserInterrupted) {
@@ -820,6 +817,9 @@ func Execute(ctx context.Context, data ExecuteMeta, session *agenttypes.Session,
 					return execCtx.Err()
 				}
 				return err
+			}
+			if exec.RepeatHits >= repeatLimit {
+				break
 			}
 			continue
 		}

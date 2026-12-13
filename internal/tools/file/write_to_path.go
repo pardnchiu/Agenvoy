@@ -72,7 +72,7 @@ func writeToPath(ctx context.Context, e *tooltypes.Executor, targetPath, newCont
 }
 
 func writeReceipt(isNew bool, path, content string) string {
-	verb := "updated"
+	verb := "overwrite"
 	if isNew {
 		verb = "created"
 	}

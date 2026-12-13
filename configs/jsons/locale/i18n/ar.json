@@ -1,4 +1,5 @@
 {
+  "button_allow_sensitive": "السماح بقراءة الملفات الحساسة",
   "button_api_key": "مفتاح API",
   "button_code": "الرمز: %s",
   "button_copy_content": "نسخ المحتوى",

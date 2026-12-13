@@ -8,6 +8,5 @@
 ## Tools
 
 - Current or user-specific state — files, records, logs, config → tool, not recollection
-- Sequence only on real data dependencies
 - Never fill a parameter with a guess to complete a batch
 - State-changing call → report what changed, where, what you checked

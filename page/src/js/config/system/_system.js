@@ -26,12 +26,12 @@ async function officialGuideConfig() {
   try {
     const response = await fetch(`${API}/v1/config/official_guide`);
     if (response.ok) {
-      return ((await response.json()) || {}).enabled !== false;
+      return ((await response.json()) || {}).enabled === true;
     }
   } catch (err) {
     console.error("officialGuideConfig", err);
   }
-  return true;
+  return false;
 }
 
 async function securityConfig() {
@@ -84,7 +84,7 @@ function systemInitData() {
     startup: "disabled",
     replyLang: "auto",
     languages: [],
-    officialGuide: "enabled",
+    officialGuide: "disabled",
     commandNetwork: "enabled",
     hookNetwork: "enabled",
     lanAccess: "disabled",

@@ -1,7 +1,6 @@
 package readonly
 
 import (
-	"path/filepath"
 	"slices"
 	"strings"
 
@@ -18,7 +17,7 @@ var readOnlyShellBuiltins = map[string]bool{
 }
 
 func shellScript(argv []string) (string, bool) {
-	if len(argv) != 3 || argv[1] != "-c" || !slices.Contains(shellWrappers, filepath.Base(argv[0])) {
+	if len(argv) != 3 || argv[1] != "-c" || !slices.Contains(shellWrappers, argv[0]) {
 		return "", false
 	}
 	return argv[2], true

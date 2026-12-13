@@ -24,10 +24,12 @@ Computes only, never looks up: a rate, price or live figure comes from its own t
 			"type": "object",
 			"properties": map[string]any{
 				"expressions": map[string]any{
-					"type":        "array",
-					"description": "Independent expressions, e.g. '(100 + 200) * 3', '1250 * 32.4', '2 ^ 10'; decimal literals only. Operators + - * / % ^; ^ is power, binds tightest, right-associative (-2^2 = -4, 2^3^2 = 512). Integers stay exact; any float operand makes the result float64 (~16 significant digits); integer / integer truncates (7 / 2 = 3), so write 7.0 / 2 for a fraction. Functions: sqrt, abs, ceil, floor, round, log (natural), log2, log10, sin, cos, tan (radians), pow(x, y), min(...), max(...).",
-					"items":       map[string]any{"type": "string"},
-					"minItems":    1,
+					"type": "array",
+					"description": `Independent expressions, e.g. '(100 + 200) * 3', '1250 * 32.4', '2 ^ 10'; decimal literals only. Operators + - * / % ^; ^ is power, binds tightest, right-associative (-2^2 = -4, 2^3^2 = 512).
+Integers stay exact; any float operand makes the result float64 (~16 significant digits); integer / integer truncates (7 / 2 = 3), so write 7.0 / 2 for a fraction.
+Functions: sqrt, abs, ceil, floor, round, log (natural), log2, log10, sin, cos, tan (radians), pow(x, y), min(...), max(...).`,
+					"items":    map[string]any{"type": "string"},
+					"minItems": 1,
 				},
 			},
 			"required": []string{"expressions"},

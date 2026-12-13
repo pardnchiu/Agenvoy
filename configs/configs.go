@@ -72,6 +72,7 @@ const (
 	MAX_DOCUMENT_BYTES       = 1 << 20
 	MAX_PENDING_RESULT_BYTES = MAX_DOCUMENT_BYTES / 32
 	MAX_PENDING_ARGS_BYTES   = MAX_DOCUMENT_BYTES / 256
+	MAX_TOOL_RESULT_BYTES    = MAX_DOCUMENT_BYTES / 64
 
 	// * Endpoint
 	ENDPOINT_LLM_WINDOW      = "https://llm-io.agenvoy.com/"
@@ -106,7 +107,7 @@ var (
 	WATCH_REPORT_MAX_BYTES    = 8 << 10
 
 	// * Tools
-	PRELOAD_TOOLS = []string{"find_tools", "run_tool", "read_guides", "write_todo", "read_history", "ask_user", "write_result"}
+	PRELOAD_TOOLS = []string{"find_tools", "run_tool", "run_command", "read_guides", "write_todo", "ask_user", "read_files", "write_file"}
 
 	// * Pattern
 	RETRY_INTERVALS = []time.Duration{
@@ -186,8 +187,8 @@ var SummaryPrompt string
 //go:embed prompts/system_prompt/system_prompt.md
 var SystemPrompt string
 
-//go:embed prompts/system_prompt/chatcompletions.md
-var ChatCompletionsSystemPrompt string
+//go:embed prompts/system_prompt/system_prompt_small.md
+var SystemPromptSmall string
 
 //go:embed prompts/system_prompt/default_rule.md
 var DefaultRule string

@@ -160,6 +160,11 @@ type BackgroundCancelPick struct {
 	confirmed bool
 }
 
+type BackgroundLogPick struct {
+	session string
+	leg     interactive.RunningLeg
+}
+
 type CancelRunConfirm struct {
 	yes   bool
 	pause bool

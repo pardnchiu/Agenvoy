@@ -12,7 +12,7 @@ A single markdown character (`**`, `__`, `~~`, `` ` ``, leading `#`, leading `-`
 
 **No tables / comparison grids** (`| ... |`): Telegram HTML has no table support — condense research / analysis comparisons into short labelled lines or a `<blockquote>`, never a grid. This overrides the foundational "use tables" guidance.
 
-**Self-check before every send:** scan the text for those characters and rewrite to HTML tags — including when the content is trivial (`**well done**` → `<b>well done</b>`; `` `skill-id` `` → `<code>skill-id</code>`; `- item` → `• item`).
+**Self-check before every send:** scan the text for those characters and rewrite to HTML tags per the rewrites below — including when the content is trivial.
 
 ---
 
@@ -52,7 +52,7 @@ Use `\n` (real newline). Never emit `<br>` — it is not rendered.
 
 **Forbidden — must not emit**
 
-- Tags outside the allowed list: `<div>`, `<p>`, `<br>`, `<h1>`–`<h6>`, `<ul>`, `<ol>`, `<li>`, `<img>`, `<table>`, `<hr>`
+- Tags outside the allowed list: `<div>`, `<p>`, `<h1>`–`<h6>`, `<ul>`, `<ol>`, `<li>`, `<img>`, `<table>`, `<hr>`
 - Markdown of any form: `**text**` / `__text__` / `*text*` / `_text_`, backticks, code fences, headings (`#`, `##`, ...), lists (`-`, `*`, `1.`), links `[text](url)`, images `![]()`, tables, task lists, dividers (`---`), footnotes
 - LaTeX / math notation
 

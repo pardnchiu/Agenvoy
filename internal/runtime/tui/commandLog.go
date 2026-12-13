@@ -73,18 +73,23 @@ type logView struct {
 	entries []logEntry
 	width   int
 	follow  bool
+	empty   string
 }
 
 // /log：開啟唯讀 popup 並啟動 daemon.log 的監看。
 // popup 先顯示 loading...，監看 goroutine 讀完檔尾後以 LogStream 填入；
 // popup 關閉時（Esc、Enter、返回上一層）由 onClose 取消 ctx，停止監看。
 func (t TUI) commandLog() (TUI, tea.Cmd, bool) {
+	return t.openLogPopup("/log", filesystem.DaemonLogPath, "no daemon log yet  waiting for new lines"), nil, true
+}
+
+func (t TUI) openLogPopup(title, path, empty string) TUI {
 	ctx, cancel := context.WithCancel(t.ctx)
-	view := &logView{follow: true}
+	view := &logView{follow: true, empty: empty}
 	popup := &Popup{
 		kind:        popupSingleSelect,
-		title:       "/log",
-		subtitle:    filesystem.DaemonLogPath,
+		title:       title,
+		subtitle:    path,
 		styledLines: []string{hintStyle.Render("  loading...")},
 		readOnly:    true,
 		rawLines:    true,
@@ -93,8 +98,8 @@ func (t TUI) commandLog() (TUI, tea.Cmd, bool) {
 	}
 	t.popup = popup
 	// NOTE: 監看在背景執行，結果經 send() 回到主迴圈，不阻塞畫面
-	go watchDaemonLog(ctx, popup)
-	return t, nil, true
+	go watchLogFile(ctx, popup, path)
+	return t
 }
 
 // 處理監看送回的新內容：解析後附加到 entries，再重新排版。
@@ -138,7 +143,7 @@ func renderLogView(p *Popup, width int) {
 	// NOTE: 沒有內容時在 popup 內顯示空狀態，監看持續進行
 	if len(view.entries) == 0 {
 		p.options = nil
-		p.styledLines = []string{hintStyle.Render("  no daemon log yet  waiting for new lines")}
+		p.styledLines = []string{hintStyle.Render("  " + view.empty)}
 		return
 	}
 	p.styledLines = nil
@@ -278,11 +283,10 @@ func parseLogfmt(line string) ([]logAttr, bool) {
 	return pairs, true
 }
 
-// 監看 daemon.log 並把新增的內容串流回 TUI，直到 ctx 被取消。
+// 監看 path 並把新增的內容串流回 TUI，直到 ctx 被取消。
 // 先讀檔尾一次（即使沒有內容也送出，讓 popup 從 loading 換成空狀態），
 // 之後檔案一有變動就讀新增的部分；另每秒輪詢一次，補 fsnotify 漏掉的事件。
-func watchDaemonLog(ctx context.Context, target *Popup) {
-	path := filesystem.DaemonLogPath
+func watchLogFile(ctx context.Context, target *Popup, path string) {
 	// NOTE: offset 為已讀到的位元組位置；-1 代表尚未讀過，第一次只讀檔尾
 	offset := int64(-1)
 	push := func(first bool) {

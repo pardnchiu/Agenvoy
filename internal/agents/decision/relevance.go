@@ -65,7 +65,7 @@ func Unrelated(ctx context.Context, objective, content string, attrs ...any) boo
 		},
 	})
 	if err != nil {
-		slog.Debug(msg.Text(msg.Unavailable, "relevance check: keep content"),
+		slog.Debug(msg.Text(msg.Unavailable, "agents/decision: Decide"),
 			append(attrs, slog.String("model", name), slog.String("error", err.Error()))...)
 		return false
 	}

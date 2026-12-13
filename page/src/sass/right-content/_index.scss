@@ -20,13 +20,12 @@
 @mixin styles {
   section.right-content {
     position: relative;
-    margin: 0.5rem 0 0 var(--width-left-tab-collaspse);
+    margin: 0 0 0 var(--width-left-tab-collaspse);
     width: calc(100% - var(--width-left-tab-collaspse));
-    height: calc(100% - 0.5rem);
+    height: 100%;
     background-color: var(--surface);
     border: 1px solid var(--border);
     border-width: 1px 0 0 1px;
-    border-radius: 0.875rem 0 0 0;
     box-shadow: var(--shadow-sm);
     overflow-x: hidden;
     transition: 0.15s var(--ease);

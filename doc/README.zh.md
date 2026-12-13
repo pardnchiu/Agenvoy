@@ -29,7 +29,30 @@
 </p>
 
 > [!NOTE]
-> Agenvoy 目前處於檢查與整理期，逐檔進度請見[優化進度](./optimization.zh.md)。
+> 自 v1.6.4 起，WebUI 與 TUI 主要以 LLM 輔助生成。
+
+## 基準測試
+
+同一個模型、不同 harness，跑 4 題 [Terminal-Bench](https://www.tbench.ai/)（`fix-git`、`prove-plus-comm`、`cobol-modernization`、`overfull-hbox`），透過 [harbor](https://github.com/harbor-framework/harbor) 執行。`claude-opus-5-5`、`gpt-6.2-sol`、`deepseek-flash` 每題 3 次（每個 harness 共 12 次）；小型 MoE 模型 `qwen4-35b-a3b`（OpenRouter）因為每次執行的穩定性較低，每題跑 6 次（每個 harness 共 24 次）。`deepseek-flash`（DeepSeek 官方 API，花費一律以離峰價計算）的 reasoning 為 `low`，其餘為 `medium`。除了 `deepseek-flash` 上的 pi（11/12）與 opencode（10/12），所有 harness 都解出 12/12；`qwen4-35b-a3b` 上 Agenvoy 解出 23/24，Codex 與 pi 22/24，Claude Code 與 opencode 20/24。下表為每次平均的時間與花費，最低值以螢光標示；Claude Code 與 Codex 只跑自家模型、`deepseek-flash` 與 `qwen4-35b-a3b`。
+
+| Harness | `claude-opus-5-5` | `gpt-6.2-sol` | `deepseek-flash` | `qwen4-35b-a3b` |
+| --- | --: | --: | --: | --: |
+| Claude Code | 1:53<br>$0.2856 | — | 2:28<br>$0.0209 | 5:08<br>$0.0342 |
+| Codex | — | 0:59<br>$0.1229 | 1:57<br>$0.0120 | 3:37<br>$0.0172 |
+| **Agenvoy** | <mark>1:21</mark><br>$0.2153 | <mark>0:40</mark><br><mark>$0.0561</mark> | <mark>1:03</mark><br>$0.0068 | <mark>1:17</mark><br><mark>$0.0059</mark> |
+| pi | 1:45<br><mark>$0.2065</mark> | 0:56<br>$0.0562 | 1:20<br>$0.0069 | 2:20<br>$0.0113 |
+| opencode | 2:28<br>$0.2892 | 1:36<br>$0.1082 | 2:26<br><mark>$0.0058</mark> | 4:48<br>$0.0238 |
+
+<table style="width:100%;table-layout:fixed">
+  <tr>
+    <td width="50%" style="width:50%"><a href="https://agenvoy.com/zh/benchmark-terminal-bench-2026-12-10#claude-opus-5-5"><img src="./benchmark-claude-opus-5-5.svg" alt="Claude Code、Agenvoy、pi、opencode 在 claude-opus-5-5 的比較" width="100%"></a></td>
+    <td width="50%" style="width:50%"><a href="https://agenvoy.com/zh/benchmark-terminal-bench-2026-12-10#gpt-62-sol"><img src="./benchmark-gpt-6.2-sol.svg" alt="Codex、Agenvoy、pi、opencode 在 gpt-6.2-sol 的比較" width="100%"></a></td>
+  </tr>
+  <tr>
+    <td width="50%" style="width:50%"><a href="https://agenvoy.com/zh/benchmark-terminal-bench-2026-12-10#deepseek-flash"><img src="./benchmark-deepseek-flash.svg" alt="Claude Code、Codex、Agenvoy、pi、opencode 在 deepseek-flash 的比較" width="100%"></a></td>
+    <td width="50%" style="width:50%"><a href="https://agenvoy.com/zh/benchmark-terminal-bench-2026-12-12"><img src="./benchmark-qwen4-35b-a3b.svg" alt="Claude Code、Codex、Agenvoy、pi、opencode 在 qwen4-35b-a3b 的比較" width="100%"></a></td>
+  </tr>
+</table>
 
 ## 快速開始
 
@@ -313,35 +336,6 @@ OpenClaw、Hermes Agent、DeepSeek Harness 與 pi 是 TypeScript 或 Python 專�
   </a>
 </p>
 
-v1.3.4 介面改版前後的比較（old / new、淺色 / 深色）請見 [Web UI 介面差異比較](diff/README.zh.md)。
-
-## 供應商
-
-11 家模型供應商共用統一介面，另可接任意數量的 OpenAI 相容端點。Claude Code、Codex、Copilot、Grok Build、Antigravity 等訂閱可直接用既有方案登入，不必另買 API key。
-
-| 供應商 | 模型／驗證方式 |
-| :-- | :-- |
-| Anthropic | Opus · Sonnet · Claude Code |
-| OpenAI | GPT-5.x · Codex OAuth |
-| Gemini | Pro · Flash · Antigravity |
-| GitHub Copilot | GitHub OAuth |
-| NVIDIA NIM | NIM API |
-| xAI Grok | API 金鑰（`xai`）· Grok Build OAuth（`grok`）· 可直接搜尋 X |
-| DeepSeek | Flash · Pro |
-| Mistral | API 金鑰 |
-| Ollama Cloud | API 金鑰 |
-| OpenRouter | 200+ 模型 |
-| Cloudflare | Workers AI |
-| ＋OpenAI 相容端點 | Ollama · LM Studio · vLLM 或自架 |
-
-## 在終端機執行單次 prompt
-
-```bash
-agen -p "摘要今天的 commit" --stream
-```
-
-`agen -p` 在自己的程序內執行一則 prompt 並印出回覆，預設唯讀且留在沙箱；加上 `--allow-edit` 允許寫入、`--skip-sandbox` 允許離開 `$HOME`。`--skip-sandbox` 非常危險：不經確認即可使用 `sudo` 與 `$HOME` 外路徑。它只存在於命令列，`/v1/send` 無法關閉沙箱。完整旗標見[文件](doc.zh.md#單次執行)。
-
 ## 建議的模型設定
 
 > [!NOTE]
@@ -353,19 +347,13 @@ agen -p "摘要今天的 commit" --stream
 
 1. 選擇一個訂閱制模型作為日常主要模型，例如：
    - GitHub Copilot（$10／月）—— 指定 `luna` 模型，額度損耗夠慢、能力也夠日常使用
+   - X Premium（$8／月）—— 適合嚐鮮，用量是否足夠需自行評估
+   - Google AI Pro（$19.99／月）—— 需搭配 `agy` CLI，先安裝並登入
    - OpenAI ChatGPT Plus（$20／月）
+   - Claude Pro（$20／月）—— 需搭配 Claude Code，先安裝並登入
    - SuperGrok（$30／月）
 
 2. **強力推薦：**以 TypeSafe 的 Jev 作為 decision model：在 [TypeSafe Console](https://console.typesafe.ai/keys) 建立金鑰，以 `/model add` → **API Key** → **TypeSafe** 加入，再到 `/model` → **decision** 選 `typesafe@jev-latest`。它只依輸入 token 計費（每十億 $42，輸出不收費，依 2026-11-11 [TypeSafe 模型頁](https://docs.typesafe.ai/models)），能把無關的 skill、記憶條目、搜尋結果、網頁樣板，以及無關的檔案與歷史讀取擋在每輪 context 之外；作者本機實測有 95.8% 的 skill 條目不必放進 turn context。設定步驟與實測數據見[新手入門](https://agenvoy.com/zh/quickstart-decision)；網頁與檔案篩選的實測見 [fetch_page](decision/fetchPage.zh.md)、[read_files](decision/readFiles.zh.md)。
-
-## 適合誰使用
-
-如果你希望 AI 不只回覆，而是能在你掌握的環境中完成工作，Agenvoy 適合你：
-
-- 想把研究、檔案處理、例行回報轉成可重用自動化流程的人
-- 想自架 AI Agent，同時保有本機資料與沙箱安全邊界的開發者
-- 想讓 Claude Code、Codex 與其他 Agent 共用工具、避免重複建置的團隊
-- 需要透過 Web、Telegram 或 Discord 私下存取本機 Agent 的技術工作者
 
 ## 被驗證的設計
 
@@ -387,21 +375,6 @@ agen -p "摘要今天的 commit" --stream
 | 2026-06-03 [ask_user interruption async resume](https://github.com/agenvoy/Agenvoy/commit/137b322243)<br>2026-06-04 [preserve in-progress action memory across interruptions](https://github.com/agenvoy/Agenvoy/commit/a6b5e98f39)<br>2026-06-29 [pending task resume](https://github.com/agenvoy/Agenvoy/commit/757493e53b)<br>2026-07-03 [write_todo checklist flow](https://github.com/agenvoy/Agenvoy/commit/3b7c69cd05) | 長任務定點恢復 | 2026-08-04 [pi harness v2 in-memory storage](https://github.com/earendil-works/pi/commit/1d0c974713)<br> 2026-08-05 [pi indexed harness recovery queries](https://github.com/earendil-works/pi/commit/591f22a618)<br>2026-08-05 [pi validate harness recovery record logs](https://github.com/earendil-works/pi/commit/a5953d2e15)<br>2026-08-05 [pi harness v2 jsonl backend](https://github.com/earendil-works/pi/commit/651d5d6a53)<br>2026-08-06 [pi atomic writes + torn-tail truncation](https://github.com/earendil-works/pi/commit/a838c069e6)<br>2026-08-14 [pi AgentHarness R3 generation recovery](https://github.com/earendil-works/pi/commit/a606448360)<br>2026-08-14 [pi AgentHarness R4 tool execution](https://github.com/earendil-works/pi/commit/d411d7b05e) |
 
 </details>
-
-## 文件
-
-完整文件請見 **[agenvoy.com](https://agenvoy.com/)**
-
-- [Getting Started](https://agenvoy.com/zh/quickstart-install)
-- [Sessions & Agents](https://agenvoy.com/sessions)
-- [Providers](https://agenvoy.com/providers)
-- [Built-in Tools](https://agenvoy.com/built-in-tools-overview)
-- [MCP Server](https://agenvoy.com/mcp-server)
-- [MCP Client](https://agenvoy.com/mcp-client)
-- [Memory System](https://agenvoy.com/memory-system-overview)
-- [Skill System](https://agenvoy.com/skill-basics)
-- [Sandbox](https://agenvoy.com/sandbox-overview)
-- [Architecture](https://agenvoy.com/architecture)
 
 ## License
 

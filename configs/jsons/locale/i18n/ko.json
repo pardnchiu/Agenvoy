@@ -1,4 +1,5 @@
 {
+  "button_allow_sensitive": "민감한 파일 읽기 허용",
   "button_api_key": "API 키",
   "button_code": "코드: %s",
   "button_copy_content": "내용 복사",

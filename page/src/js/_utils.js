@@ -108,6 +108,16 @@ function closeSubview() {
   }
 }
 
+const SENSITIVE_COOKIE = "allow_sensitive";
+
+function allowSensitive() {
+  return readCookie(SENSITIVE_COOKIE) === "true";
+}
+
+function fileURL(path) {
+  return `${API}/v1/file?path=${encodeURIComponent(path)}&allow_sensitive=${allowSensitive()}`;
+}
+
 async function openFileInSubview(path) {
   const box = document.querySelector("section.chat > div.subview");
   if (!box) {
@@ -118,19 +128,31 @@ async function openFileInSubview(path) {
   const frame = _("iframe.body", { title: path });
   const close = _("button", { name: i18n("text_close") }, [_("span.material-symbols-outlined", "right_panel_open")]);
   close.addEventListener("click", closeSubview);
+  const lockIcon = _("span.material-symbols-outlined", allowSensitive() ? "lock_open" : "lock");
+  const lock = _("button", { name: i18n("button_allow_sensitive"), "data-sensitive": String(allowSensitive()) }, [lockIcon]);
+  lock.addEventListener("click", () => {
+    writeCookie(SENSITIVE_COOKIE, String(!allowSensitive()));
+    lockIcon.textContent = allowSensitive() ? "lock_open" : "lock";
+    lock.dataset.sensitive = String(allowSensitive());
+    loadFileInFrame(frame, path);
+  });
   const open = _("button", { name: i18n("button_open_system") }, [_("span.material-symbols-outlined", "open_in_new")]);
   open.addEventListener("click", () => openAgenvoyFile(path));
   box.innerHTML = "";
-  box.appendChild(_("article", [_("header", [close, _("p", `\u200E${path}`), open]), frame]));
+  box.appendChild(_("article", [_("header", [close, _("p", `\u200E${path}`), lock, open]), frame]));
 
-  const ext = pathExtension(path);
-  if (PAGE_EXTENSION.includes(ext)) {
-    frame.src = `${API}/v1/file?path=${encodeURIComponent(path)}`;
+  loadFileInFrame(frame, path);
+}
+
+async function loadFileInFrame(frame, path) {
+  if (PAGE_EXTENSION.includes(pathExtension(path))) {
+    frame.removeAttribute("srcdoc");
+    frame.src = fileURL(path);
     return;
   }
 
   try {
-    const response = await fetch(`${API}/v1/file?path=${encodeURIComponent(path)}`);
+    const response = await fetch(fileURL(path));
     if (!response.ok) {
       const data = await response.json().catch(() => ({}));
       throw new Error(data.error || response.status);

@@ -1,4 +1,5 @@
 {
+  "button_allow_sensitive": "Permitir leitura de arquivos sensíveis",
   "button_api_key": "Chave de API",
   "button_code": "código: %s",
   "button_copy_content": "Copiar conteúdo",

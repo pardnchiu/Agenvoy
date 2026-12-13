@@ -62,7 +62,7 @@ func Available(ctx context.Context) []string {
 				return openrouter.Models(ctx, base, go_llm_router.ModelFilter{DecisionOnly: true})
 			})
 			if err != nil {
-				slog.Debug(msg.Text(msg.Upstream, "agents/decision: Available"),
+				slog.Debug(msg.Text(msg.Upstream, "runtime/torii: CachedList"),
 					slog.String("provider", name),
 					slog.String("error", err.Error()))
 				return
