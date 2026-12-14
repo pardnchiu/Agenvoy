@@ -33,15 +33,17 @@
 
 ## 벤치마크
 
-같은 모델, 다른 하네스로 [Terminal-Bench](https://www.tbench.ai/) 과제 4개(`fix-git`, `prove-plus-comm`, `cobol-modernization`, `overfull-hbox`)를 [harbor](https://github.com/harbor-framework/harbor)로 실행했습니다. `claude-opus-5-5`, `gpt-6.2-sol`, `deepseek-flash`는 과제당 3회(하네스당 총 12회), 소형 MoE 모델 `qwen4-35b-a3b`(OpenRouter)는 실행마다 안정성이 낮아 과제당 6회(하네스당 총 24회) 실행했습니다. reasoning은 `deepseek-flash`(DeepSeek 공식 API, 비용은 모두 비피크 요금으로 계산)가 `low`, 나머지는 `medium`입니다. `deepseek-flash`의 pi(11/12)와 opencode(10/12)를 제외한 모든 하네스가 12/12를 풀었고, `qwen4-35b-a3b`에서는 Agenvoy가 23/24, Codex와 pi가 22/24, Claude Code와 opencode가 20/24를 풀었습니다. 아래 표는 1회당 평균(시간과 비용)이며 최솟값은 강조 표시했습니다. Claude Code와 Codex는 자사 모델, `deepseek-flash`, `qwen4-35b-a3b`에서만 실행했습니다.
+같은 모델, 다른 하네스로 [Terminal-Bench](https://www.tbench.ai/) 과제 4개(`fix-git`, `prove-plus-comm`, `cobol-modernization`, `overfull-hbox`)를 [harbor](https://github.com/harbor-framework/harbor)로 실행했습니다. `claude-opus-5-5`, `gpt-6.2-sol`, `gemini-4-neon`, `grok-4.7`, `deepseek-flash`는 과제당 3회(하네스당 총 12회), 소형 MoE 모델 `qwen4-35b-a3b`(OpenRouter)는 실행마다 안정성이 낮아 과제당 6회(하네스당 총 24회) 실행했습니다. reasoning은 `deepseek-flash`(DeepSeek 공식 API, 비용은 모두 비피크 요금으로 계산)가 `low`, 나머지는 `medium`입니다. `grok-4.7`의 Grok Build(10/12)와 pi(11/12), `deepseek-flash`의 pi(11/12)와 opencode(10/12)를 제외한 모든 하네스가 12/12를 풀었고, `qwen4-35b-a3b`에서는 Agenvoy가 23/24, Codex와 pi가 22/24, Grok Build가 21/24, Claude Code와 opencode가 20/24를 풀었습니다. 아래 표는 1회당 평균(시간과 비용)이며 최솟값은 강조 표시했습니다. Claude Code, Codex, Grok Build는 자사 모델, `deepseek-flash`, `qwen4-35b-a3b`에서만 실행했습니다. agy는 자사 `gemini-4-neon`에서만 테스트했습니다. Google Gemini API 형식만 지원하므로 OpenAI/Anthropic 호환 API로 제공되는 `deepseek-flash`, `qwen4-35b-a3b` 같은 서드파티 모델에 연결할 수 없어 이 두 비교에서는 제외했습니다.
 
-| 하네스 | `claude-opus-5-5` | `gpt-6.2-sol` | `deepseek-flash` | `qwen4-35b-a3b` |
-| --- | --: | --: | --: | --: |
-| Claude Code | 1:53<br>$0.2856 | — | 2:28<br>$0.0209 | 5:08<br>$0.0342 |
-| Codex | — | 0:59<br>$0.1229 | 1:57<br>$0.0120 | 3:37<br>$0.0172 |
-| **Agenvoy** | <mark>1:21</mark><br>$0.2153 | <mark>0:40</mark><br><mark>$0.0561</mark> | <mark>1:03</mark><br>$0.0068 | <mark>1:17</mark><br><mark>$0.0059</mark> |
-| pi | 1:45<br><mark>$0.2065</mark> | 0:56<br>$0.0562 | 1:20<br>$0.0069 | 2:20<br>$0.0113 |
-| opencode | 2:28<br>$0.2892 | 1:36<br>$0.1082 | 2:26<br><mark>$0.0058</mark> | 4:48<br>$0.0238 |
+| 하네스 | `claude-opus-5-5` | `gpt-6.2-sol` | `gemini-4-neon` | `grok-4.7` | `deepseek-flash` | `qwen4-35b-a3b` |
+| --- | --: | --: | --: | --: | --: | --: |
+| Claude Code | 1:53<br>$0.2856 | — | — | — | 2:28<br>$0.0209 | 5:08<br>$0.0342 |
+| Codex | — | 0:59<br>$0.1229 | — | — | 1:57<br>$0.0120 | 3:37<br>$0.0172 |
+| agy | — | — | 1:15<br>$0.2355 | — | — | — |
+| Grok Build | — | — | — | 4:40<br>$0.9428 | 1:33<br>$0.0163 | 4:11<br>$0.0653 |
+| **Agenvoy** | <mark>1:21</mark><br>$0.2153 | <mark>0:40</mark><br><mark>$0.0561</mark> | <mark>0:59</mark><br><mark>$0.1774</mark> | <mark>2:51</mark><br>$0.4441 | <mark>1:03</mark><br>$0.0068 | <mark>1:17</mark><br><mark>$0.0059</mark> |
+| pi | 1:45<br><mark>$0.2065</mark> | 0:56<br>$0.0562 | 1:08<br>$0.1999 | 3:52<br>$0.4759 | 1:20<br>$0.0069 | 2:20<br>$0.0113 |
+| opencode | 2:28<br>$0.2892 | 1:36<br>$0.1082 | 1:42<br>$0.2051 | 2:55<br><mark>$0.3109</mark> | 2:26<br><mark>$0.0058</mark> | 4:48<br>$0.0238 |
 
 <table style="width:100%;table-layout:fixed">
   <tr>
@@ -49,8 +51,12 @@
     <td width="50%" style="width:50%"><a href="https://agenvoy.com/ko/benchmark-terminal-bench-2026-12-10#gpt-62-sol"><img src="./benchmark-gpt-6.2-sol.svg" alt="gpt-6.2-sol에서 Codex, Agenvoy, pi, opencode 비교" width="100%"></a></td>
   </tr>
   <tr>
-    <td width="50%" style="width:50%"><a href="https://agenvoy.com/ko/benchmark-terminal-bench-2026-12-10#deepseek-flash"><img src="./benchmark-deepseek-flash.svg" alt="deepseek-flash에서 Claude Code, Codex, Agenvoy, pi, opencode 비교" width="100%"></a></td>
-    <td width="50%" style="width:50%"><a href="https://agenvoy.com/ko/benchmark-terminal-bench-2026-12-12"><img src="./benchmark-qwen4-35b-a3b.svg" alt="qwen4-35b-a3b에서 Claude Code, Codex, Agenvoy, pi, opencode 비교" width="100%"></a></td>
+    <td width="50%" style="width:50%"><a href="https://agenvoy.com/ko/benchmark-terminal-bench-2026-12-14#gemini-4-neon"><img src="./benchmark-gemini-4-neon.svg" alt="gemini-4-neon에서 agy, Agenvoy, pi, opencode 비교" width="100%"></a></td>
+    <td width="50%" style="width:50%"><a href="https://agenvoy.com/ko/benchmark-terminal-bench-2026-12-14#grok-47"><img src="./benchmark-grok-4.7.svg" alt="grok-4.7에서 Grok Build, Agenvoy, pi, opencode 비교" width="100%"></a></td>
+  </tr>
+  <tr>
+    <td width="50%" style="width:50%"><a href="https://agenvoy.com/ko/benchmark-terminal-bench-2026-12-14#deepseek-flash"><img src="./benchmark-deepseek-flash-grok.svg" alt="deepseek-flash에서 Claude Code, Codex, Grok Build, Agenvoy, pi, opencode 비교" width="100%"></a></td>
+    <td width="50%" style="width:50%"><a href="https://agenvoy.com/ko/benchmark-terminal-bench-2026-12-14#qwen4-35b-a3b"><img src="./benchmark-qwen4-35b-a3b-grok.svg" alt="qwen4-35b-a3b에서 Claude Code, Codex, Grok Build, Agenvoy, pi, opencode 비교" width="100%"></a></td>
   </tr>
 </table>
 

@@ -33,15 +33,17 @@
 
 ## Benchmark
 
-Same model, different harness, on 4 [Terminal-Bench](https://www.tbench.ai/) tasks (`fix-git`, `prove-plus-comm`, `cobol-modernization`, `overfull-hbox`) via [harbor](https://github.com/harbor-framework/harbor). `claude-opus-5-5`, `gpt-6.2-sol` and `deepseek-flash` ran 3 times per task (12 runs per harness); the small MoE model `qwen4-35b-a3b` (OpenRouter) ran 6 times per task (24 runs per harness) because small models are less stable from run to run. Reasoning is `low` for `deepseek-flash` (official DeepSeek API, all costs at off-peak prices) and `medium` for the rest. Every harness solved 12/12 except pi (11/12) and opencode (10/12) on `deepseek-flash`; on `qwen4-35b-a3b` Agenvoy solved 23/24, Codex and pi 22/24, Claude Code and opencode 20/24. Below are per-run means as time and cost, lowest highlighted; Claude Code and Codex ran on their own vendor's model, `deepseek-flash` and `qwen4-35b-a3b`.
+Same model, different harness, on 4 [Terminal-Bench](https://www.tbench.ai/) tasks (`fix-git`, `prove-plus-comm`, `cobol-modernization`, `overfull-hbox`) via [harbor](https://github.com/harbor-framework/harbor). `claude-opus-5-5`, `gpt-6.2-sol`, `gemini-4-neon`, `grok-4.7` and `deepseek-flash` ran 3 times per task (12 runs per harness); the small MoE model `qwen4-35b-a3b` (OpenRouter) ran 6 times per task (24 runs per harness) because small models are less stable from run to run. Reasoning is `low` for `deepseek-flash` (official DeepSeek API, all costs at off-peak prices) and `medium` for the rest. Every harness solved 12/12 except Grok Build (10/12) and pi (11/12) on `grok-4.7`, and pi (11/12) and opencode (10/12) on `deepseek-flash`; on `qwen4-35b-a3b` Agenvoy solved 23/24, Codex and pi 22/24, Grok Build 21/24, Claude Code and opencode 20/24. Below are per-run means as time and cost, lowest highlighted; Claude Code, Codex and Grok Build ran on their own vendor's model, `deepseek-flash` and `qwen4-35b-a3b`. agy is only tested on its own `gemini-4-neon`: it only speaks Google's Gemini API format, so it can't be pointed at third-party models such as `deepseek-flash` or `qwen4-35b-a3b` (served through OpenAI- and Anthropic-compatible APIs), and it is left out of those two comparisons.
 
-| Harness | `claude-opus-5-5` | `gpt-6.2-sol` | `deepseek-flash` | `qwen4-35b-a3b` |
-| --- | --: | --: | --: | --: |
-| Claude Code | 1:53<br>$0.2856 | — | 2:28<br>$0.0209 | 5:08<br>$0.0342 |
-| Codex | — | 0:59<br>$0.1229 | 1:57<br>$0.0120 | 3:37<br>$0.0172 |
-| **Agenvoy** | <mark>1:21</mark><br>$0.2153 | <mark>0:40</mark><br><mark>$0.0561</mark> | <mark>1:03</mark><br>$0.0068 | <mark>1:17</mark><br><mark>$0.0059</mark> |
-| pi | 1:45<br><mark>$0.2065</mark> | 0:56<br>$0.0562 | 1:20<br>$0.0069 | 2:20<br>$0.0113 |
-| opencode | 2:28<br>$0.2892 | 1:36<br>$0.1082 | 2:26<br><mark>$0.0058</mark> | 4:48<br>$0.0238 |
+| Harness | `claude-opus-5-5` | `gpt-6.2-sol` | `gemini-4-neon` | `grok-4.7` | `deepseek-flash` | `qwen4-35b-a3b` |
+| --- | --: | --: | --: | --: | --: | --: |
+| Claude Code | 1:53<br>$0.2856 | — | — | — | 2:28<br>$0.0209 | 5:08<br>$0.0342 |
+| Codex | — | 0:59<br>$0.1229 | — | — | 1:57<br>$0.0120 | 3:37<br>$0.0172 |
+| agy | — | — | 1:15<br>$0.2355 | — | — | — |
+| Grok Build | — | — | — | 4:40<br>$0.9428 | 1:33<br>$0.0163 | 4:11<br>$0.0653 |
+| **Agenvoy** | <mark>1:21</mark><br>$0.2153 | <mark>0:40</mark><br><mark>$0.0561</mark> | <mark>0:59</mark><br><mark>$0.1774</mark> | <mark>2:51</mark><br>$0.4441 | <mark>1:03</mark><br>$0.0068 | <mark>1:17</mark><br><mark>$0.0059</mark> |
+| pi | 1:45<br><mark>$0.2065</mark> | 0:56<br>$0.0562 | 1:08<br>$0.1999 | 3:52<br>$0.4759 | 1:20<br>$0.0069 | 2:20<br>$0.0113 |
+| opencode | 2:28<br>$0.2892 | 1:36<br>$0.1082 | 1:42<br>$0.2051 | 2:55<br><mark>$0.3109</mark> | 2:26<br><mark>$0.0058</mark> | 4:48<br>$0.0238 |
 
 <table style="width:100%;table-layout:fixed">
   <tr>
@@ -49,8 +51,12 @@ Same model, different harness, on 4 [Terminal-Bench](https://www.tbench.ai/) tas
     <td width="50%" style="width:50%"><a href="https://agenvoy.com/benchmark-terminal-bench-2026-12-10#gpt-62-sol"><img src="./doc/benchmark-gpt-6.2-sol.svg" alt="Codex vs Agenvoy vs pi vs opencode on gpt-6.2-sol" width="100%"></a></td>
   </tr>
   <tr>
-    <td width="50%" style="width:50%"><a href="https://agenvoy.com/benchmark-terminal-bench-2026-12-10#deepseek-flash"><img src="./doc/benchmark-deepseek-flash.svg" alt="Claude Code vs Codex vs Agenvoy vs pi vs opencode on deepseek-flash" width="100%"></a></td>
-    <td width="50%" style="width:50%"><a href="https://agenvoy.com/benchmark-terminal-bench-2026-12-12"><img src="./doc/benchmark-qwen4-35b-a3b.svg" alt="Claude Code vs Codex vs Agenvoy vs pi vs opencode on qwen4-35b-a3b" width="100%"></a></td>
+    <td width="50%" style="width:50%"><a href="https://agenvoy.com/benchmark-terminal-bench-2026-12-14#gemini-4-neon"><img src="./doc/benchmark-gemini-4-neon.svg" alt="agy vs Agenvoy vs pi vs opencode on gemini-4-neon" width="100%"></a></td>
+    <td width="50%" style="width:50%"><a href="https://agenvoy.com/benchmark-terminal-bench-2026-12-14#grok-47"><img src="./doc/benchmark-grok-4.7.svg" alt="Grok Build vs Agenvoy vs pi vs opencode on grok-4.7" width="100%"></a></td>
+  </tr>
+  <tr>
+    <td width="50%" style="width:50%"><a href="https://agenvoy.com/benchmark-terminal-bench-2026-12-14#deepseek-flash"><img src="./doc/benchmark-deepseek-flash-grok.svg" alt="Claude Code vs Codex vs Grok Build vs Agenvoy vs pi vs opencode on deepseek-flash" width="100%"></a></td>
+    <td width="50%" style="width:50%"><a href="https://agenvoy.com/benchmark-terminal-bench-2026-12-14#qwen4-35b-a3b"><img src="./doc/benchmark-qwen4-35b-a3b-grok.svg" alt="Claude Code vs Codex vs Grok Build vs Agenvoy vs pi vs opencode on qwen4-35b-a3b" width="100%"></a></td>
   </tr>
 </table>
 
