@@ -48,9 +48,12 @@ func (t TUI) viewIdle() string {
 	cwd := hintStyle.Render(" " + t.shortCwd())
 
 	var confirmMode string
-	if t.allowAll {
+	switch t.agentMode {
+	case agentModeTrust:
+		confirmMode = errorStyle.Render("⚠ trust") + guideMode + cwd
+	case agentModeAuto:
 		confirmMode = skillStyle.Render("⏵⏵ auto") + guideMode + cwd
-	} else {
+	default:
 		confirmMode = okayStyle.Render("⏸ safe") + guideMode + cwd
 	}
 

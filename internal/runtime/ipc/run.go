@@ -57,6 +57,7 @@ func (c *conn) run(ctx context.Context, f Frame) {
 		Input:          content,
 		SessionID:      sessionID,
 		AllowAll:       f.Rayload.AllowAll,
+		Trust:          f.Rayload.Trust,
 		TUI:            true,
 		PendingTask:    f.Rayload.PendingTask,
 		HistoryContent: f.Rayload.HistoryContent,
