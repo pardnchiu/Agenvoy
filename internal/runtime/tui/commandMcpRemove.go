@@ -9,15 +9,17 @@ import (
 	"github.com/pardnchiu/agenvoy/internal/runtime/mcp"
 )
 
-type McpRemovePick struct {
-	server string
-}
-
 func (t TUI) openMcpRemoveConfirm(server string) (TUI, tea.Cmd) {
-	return t.openConfirmRemove("Remove "+server+" ?", "the server is disconnected and its oauth credentials are cleared",
+	return t.openConfirmRemove("Disconnect "+server+" ?", "the server is disconnected and its oauth credentials are cleared",
 		func(t TUI) (TUI, tea.Cmd) { return t.runMcpRemove(server) },
 		func(t TUI) (TUI, tea.Cmd) {
-			next, cmd, _ := t.commandMcp(nil)
+			parts := []string{"/mcp"}
+			if cfg, err := mcp.Load(); err == nil {
+				if _, ok := cfg.Connectors[server]; ok {
+					parts = append(parts, "connector")
+				}
+			}
+			next, cmd, _ := t.commandMcp(parts)
 			return next, cmd
 		})
 }
@@ -27,10 +29,13 @@ func (t TUI) runMcpRemove(server string) (TUI, tea.Cmd) {
 	if err != nil {
 		return t, notice(msgError(fmt.Sprintf("mcp.Load: %v", err)) + "\n")
 	}
-	if _, ok := cfg.Servers[server]; !ok {
+	_, isServer := cfg.Servers[server]
+	_, isConnector := cfg.Connectors[server]
+	if !isServer && !isConnector {
 		return t, notice(msgError(fmt.Sprintf("mcp server %q not found", server)) + "\n")
 	}
 	delete(cfg.Servers, server)
+	delete(cfg.Connectors, server)
 	if err := mcp.Save(cfg); err != nil {
 		return t, notice(msgError(fmt.Sprintf("mcp.Save: %v", err)) + "\n")
 	}

@@ -277,6 +277,7 @@ func (s *persistTokenSource) Token() (*oauth2.Token, error) {
 type authCodeResult struct {
 	code  string
 	state string
+	iss   string
 	err   error
 }
 
@@ -304,7 +305,7 @@ func SubmitCallback(name, rawURL string) error {
 	if code == "" {
 		return msg.New(msg.Invalid, "redirect URL", "carries no code")
 	}
-	deliver(pending, authCodeResult{code: code, state: query.Get("state")})
+	deliver(pending, authCodeResult{code: code, state: query.Get("state"), iss: query.Get("iss")})
 	return nil
 }
 
@@ -320,7 +321,7 @@ func Login(ctx context.Context, name string, onURL func(string)) error {
 	if err != nil {
 		return msg.Trace("Load", "", err)
 	}
-	server, ok := cfg.Servers[name]
+	server, ok := cfg.All()[name]
 	if !ok {
 		return msg.New(msg.NotFound, "server", "%q", name)
 	}
@@ -343,8 +344,9 @@ func Login(ctx context.Context, name string, onURL func(string)) error {
 
 	recorder := &loginRecorder{base: http.DefaultTransport}
 	handlerCfg := &mcp_auth.AuthorizationCodeHandlerConfig{
-		RedirectURL: callback.redirectURL,
-		Client:      &http.Client{Transport: recorder, Timeout: 60 * time.Second},
+		RedirectURL:           callback.redirectURL,
+		AcceptUnadvertisedIss: true,
+		Client:                &http.Client{Transport: recorder, Timeout: 60 * time.Second},
 		AuthorizationCodeFetcher: func(ctx context.Context, args *mcp_auth.AuthorizationArgs) (*mcp_auth.AuthorizationResult, error) {
 			if onURL != nil {
 				onURL(offlineAccessURL(args.URL))
@@ -356,7 +358,7 @@ func Login(ctx context.Context, name string, onURL func(string)) error {
 				if received.err != nil {
 					return nil, received.err
 				}
-				return &mcp_auth.AuthorizationResult{Code: received.code, State: received.state}, nil
+				return &mcp_auth.AuthorizationResult{Code: received.code, State: received.state, Iss: received.iss}, nil
 			}
 		},
 	}
@@ -548,7 +550,7 @@ func oauthCallbackHandler(callbackPath string, result chan<- authCodeResult) fun
 		}
 
 		fmt.Fprint(w, "Authorization successful — you can close this tab.")
-		deliver(result, authCodeResult{code: code, state: query.Get("state")})
+		deliver(result, authCodeResult{code: code, state: query.Get("state"), iss: query.Get("iss")})
 	}
 }
 

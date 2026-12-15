@@ -324,6 +324,9 @@ var SecretPatterns []byte
 //go:embed jsons/network_error.json
 var NetworkError []byte
 
+//go:embed jsons/mcp_connectors.json
+var MCPConnectors []byte
+
 //go:embed scripts/update.sh
 var UpdateShell []byte
 

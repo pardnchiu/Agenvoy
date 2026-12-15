@@ -51,9 +51,10 @@ jobs:
           CGO_ENABLED: '1'
           GOOS: ${{ matrix.goos }}
           GOARCH: ${{ matrix.goarch }}
+          MCP_GITHUB_CLIENT_SECRET: ${{ secrets.MCP_GITHUB_CLIENT_SECRET }}
         run: |
           go build -trimpath -tags fts5 \
-            -ldflags "-s -w -X github.com/pardnchiu/agenvoy/internal/runtime.CurrentVersion=${GITHUB_REF_NAME}" \
+            -ldflags "-s -w -X github.com/pardnchiu/agenvoy/internal/runtime.CurrentVersion=${GITHUB_REF_NAME} -X github.com/pardnchiu/agenvoy/internal/runtime/mcp.GitHubClientSecret=${MCP_GITHUB_CLIENT_SECRET}" \
             -o agen ./cmd/app/
 
       # -X against a symbol that no longer resolves is silently ignored by the
@@ -63,12 +64,13 @@ jobs:
       - name: Verify ldflags symbol resolves
         run: |
           set -euo pipefail
-          sym="$(grep -o 'X github.com/pardnchiu/agenvoy/[^=]*' .github/workflows/release.yml | head -1 | cut -d' ' -f2)"
-          pkg="${sym%.*}"
-          name="${sym##*.}"
-          dir="${pkg#github.com/pardnchiu/agenvoy/}"
-          grep -Rqs "^var ${name} " "${dir}" \
-            || { echo "::error::ldflags target ${sym} does not exist — the version stamp would be silently dropped"; exit 1; }
+          for sym in $(grep -oE 'X github\.com/pardnchiu/agenvoy/[A-Za-z0-9_/]+\.[A-Za-z0-9_]+=' .github/workflows/release.yml | cut -d' ' -f2 | tr -d '=' | sort -u); do
+            pkg="${sym%.*}"
+            name="${sym##*.}"
+            dir="${pkg#github.com/pardnchiu/agenvoy/}"
+            grep -Rqs "^var ${name} " "${dir}" \
+              || { echo "::error::ldflags target ${sym} does not exist — its value would be silently dropped"; exit 1; }
+          done
 
       - name: Package
         env:

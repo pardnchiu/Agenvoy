@@ -18,6 +18,9 @@ func writeMcpAdd(ctx context.Context, params writeMcpParams) (string, error) {
 	if err != nil {
 		return "", msg.Trace("runtime/mcp: Load", "", err)
 	}
+	if _, ok := cfg.Connectors[params.Name]; ok {
+		return "", msg.New(msg.Conflict, "server", "%q is a connector; the user manages it with /connector", params.Name)
+	}
 	if _, ok := cfg.Servers[params.Name]; ok {
 		return "", msg.New(msg.Conflict, "server", "%q already exists; use mode=patch to change it", params.Name)
 	}
@@ -30,13 +33,16 @@ func writeMcpAdd(ctx context.Context, params writeMcpParams) (string, error) {
 	if err := runtimemcp.Save(cfg); err != nil {
 		return "", msg.Trace("runtime/mcp: Save", "", err)
 	}
-	return fmt.Sprintf("added: %s\n%s", params.Name, connectMcp(ctx, params.Name, server)), nil
+	return fmt.Sprintf("added: %s\n%s", params.Name, connectMcp(ctx, params.Name, server, "/mcp")), nil
 }
 
 func writeMcpPatch(ctx context.Context, params writeMcpParams) (string, error) {
 	cfg, err := runtimemcp.Load()
 	if err != nil {
 		return "", msg.Trace("runtime/mcp: Load", "", err)
+	}
+	if _, ok := cfg.Connectors[params.Name]; ok {
+		return "", msg.New(msg.Conflict, "server", "%q is a connector; the user manages it with /connector", params.Name)
 	}
 	current, ok := cfg.Servers[params.Name]
 	if !ok {
@@ -51,13 +57,16 @@ func writeMcpPatch(ctx context.Context, params writeMcpParams) (string, error) {
 	if err := runtimemcp.Save(cfg); err != nil {
 		return "", msg.Trace("runtime/mcp: Save", "", err)
 	}
-	return fmt.Sprintf("patched: %s\n%s", params.Name, connectMcp(ctx, params.Name, server)), nil
+	return fmt.Sprintf("patched: %s\n%s", params.Name, connectMcp(ctx, params.Name, server, "/mcp")), nil
 }
 
 func writeMcpRemove(name string) (string, error) {
 	cfg, err := runtimemcp.Load()
 	if err != nil {
 		return "", msg.Trace("runtime/mcp: Load", "", err)
+	}
+	if _, ok := cfg.Connectors[name]; ok {
+		return "", msg.New(msg.Conflict, "server", "%q is a connector; the user removes it with /connector", name)
 	}
 	if _, ok := cfg.Servers[name]; !ok {
 		return "", msg.New(msg.NotFound, "server", "%q", name)
@@ -83,21 +92,25 @@ func writeMcpReconnect(ctx context.Context, name string) (string, error) {
 	if err != nil {
 		return "", msg.Trace("runtime/mcp: Load", "", err)
 	}
-	server, ok := cfg.Servers[name]
+	server, ok := cfg.All()[name]
 	if !ok {
 		return "", msg.New(msg.NotFound, "server", "%q; use mode=add to create it", name)
 	}
-	return fmt.Sprintf("reconnect: %s\n%s", name, connectMcp(ctx, name, server)), nil
+	menu := "/mcp"
+	if _, ok := cfg.Connectors[name]; ok {
+		menu = "/connector"
+	}
+	return fmt.Sprintf("reconnect: %s\n%s", name, connectMcp(ctx, name, server, menu)), nil
 }
 
-func connectMcp(ctx context.Context, name string, server runtimemcp.ServerConfig) string {
+func connectMcp(ctx context.Context, name string, server runtimemcp.ServerConfig, menu string) string {
 	m := runtimemcp.Manager()
 	if m == nil {
-		return "status: not connected in this process; reconnect with /mcp → " + name + " → reconnect (WebUI: Config → MCP)"
+		return "status: not connected in this process; reconnect with " + menu + " → " + name + " → reconnect (WebUI: Config → MCP)"
 	}
 	if server.IsOAuth() && !runtimemcp.HasOAuth(name) {
 		m.Disconnect(name)
-		return "status: waiting for login; ask the user to sign in with /mcp → " + name + " → login (WebUI: Config → MCP)"
+		return "status: waiting for login; ask the user to sign in with " + menu + " → " + name + " → login (WebUI: Config → MCP)"
 	}
 
 	connectCtx, cancel := context.WithTimeout(ctx, MCP_CONNECT_TIMEOUT)

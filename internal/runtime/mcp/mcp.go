@@ -44,6 +44,7 @@ func Manager() *MCP {
 type ServerInfo struct {
 	Name      string
 	Transport string
+	Connector bool
 	Connected bool
 	Error     string
 }
@@ -61,8 +62,9 @@ func New(ctx context.Context, sessionID string) (*MCP, error) {
 		instructions: map[string]string{},
 	}
 
-	for _, key := range slices.Sorted(maps.Keys(cfg.Servers)) {
-		client, err := newClient(ctx, key, cfg.Servers[key], mcp.refresher(key))
+	servers := cfg.All()
+	for _, key := range slices.Sorted(maps.Keys(servers)) {
+		client, err := newClient(ctx, key, servers[key], mcp.refresher(key))
 		if err != nil {
 			slog.Warn("newClient",
 				slog.String("server", key),
@@ -84,14 +86,16 @@ func (m *MCP) Status(sessionID string) []ServerInfo {
 		defer m.mu.Unlock()
 	}
 
-	list := make([]ServerInfo, 0, len(cfg.Servers))
-	for _, name := range slices.Sorted(maps.Keys(cfg.Servers)) {
-		s := cfg.Servers[name]
+	servers := cfg.All()
+	list := make([]ServerInfo, 0, len(servers))
+	for _, name := range slices.Sorted(maps.Keys(servers)) {
+		s := servers[name]
 		transport := "stdio"
 		if s.Expand().IsHTTP() {
 			transport = "streamable-http"
 		}
-		info := ServerInfo{Name: name, Transport: transport}
+		_, isServer := cfg.Servers[name]
+		info := ServerInfo{Name: name, Transport: transport, Connector: !isServer}
 		if m != nil {
 			_, info.Connected = m.clients[name]
 			info.Error = m.lastError[name]
@@ -149,8 +153,9 @@ func (m *MCP) Reconnect(ctx context.Context, sessionID string) error {
 	}
 
 	m.mu.Lock()
-	for _, key := range slices.Sorted(maps.Keys(cfg.Servers)) {
-		client, err := newClient(ctx, key, cfg.Servers[key], m.refresher(key))
+	servers := cfg.All()
+	for _, key := range slices.Sorted(maps.Keys(servers)) {
+		client, err := newClient(ctx, key, servers[key], m.refresher(key))
 		if err != nil {
 			slog.Warn("mcp reconnect newClient",
 				slog.String("server", key),
@@ -173,7 +178,7 @@ func (m *MCP) ReconnectServer(ctx context.Context, name string) error {
 	if err != nil {
 		return err
 	}
-	server, ok := cfg.Servers[name]
+	server, ok := cfg.All()[name]
 	if !ok {
 		return msg.New(msg.NotFound, "server", "%q", name)
 	}
