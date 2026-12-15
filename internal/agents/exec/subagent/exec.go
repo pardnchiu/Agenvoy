@@ -113,6 +113,7 @@ func Exec(ctx context.Context, task, sessionID, modelName, reasoning, systemProm
 		"test_script",
 		"write_skill",
 		"write_hook",
+		"write_mcp",
 		"write_result",
 		"read_html_templates",
 		"generate*",
@@ -126,6 +127,7 @@ func Exec(ctx context.Context, task, sessionID, modelName, reasoning, systemProm
 			"test_script",
 			"write_skill",
 			"write_hook",
+			"write_mcp",
 			"write_schedule",
 			"store_secret",
 		}
