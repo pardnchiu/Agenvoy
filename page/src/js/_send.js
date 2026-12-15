@@ -13,6 +13,57 @@ const SKIP_EVENTS = [
 ];
 
 let HISTORY = [];
+const MODE_COOKIE = "agenvoy_mode";
+const AGENT_MODES = ["safe", "auto", "trust"];
+let draftMode = 0;
+
+function readModeCookie() {
+  try {
+    const dic = JSON.parse(readCookie(MODE_COOKIE) || "{}");
+    return dic && typeof dic === "object" && !Array.isArray(dic) ? dic : {};
+  } catch {
+    return {};
+  }
+}
+
+function agentModeOf(sessionId) {
+  if (!sessionId) {
+    return draftMode;
+  }
+  const mode = Number(readModeCookie()[sessionId]);
+  return AGENT_MODES[mode] ? mode : 0;
+}
+
+function saveAgentMode(sessionId, mode) {
+  if (!sessionId) {
+    draftMode = mode;
+    return;
+  }
+  const dic = readModeCookie();
+  if (mode) {
+    dic[sessionId] = mode;
+  } else {
+    delete dic[sessionId];
+  }
+  writeCookie(MODE_COOKIE, JSON.stringify(dic));
+}
+
+function markAgentMode(input, mode) {
+  const dom = input ? input.querySelector(":scope > button.mode") : null;
+  if (!dom) {
+    return;
+  }
+  dom.dataset.mode = String(mode);
+  dom.textContent = AGENT_MODES[mode] || AGENT_MODES[0];
+}
+
+function cycleAgentMode(button) {
+  const sessionId = panelSession(button) || currentSessionId;
+  const mode = (agentModeOf(sessionId) + 1) % AGENT_MODES.length;
+  saveAgentMode(sessionId, mode);
+  markAgentMode(button.closest("div.input"), mode);
+}
+
 const TASK = {};
 const taskingMarks = new Map();
 
@@ -144,6 +195,7 @@ function renderSendMode(sessionId) {
     return;
   }
 
+  markAgentMode(input, agentModeOf(sessionId || currentSessionId));
   const hash = inputTasks.get(sessionId || currentSessionId) || "";
   if (hash) {
     input.dataset.taskid = hash;
@@ -276,6 +328,10 @@ async function send(content, target) {
     }
 
     const fresh = currentSessionId !== sessionId;
+    if (fresh) {
+      saveAgentMode(sessionId, agentModeOf(currentSessionId));
+      draftMode = 0;
+    }
     setSession(sessionId);
     subscribe(sessionId);
     if (fresh) {
@@ -330,6 +386,7 @@ async function send(content, target) {
         work_dir: chat.work_dir,
         skill: picked,
         task_hash: waiting,
+        mode: agentModeOf(sessionId),
       }),
     });
     if (!response.ok) {

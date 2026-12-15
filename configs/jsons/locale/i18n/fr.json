@@ -359,6 +359,7 @@
   "title_update_version": "Mise à jour (%s)",
   "tooltip_bot_persona": "Persona du bot",
   "tooltip_live_task": "Tâche en cours",
+  "tooltip_mode_switch": "Changer de mode",
   "tooltip_see_update": "Voir la mise à jour",
   "tooltip_use": "Utiliser un rôle",
   "tooltip_use_skill": "Utiliser une skill",

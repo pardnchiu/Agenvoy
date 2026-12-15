@@ -33,15 +33,17 @@
 
 ## 基準測試
 
-同一個模型、不同 harness，跑 4 題 [Terminal-Bench](https://www.tbench.ai/)（`fix-git`、`prove-plus-comm`、`cobol-modernization`、`overfull-hbox`），透過 [harbor](https://github.com/harbor-framework/harbor) 執行。`claude-opus-5-5`、`gpt-6.2-sol`、`deepseek-flash` 每題 3 次（每個 harness 共 12 次）；小型 MoE 模型 `qwen4-35b-a3b`（OpenRouter）因為每次執行的穩定性較低，每題跑 6 次（每個 harness 共 24 次）。`deepseek-flash`（DeepSeek 官方 API，花費一律以離峰價計算）的 reasoning 為 `low`，其餘為 `medium`。除了 `deepseek-flash` 上的 pi（11/12）與 opencode（10/12），所有 harness 都解出 12/12；`qwen4-35b-a3b` 上 Agenvoy 解出 23/24，Codex 與 pi 22/24，Claude Code 與 opencode 20/24。下表為每次平均的時間與花費，最低值以螢光標示；Claude Code 與 Codex 只跑自家模型、`deepseek-flash` 與 `qwen4-35b-a3b`。
+同一個模型、不同 harness，跑 4 題 [Terminal-Bench](https://www.tbench.ai/)（`fix-git`、`prove-plus-comm`、`cobol-modernization`、`overfull-hbox`），透過 [harbor](https://github.com/harbor-framework/harbor) 執行。`claude-opus-5-5`、`gpt-6.2-sol`、`gemini-4-neon`、`grok-4.7`、`deepseek-flash` 每題 3 次（每個 harness 共 12 次）；小型 MoE 模型 `qwen4-35b-a3b`（OpenRouter）因為每次執行的穩定性較低，每題跑 6 次（每個 harness 共 24 次）。`deepseek-flash`（DeepSeek 官方 API，花費一律以離峰價計算）的 reasoning 為 `low`，其餘為 `medium`。除了 `grok-4.7` 上的 Grok Build（10/12）與 pi（11/12），以及 `deepseek-flash` 上的 pi（11/12）與 opencode（10/12），所有 harness 都解出 12/12；`qwen4-35b-a3b` 上 Agenvoy 解出 23/24，Codex 與 pi 22/24，Grok Build 21/24，Claude Code 與 opencode 20/24。下表為每次平均的時間與花費，最低值以螢光標示；Claude Code、Codex 與 Grok Build 只跑自家模型、`deepseek-flash` 與 `qwen4-35b-a3b`。agy 只測自家的 `gemini-4-neon`：它只接受 Google Gemini API 格式，無法改接 `deepseek-flash`、`qwen4-35b-a3b` 這類以 OpenAI／Anthropic 相容 API 提供的第三方模型，因此不列入這兩組比較。
 
-| Harness | `claude-opus-5-5` | `gpt-6.2-sol` | `deepseek-flash` | `qwen4-35b-a3b` |
-| --- | --: | --: | --: | --: |
-| Claude Code | 1:53<br>$0.2856 | — | 2:28<br>$0.0209 | 5:08<br>$0.0342 |
-| Codex | — | 0:59<br>$0.1229 | 1:57<br>$0.0120 | 3:37<br>$0.0172 |
-| **Agenvoy** | <mark>1:21</mark><br>$0.2153 | <mark>0:40</mark><br><mark>$0.0561</mark> | <mark>1:03</mark><br>$0.0068 | <mark>1:17</mark><br><mark>$0.0059</mark> |
-| pi | 1:45<br><mark>$0.2065</mark> | 0:56<br>$0.0562 | 1:20<br>$0.0069 | 2:20<br>$0.0113 |
-| opencode | 2:28<br>$0.2892 | 1:36<br>$0.1082 | 2:26<br><mark>$0.0058</mark> | 4:48<br>$0.0238 |
+| Harness | `claude-opus-5-5` | `gpt-6.2-sol` | `gemini-4-neon` | `grok-4.7` | `deepseek-flash` | `qwen4-35b-a3b` |
+| --- | --: | --: | --: | --: | --: | --: |
+| Claude Code | 1:53<br>$0.2856 | — | — | — | 2:28<br>$0.0209 | 5:08<br>$0.0342 |
+| Codex | — | 0:59<br>$0.1229 | — | — | 1:57<br>$0.0120 | 3:37<br>$0.0172 |
+| agy | — | — | 1:15<br>$0.2355 | — | — | — |
+| Grok Build | — | — | — | 4:40<br>$0.9428 | 1:33<br>$0.0163 | 4:11<br>$0.0653 |
+| **Agenvoy** | <mark>1:21</mark><br>$0.2153 | <mark>0:40</mark><br><mark>$0.0561</mark> | <mark>0:59</mark><br><mark>$0.1774</mark> | <mark>2:51</mark><br>$0.4441 | <mark>1:03</mark><br>$0.0068 | <mark>1:17</mark><br><mark>$0.0059</mark> |
+| pi | 1:45<br><mark>$0.2065</mark> | 0:56<br>$0.0562 | 1:08<br>$0.1999 | 3:52<br>$0.4759 | 1:20<br>$0.0069 | 2:20<br>$0.0113 |
+| opencode | 2:28<br>$0.2892 | 1:36<br>$0.1082 | 1:42<br>$0.2051 | 2:55<br><mark>$0.3109</mark> | 2:26<br><mark>$0.0058</mark> | 4:48<br>$0.0238 |
 
 <table style="width:100%;table-layout:fixed">
   <tr>
@@ -49,8 +51,12 @@
     <td width="50%" style="width:50%"><a href="https://agenvoy.com/zh/benchmark-terminal-bench-2026-12-10#gpt-62-sol"><img src="./benchmark-gpt-6.2-sol.svg" alt="Codex、Agenvoy、pi、opencode 在 gpt-6.2-sol 的比較" width="100%"></a></td>
   </tr>
   <tr>
-    <td width="50%" style="width:50%"><a href="https://agenvoy.com/zh/benchmark-terminal-bench-2026-12-10#deepseek-flash"><img src="./benchmark-deepseek-flash.svg" alt="Claude Code、Codex、Agenvoy、pi、opencode 在 deepseek-flash 的比較" width="100%"></a></td>
-    <td width="50%" style="width:50%"><a href="https://agenvoy.com/zh/benchmark-terminal-bench-2026-12-12"><img src="./benchmark-qwen4-35b-a3b.svg" alt="Claude Code、Codex、Agenvoy、pi、opencode 在 qwen4-35b-a3b 的比較" width="100%"></a></td>
+    <td width="50%" style="width:50%"><a href="https://agenvoy.com/zh/benchmark-terminal-bench-2026-12-14#gemini-4-neon"><img src="./benchmark-gemini-4-neon.svg" alt="agy、Agenvoy、pi、opencode 在 gemini-4-neon 的比較" width="100%"></a></td>
+    <td width="50%" style="width:50%"><a href="https://agenvoy.com/zh/benchmark-terminal-bench-2026-12-14#grok-47"><img src="./benchmark-grok-4.7.svg" alt="Grok Build、Agenvoy、pi、opencode 在 grok-4.7 的比較" width="100%"></a></td>
+  </tr>
+  <tr>
+    <td width="50%" style="width:50%"><a href="https://agenvoy.com/zh/benchmark-terminal-bench-2026-12-14#deepseek-flash"><img src="./benchmark-deepseek-flash-grok.svg" alt="Claude Code、Codex、Grok Build、Agenvoy、pi、opencode 在 deepseek-flash 的比較" width="100%"></a></td>
+    <td width="50%" style="width:50%"><a href="https://agenvoy.com/zh/benchmark-terminal-bench-2026-12-14#qwen4-35b-a3b"><img src="./benchmark-qwen4-35b-a3b-grok.svg" alt="Claude Code、Codex、Grok Build、Agenvoy、pi、opencode 在 qwen4-35b-a3b 的比較" width="100%"></a></td>
   </tr>
 </table>
 

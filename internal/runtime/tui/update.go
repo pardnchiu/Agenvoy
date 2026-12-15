@@ -297,7 +297,7 @@ func (t TUI) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			if t.selector != nil || t.running {
 				return t, nil
 			}
-			t.allowAll = !t.allowAll
+			t.agentMode = (t.agentMode + 1) % (agentModeTrust + 1)
 			return t, nil
 
 		case tea.KeyTab:
@@ -382,7 +382,7 @@ func (t TUI) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 				return t, tea.Batch(tea.Println(messageBlock(raw, t.width)+"\n"), t.spinner.Tick)
 			}
 
-			payload := &ipc.Payload{Input: raw, WorkDir: t.cwd, AllowAll: t.allowAll}
+			payload := &ipc.Payload{Input: raw, WorkDir: t.cwd, AllowAll: t.agentMode >= agentModeAuto, Trust: t.agentMode == agentModeTrust}
 			go runExec(ipc.Frame{Type: ipc.FrameRun, SessionID: t.currentSessionID, Rayload: payload})
 
 			t.gap = true
@@ -1110,7 +1110,7 @@ func (t TUI) startPending(sessionID, taskHash string) (tea.Model, tea.Cmd) {
 	t.currentModel = ""
 	t.lastIn, t.lastOut, t.lastCacheRead, t.lastCacheCreate, t.lastContext = 0, 0, 0, 0, 0
 	t.runTarget = ""
-	go runExec(ipc.Frame{Type: ipc.FramePending, SessionID: sessionID, Rayload: &ipc.Payload{PendingTask: taskHash, WorkDir: t.cwd, AllowAll: t.allowAll}})
+	go runExec(ipc.Frame{Type: ipc.FramePending, SessionID: sessionID, Rayload: &ipc.Payload{PendingTask: taskHash, WorkDir: t.cwd, AllowAll: t.agentMode >= agentModeAuto, Trust: t.agentMode == agentModeTrust}})
 	return t, t.spinner.Tick
 }
 

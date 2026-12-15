@@ -107,11 +107,61 @@
       transition: 0.15s var(--ease);
     }
 
+    > button.mode {
+      z-index: 10;
+      position: absolute;
+      top: 1.125rem;
+      right: 1.125rem;
+      padding: 0.25rem 0.75rem;
+      font-size: small;
+      line-height: 1.25rem;
+      white-space: nowrap;
+      color: var(--okay);
+      background-color: var(--okay-bg);
+      border-radius: 0.75rem;
+      transition: 0.15s var(--ease);
+
+      &[data-mode="1"] {
+        color: var(--accent);
+        background-color: var(--accent-bg);
+      }
+
+      &[data-mode="2"] {
+        color: var(--error);
+        background-color: var(--error-bg);
+      }
+
+      &:after {
+        content: attr(name);
+        position: absolute;
+        top: 50%;
+        right: calc(100% + 0.5rem);
+        transform: translateY(-50%);
+        padding: 0 0.5rem;
+        line-height: 1.25rem;
+        font-size: 0.75rem;
+        white-space: nowrap;
+        color: var(--on-black);
+        background-color: var(--black);
+        border-radius: 0.5rem;
+        opacity: 0;
+        pointer-events: none;
+        transition: 0.15s var(--ease);
+      }
+
+      @media (hover: hover) {
+        &:hover:after {
+          opacity: 1;
+        }
+      }
+    }
+
     > label {
       z-index: 10;
       position: relative;
       display: block;
       width: 100%;
+      padding-right: 5rem;
       min-height: 1.5rem;
       line-height: 1.5rem;
       max-height: 16rem;

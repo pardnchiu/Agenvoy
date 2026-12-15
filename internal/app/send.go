@@ -34,12 +34,16 @@ type SendInput struct {
 	PlainText    bool
 	EnableEdit   *bool
 	SkipSandbox  bool
+	Mode         int
 }
 
 func Send(ctx context.Context, in SendInput) (string, <-chan agentstypes.Event, error) {
 	content := strings.TrimSpace(in.Content)
 	if content == "" {
 		return "", nil, msg.New(msg.Invalid, "content", "required")
+	}
+	if in.Mode < 0 || in.Mode > 2 {
+		return "", nil, msg.New(msg.Invalid, "mode", "%d: must be 0 (safe), 1 (auto) or 2 (trust)", in.Mode)
 	}
 	workDir, err := ResolveWorkDir(in.WorkDir)
 	if err != nil {
@@ -81,6 +85,8 @@ func Send(ctx context.Context, in SendInput) (string, <-chan agentstypes.Event, 
 		SessionID:         sessionID,
 		ExcludeTools:      in.ExcludeTools,
 		ExtraSystemPrompt: rule,
+		AllowAll:          in.Mode >= 1,
+		Trust:             in.Mode == 2,
 	})
 
 	if isRunning {

@@ -97,6 +97,9 @@ document.addEventListener("DOMContentLoaded", async function () {
         }
         submit(this);
       },
+      mode_click: function () {
+        cycleAgentMode(this);
+      },
       harness_click: function (e) {
         if (voiceDisabled) return;
 

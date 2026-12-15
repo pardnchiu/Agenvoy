@@ -359,6 +359,7 @@
   "title_update_version": "Обновление (%s)",
   "tooltip_bot_persona": "Персона бота",
   "tooltip_live_task": "Текущая задача",
+  "tooltip_mode_switch": "Переключить режим",
   "tooltip_see_update": "Посмотреть обновление",
   "tooltip_use": "Применить роль",
   "tooltip_use_skill": "Применить навык",

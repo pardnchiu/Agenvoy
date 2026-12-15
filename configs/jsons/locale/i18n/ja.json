@@ -359,6 +359,7 @@
   "title_update_version": "アップデート（%s）",
   "tooltip_bot_persona": "Bot ペルソナ",
   "tooltip_live_task": "実行中のタスク",
+  "tooltip_mode_switch": "モード切替",
   "tooltip_see_update": "更新を確認",
   "tooltip_use": "ロールを使用",
   "tooltip_use_skill": "skill を使用",

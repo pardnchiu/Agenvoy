@@ -256,13 +256,13 @@ TUI、Web、Telegram 與 Discord 的回覆 footer 以 `model/reasoning` 顯示�
 | --- | --- | --- |
 | `⏸ safe` | 工作目錄是 `$HOME` 本身、在 `$HOME` 以外、位於 `~/.config/agenvoy` 內或為敏感路徑 | 寫入、指令、非唯讀工具與敏感路徑的讀取都先詢問 |
 | `⏵⏵ auto`／Yes, allow this turn | 工作目錄是 `$HOME` 底下的非敏感子目錄；或在確認框選 **Yes, allow this turn** | 專案內直接執行；超出專案的呼叫由安全規則擋下並詢問，有設定 decision model 時由它減少規則誤擋 |
-| Trusted skill（原 allow skill） | 以標為 `trust` 的 skill 執行 | 所有讀寫與 `sandbox: false` 都放行，只有 `sudo` 仍會詢問 |
+| `⚠ trust`／Trusted skill（原 allow skill） | 切換到 `⚠ trust`（TUI `Shift+Tab`、網頁聊天輸入框的模式標籤，或 `/v1/send` 帶 `mode: 2`）；或以標為 `trust` 的 skill 執行 | 所有讀寫與 `sandbox: false` 都放行，只有 `sudo` 仍會詢問 |
 
-**safe／auto 切換**：TUI 啟動時依工作目錄決定預設模式（`filesystem.WorkDirAllowsAll`），之後隨時可用 `Shift+Tab` 切換；auto 只在工作目錄符合條件時生效。**Yes, allow this turn** 讓該任務剩下的部分套用 auto 的規則，不受工作目錄限制，並寫進 pending 供接續時沿用。
+**模式切換**：TUI 啟動時依工作目錄決定預設模式（`filesystem.WorkDirAllowsAll`），之後隨時可用 `Shift+Tab` 依 `⏸ safe` → `⏵⏵ auto` → `⚠ trust` → `⏸ safe` 循環切換；auto 只在工作目錄符合條件時生效，trust 不限工作目錄。Web UI 在聊天輸入框右上角有模式標籤（`safe` 綠、`auto` 藍、`trust` 紅），點擊依同樣順序循環；每個對話預設 `safe`，選擇依 session 記在 cookie `agenvoy_mode`（`{session_id: mode}`，safe 不記），每次 `/v1/send` 以 `mode` 帶出。trust 不寫進 pending 與背景 job：接續時依送出當下選的模式執行，背景工作完成後自動開的下一輪最多以 auto 執行。**Yes, allow this turn** 讓該任務剩下的部分套用 auto 的規則，不受工作目錄限制，並寫進 pending 供接續時沿用。
 
 **Trusted skill**：在 `/skill` → `permission`（TUI）或 **Skills** → **Trust**（Web）調整，清單只存於 `~/.config/agenvoy/trust_skill`（不讀工作目錄的 `.agenvoy/trust_skill`）；舊版的 `allow_skill` 檔在第一次讀取時改名為 `trust_skill`。`write_skill` 改到已 trust 的 skill（以目錄名與 frontmatter `name` 判斷，該 skill 的 `.doc/` 除外）時照常寫入，但會把它從清單移除，並在結果中提示需重新 trust。請求以該 skill 執行時套用：`/<skill>`、`/v1/send` 的 `skill` 欄位、排程 skill；回合中以 `run_skill` 載入的 skill 不套用，其中啟動的 subagent 會繼承。**只對內容已逐一確認過的 skill 開啟**：它的指令會在不詢問的情況下寫入任意路徑、執行不可逆指令。
 
-| 呼叫 | `⏸ safe` | `⏵⏵ auto`／本輪放行 | Trusted skill |
+| 呼叫 | `⏸ safe` | `⏵⏵ auto`／本輪放行 | `⚠ trust`／Trusted skill |
 | --- | --- | --- | --- |
 | 唯讀工具、白名單內的唯讀指令 | 執行 | 執行 | 執行 |
 | 目標都在工作目錄內的寫入與指令，含 `rm`（移到垃圾桶） | 確認 | 執行 | 執行 |
@@ -410,7 +410,7 @@ agen
 | `Shift+F`             | 切換 fast mode              |
 | `Shift+U`             | 在狀態列右下角顯示目前 session 模型所屬 provider 的額度（載入時顯示 spinner）；模型為 `auto` 或沒有額度來源時，跳出可查額度的 provider 選單，`agy` 分為 `agy`（Gemini 模型）與 `agy-claude`（其他模型） |
 | `Shift+G`             | 切換是否載入工作目錄的 `CLAUDE.md`／`AGENTS.md` 專案指引；開啟時狀態列顯示檔名 |
-| `Shift+Tab`           | 切換 `⏵⏵ auto`／`⏸ safe`（見[權限模式](#權限模式)）；只要沒有任務在執行且未開啟指令選單即可使用 |
+| `Shift+Tab`           | 依 `⏸ safe` → `⏵⏵ auto` → `⚠ trust` 循環切換（見[權限模式](#權限模式)）；只要沒有任務在執行且未開啟指令選單即可使用 |
 
 需要讀取資料的彈出視窗會先開啟並顯示 `loading...`，讀取完成後填入內容，沒有資料時直接在視窗內說明。在彈出視窗中，`esc` 會回到開啟它的上一頁，只有第一頁才會關閉；確認、密碼與 `ask_user` 視窗不理會 `esc`，須選擇選項；`/usage` 這類純列表視窗以 ↑／↓ 捲動而非選取。
 
@@ -501,7 +501,7 @@ LAN access 只編進以 `make build ENABLE_LAN=1` 建置的 binary（build tag `
 
 | Method | Path                   | 說明                                                                                                                                                                                                                                                                                         |
 | ------ | ---------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `POST` | `/v1/send`             | 執行 Agent：`{content, stream?, session_id?, persist?, model?, reasoning?, work_dir?, skill?, rule?, task_hash?, exclude_tools?, enable_edit?, enable_markdown?}`。`model` 與 `reasoning` 只作用於這次請求，不改 session 預設：未帶 `model` 用 session 模型，`auto` 即使 session 已固定模型仍交給 dispatcher，未帶 `reasoning` 用 session 等級。`stream:true` 回 SSE 事件；`rule` 附加額外系統指示；`task_hash` 在該 pending 任務仍有背景 job 時接續它。未帶 `session_id` 時建立 `temp-`（`persist:true` 則 `chat-`）session；該 session 已在執行時改為 steer，回 `{session_id}`；`content` 為空回 400。帶 `enable_edit`，或沒有網頁確認 listener 時以 auto mode 執行：一律不跳確認；未設 `enable_edit:true` 時唯讀（擋寫入與非唯讀指令），且一律留在沙箱（拒絕 `$HOME` 外路徑、`sudo`、`sandbox:false`）；不提供 `ask_user`、`store_secret` 與背景工具，開始時清除該 session 的路徑授權；被擋的呼叫回傳放行所需的方式。HTTP 沒有離開沙箱的欄位（不再接受 `enable_sandbox`）：沙箱內的 hook、script 工具或 `network: true` 指令都能從 loopback 呼叫 API，因此只有在終端機執行 `agen -p --skip-sandbox` 才能離開沙箱。`enable_markdown:false`（預設 `true`）要求不含 markdown 語法的純文字回覆 |
+| `POST` | `/v1/send`             | 執行 Agent：`{content, stream?, session_id?, persist?, model?, reasoning?, work_dir?, skill?, rule?, task_hash?, exclude_tools?, enable_edit?, enable_markdown?, mode?}`。`model` 與 `reasoning` 只作用於這次請求，不改 session 預設：未帶 `model` 用 session 模型，`auto` 即使 session 已固定模型仍交給 dispatcher，未帶 `reasoning` 用 session 等級。`stream:true` 回 SSE 事件；`rule` 附加額外系統指示；`task_hash` 在該 pending 任務仍有背景 job 時接續它。未帶 `session_id` 時建立 `temp-`（`persist:true` 則 `chat-`）session；該 session 已在執行時改為 steer，回 `{session_id}`；`content` 為空回 400。帶 `enable_edit`，或沒有網頁確認 listener 時以 auto mode 執行：一律不跳確認；未設 `enable_edit:true` 時唯讀（擋寫入與非唯讀指令），且除非 `mode:2` 都留在沙箱（拒絕 `$HOME` 外路徑、`sudo`、`sandbox:false`）；不提供 `ask_user`、`store_secret` 與背景工具，開始時清除該 session 的路徑授權；被擋的呼叫回傳放行所需的方式。`mode` 指定[權限模式](#權限模式)：`0` safe（預設）、`1` auto、`2` trust，其他值回 400。不再接受 `enable_sandbox`；除了 `mode:2`，只有在終端機執行 `agen -p --skip-sandbox` 才能離開沙箱。`mode:2` 會跳過所有確認（含 `sandbox:false`），且任何連得到 loopback 的程式都能送出，包括沙箱內的 hook、script 工具與 `network: true` 指令。`enable_markdown:false`（預設 `true`）要求不含 markdown 語法的純文字回覆 |
 | `GET`  | `/v1/info/version`     | 編譯時寫入的版本（`{version, dev}`）；未帶 tag 的建置 `dev` 為 true                                                                                                                                                                                                                          |
 | `GET`  | `/v1/i18n`             | Web UI 字典，回 `{lang, dict}`。語言依 `reply_lang`；`auto` 時取 `?lang=`（瀏覽器語言，空值或未知時為 `en`）。該語言缺少的 key 以英文補上 |
 | `GET`  | `/v1/log`              | SSE：不帶參數時只送 daemon `slog`（`EventDaemonLog`，`source` 為層級），與 TUI 標題列同一份來源；內含新對話驗證碼，故 daemon frame 僅對 loopback 來源附加。`?sessions=a,b` 於同一條連線加上該些 session 的事件，`replay=0` 略過回放，`daemon=0` 去掉 daemon frame。遠端來源必須帶 `sessions`。session 事件附後端格式化好的文字：`trace`（思考或工具呼叫行）、`tool_display`（工具呼叫與確認），確認事件另附 `confirm_title`、`restricted_lines`、`restricted_note`，各介面顯示的用詞一致 |

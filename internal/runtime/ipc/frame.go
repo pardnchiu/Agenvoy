@@ -74,6 +74,7 @@ type Payload struct {
 	Reasoning      string `json:"reasoning,omitempty"`
 	WorkDir        string `json:"work_dir"`
 	AllowAll       bool   `json:"allow_all,omitempty"`
+	Trust          bool   `json:"trust,omitempty"`
 	PendingTask    string `json:"pending_task,omitempty"`
 	HistoryContent string `json:"history_content,omitempty"`
 	WindowHash     string `json:"window_hash,omitempty"`

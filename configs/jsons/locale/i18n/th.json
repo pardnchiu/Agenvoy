@@ -359,6 +359,7 @@
   "title_update_version": "อัปเดต (%s)",
   "tooltip_bot_persona": "เพอร์โซนาของบอต",
   "tooltip_live_task": "งานที่กำลังทำ",
+  "tooltip_mode_switch": "สลับโหมด",
   "tooltip_see_update": "ดูอัปเดต",
   "tooltip_use": "ใช้บทบาท",
   "tooltip_use_skill": "ใช้ skill",

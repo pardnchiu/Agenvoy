@@ -359,6 +359,7 @@
   "title_update_version": "更新（%s）",
   "tooltip_bot_persona": "Bot 人设",
   "tooltip_live_task": "运行中任务",
+  "tooltip_mode_switch": "模式切换",
   "tooltip_see_update": "查看更新",
   "tooltip_use": "使用角色",
   "tooltip_use_skill": "使用 skill",

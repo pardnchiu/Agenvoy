@@ -359,6 +359,7 @@
   "title_update_version": "업데이트 (%s)",
   "tooltip_bot_persona": "Bot 페르소나",
   "tooltip_live_task": "실행 중인 작업",
+  "tooltip_mode_switch": "모드 전환",
   "tooltip_see_update": "업데이트 보기",
   "tooltip_use": "역할 사용",
   "tooltip_use_skill": "skill 사용",

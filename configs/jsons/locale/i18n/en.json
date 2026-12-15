@@ -359,6 +359,7 @@
   "title_update_version": "update (%s)",
   "tooltip_bot_persona": "bot persona",
   "tooltip_live_task": "live task",
+  "tooltip_mode_switch": "mode switch",
   "tooltip_see_update": "see update",
   "tooltip_use": "use role",
   "tooltip_use_skill": "use skill",

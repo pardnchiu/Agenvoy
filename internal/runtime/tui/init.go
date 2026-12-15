@@ -35,6 +35,12 @@ const (
 	historyLoad = 100
 )
 
+const (
+	agentModeSafe = iota
+	agentModeAuto
+	agentModeTrust
+)
+
 type TUI struct {
 	bashMode bool
 	ctx      context.Context
@@ -115,7 +121,7 @@ type TUI struct {
 	renderedWidth int
 	resizeGen     int
 
-	allowAll bool
+	agentMode int
 }
 
 func (t TUI) Init() tea.Cmd {
@@ -220,12 +226,17 @@ func newModel(ctx context.Context) TUI {
 		currentName, _ = configbot.Get(currentSID)
 	}
 
+	agentMode := agentModeSafe
+	if filesystem.WorkDirAllowsAll(cwd) {
+		agentMode = agentModeAuto
+	}
+
 	return TUI{
 		ctx:                ctx,
 		textarea:           textArea,
 		spinner:            sp,
 		cwd:                cwd,
-		allowAll:           filesystem.WorkDirAllowsAll(cwd),
+		agentMode:          agentMode,
 		daemonStatus:       getDaemonStatus(),
 		connecting:         true,
 		httpStatus:         getHttpStatus(),
