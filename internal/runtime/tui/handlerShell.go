@@ -121,7 +121,7 @@ func (t TUI) handleShellDone(msg shellDone) (tea.Model, tea.Cmd) {
 		"{{.Output}}", output,
 	).Replace(strings.TrimSpace(configs.InjectShellRun))
 
-	go runExec(ipc.Frame{Type: ipc.FrameRun, SessionID: t.currentSessionID, Rayload: &ipc.Payload{Input: input, WorkDir: msg.workDir, AllowAll: t.allowAll}})
+	go runExec(ipc.Frame{Type: ipc.FrameRun, SessionID: t.currentSessionID, Rayload: &ipc.Payload{Input: input, WorkDir: msg.workDir, AllowAll: t.agentMode >= agentModeAuto, Trust: t.agentMode == agentModeTrust}})
 
 	exitStyle := okayStyle
 	if msg.exitCode != 0 {

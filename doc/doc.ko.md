@@ -256,13 +256,13 @@ TUI, 웹, Telegram, Discord의 응답 footer는 실제로 사용된 수준을 `m
 | --- | --- | --- |
 | `⏸ safe` | 작업 디렉터리가 `$HOME` 자체, `$HOME` 밖, `~/.config/agenvoy` 안, 또는 민감 경로 | 쓰기, 명령, 읽기 전용이 아닌 도구, 민감 경로 읽기 모두 먼저 확인 |
 | `⏵⏵ auto` / Yes, allow this turn | 작업 디렉터리가 `$HOME`의 민감하지 않은 하위 디렉터리이거나, 프롬프트에 **Yes, allow this turn**으로 응답한 경우 | 프로젝트 안의 작업은 실행. 그 밖으로 닿는 호출은 안전 규칙에 걸려 확인하며, 설정된 decision 모델이 규칙의 오탐을 줄임 |
-| 신뢰된 skill(이전 allow skill) | `trust`로 표시된 skill 실행 중 | `sandbox: false`를 포함한 모든 읽기와 쓰기 통과. `sudo`만 여전히 확인 |
+| `⚠ trust` / 신뢰된 skill(이전 allow skill) | `⚠ trust`로 전환한 경우(TUI `Shift+Tab`, 웹 채팅 입력창의 모드 태그, 또는 `/v1/send`의 `mode: 2`), 또는 `trust`로 표시된 skill 실행 중 | `sandbox: false`를 포함한 모든 읽기와 쓰기 통과. `sudo`만 여전히 확인 |
 
-**safe와 auto 전환**: TUI는 작업 디렉터리에 따라 시작 모드를 정하며(`filesystem.WorkDirAllowsAll`), `Shift+Tab`으로 언제든 전환할 수 있습니다. auto는 작업 디렉터리가 조건을 충족하는 동안에만 적용됩니다. **Yes, allow this turn**은 작업 디렉터리와 관계없이 그 작업의 나머지에 auto 규칙을 적용하며, 재개를 위해 pending 항목에 보관됩니다.
+**모드 전환**: TUI는 작업 디렉터리에 따라 시작 모드를 정하며(`filesystem.WorkDirAllowsAll`), `Shift+Tab`으로 언제든 `⏸ safe` → `⏵⏵ auto` → `⚠ trust` → `⏸ safe` 순서로 전환할 수 있습니다. auto는 작업 디렉터리가 조건을 충족하는 동안에만 적용되고, trust는 작업 디렉터리와 관계없이 적용됩니다. Web UI에서는 채팅 입력창 오른쪽 위의 모드 태그(`safe` 초록, `auto` 파랑, `trust` 빨강)를 누르면 같은 순서로 바뀝니다. 각 채팅은 `safe`로 시작하며, 선택은 세션별로 cookie `agenvoy_mode`(`{session_id: mode}`, safe는 기록하지 않음)에 저장되고 매 `/v1/send`에 `mode`로 전송됩니다. trust는 pending 항목이나 백그라운드 job에 기록되지 않습니다. 재개는 전송 시점에 선택된 모드로 실행되며, 백그라운드 job이 끝난 뒤 시작되는 라운드는 최대 auto로 실행됩니다. **Yes, allow this turn**은 작업 디렉터리와 관계없이 그 작업의 나머지에 auto 규칙을 적용하며, 재개를 위해 pending 항목에 보관됩니다.
 
 **신뢰된 skill**: `/skill` → `permission`(TUI) 또는 **Skills** → **Trust**(웹)에서 설정합니다. 목록은 `~/.config/agenvoy/trust_skill`에만 있으며(작업 디렉터리의 `.agenvoy/trust_skill`은 읽지 않음), 레거시 `allow_skill` 파일은 처음 읽을 때 `trust_skill`로 이름이 바뀝니다. `write_skill`이 신뢰된 skill의 파일을 변경하면(디렉터리 이름과 frontmatter `name`으로 매칭, `.doc/`는 예외) 변경은 기록되지만 skill은 목록에서 제거되며, 결과에서 다시 신뢰하라고 안내합니다. 신뢰는 요청이 그 skill을 실행할 때 적용됩니다. `/<skill>`, `/v1/send`의 `skill` 필드, 예약된 skill이 해당하며, 턴 도중 `run_skill`로 로드한 skill은 해당하지 않습니다. 신뢰된 skill 안에서 시작된 subagent는 신뢰를 상속합니다. **내용을 검토한 skill에만 켜십시오**. 그 지시는 확인 없이 임의의 경로에 쓰고 되돌릴 수 없는 명령을 실행할 수 있습니다.
 
-| 호출 | `⏸ safe` | `⏵⏵ auto` / allow this turn | 신뢰된 skill |
+| 호출 | `⏸ safe` | `⏵⏵ auto` / allow this turn | `⚠ trust` / 신뢰된 skill |
 | --- | --- | --- | --- |
 | 읽기 전용 도구, allowlist에 있는 읽기 전용 명령 | 실행 | 실행 | 실행 |
 | 대상이 작업 디렉터리 안에 머무는 쓰기와 명령(`rm` 포함, 휴지통으로 이동) | 확인 | 실행 | 실행 |
@@ -410,7 +410,7 @@ agen
 | `Shift+F` | fast mode 전환 |
 | `Shift+U` | 세션 모델 provider의 quota를 status line 오른쪽 아래에 표시(로딩 중에는 spinner). `auto` 또는 quota source가 없는 모델이면 quota가 있는 provider를 나열하는 picker가 표시되며, `agy`는 `agy`(Gemini 모델)와 `agy-claude`(그 밖의 모델)로 나뉨 |
 | `Shift+G` | 작업 디렉터리의 `CLAUDE.md` / `AGENTS.md` 프로젝트 가이드 로딩 전환. 켜져 있는 동안 status line에 파일 이름 표시 |
-| `Shift+Tab` | `⏵⏵ auto` / `⏸ safe` 전환([권한 모드](#권한-모드) 참조). 실행 중인 run이 없고 명령 picker가 닫혀 있으면 언제든 작동 |
+| `Shift+Tab` | `⏸ safe` → `⏵⏵ auto` → `⚠ trust` 순서로 전환([권한 모드](#권한-모드) 참조). 실행 중인 run이 없고 명령 picker가 닫혀 있으면 언제든 작동 |
 
 데이터를 읽는 팝업은 `loading...`과 함께 즉시 열리고, 읽기가 끝나면 내용을 채우거나 아직 아무것도 없다고 표시합니다. 팝업 안에서 `esc`는 그 팝업을 연 페이지로 돌아가며 첫 페이지만 닫습니다. 확인, 비밀번호, `ask_user` 팝업은 `esc`를 무시하므로 선택지를 고르십시오. `/usage` 같은 목록 전용 팝업은 선택하지 않고 스크롤합니다.
 
@@ -502,7 +502,7 @@ LAN 접근은 `make build ENABLE_LAN=1`(build tag `lan`)로 빌드한 바이너�
 
 | 메서드 | 경로 | 설명 |
 | --- | --- | --- |
-| `POST` | `/v1/send` | agent 요청 실행: `{content, stream?, session_id?, persist?, model?, reasoning?, work_dir?, skill?, rule?, task_hash?, exclude_tools?, enable_edit?, enable_markdown?}`. `model`과 `reasoning`은 이 요청에만 적용되며 세션 기본값을 절대 바꾸지 않음. `model`을 생략하면 세션 모델을 사용하고, `auto`는 세션이 고정되어 있어도 dispatcher를 실행하며, `reasoning`을 생략하면 세션 수준을 사용. `stream:true`는 SSE 이벤트를 반환. `rule`은 추가 system 지시를 더함. `task_hash`는 아직 백그라운드 job이 있는 동안 그 pending 작업을 재개. `session_id`가 없으면 `temp-` 세션(`persist:true`이면 `chat-`)을 만들며, 그 세션이 이미 실행 중이면 content를 steer로 보내고 응답은 `{session_id}`. `content`가 비어 있으면 400. `enable_edit`를 설정했거나 웹 확인 listener가 없는 요청은 auto mode로 실행: 아무것도 묻지 않고, `enable_edit:true`(쓰기와 읽기 전용이 아닌 명령)가 아니면 읽기 전용이며, 항상 sandbox 안에 머물고(`$HOME` 밖의 경로, `sudo`, `sandbox:false`는 거부), `ask_user`, `store_secret`, 백그라운드 도구가 없으며, 세션의 경로 허가를 비운 상태로 시작. 차단된 호출은 무엇이 허용하게 하는지 반환. sandbox를 벗어나는 HTTP 필드는 없음(`enable_sandbox`는 더 이상 받지 않음). sandbox 안의 hook, script tool, `network: true` 명령이 loopback에서 API를 호출할 수 있으므로, 터미널의 `agen -p --skip-sandbox`만 이를 할 수 있음. `enable_markdown:false`(기본값 `true`)는 markdown 문법 없는 일반 텍스트 응답을 요청 |
+| `POST` | `/v1/send` | agent 요청 실행: `{content, stream?, session_id?, persist?, model?, reasoning?, work_dir?, skill?, rule?, task_hash?, exclude_tools?, enable_edit?, enable_markdown?, mode?}`. `model`과 `reasoning`은 이 요청에만 적용되며 세션 기본값을 절대 바꾸지 않음. `model`을 생략하면 세션 모델을 사용하고, `auto`는 세션이 고정되어 있어도 dispatcher를 실행하며, `reasoning`을 생략하면 세션 수준을 사용. `stream:true`는 SSE 이벤트를 반환. `rule`은 추가 system 지시를 더함. `task_hash`는 아직 백그라운드 job이 있는 동안 그 pending 작업을 재개. `session_id`가 없으면 `temp-` 세션(`persist:true`이면 `chat-`)을 만들며, 그 세션이 이미 실행 중이면 content를 steer로 보내고 응답은 `{session_id}`. `content`가 비어 있으면 400. `enable_edit`를 설정했거나 웹 확인 listener가 없는 요청은 auto mode로 실행: 아무것도 묻지 않고, `enable_edit:true`(쓰기와 읽기 전용이 아닌 명령)가 아니면 읽기 전용이며, `mode:2`가 아니면 sandbox 안에 머물고(`$HOME` 밖의 경로, `sudo`, `sandbox:false`는 거부), `ask_user`, `store_secret`, 백그라운드 도구가 없으며, 세션의 경로 허가를 비운 상태로 시작. 차단된 호출은 무엇이 허용하게 하는지 반환. `mode`는 [권한 모드](#권한-모드)를 선택: `0` safe(기본값), `1` auto, `2` trust이며 그 밖의 값은 400. `enable_sandbox`는 더 이상 받지 않음. `mode:2` 외에 sandbox를 벗어날 수 있는 것은 터미널의 `agen -p --skip-sandbox`뿐. `mode:2`는 `sandbox:false`를 포함한 모든 확인을 건너뛰며, loopback에 닿는 프로그램이면 sandbox 안의 hook, script tool, `network: true` 명령을 포함해 누구나 보낼 수 있음. `enable_markdown:false`(기본값 `true`)는 markdown 문법 없는 일반 텍스트 응답을 요청 |
 | `GET` | `/v1/info/version` | 컴파일 시 기록된 빌드 버전(`{version, dev}`). tag 없는 빌드면 `dev`가 true. |
 | `GET` | `/v1/i18n` | Web UI 사전, `{lang, dict}`. 언어는 `reply_lang`을 따르며, `auto`이면 `?lang=`(브라우저 언어, 비었거나 알 수 없으면 `en`)에서 정함. 해당 언어에 없는 key는 영어로 fallback. |
 | `GET` | `/v1/log` | SSE stream. query가 없으면 daemon `slog` 레코드만 전달(`source`를 수준으로 하는 `EventDaemonLog` frame). TUI header가 표시하는 것과 같은 피드이며 새 채팅 인증 코드도 포함하므로, daemon frame은 loopback 호출자에게만 붙음. `?sessions=a,b`는 같은 연결에 해당 세션의 이벤트를 추가하고, `replay=0`은 backlog를 건너뛰며, `daemon=0`은 daemon frame을 뺌. 원격 호출자는 `sessions`를 반드시 전달해야 함. 세션 이벤트는 backend가 포맷한 텍스트를 담음: `trace`(thinking 또는 도구 호출 줄), `tool_display`(도구 호출과 확인용), 확인의 경우 `confirm_title`, `restricted_lines`, `restricted_note`. 따라서 모든 화면이 같은 문구를 표시. |

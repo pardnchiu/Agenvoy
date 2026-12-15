@@ -21,6 +21,7 @@ type Request struct {
 	WorkDir        string   `json:"work_dir,omitempty"`
 	Skill          string   `json:"skill,omitempty"`
 	TaskHash       string   `json:"task_hash,omitempty"`
+	Mode           int      `json:"mode,omitempty"`
 	EnableEdit     *bool    `json:"enable_edit,omitempty"`     // NOTE: 改為預設唯讀模式
 	EnableMarkdown *bool    `json:"enable_markdown,omitempty"` // NOTE: 增加關閉 Markdown
 }
@@ -46,6 +47,7 @@ func Send() gin.HandlerFunc {
 			ExcludeTools: req.ExcludeTools,
 			PlainText:    req.EnableMarkdown != nil && !*req.EnableMarkdown,
 			EnableEdit:   req.EnableEdit,
+			Mode:         req.Mode,
 		})
 		if err != nil {
 			c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})

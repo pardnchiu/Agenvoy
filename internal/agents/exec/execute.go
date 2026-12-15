@@ -61,6 +61,7 @@ type ExecuteMeta struct {
 	ExtraSystemPrompt string
 	Reasoning         string
 	AllowAll          bool
+	Trust             bool
 	TUI               bool
 	PendingTask       string
 	TaskHash          string
@@ -88,7 +89,7 @@ func Execute(ctx context.Context, data ExecuteMeta, session *agenttypes.Session,
 	execCtx := go_llm_router.WithSessionID(agenttypes.WithSessionID(ctx, session.ID), session.ID)
 	execStart := time.Now()
 
-	if data.Skill != nil && strings.TrimSpace(data.Skill.Content) != "" && agentsexecallowskill.Match(data.Skill.Name) {
+	if data.Trust || data.Skill != nil && strings.TrimSpace(data.Skill.Content) != "" && agentsexecallowskill.Match(data.Skill.Name) {
 		allowAll = true
 		execCtx = context.WithValue(execCtx, TrustCtxKey{}, true)
 	}
