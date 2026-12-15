@@ -78,6 +78,7 @@ const (
 	ENDPOINT_LLM_WINDOW      = "https://llm-io.agenvoy.com/"
 	ENDPOINT_HTML_TEMPLATE   = "https://view.agenvoy.com"
 	ENDPOINT_PUBLIC_API_LIST = "https://public-api-list.agenvoy.com/"
+	ENDPOINT_MCP_CLIENT      = "https://agenvoy.com/oauth/client.json"
 )
 
 var (

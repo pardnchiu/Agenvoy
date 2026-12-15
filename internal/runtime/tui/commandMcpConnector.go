@@ -21,7 +21,7 @@ func (t TUI) runMcpConnectorPick(name string) (TUI, tea.Cmd) {
 	}
 	c := list[i]
 
-	if c.ClientSecret != "" {
+	if c.ClientID == "" || c.ClientSecret != "" {
 		return t.saveMcpConnector(c, c.ClientSecret)
 	}
 	return t.openInput(fmt.Sprintf("%s OAuth client secret", c.Label), "this build has no built-in secret; use the secret of OAuth app "+c.ClientID, "", inputSecret, func(t TUI, value string) (tea.Model, tea.Cmd) {

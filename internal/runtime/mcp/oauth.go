@@ -378,6 +378,9 @@ func Login(ctx context.Context, name string, onURL func(string)) error {
 				TokenEndpointAuthMethod: "none",
 			},
 		}
+		if callback.redirectURL == DefaultRedirectURI {
+			handlerCfg.ClientIDMetadataDocumentConfig = &mcp_auth.ClientIDMetadataDocumentConfig{URL: configs.ENDPOINT_MCP_CLIENT}
+		}
 	}
 
 	handler, err := mcp_auth.NewAuthorizationCodeHandler(handlerCfg)
@@ -385,10 +388,13 @@ func Login(ctx context.Context, name string, onURL func(string)) error {
 		return msg.Wrap(msg.Invalid, "NewAuthorizationCodeHandler", "", err)
 	}
 
+	loginClient := headerClient(server.Headers)
+	loginClient.Transport = &challengeRoundTripper{base: loginClient.Transport}
+
 	session, err := mcpsdk.NewClient(&mcpsdk.Implementation{Name: "agenvoy", Version: "1.0.0"}, nil).
 		Connect(ctx, &mcpsdk.StreamableClientTransport{
 			Endpoint:     endpoint,
-			HTTPClient:   headerClient(server.Headers),
+			HTTPClient:   loginClient,
 			OAuthHandler: handler,
 		}, nil)
 	if err != nil {
@@ -419,17 +425,18 @@ func Login(ctx context.Context, name string, onURL func(string)) error {
 
 	clientID, clientSecret := stored.ClientID, stored.ClientSecret
 	if !reuseClient {
-		registered := recorder.registration()
-		if registered.ClientID == "" {
+		client := recorder.registration()
+		switch {
+		case client.ClientID != "":
+			client.Dynamic = true
+		case handlerCfg.ClientIDMetadataDocumentConfig != nil:
+			client.ClientID = configs.ENDPOINT_MCP_CLIENT
+		default:
 			return msg.New(msg.Upstream, "registered client id", "not observed during authorization")
 		}
-		clientID, clientSecret = registered.ClientID, registered.ClientSecret
-		if err := saveOAuthClient(name, oauthClient{
-			ClientID:     clientID,
-			ClientSecret: clientSecret,
-			RedirectURI:  callback.redirectURL,
-			Dynamic:      true,
-		}); err != nil {
+		client.RedirectURI = callback.redirectURL
+		clientID, clientSecret = client.ClientID, client.ClientSecret
+		if err := saveOAuthClient(name, client); err != nil {
 			return err
 		}
 	}
@@ -447,6 +454,33 @@ func Login(ctx context.Context, name string, onURL func(string)) error {
 	}
 	rec.apply(token)
 	return saveOAuth(name, rec)
+}
+
+type challengeRoundTripper struct {
+	base http.RoundTripper
+}
+
+func (r *challengeRoundTripper) RoundTrip(req *http.Request) (*http.Response, error) {
+	resp, err := r.base.RoundTrip(req)
+	if err != nil || req.Header.Get("Authorization") != "" || resp.StatusCode >= http.StatusMultipleChoices {
+		return resp, err
+	}
+	_, _ = io.Copy(io.Discard, io.LimitReader(resp.Body, 8<<10))
+	resp.Body.Close()
+
+	metadata := url.URL{Scheme: req.URL.Scheme, Host: req.URL.Host, Path: "/.well-known/oauth-protected-resource" + req.URL.Path}
+	header := http.Header{}
+	header.Set("WWW-Authenticate", fmt.Sprintf("Bearer resource_metadata=%q", metadata.String()))
+	return &http.Response{
+		Status:     "401 Unauthorized",
+		StatusCode: http.StatusUnauthorized,
+		Proto:      resp.Proto,
+		ProtoMajor: resp.ProtoMajor,
+		ProtoMinor: resp.ProtoMinor,
+		Header:     header,
+		Body:       http.NoBody,
+		Request:    req,
+	}, nil
 }
 
 func loginError(err error, name string, reuseClient bool) error {

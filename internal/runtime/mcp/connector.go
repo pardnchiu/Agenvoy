@@ -60,5 +60,8 @@ func AddConnector(c Connector, clientSecret string) error {
 	if err := ClearOAuth(c.Name); err != nil {
 		return err
 	}
+	if c.ClientID == "" {
+		return nil
+	}
 	return SaveOAuthClient(c.Name, c.ClientID, clientSecret, "")
 }
