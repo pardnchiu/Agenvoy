@@ -78,6 +78,9 @@ function sourceBox(text) {
   return _("pre.source", { textContent: text || "" });
 }
 
+const IS_LOOPBACK_HOST = ["localhost", "127.0.0.1", "[::1]"].includes(location.hostname);
+const FILE_OPEN_ENDPOINT = IS_LOOPBACK_HOST ? `${API}/v1/file/open?path={filepath}` : "";
+
 function openAgenvoyFile(path) {
   if (!path) {
     return;
@@ -108,14 +111,8 @@ function closeSubview() {
   }
 }
 
-const SENSITIVE_COOKIE = "allow_sensitive";
-
-function allowSensitive() {
-  return readCookie(SENSITIVE_COOKIE) === "true";
-}
-
 function fileURL(path) {
-  return `${API}/v1/file?path=${encodeURIComponent(path)}&allow_sensitive=${allowSensitive()}`;
+  return `${API}/v1/file?path=${encodeURIComponent(path)}`;
 }
 
 async function openFileInSubview(path) {
@@ -128,18 +125,14 @@ async function openFileInSubview(path) {
   const frame = _("iframe.body", { title: path });
   const close = _("button", { name: i18n("text_close") }, [_("span.material-symbols-outlined", "right_panel_open")]);
   close.addEventListener("click", closeSubview);
-  const lockIcon = _("span.material-symbols-outlined", allowSensitive() ? "lock_open" : "lock");
-  const lock = _("button", { name: i18n("button_allow_sensitive"), "data-sensitive": String(allowSensitive()) }, [lockIcon]);
-  lock.addEventListener("click", () => {
-    writeCookie(SENSITIVE_COOKIE, String(!allowSensitive()));
-    lockIcon.textContent = allowSensitive() ? "lock_open" : "lock";
-    lock.dataset.sensitive = String(allowSensitive());
-    loadFileInFrame(frame, path);
-  });
-  const open = _("button", { name: i18n("button_open_system") }, [_("span.material-symbols-outlined", "open_in_new")]);
-  open.addEventListener("click", () => openAgenvoyFile(path));
+  const header = [close, _("p", `\u200E${path}`)];
+  if (IS_LOOPBACK_HOST) {
+    const open = _("button", { name: i18n("button_open_system") }, [_("span.material-symbols-outlined", "open_in_new")]);
+    open.addEventListener("click", () => openAgenvoyFile(path));
+    header.push(open);
+  }
   box.innerHTML = "";
-  box.appendChild(_("article", [_("header", [close, _("p", `\u200E${path}`), lock, open]), frame]));
+  box.appendChild(_("article", [_("header", header), frame]));
 
   loadFileInFrame(frame, path);
 }
@@ -179,13 +172,13 @@ function escapeSubviewText(text) {
 
 function subviewDocument(body, markdown = false) {
   const script = markdown
-    ? `<script src="/vendor/nanomd/parser.min.js"></script><script>MDParser.Init({ fileEndpoint: ${JSON.stringify(`${API}/v1/file/open?path={filepath}`)}, parseHeading: false, enable: { mermaid: true, latex: true, chartjs: true, highlight: true } }).then(() => { if (window.Chart) { Chart.defaults.animation = false; } return MDParser.Refresh(document.body); }).catch((err) => console.error(err.message))</script>`
+    ? `<script src="/vendor/nanomd/parser.min.js"></script><script>MDParser.Init({ fileEndpoint: ${JSON.stringify(FILE_OPEN_ENDPOINT)}, parseHeading: false, enable: { mermaid: true, latex: true, chartjs: true, highlight: true } }).then(() => { if (window.Chart) { Chart.defaults.animation = false; } return MDParser.Refresh(document.body); }).catch((err) => console.error(err.message))</script>`
     : "";
   return `<!doctype html><html><head><meta charset="utf-8"><base href="${location.origin}${location.pathname}"><link rel="stylesheet" href="public/index.css"></head><body class="subview">${body}${script}</body></html>`;
 }
 
 const parserReady = MDParser.Init({
-  fileEndpoint: `${API}/v1/file/open?path={filepath}`,
+  fileEndpoint: FILE_OPEN_ENDPOINT,
   parseHeading: false,
   enable: { mermaid: true, latex: true, chartjs: true, highlight: true },
 })
@@ -252,12 +245,13 @@ function renderFileBox(box, files) {
 
   const list = box.querySelector("ul");
   list.innerHTML = "";
-  box.hidden = !Array.isArray(files) || files.length === 0;
+  const visible = Array.isArray(files) ? files.filter((path) => IS_LOOPBACK_HOST || isDocumentPath(path)) : [];
+  box.hidden = visible.length === 0;
   if (box.hidden) {
     return;
   }
 
-  for (const path of files) {
+  for (const path of visible) {
     const link = _("a", { href: path }, path);
     link.addEventListener("click", (event) => {
       event.preventDefault();
