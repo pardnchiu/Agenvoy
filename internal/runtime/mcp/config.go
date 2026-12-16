@@ -147,7 +147,7 @@ func (c ServerConfig) toTransport(name string) (mcpsdk.Transport, error) {
 		}
 		return transport, nil
 	case c.IsStdio():
-		// #nosec G204 -- launching the user-configured stdio MCP server is the feature; mcp.json is read-only inside the sandbox and write_mcp requires user confirmation
+		// #nosec G204 -- launching the user-configured stdio MCP server is the feature; mcp.json is read-only inside the sandbox and write_mcp asks for confirmation in safe mode only (auto mode and allow this turn run it without asking)
 		cmd := exec.Command(c.Command, c.Args...)
 		cmd.Env = os.Environ()
 		for key, value := range c.Env {

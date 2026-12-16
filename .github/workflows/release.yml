@@ -42,7 +42,7 @@ jobs:
 
       - uses: actions/setup-go@v7
         with:
-          go-version: '1.26.x'
+          go-version-file: go.mod
 
       # CGO_ENABLED=1 + fts5: mattn/go-sqlite3 has no pure-Go path, so each arch
       # builds on its own native runner instead of cross-compiling.
