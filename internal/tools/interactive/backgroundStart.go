@@ -67,8 +67,8 @@ func StartBackground(ctx context.Context, sessionID, taskHash, group, workDir st
 		return "", msg.Wrap(msg.Internal, "os: OpenFile", logPath, err)
 	}
 	removeLog := func() {
-		logFile.Close()
-		os.Remove(logPath)
+		_ = logFile.Close()
+		_ = os.Remove(logPath)
 	}
 	jobID, err := addLeg(sessionID, taskHash, group, workDir, agenttypes.WindowHash(ctx), goal, id, description)
 	if err != nil {

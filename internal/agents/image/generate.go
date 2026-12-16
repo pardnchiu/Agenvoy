@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/base64"
 	"fmt"
+	"net/http"
 	"os"
 	"path/filepath"
 	"strings"
@@ -11,7 +12,6 @@ import (
 
 	go_llm_router "github.com/pardnchiu/go-llm-router/core"
 	go_pkg_filesystem "github.com/pardnchiu/go-pkg/filesystem"
-	go_pkg_filesystem_reader "github.com/pardnchiu/go-pkg/filesystem/reader"
 	"github.com/pardnchiu/go-pkg/utils/msg"
 
 	"github.com/pardnchiu/agenvoy/internal/filesystem"
@@ -32,6 +32,7 @@ type Request struct {
 	Reference   string
 	OutputFile  string
 	WorkDir     string
+	SessionID   string
 }
 
 func Generate(ctx context.Context, req Request) (string, error) {
@@ -46,7 +47,7 @@ func Generate(ctx context.Context, req Request) (string, error) {
 		Quality:     strings.TrimSpace(req.Quality),
 	}
 	if ref := strings.TrimSpace(req.Reference); ref != "" {
-		b64, mime, err := readReference(ref)
+		b64, mime, err := readReference(req.SessionID, req.WorkDir, ref)
 		if err != nil {
 			return "", err
 		}
@@ -84,24 +85,25 @@ func Generate(ctx context.Context, req Request) (string, error) {
 	return out, nil
 }
 
-func readReference(path string) (string, string, error) {
+func readReference(sessionID, workDir, path string) (string, string, error) {
 	if !filepath.IsAbs(path) {
 		return "", "", msg.New(msg.Invalid, "reference", "not an absolute path; pass the full path to the png/jpg/webp file")
 	}
-	if !go_pkg_filesystem_reader.Exists(path) {
-		return "", "", msg.New(msg.NotFound, path, "reference image does not exist; check the path, or leave reference blank to generate from the prompt alone")
-	}
-	raw, err := os.ReadFile(path)
+	absPath, err := boundary.ResolveRead(sessionID, boundary.BaseDir(workDir), path)
 	if err != nil {
-		return "", "", msg.Wrap(msg.Internal, "os: ReadFile", path, err)
+		return "", "", err
+	}
+	raw, err := os.ReadFile(absPath)
+	if os.IsNotExist(err) {
+		return "", "", msg.New(msg.NotFound, absPath, "reference image does not exist; check the path, or leave reference blank to generate from the prompt alone")
+	}
+	if err != nil {
+		return "", "", msg.Wrap(msg.Internal, "os: ReadFile", absPath, err)
 	}
 
-	mime := "image/png"
-	switch strings.ToLower(filepath.Ext(path)) {
-	case ".jpg", ".jpeg":
-		mime = "image/jpeg"
-	case ".webp":
-		mime = "image/webp"
+	mime := http.DetectContentType(raw)
+	if _, ok := mimeExt[mime]; !ok {
+		return "", "", msg.New(msg.Invalid, "reference", "%s is %s, not a png/jpg/webp image; pass an image file, or leave reference blank to generate from the prompt alone", absPath, mime)
 	}
 	return base64.StdEncoding.EncodeToString(raw), mime, nil
 }

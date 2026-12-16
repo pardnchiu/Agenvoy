@@ -69,6 +69,7 @@ var eventModeLabel = map[string]map[string]string{
 	"write_file":      {"write": "Write", "patch": "Edit", "remove": "Remove"},
 	"write_skill":     {"write": "Write", "patch": "Edit", "remove": "Remove", "copy": "Copy"},
 	"write_hook":      {"write": "Write", "patch": "Edit", "remove": "Remove"},
+	"write_mcp":       {"add": "Add", "patch": "Edit", "remove": "Remove", "reconnect": "Reconnect"},
 	"write_tool":      {"write": "Write", "patch": "Edit", "remove": "Remove"},
 }
 

@@ -32,7 +32,7 @@ type daemonLogFrame struct {
 func newDaemonLog(ctx context.Context) {
 	client := &http.Client{}
 	for {
-		streamDaemonLog(ctx, client)
+		_ = streamDaemonLog(ctx, client)
 		select {
 		case <-ctx.Done():
 			return

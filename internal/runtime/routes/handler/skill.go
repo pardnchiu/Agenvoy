@@ -88,7 +88,7 @@ func skillFiles(skillPath string) []skillFile {
 	dir := filepath.Dir(skillPath)
 	out := make([]skillFile, 0)
 
-	filepath.WalkDir(dir, func(path string, entry fs.DirEntry, err error) error {
+	_ = filepath.WalkDir(dir, func(path string, entry fs.DirEntry, err error) error {
 		if err != nil {
 			return nil
 		}

@@ -25,22 +25,69 @@ type McpReconnectDone struct {
 }
 
 func (t TUI) commandMcp(parts []string) (TUI, tea.Cmd, bool) {
+	tab := 0
 	if len(parts) > 1 {
-		if parts[1] == "add" {
+		switch parts[1] {
+		case "add":
 			return t.commandMcpAdd()
-		}
-		if _, ok := mcpServerStatus(parts[1]); ok {
-			next, cmd := t.openMcpServerMenu(parts[1])
-			return next, cmd, true
+		case "connector":
+			tab = 1
+		default:
+			if _, ok := mcpServerStatus(parts[1]); ok {
+				next, cmd := t.openMcpServerMenu(parts[1])
+				return next, cmd, true
+			}
 		}
 	}
 
-	next, cmd := t.openLoading("/mcp", mcpPopup)
+	next, cmd := t.openLoading("/mcp", func() *Popup { return mcpPopup(tab) })
 	return next, cmd, true
 }
 
-func mcpPopup() *Popup {
-	list := mcpStatusList()
+func mcpPopup(tab int) *Popup {
+	servers := mcpStatusList()
+	connectors := mcp.Connectors()
+	cfg, _ := mcp.Load()
+
+	popup := &Popup{
+		kind:       popupSingleSelect,
+		title:      "/mcp",
+		tabs:       []string{"mcp", "connector"},
+		maxVisible: cmdSelectorMaxVisible,
+		onConfirm: func(chosen string) any {
+			if name, ok := strings.CutPrefix(chosen, "connector:"); ok {
+				return McpConnectorPick{name: name}
+			}
+			if name, ok := strings.CutPrefix(chosen, "added:"); ok {
+				return McpMenuPick{value: "server:" + name}
+			}
+			return McpMenuPick{value: chosen}
+		},
+	}
+	statuses := map[string]mcp.ServerInfo{}
+	plain := make([]mcp.ServerInfo, 0, len(servers))
+	for _, s := range servers {
+		statuses[s.Name] = s
+		if !s.Connector {
+			plain = append(plain, s)
+		}
+	}
+
+	popup.onTab = func(p *Popup) tea.Cmd {
+		p.cursor = 0
+		if p.tabIdx == 1 {
+			fillMcpConnectorTab(p, connectors, cfg, statuses)
+		} else {
+			fillMcpServerTab(p, plain)
+		}
+		return nil
+	}
+	popup.tabIdx = tab
+	popup.onTab(popup)
+	return popup
+}
+
+func fillMcpServerTab(p *Popup, list []mcp.ServerInfo) {
 	options := make([]string, 0, len(list)+2)
 	values := make([]string, 0, len(list)+2)
 	tails := make([]string, 0, len(list)+2)
@@ -60,27 +107,43 @@ func mcpPopup() *Popup {
 		values = append(values, "")
 		tails = append(tails, "")
 	}
-	options = append(options, "add")
-	values = append(values, "add")
-	tails = append(tails, "")
+	p.options = append(options, "add")
+	p.values = append(values, "add")
+	p.optionTail = append(tails, "")
+}
 
-	return &Popup{
-		kind:       popupSingleSelect,
-		title:      "/mcp",
-		options:    options,
-		optionTail: tails,
-		values:     values,
-		maxVisible: cmdSelectorMaxVisible,
-		onConfirm: func(chosen string) any {
-			return McpMenuPick{value: chosen}
-		},
-		onDelete: func(chosen string) any {
-			if name, ok := strings.CutPrefix(chosen, "server:"); ok {
-				return McpRemovePick{server: name}
-			}
-			return nil
-		},
+func fillMcpConnectorTab(p *Popup, list []mcp.Connector, cfg mcp.Config, statuses map[string]mcp.ServerInfo) {
+	maxLabel := 0
+	for _, c := range list {
+		maxLabel = max(maxLabel, lipgloss.Width(c.Label))
 	}
+
+	var addedOptions, addedValues, addedTails, restOptions, restValues []string
+	for _, c := range list {
+		option := padToWidth(c.Label, maxLabel+2) + c.URL
+		if _, ok := cfg.Connectors[c.Name]; !ok {
+			restOptions = append(restOptions, option)
+			restValues = append(restValues, "connector:"+c.Name)
+			continue
+		}
+		tail := "[added]"
+		if status, ok := statuses[c.Name]; ok {
+			tail = mcpStateLabel(status)
+		}
+		addedOptions = append(addedOptions, option)
+		addedValues = append(addedValues, "added:"+c.Name)
+		addedTails = append(addedTails, tail)
+	}
+
+	p.options, p.values, p.optionTail = addedOptions, addedValues, addedTails
+	if len(addedOptions) > 0 && len(restOptions) > 0 {
+		p.options = append(p.options, "")
+		p.values = append(p.values, "")
+		p.optionTail = append(p.optionTail, "")
+	}
+	p.options = append(p.options, restOptions...)
+	p.values = append(p.values, restValues...)
+	p.optionTail = append(p.optionTail, make([]string, len(restOptions))...)
 }
 
 func mcpStatusList() []mcp.ServerInfo {
@@ -126,7 +189,7 @@ func (t TUI) openMcpServerMenu(name string) (TUI, tea.Cmd) {
 	details := []string{"pick always-allowed tools", ""}
 
 	cfg, err := mcp.Load()
-	if err == nil && cfg.Servers[name].IsOAuth() {
+	if err == nil && cfg.All()[name].IsOAuth() {
 		login, detail := "login", "browser oauth"
 		if mcp.HasOAuth(name) {
 			login, detail = "relogin", "browser oauth  a token is already stored"
@@ -134,6 +197,12 @@ func (t TUI) openMcpServerMenu(name string) (TUI, tea.Cmd) {
 		values = append([]string{login, "client"}, values...)
 		details = append([]string{detail, "set oauth client id / secret"}, details...)
 	}
+	disconnectDetail := "stop connecting  removes the server from mcp.json and its oauth credentials"
+	if info.Connector {
+		disconnectDetail = "stop connecting  removes the connector and its oauth credentials"
+	}
+	values = append(values, "disconnect")
+	details = append(details, disconnectDetail)
 	options := optionColumn(values, details)
 
 	t.popup = &Popup{
@@ -170,6 +239,8 @@ func (t TUI) runMcpServerAction(msg McpServerAction) (TUI, tea.Cmd) {
 		return t.reconnectMcpServer(msg.server)
 	case "tools":
 		return t.openMcpPermission(msg.server)
+	case "disconnect":
+		return t.openMcpRemoveConfirm(msg.server)
 	}
 	return t, nil
 }

@@ -7,6 +7,7 @@ import (
 	"os/exec"
 	"regexp"
 	"runtime"
+	"slices"
 	"strings"
 	"time"
 
@@ -20,6 +21,8 @@ import (
 
 var urlSchemeRegex = regexp.MustCompile(`^[A-Za-z][A-Za-z0-9+.-]+:`)
 
+var allowedURLSchemes = []string{"http", "https", "mailto", "x-apple.systempreferences", "ms-settings"}
+
 func registOpenFile() {
 	toolregister.Regist(toolregister.Def{
 		Name:        "open_file",
@@ -32,7 +35,7 @@ run_command cannot do this: its sandbox has no route to the app-launch service. 
 			"properties": map[string]any{
 				"path": map[string]any{
 					"type":        "string",
-					"description": "Absolute, ~ or work-directory-relative file path, or any scheme: URL passed through as is, e.g. '~/Downloads/report.pdf', 'relative/file.png', 'x-apple.systempreferences:com.apple.Desktop-Settings.extension', 'https://example.com'.",
+					"description": "Absolute, ~ or work-directory-relative file path, or a URL with scheme http, https, mailto, x-apple.systempreferences or ms-settings passed through as is (other schemes are rejected), e.g. '~/Downloads/report.pdf', 'relative/file.png', 'x-apple.systempreferences:com.apple.Desktop-Settings.extension', 'https://example.com'.",
 				},
 			},
 			"required": []string{"path"},
@@ -56,7 +59,12 @@ func IsOpenURL(path string) bool {
 
 func OpenFile(ctx context.Context, workDir, sessionID, path string) (string, error) {
 	absPath := strings.TrimSpace(path)
-	if !IsOpenURL(path) {
+	if IsOpenURL(path) {
+		scheme, _, _ := strings.Cut(absPath, ":")
+		if !slices.Contains(allowedURLSchemes, strings.ToLower(scheme)) {
+			return "", msg.New(msg.Denied, "open_file", "URL scheme %q is not allowed; only %s URLs can be opened", scheme, strings.Join(allowedURLSchemes, ", "))
+		}
+	} else {
 		resolved, err := boundary.ResolveIn(sessionID, workDir, path)
 		if err != nil {
 			return "", msg.Trace("tools/file/boundary: ResolveIn", "", err)

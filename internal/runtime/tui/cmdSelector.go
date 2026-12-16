@@ -34,7 +34,8 @@ type Command struct {
 
 var commands = []Command{
 	{"model", "add / remove provider  pick session / dispatch / summary model  decision / image / stt / tts"},
-	{"mcp", "list MCP servers  add  per-server login, reconnect, tools, remove"},
+	{"mcp", "list MCP servers  add  per-server login, reconnect, tools, disconnect  connector tab adds a preset server in one step"},
+	{"connector", "add a preset MCP server (GitHub ...) in one step  opens the connector tab of /mcp"},
 	{"session", "switch / delete sessions  edit current session name / id / role  /session name|id|role opens one directly"},
 	{"new", "create / add new session"},
 	{"tool", "script tools that run without asking (allow / ask)  saved in allow_tool, tool.json untouched"},

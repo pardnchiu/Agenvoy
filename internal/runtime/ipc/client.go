@@ -42,7 +42,7 @@ func (c *Client) loop(ctx context.Context, onState func(connected bool)) {
 		<-ctx.Done()
 		c.mu.Lock()
 		if c.conn != nil {
-			c.conn.Close()
+			_ = c.conn.Close()
 		}
 		c.mu.Unlock()
 	}()
@@ -107,7 +107,7 @@ func (c *Client) read(conn net.Conn) {
 }
 
 func (c *Client) detach(conn net.Conn) {
-	conn.Close()
+	_ = conn.Close()
 	c.mu.Lock()
 	c.conn, c.enc = nil, nil
 	runs := c.runs
@@ -125,7 +125,7 @@ func (c *Client) send(f Frame) error {
 		return ErrOffline
 	}
 	if err := c.enc.Encode(f); err != nil {
-		c.conn.Close()
+		_ = c.conn.Close()
 		return msg.Wrap(msg.Unavailable, "Encode", "", err)
 	}
 	return nil

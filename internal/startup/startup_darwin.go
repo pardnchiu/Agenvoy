@@ -101,6 +101,6 @@ func writeString(sb *strings.Builder, key, value string) {
 
 func escape(str string) string {
 	var buf bytes.Buffer
-	xml.EscapeText(&buf, []byte(str))
+	_ = xml.EscapeText(&buf, []byte(str))
 	return buf.String()
 }

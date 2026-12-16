@@ -60,7 +60,7 @@ func invokeProperties() map[string]any {
 		"exclude_tools": map[string]any{
 			"type":        "array",
 			"items":       map[string]any{"type": "string"},
-			"description": "Extra tool names to exclude on top of the fixed set, which cannot be lifted: invoke_subagent, write_file, restore_file, write_tool, write_skill, write_hook, test_script, write_result, read_html_templates, generate*, open_file, write_schedule, store_secret, the TUI-only tools, and ask_user for background legs.",
+			"description": "Extra tool names to exclude on top of the fixed set, which cannot be lifted: invoke_subagent, write_file, restore_file, write_tool, write_skill, write_hook, write_mcp, test_script, write_result, read_html_templates, generate*, open_file, write_schedule, store_secret, the TUI-only tools, and ask_user for background legs.",
 			"default":     []string{},
 		},
 	}

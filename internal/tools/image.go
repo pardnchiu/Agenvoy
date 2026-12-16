@@ -79,9 +79,9 @@ Reading or describing an existing image → read_files; a real existing image su
 				params.Quality = "medium"
 			}
 
-			workDir := ""
+			workDir, sessionID := "", ""
 			if e != nil {
-				workDir = e.WorkDir
+				workDir, sessionID = e.WorkDir, e.SessionID
 			}
 			return agentimage.Generate(ctx, agentimage.Request{
 				Prompt:      params.Prompt,
@@ -91,6 +91,7 @@ Reading or describing an existing image → read_files; a real existing image su
 				Reference:   params.Reference,
 				OutputFile:  params.OutputFile,
 				WorkDir:     workDir,
+				SessionID:   sessionID,
 			})
 		},
 	})
