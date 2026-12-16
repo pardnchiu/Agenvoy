@@ -466,7 +466,7 @@ func (r *challengeRoundTripper) RoundTrip(req *http.Request) (*http.Response, er
 		return resp, err
 	}
 	_, _ = io.Copy(io.Discard, io.LimitReader(resp.Body, 8<<10))
-	resp.Body.Close()
+	_ = resp.Body.Close()
 
 	metadata := url.URL{Scheme: req.URL.Scheme, Host: req.URL.Host, Path: "/.well-known/oauth-protected-resource" + req.URL.Path}
 	header := http.Header{}
@@ -605,7 +605,7 @@ func (r *loginRecorder) RoundTrip(req *http.Request) (*http.Response, error) {
 	}
 
 	raw, readErr := io.ReadAll(io.LimitReader(resp.Body, configs.MAX_DOCUMENT_BYTES))
-	resp.Body.Close()
+	_ = resp.Body.Close()
 	if readErr != nil {
 		return nil, msg.Wrap(msg.Upstream, "read", req.URL.String(), readErr)
 	}

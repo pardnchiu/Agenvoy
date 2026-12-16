@@ -127,7 +127,7 @@ func primeCookies(ctx context.Context, headers map[string]string) {
 	if err != nil {
 		return
 	}
-	resp.Body.Close()
+	_ = resp.Body.Close()
 }
 
 func fetch(ctx context.Context, query, timeRange string, cdp bool) (string, error) {

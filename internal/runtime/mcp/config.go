@@ -147,6 +147,7 @@ func (c ServerConfig) toTransport(name string) (mcpsdk.Transport, error) {
 		}
 		return transport, nil
 	case c.IsStdio():
+		// #nosec G204 -- launching the user-configured stdio MCP server is the feature; mcp.json is read-only inside the sandbox and write_mcp requires user confirmation
 		cmd := exec.Command(c.Command, c.Args...)
 		cmd.Env = os.Environ()
 		for key, value := range c.Env {
@@ -200,7 +201,7 @@ func (r *jsonrpcStatusRoundTripper) RoundTrip(req *http.Request) (*http.Response
 	}
 
 	raw, readErr := io.ReadAll(io.LimitReader(resp.Body, configs.MAX_DOCUMENT_BYTES*8))
-	resp.Body.Close()
+	_ = resp.Body.Close()
 	if readErr != nil {
 		return nil, msg.Wrap(msg.Upstream, "read", "forbidden body", readErr)
 	}

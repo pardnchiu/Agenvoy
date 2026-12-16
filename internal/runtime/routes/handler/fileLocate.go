@@ -66,7 +66,7 @@ func LocateFile() gin.HandlerFunc {
 
 func locateIn(root string, skip map[string]bool, name string, size, mtime int64, dir bool, children []string, deadline time.Time) []string {
 	var paths []string
-	filepath.WalkDir(root, func(path string, entry fs.DirEntry, err error) error {
+	_ = filepath.WalkDir(root, func(path string, entry fs.DirEntry, err error) error {
 		if err != nil {
 			return nil
 		}

@@ -45,7 +45,7 @@ func listOne(ctx context.Context, e *tooltypes.Executor, dir string, recursive b
 	if file, err := os.Open(absPath); err != nil {
 		return nil, msg.Wrap(msg.Internal, "os: Open", "", err)
 	} else {
-		file.Close()
+		_ = file.Close()
 	}
 
 	if err := ctx.Err(); err != nil {
