@@ -203,14 +203,14 @@ func buildMultipart(sessionID, baseDir string, body map[string]any) (*bytes.Buff
 
 			part, err := w.CreatePart(h)
 			if err != nil {
-				file.Close()
+				_ = file.Close()
 				return nil, "", msg.Wrap(msg.Internal, "multipart: CreatePart", name, err)
 			}
 			if _, err := io.Copy(part, file); err != nil {
-				file.Close()
+				_ = file.Close()
 				return nil, "", msg.Wrap(msg.Internal, "io: Copy", path, err)
 			}
-			file.Close()
+			_ = file.Close()
 		}
 	}
 

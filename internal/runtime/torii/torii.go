@@ -37,7 +37,7 @@ func Init(path string) error {
 			return
 		}
 		if err := d.Start(); err != nil {
-			d.Close()
+			_ = d.Close()
 			initErr = msg.Wrap(msg.Internal, "toriidb_daemon: Daemon.Start", "", err)
 			return
 		}

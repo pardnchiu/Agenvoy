@@ -508,11 +508,11 @@ func (t TUI) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	case McpMenuPick:
 		return t.runMcpMenuPick(msg.value)
 
+	case McpConnectorPick:
+		return t.runMcpConnectorPick(msg.name)
+
 	case McpServerAction:
 		return t.runMcpServerAction(msg)
-
-	case McpRemovePick:
-		return t.openMcpRemoveConfirm(msg.server)
 
 	case McpReconnectDone:
 		if msg.err != nil {

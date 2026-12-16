@@ -17,6 +17,7 @@ import (
 func Register() {
 	registEditSkill()
 	registWriteHook()
+	registWriteMcp()
 	registEditTool()
 	registTestScript()
 }

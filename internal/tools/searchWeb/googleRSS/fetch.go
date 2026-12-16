@@ -101,7 +101,7 @@ func deduplicate(items []item) []item {
 func hash(parts ...string) uint64 {
 	h := fnv.New64a()
 	for _, p := range parts {
-		io.WriteString(h, p)
+		_, _ = io.WriteString(h, p)
 	}
 	return h.Sum64()
 }

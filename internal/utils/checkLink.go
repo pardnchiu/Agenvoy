@@ -43,6 +43,6 @@ func resolveLink(ctx context.Context, link string) (string, int) {
 	if err != nil {
 		return link, 0
 	}
-	resp.Body.Close()
+	_ = resp.Body.Close()
 	return resp.Request.URL.String(), resp.StatusCode
 }

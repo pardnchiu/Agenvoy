@@ -1239,11 +1239,15 @@ func commandFileDigest(args, workDir string) string {
 			if seen[path] || count >= commandDigestMaxFiles {
 				continue
 			}
-			info, err := os.Stat(path)
+			absPath, err := go_pkg_filesystem.RealPath(path)
+			if err != nil || filesystem.IsDeniedPath(absPath) || filesystem.IsSensitivePath(absPath) {
+				continue
+			}
+			info, err := os.Stat(absPath)
 			if err != nil || !info.Mode().IsRegular() || info.Size() > commandDigestMaxBytes {
 				continue
 			}
-			raw, err := os.ReadFile(path)
+			raw, err := os.ReadFile(absPath)
 			if err != nil {
 				continue
 			}

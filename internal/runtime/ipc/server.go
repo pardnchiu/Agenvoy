@@ -34,7 +34,7 @@ func Listen(ctx context.Context) (func(), error) {
 		return nil, msg.Wrap(msg.Internal, "net: Listen", "", err)
 	}
 	if err := os.Chmod(path, 0600); err != nil {
-		listener.Close()
+		_ = listener.Close()
 		return nil, msg.Wrap(msg.Internal, "os: Chmod", "", err)
 	}
 
@@ -49,8 +49,8 @@ func Listen(ctx context.Context) (func(), error) {
 	}()
 
 	return func() {
-		listener.Close()
-		os.Remove(path)
+		_ = listener.Close()
+		_ = os.Remove(path)
 	}, nil
 }
 
@@ -81,7 +81,7 @@ func serve(ctx context.Context, raw net.Conn) {
 	connCtx, cancel := context.WithCancelCause(ctx)
 	defer func() {
 		cancel(errDisconnected)
-		raw.Close()
+		_ = raw.Close()
 		c.resolveAll(errDisconnected)
 	}()
 	go c.askUser(connCtx)
@@ -148,7 +148,7 @@ func serve(ctx context.Context, raw net.Conn) {
 func (c *conn) write(f Frame) {
 	c.writeMu.Lock()
 	defer c.writeMu.Unlock()
-	c.enc.Encode(f)
+	_ = c.enc.Encode(f)
 }
 
 func (c *conn) addWindow(windowHash string) {

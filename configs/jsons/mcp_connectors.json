@@ -1,0 +1,23 @@
+[
+  {
+    "name": "github",
+    "label": "GitHub",
+    "url": "https://api.githubcopilot.com/mcp/",
+    "client_id": "Ov23li8Pf5DMEu436Yy9"
+  },
+  {
+    "name": "cloudflare",
+    "label": "Cloudflare",
+    "url": "https://mcp.cloudflare.com/mcp"
+  },
+  {
+    "name": "postman",
+    "label": "Postman",
+    "url": "https://mcp.postman.com/mcp"
+  },
+  {
+    "name": "huggingface",
+    "label": "Hugging Face",
+    "url": "https://huggingface.co/mcp"
+  }
+]

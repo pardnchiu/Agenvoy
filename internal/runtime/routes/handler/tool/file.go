@@ -21,7 +21,7 @@ type file struct {
 
 func toolFiles(dir string) []file {
 	list := make([]file, 0)
-	filepath.WalkDir(dir, func(path string, entry fs.DirEntry, err error) error {
+	_ = filepath.WalkDir(dir, func(path string, entry fs.DirEntry, err error) error {
 		if err != nil || path == dir {
 			return nil
 		}

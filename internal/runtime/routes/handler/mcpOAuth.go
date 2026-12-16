@@ -21,7 +21,7 @@ func mcpOAuthServer(name string) (mcp.ServerConfig, error) {
 	if err != nil {
 		return mcp.ServerConfig{}, err
 	}
-	server, ok := cfg.Servers[name]
+	server, ok := cfg.All()[name]
 	if !ok {
 		return mcp.ServerConfig{}, msg.New(msg.NotFound, "server", "%q", name)
 	}

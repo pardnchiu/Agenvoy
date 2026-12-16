@@ -81,7 +81,7 @@ func writeSkillCopy(e *tooltypes.Executor, from, name string) (string, error) {
 		return nil
 	})
 	if err != nil {
-		os.RemoveAll(dst)
+		_ = os.RemoveAll(dst)
 		return "", err
 	}
 

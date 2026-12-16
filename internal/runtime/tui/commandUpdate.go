@@ -44,7 +44,7 @@ func runUpdateExec() tea.Cmd {
 			return UpdateDone{err: msg.Wrap(msg.Internal, "os: Executable", "", err)}
 		}
 	}
-	cmd := exec.Command("bash", "-c", fmt.Sprintf("%q stop -y && %q update -y", self, self))
+	cmd := exec.Command("bash", "-c", `"$0" stop -y && "$0" update -y`, self)
 	cmd.Env = os.Environ()
 	return tea.ExecProcess(cmd, func(err error) tea.Msg {
 		return UpdateDone{err: err}

@@ -69,7 +69,7 @@ func CleanStoreTemp() {
 
 func pruneEmptyTempDirs(root string) {
 	var dirs []string
-	filepath.WalkDir(root, func(path string, entry fs.DirEntry, err error) error {
+	_ = filepath.WalkDir(root, func(path string, entry fs.DirEntry, err error) error {
 		if err != nil || path == root || !entry.IsDir() {
 			return nil
 		}

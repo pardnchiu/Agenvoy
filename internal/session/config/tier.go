@@ -96,7 +96,7 @@ func NameTier(name string) (string, int) {
 		return "A", 10
 	case hasPrefix("grok-"):
 		var version float64
-		fmt.Sscanf(strings.TrimPrefix(model, "grok-"), "%f", &version)
+		_, _ = fmt.Sscanf(strings.TrimPrefix(model, "grok-"), "%f", &version)
 		if version >= 4.5 {
 			return "A", 11
 		}

@@ -61,6 +61,9 @@ func (t TUI) handleCommand(cmd string) (TUI, tea.Cmd, bool) {
 	case "/mcp":
 		return t.commandMcp(parts)
 
+	case "/connector":
+		return t.commandMcp([]string{"/mcp", "connector"})
+
 	case "/channel":
 		return t.commandChannel(parts)
 

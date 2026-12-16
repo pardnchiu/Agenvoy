@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"io"
+	"maps"
 	"net/http"
 	"os"
 	"os/exec"
@@ -32,12 +33,24 @@ type ServerConfig struct {
 }
 
 type Config struct {
-	Servers map[string]ServerConfig `json:"servers,omitempty"`
+	Servers    map[string]ServerConfig `json:"servers,omitempty"`
+	Connectors map[string]struct{}     `json:"connectors,omitempty"`
+}
+
+func (c Config) All() map[string]ServerConfig {
+	dic := make(map[string]ServerConfig, len(c.Servers)+len(c.Connectors))
+	for name := range c.Connectors {
+		if connector, ok := ConnectorByName(name); ok {
+			dic[name] = connector.Server()
+		}
+	}
+	maps.Copy(dic, c.Servers)
+	return dic
 }
 
 func Load() (Config, error) {
 	if !go_pkg_filesystem_reader.Exists(filesystem.McpPath) {
-		return Config{Servers: map[string]ServerConfig{}}, nil
+		return Config{Servers: map[string]ServerConfig{}, Connectors: map[string]struct{}{}}, nil
 	}
 	cfg, err := go_pkg_filesystem.ReadJSON[Config](filesystem.McpPath)
 	if err != nil {
@@ -45,6 +58,15 @@ func Load() (Config, error) {
 	}
 	if cfg.Servers == nil {
 		cfg.Servers = map[string]ServerConfig{}
+	}
+	if cfg.Connectors == nil {
+		cfg.Connectors = map[string]struct{}{}
+	}
+	for _, c := range Connectors() {
+		if server, ok := cfg.Servers[c.Name]; ok && strings.TrimSpace(server.URL) == c.URL && server.IsOAuth() {
+			delete(cfg.Servers, c.Name)
+			cfg.Connectors[c.Name] = struct{}{}
+		}
 	}
 	return cfg, nil
 }
@@ -125,6 +147,7 @@ func (c ServerConfig) toTransport(name string) (mcpsdk.Transport, error) {
 		}
 		return transport, nil
 	case c.IsStdio():
+		// #nosec G204 -- launching the user-configured stdio MCP server is the feature; mcp.json is read-only inside the sandbox and write_mcp requires user confirmation
 		cmd := exec.Command(c.Command, c.Args...)
 		cmd.Env = os.Environ()
 		for key, value := range c.Env {
@@ -178,7 +201,7 @@ func (r *jsonrpcStatusRoundTripper) RoundTrip(req *http.Request) (*http.Response
 	}
 
 	raw, readErr := io.ReadAll(io.LimitReader(resp.Body, configs.MAX_DOCUMENT_BYTES*8))
-	resp.Body.Close()
+	_ = resp.Body.Close()
 	if readErr != nil {
 		return nil, msg.Wrap(msg.Upstream, "read", "forbidden body", readErr)
 	}
