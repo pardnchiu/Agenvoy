@@ -81,15 +81,16 @@ function sourceBox(text) {
 const IS_LOOPBACK_HOST = ["localhost", "127.0.0.1", "[::1]"].includes(location.hostname);
 const FILE_OPEN_ENDPOINT = IS_LOOPBACK_HOST ? `${API}/v1/file/open?path={filepath}` : "";
 
-function openAgenvoyFile(path) {
+function openAgenvoyFile(path, reveal = false) {
   if (!path) {
     return;
   }
-  fetch(`${API}/v1/file/open?path=${encodeURIComponent(path)}`).catch((err) => console.error("openAgenvoyFile", err));
+  fetch(`${API}/v1/file/open?path=${encodeURIComponent(path)}${reveal ? "&reveal=true" : ""}`).catch((err) => console.error("openAgenvoyFile", err));
 }
 
 const DOC_EXTENSION = ["md", "markdown", "txt", "text"];
 const PAGE_EXTENSION = ["html", "htm"];
+const MEDIA_EXTENSION = ["png", "jpg", "jpeg", "gif", "webp", "svg", "bmp", "heic", "heif", "tif", "tiff", "avif", "ico", "mp4", "mov", "m4v", "webm", "mkv", "avi", "mp3", "wav", "m4a", "aac", "flac", "ogg", "oga", "opus"];
 
 function pathExtension(path) {
   const name = String(path || "")
@@ -199,7 +200,7 @@ function openPath(path) {
     openFileInSubview(path);
     return;
   }
-  openAgenvoyFile(path);
+  openAgenvoyFile(path, !MEDIA_EXTENSION.includes(pathExtension(path)));
 }
 
 function bindCodeCopy() {
