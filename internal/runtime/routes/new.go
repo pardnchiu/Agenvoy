@@ -89,7 +89,7 @@ func New() *gin.Engine {
 	r.GET("/v1/session/:session_id/task/:task_hash/history", localhostOnly(), handler.GetTaskHistory())
 
 	r.GET("/v1/file", localhostOnly(), handler.GetFile())
-	r.GET("/v1/file/open", localhostOnly(), handler.OpenFile())
+	r.GET("/v1/file/open", loopbackOnly(), sameOriginOnly(), handler.OpenFile())
 	r.GET("/v1/file/locate", localhostOnly(), handler.LocateFile())
 	r.GET("/v1/workdir", localhostOnly(), handler.CheckWorkDir())
 
@@ -243,6 +243,27 @@ func jsonOnly() gin.HandlerFunc {
 			return
 		}
 		c.Next()
+	}
+}
+
+func loopbackOnly() gin.HandlerFunc {
+	return func(c *gin.Context) {
+		if !utils.IsLoopback(c.Request.RemoteAddr) {
+			c.AbortWithStatusJSON(http.StatusForbidden, gin.H{"error": gin.H{"message": "[Denied] remote address: loopback only", "type": "forbidden"}})
+			return
+		}
+		c.Next()
+	}
+}
+
+func sameOriginOnly() gin.HandlerFunc {
+	return func(c *gin.Context) {
+		switch site := c.GetHeader("Sec-Fetch-Site"); site {
+		case "", "same-origin", "none":
+			c.Next()
+		default:
+			c.AbortWithStatusJSON(http.StatusForbidden, gin.H{"error": gin.H{"message": "[Denied] sec-fetch-site: " + strconv.Quote(site), "type": "forbidden"}})
+		}
 	}
 }
 

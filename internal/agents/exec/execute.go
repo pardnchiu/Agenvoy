@@ -86,7 +86,7 @@ type (
 )
 
 func Execute(ctx context.Context, data ExecuteMeta, session *agenttypes.Session, events chan<- agenttypes.Event, allowAll bool) (execErr error) {
-	execCtx := go_llm_router.WithSessionID(agenttypes.WithSessionID(ctx, session.ID), session.ID)
+	execCtx := go_llm_router.WithPreloadTools(go_llm_router.WithSessionID(agenttypes.WithSessionID(ctx, session.ID), session.ID), configs.PRELOAD_TOOLS)
 	execStart := time.Now()
 
 	if data.Trust || data.Skill != nil && strings.TrimSpace(data.Skill.Content) != "" && agentsexecallowskill.Match(data.Skill.Name) {
@@ -390,7 +390,7 @@ func Execute(ctx context.Context, data ExecuteMeta, session *agenttypes.Session,
 
 	if claudecode.Is(data.Agent.Name()) || agy.Is(data.Agent.Name()) {
 		for _, t := range exec.Tools {
-			if name := t.Function.Name; name != "find_tools" {
+			if name := t.Function.Name; !slices.Contains(configs.PRELOAD_TOOLS, name) {
 				exec.UnmarkedTools[name] = true
 			}
 		}

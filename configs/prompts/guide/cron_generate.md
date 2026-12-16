@@ -30,7 +30,7 @@ Follow the `skill_generate` guide for content, with these overrides:
 
 - The task was collected in step 1; do not ask again. Do not create another directory, rename or move this one.
 - The body must stand alone: name concrete tools and arguments, assume no conversation context or predefined variables, and stay idempotent (or dedupe) when it repeats.
-- Every tool it names must come back from `find_tools(mode=search)`; every skill it names must be in the skill list (do not `run_skill` to check). A missing name aborts the run silently.
+- Every tool it names must already have its schema in your tools or come back from `find_tools(mode=search)`; every skill it names must be in the skill list (do not `run_skill` to check). A missing name aborts the run silently.
 - Scripts go in `scheduler/<short>-<hash8>/scripts/`, never `write_tool`.
 - Output only the result text. The runtime delivers it to the caller (Discord sessions get it in the original channel, CLI/HTTP/TUI in session history), so never add notify steps (channel posts, webhooks, Discord MCP).
 - A needed API key must already be in the keychain (`store_secret` now, before binding); the subagent cannot ask for one when it runs.

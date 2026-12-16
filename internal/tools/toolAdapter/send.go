@@ -122,9 +122,7 @@ func sendHTTPRequest(ctx context.Context, sessionID, workDir, api, method string
 		req.Header.Set(k, v)
 	}
 
-	client := &http.Client{
-		Timeout: time.Duration(timeout) * time.Second,
-	}
+	client := newSSRFClient(time.Duration(timeout) * time.Second)
 	resp, err := client.Do(req)
 	if err != nil {
 		return "", msg.Wrap(msg.Upstream, "http: Client.Do", api, err)
@@ -253,14 +251,66 @@ func checkSSRF(rawURL string) error {
 		return msg.Wrap(msg.Unavailable, "net: LookupIP", host, err)
 	}
 	for _, ip := range ips {
-		if ip.IsLoopback() || ip.IsLinkLocalUnicast() || ip.IsLinkLocalMulticast() || ip.IsUnspecified() {
-			return msg.New(msg.Denied, "host", "%q resolves to non-routable address %s", host, ip)
-		}
-		for _, pn := range privateNets {
-			if pn.Contains(ip) {
-				return msg.New(msg.Denied, "host", "%q resolves to private address %s", host, ip)
-			}
+		if err := checkIP(host, ip); err != nil {
+			return err
 		}
 	}
 	return nil
+}
+
+func checkIP(host string, ip net.IP) error {
+	if ip.IsLoopback() || ip.IsLinkLocalUnicast() || ip.IsLinkLocalMulticast() || ip.IsUnspecified() {
+		return msg.New(msg.Denied, "host", "%q resolves to non-routable address %s", host, ip)
+	}
+	for _, pn := range privateNets {
+		if pn.Contains(ip) {
+			return msg.New(msg.Denied, "host", "%q resolves to private address %s", host, ip)
+		}
+	}
+	return nil
+}
+
+func newSSRFClient(timeout time.Duration) *http.Client {
+	dialer := &net.Dialer{Timeout: 30 * time.Second}
+	transport := http.DefaultTransport.(*http.Transport).Clone()
+	transport.DialContext = func(ctx context.Context, network, addr string) (net.Conn, error) {
+		host, port, err := net.SplitHostPort(addr)
+		if err != nil {
+			return nil, msg.Wrap(msg.Invalid, "net: SplitHostPort", addr, err)
+		}
+		if slices.Contains(filesystem.NetWhiteList, strings.ToLower(host)) {
+			return dialer.DialContext(ctx, network, addr)
+		}
+		addrs, err := net.DefaultResolver.LookupIPAddr(ctx, host)
+		if err != nil {
+			return nil, msg.Wrap(msg.Unavailable, "net: LookupIPAddr", host, err)
+		}
+		for _, one := range addrs {
+			if err := checkIP(host, one.IP); err != nil {
+				return nil, err
+			}
+		}
+		var lastErr error
+		for _, one := range addrs {
+			conn, err := dialer.DialContext(ctx, network, net.JoinHostPort(one.IP.String(), port))
+			if err == nil {
+				return conn, nil
+			}
+			lastErr = err
+		}
+		if lastErr == nil {
+			return nil, msg.New(msg.Unavailable, "host", "%q resolves to no address", host)
+		}
+		return nil, lastErr
+	}
+	return &http.Client{
+		Timeout:   timeout,
+		Transport: transport,
+		CheckRedirect: func(req *http.Request, via []*http.Request) error {
+			if len(via) >= 10 {
+				return msg.New(msg.Limit, "redirect", "stopped after 10 redirects")
+			}
+			return checkSSRF(req.URL.String())
+		},
+	}
 }

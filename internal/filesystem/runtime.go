@@ -322,7 +322,14 @@ func loadPathRules(raw map[string]json.RawMessage) error {
 		return msg.Wrap(msg.Internal, "json: Unmarshal", "embedded denied_path", err)
 	}
 	DeniedPath = normalizePaths("denied_path", append(deniedPaths, userPaths(raw, "denied_path")...))
-	ReadOnlyPath = normalizePaths("readonly_path", []string{AgenvoyDir})
+	readOnlyPaths := []string{AgenvoyDir}
+	if exe, err := os.Executable(); err == nil {
+		readOnlyPaths = append(readOnlyPaths, exe)
+	} else {
+		slog.Warn(msg.Text(msg.Internal, "os: Executable"),
+			slog.String("error", err.Error()))
+	}
+	ReadOnlyPath = normalizePaths("readonly_path", readOnlyPaths)
 	var writablePaths []string
 	if err := json.Unmarshal(configs.WritablePath, &writablePaths); err != nil {
 		return msg.Wrap(msg.Internal, "json: Unmarshal", "embedded writable_path", err)
