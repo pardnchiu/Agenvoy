@@ -32,7 +32,7 @@ func searchTools(e *tooltypes.Executor, query string) (string, error) {
 	e.ToolsMu.Lock()
 	delivered := matches[:0]
 	for _, match := range matches {
-		if e.ExcludeTools[match.Name] {
+		if e.ExcludeTools[match.Name] || slices.Contains(configs.PRELOAD_TOOLS, match.Name) {
 			continue
 		}
 		delete(e.UnmarkedTools, match.Name)
