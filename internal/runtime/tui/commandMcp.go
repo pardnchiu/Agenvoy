@@ -2,13 +2,18 @@ package tui
 
 import (
 	"fmt"
+	"log/slog"
+	"slices"
 	"strings"
 
+	"github.com/charmbracelet/bubbles/spinner"
 	tea "github.com/charmbracelet/bubbletea"
 	"github.com/charmbracelet/lipgloss"
 
 	"github.com/pardnchiu/agenvoy/internal/runtime/mcp"
 )
+
+const mcpReconnect = "reconnect"
 
 type McpMenuPick struct {
 	value string
@@ -22,6 +27,9 @@ type McpServerAction struct {
 type McpReconnectDone struct {
 	server string
 	err    error
+	info   mcp.ServerInfo
+	menu   *Popup
+	list   *Popup
 }
 
 func (t TUI) commandMcp(parts []string) (TUI, tea.Cmd, bool) {
@@ -174,19 +182,22 @@ func mcpStateLabel(s mcp.ServerInfo) string {
 	}
 }
 
+func mcpServerSubtitle(info mcp.ServerInfo) string {
+	subtitle := fmt.Sprintf("%s  %s", info.Transport, mcpStateLabel(info))
+	if info.Error != "" {
+		subtitle = fmt.Sprintf("%s\n%s", subtitle, errorStyle.Render(info.Error))
+	}
+	return subtitle
+}
+
 func (t TUI) openMcpServerMenu(name string) (TUI, tea.Cmd) {
 	info, ok := mcpServerStatus(name)
 	if !ok {
 		return t, notice(msgError(fmt.Sprintf("mcp server %q not found", name)) + "\n")
 	}
 
-	subtitle := fmt.Sprintf("%s  %s", info.Transport, mcpStateLabel(info))
-	if info.Error != "" {
-		subtitle = fmt.Sprintf("%s\n%s", subtitle, errorStyle.Render(info.Error))
-	}
-
-	values := []string{"tools", "reconnect"}
-	details := []string{"pick always-allowed tools", ""}
+	values := []string{"tools", "", mcpReconnect}
+	details := []string{"pick always-allowed tools", "", ""}
 
 	cfg, err := mcp.Load()
 	if err == nil && cfg.All()[name].IsOAuth() {
@@ -208,9 +219,12 @@ func (t TUI) openMcpServerMenu(name string) (TUI, tea.Cmd) {
 	t.popup = &Popup{
 		kind:     popupSingleSelect,
 		title:    "/mcp " + name,
-		subtitle: subtitle,
+		subtitle: mcpServerSubtitle(info),
 		options:  options,
 		values:   values,
+		inPlace:  mcpReconnect,
+		onEnter:  func(p *Popup, _ string) tea.Cmd { return startMcpReconnect(p, name) },
+		reload:   func(t TUI) (TUI, tea.Cmd) { return t.openMcpServerMenu(name) },
 		onConfirm: func(chosen string) any {
 			return McpServerAction{server: name, action: chosen}
 		},
@@ -235,8 +249,6 @@ func (t TUI) runMcpServerAction(msg McpServerAction) (TUI, tea.Cmd) {
 		return t.startMcpLogin(msg.server)
 	case "client":
 		return t.openMcpClientID(msg.server)
-	case "reconnect":
-		return t.reconnectMcpServer(msg.server)
 	case "tools":
 		return t.openMcpPermission(msg.server)
 	case "disconnect":
@@ -246,8 +258,54 @@ func (t TUI) runMcpServerAction(msg McpServerAction) (TUI, tea.Cmd) {
 }
 
 func (t TUI) reconnectMcpServer(name string) (TUI, tea.Cmd) {
-	return t, func() tea.Msg {
-		_, err := ipcClient.Load().MCP("reconnect", name)
-		return McpReconnectDone{server: name, err: err}
+	next, cmd := t.openMcpServerMenu(name)
+	if next.popup == nil {
+		return next, cmd
 	}
+	next.popup.cursor = max(slices.Index(next.popup.values, mcpReconnect), 0)
+	return next, startMcpReconnect(next.popup, name)
+}
+
+func startMcpReconnect(p *Popup, name string) tea.Cmd {
+	i := slices.Index(p.values, mcpReconnect)
+	if i < 0 || p.loading != "" {
+		return nil
+	}
+	p.loading = mcpReconnect
+	p.options[i] = "connecting"
+
+	return tea.Batch(
+		func() tea.Msg { return spinner.TickMsg{} },
+		func() tea.Msg {
+			_, err := ipcClient.Load().MCP("reconnect", name)
+			info, _ := mcpServerStatus(name)
+			return McpReconnectDone{server: name, err: err, info: info, menu: p, list: mcpPopup(0)}
+		},
+	)
+}
+
+func (t TUI) runMcpReconnectDone(msg McpReconnectDone) (TUI, tea.Cmd) {
+	p := msg.menu
+	p.loading = ""
+	label := "connected"
+	if msg.err != nil {
+		label = mcpReconnect
+		if msg.info.Error == "" {
+			msg.info.Error = msg.err.Error()
+		}
+	}
+	p.options[slices.Index(p.values, mcpReconnect)] = label
+	p.subtitle = mcpServerSubtitle(msg.info)
+
+	var cmd tea.Cmd
+	if back := p.back; back != nil && back.title == msg.list.title {
+		cmd = msg.list.restore(back)
+		msg.list.reload, msg.list.back = back.reload, back.back
+		p.back = msg.list
+	}
+	if msg.err != nil && t.popup != p {
+		return t, tea.Batch(cmd, notice(msgError(fmt.Sprintf("%s reconnect: %v", msg.server, msg.err))+"\n"))
+	}
+	slog.Debug("mcp reconnect done", slog.String("server", msg.server), slog.Bool("connected", msg.err == nil))
+	return t, cmd
 }

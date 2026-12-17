@@ -388,6 +388,9 @@ func (t TUI) viewPopup() string {
 				continue
 			}
 			opt := truncate.StringWithTail(p.options[i], uint(maxLine), "...")
+			if p.loading != "" && i < len(p.values) && p.values[i] == p.loading {
+				opt = t.spinner.View() + " " + opt
+			}
 			marker := "  "
 			var line string
 			if !p.readOnly && i == p.cursor {

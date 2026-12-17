@@ -106,7 +106,7 @@ func (t TUI) runRolePick(msg RolePick) (TUI, tea.Cmd) {
 	}
 
 	name := msg.name
-	return t, func() tea.Msg {
+	return t, popupNext(t.popupOrigin, func() any {
 		ctx, cancel := context.WithTimeout(context.Background(), roleTimeout)
 		defer cancel()
 
@@ -115,7 +115,7 @@ func (t TUI) runRolePick(msg RolePick) (TUI, tea.Cmd) {
 			return RoleLoaded{name: name, err: err}
 		}
 		return RoleLoaded{name: out.Name, content: out.Content}
-	}
+	})
 }
 
 func (t TUI) runRoleLoaded(msg RoleLoaded) (TUI, tea.Cmd) {

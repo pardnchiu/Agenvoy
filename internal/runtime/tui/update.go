@@ -111,6 +111,8 @@ func (t TUI) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			return t.runMcpOAuthDone(msg)
 		case McpOAuthPaste:
 			return t.runMcpOAuthPaste(msg)
+		case McpReconnectDone:
+			return t.runMcpReconnectDone(msg)
 		case RoutingTabLoaded:
 			return t.runRoutingTabLoaded(msg)
 		case SkillsInstallDone:
@@ -135,6 +137,9 @@ func (t TUI) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		case Log:
 			return t, notice(renderLogLine(msg))
 		case noticeMsg:
+			if t.popup.returned {
+				t.popup.status = appendNotice(t.popup.status, msg.text)
+			}
 			t.notice = appendNotice(t.notice, msg.text)
 			t.noticeOffset = 0
 			return t, nil
@@ -148,6 +153,9 @@ func (t TUI) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	switch msg := msg.(type) {
 	case popupChild:
 		return t.runPopupChild(msg)
+
+	case popupReturn:
+		return t.runPopupReturn(msg)
 
 	case QuotaLoaded:
 		t.quotaModel, t.quotaText, t.quotaLoading = msg.model, msg.text, false
@@ -515,11 +523,7 @@ func (t TUI) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		return t.runMcpServerAction(msg)
 
 	case McpReconnectDone:
-		if msg.err != nil {
-			return t, notice(msgError(fmt.Sprintf("%s reconnect: %v", msg.server, msg.err)) + "\n")
-		}
-		slog.Debug("mcp reconnected", slog.String("server", msg.server))
-		return t, nil
+		return t.runMcpReconnectDone(msg)
 
 	case McpPermissionPick:
 		return t.runMcpPermissionPick(msg)
