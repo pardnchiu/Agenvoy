@@ -95,6 +95,7 @@ func (t TUI) openConfig(focus string) TUI {
 		input:       input,
 		cursor:      max(slices.Index(values, focus), 0),
 		enterAction: "change",
+		reload:      func(t TUI) (TUI, tea.Cmd) { return t.openConfig(focus), nil },
 		onConfirm: func(chosen string) any {
 			return ConfigSelect{key: chosen}
 		},

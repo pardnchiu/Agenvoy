@@ -19,5 +19,45 @@
     "name": "huggingface",
     "label": "Hugging Face",
     "url": "https://huggingface.co/mcp"
+  },
+  {
+    "name": "notion",
+    "label": "Notion",
+    "url": "https://mcp.notion.com/mcp"
+  },
+  {
+    "name": "linear",
+    "label": "Linear",
+    "url": "https://mcp.linear.app/mcp"
+  },
+  {
+    "name": "sentry",
+    "label": "Sentry",
+    "url": "https://mcp.sentry.dev/mcp"
+  },
+  {
+    "name": "vercel",
+    "label": "Vercel",
+    "url": "https://mcp.vercel.com/"
+  },
+  {
+    "name": "supabase",
+    "label": "Supabase",
+    "url": "https://mcp.supabase.com/mcp"
+  },
+  {
+    "name": "neon",
+    "label": "Neon",
+    "url": "https://mcp.neon.tech/mcp"
+  },
+  {
+    "name": "planetscale",
+    "label": "PlanetScale",
+    "url": "https://mcp.pscale.dev/mcp/planetscale"
+  },
+  {
+    "name": "stripe",
+    "label": "Stripe",
+    "url": "https://mcp.stripe.com"
   }
 ]

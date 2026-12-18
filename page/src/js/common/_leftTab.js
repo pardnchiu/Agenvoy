@@ -1,7 +1,7 @@
 const LINK_QUERY = ["period", "chat", "target", "offset", "hash", "item", "keyword", "from", "to"];
 const PAGE_GROUPS = {
   monitor: ["usage", "history", "lessons", "details", "daemon"],
-  config: ["model", "mcp", "keychain", "system"],
+  config: ["model", "connector", "keychain", "system"],
   features: ["roles", "schedule", "tools", "skills", "hooks"],
 };
 

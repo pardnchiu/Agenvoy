@@ -286,6 +286,7 @@ func (t TUI) finalizeMcpAdd() (TUI, tea.Cmd) {
 		return t, nil
 	}
 
+	page := t.popupOrigin.page()
 	cfg := mcp.ServerConfig{}
 	switch d.transport {
 	case "stdio":
@@ -300,15 +301,15 @@ func (t TUI) finalizeMcpAdd() (TUI, tea.Cmd) {
 
 	existing, err := mcp.Load()
 	if err != nil {
-		return t, func() tea.Msg {
+		return t, popupNext(page, func() any {
 			return McpAddSaved{name: d.name, err: msg.Trace("runtime/mcp: Load", "", err)}
-		}
+		})
 	}
 	existing.Servers[d.name] = cfg
 	if err := mcp.Save(existing); err != nil {
-		return t, func() tea.Msg {
+		return t, popupNext(page, func() any {
 			return McpAddSaved{name: d.name, err: msg.Trace("runtime/mcp: Save", "", err)}
-		}
+		})
 	}
-	return t, func() tea.Msg { return McpAddSaved{name: d.name, oauth: cfg.IsOAuth()} }
+	return t, popupNext(page, func() any { return McpAddSaved{name: d.name, oauth: cfg.IsOAuth()} })
 }

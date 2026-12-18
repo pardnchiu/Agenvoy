@@ -42,7 +42,11 @@ func (t TUI) commandChannel(parts []string) (TUI, tea.Cmd, bool) {
 	popup := &Popup{
 		kind:  popupSingleSelect,
 		title: "/channel",
-		tabs:  []string{"telegram", "discord"},
+		reload: func(t TUI) (TUI, tea.Cmd) {
+			next, cmd, _ := t.commandChannel(nil)
+			return next, cmd
+		},
+		tabs: []string{"telegram", "discord"},
 	}
 	popup.onConfirm = func(chosen string) any {
 		if popup.kind == popupText {

@@ -33,6 +33,10 @@ func backgroundCancelPopup(sessionID string) *Popup {
 		subtitle: fmt.Sprintf("%d running", len(legs)),
 		options:  options,
 		values:   values,
+		reload: func(t TUI) (TUI, tea.Cmd) {
+			t.popup = backgroundCancelPopup(sessionID)
+			return t, nil
+		},
 		onConfirm: func(chosen string) any {
 			pick := BackgroundCancelPick{session: sessionID}
 			switch chosen {

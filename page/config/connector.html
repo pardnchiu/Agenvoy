@@ -24,7 +24,7 @@
     <script defer src="/vendor/quickui/QuickUI.js"></script>
     <script defer src="/public/common.js"></script>
     <script defer src="/public/page.js"></script>
-    <script defer src="/public/config/mcp.js"></script>
+    <script defer src="/public/config/connector.js"></script>
   </head>
   <body id="app" data-rendered="0">
     <!---->
@@ -84,14 +84,14 @@
     </section>
     <!---->    <section class="right-content">
       <section class="config">
-        <header data-selected="MCP">
+        <header data-selected="Connector">
           <a href="/config/model" name="Model">
             <span class="material-symbols-outlined"> deployed_code </span>
             <p>{{ i18n.text_model }}</p>
           </a>
-          <a href="/config/mcp" name="MCP">
-            <span class="material-symbols-outlined"> electrical_services </span>
-            <p>MCP</p>
+          <a href="/config/connector" name="Connector">
+            <span class="material-symbols-outlined"> cable </span>
+            <p>{{ i18n.text_connector }}</p>
           </a>
           <a href="/config/keychain" name="Keychain">
             <span class="material-symbols-outlined"> key </span>
@@ -104,24 +104,28 @@
           <div></div>
         </header>
 
-        <section class="editor">
+        <section class="editor" :data-mode="{{mode}}">
           <div class="side">
             <button type="button" class="new" @click="mcp_reset">
               <span class="material-symbols-outlined"> add_2 </span>
-              <p>{{ i18n.label_add_mcp }}</p>
+              <p>{{ i18n.label_add_custom_mcp }}</p>
             </button>
             <details class="group" open>
               <summary>
-                {{ i18n.text_servers }}
+                {{ i18n.text_connector }}
                 <span class="material-symbols-outlined"> keyboard_arrow_down </span>
               </summary>
-              <div class="list status" id="mcp-list">
+              <div class="list status" id="connector-list">
                 <div :for="s in servers" :key="s.name" class="card" :data-name="{{s.name}}" :data-state="{{s.state}}" :data-selected="{{s.selected}}" @click="mcp_open">
                   <strong>{{ s.name }}</strong>
                   <p>{{ s.detail }}</p>
                   <button type="button" :data-name="{{s.name}}" @click="mcp_remove">
                     <span class="material-symbols-outlined">delete</span>
                   </button>
+                </div>
+                <div :for="c in connectors" :key="c.name" class="card" :data-name="{{c.name}}" :data-state="{{c.state}}" :data-selected="{{c.selected}}" @click="connector_open">
+                  <strong>{{ c.label }}</strong>
+                  <p>{{ c.detail }}</p>
                 </div>
               </div>
             </details>
@@ -199,6 +203,55 @@
               <button type="button" id="mcp-login" @click="mcp_login">{{ i18n.text_login }}</button>
               <button type="button" id="mcp-logout" @click="mcp_logout">{{ i18n.text_logout }}</button>
               <button type="button" class="submit" @click="mcp_save">{{ submitLabel }}</button>
+            </footer>
+          </form>
+          <form id="connector-form" :data-added="{{addedFlag}}" :data-oauth="{{oauthState}}" :data-secret="{{secretFlag}}">
+            <label for="connector-name">
+              <span>{{ i18n.text_name }}</span>
+              <input id="connector-name" type="text" readonly :value="{{label}}" />
+            </label>
+            <label for="connector-url">
+              <span>URL</span>
+              <input id="connector-url" type="text" readonly :value="{{url}}" />
+            </label>
+            <label for="connector-secret" class="secret">
+              <span>{{ i18n.label_client_secret }}</span>
+              <input id="connector-secret" type="password" autocomplete="off" :placeholder="{{secretHint}}" :model="secret" />
+            </label>
+            <section class="oauth" id="connector-oauth" :data-open="{{oauthPanel.open}}">
+              <div :if="oauthPanel.mode == note" class="row">
+                <p>{{ oauthPanel.note }}</p>
+              </div>
+              <div :if="oauthPanel.mode == paste" class="row">
+                <a :href="{{oauthPanel.url}}" target="_blank" rel="noreferrer">{{ i18n.label_open_authorization }}</a>
+              </div>
+              <div :if="oauthPanel.mode == paste" class="row">
+                <input type="text" :placeholder="i18n.placeholder_redirect" :model="callback" />
+                <button type="button" @click="mcp_callback">{{ i18n.text_submit }}</button>
+              </div>
+            </section>
+            <section class="tools" id="connector-tools" :data-open="{{toolsOpen}}">
+              <strong :if="toolsOpen == 1">{{ i18n.label_always_allow }}</strong>
+              <label :if="toolsOpen == 1" class="tool">
+                <input :if="toolsAll == true" type="checkbox" checked @change="mcp_tool_all" />
+                <input :else type="checkbox" @change="mcp_tool_all" />
+                <p>{{ i18n.text_all }}</p>
+                <span>{{ i18n.hint_all }}</span>
+              </label>
+              <p :if="toolsEmpty == true" class="empty">{{ i18n.label_no_tools }}</p>
+              <label :for="t in tools" :key="t.entry" class="tool">
+                <input :if="t.checked == true" type="checkbox" checked :data-entry="{{t.entry}}" @change="mcp_tool_toggle" />
+                <input :else type="checkbox" :data-entry="{{t.entry}}" @change="mcp_tool_toggle" />
+                <p>{{ t.label }}</p>
+                <span>{{ t.description }}</span>
+              </label>
+            </section>
+            <footer>
+              <button type="button" class="remove" @click="connector_delete">{{ i18n.text_delete }}</button>
+              <button type="button" id="connector-reconnect" @click="mcp_reconnect">{{ i18n.text_reconnect }}</button>
+              <button type="button" id="connector-login" @click="mcp_login">{{ i18n.text_login }}</button>
+              <button type="button" id="connector-logout" @click="mcp_logout">{{ i18n.text_logout }}</button>
+              <button type="button" class="submit" @click="connector_add">{{ i18n.text_add }}</button>
             </footer>
           </form>
         </section>
