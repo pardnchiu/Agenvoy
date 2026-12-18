@@ -23,6 +23,7 @@ func ListMcpConnectors() gin.HandlerFunc {
 			connectors = append(connectors, gin.H{
 				"name":         one.Name,
 				"label":        one.Label,
+				"description":  one.Description,
 				"url":          one.URL,
 				"added":        added,
 				"oauth":        added && mcp.HasOAuth(one.Name),
