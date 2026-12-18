@@ -33,13 +33,13 @@ type McpReconnectDone struct {
 }
 
 func (t TUI) commandMcp(parts []string) (TUI, tea.Cmd, bool) {
-	tab := 0
+	tab := 1
 	if len(parts) > 1 {
 		switch parts[1] {
 		case "add":
 			return t.commandMcpAdd()
 		case "connector":
-			tab = 1
+			tab = 0
 		default:
 			if _, ok := mcpServerStatus(parts[1]); ok {
 				next, cmd := t.openMcpServerMenu(parts[1])
@@ -57,11 +57,18 @@ func mcpPopup(tab int) *Popup {
 	connectors := mcp.Connectors()
 	cfg, _ := mcp.Load()
 
+	input := newPopupInput("", false)
+	input.Placeholder = "Search connectors..."
+	input.SetPromptFunc(2, func(int) string {
+		return hintStyle.Render("/ ")
+	})
+
 	popup := &Popup{
 		kind:       popupSingleSelect,
 		title:      "/mcp",
-		tabs:       []string{"mcp", "connector"},
+		tabs:       []string{"connector", "mcp"},
 		maxVisible: cmdSelectorMaxVisible,
+		input:      input,
 		onConfirm: func(chosen string) any {
 			if name, ok := strings.CutPrefix(chosen, "connector:"); ok {
 				return McpConnectorPick{name: name}
@@ -83,8 +90,12 @@ func mcpPopup(tab int) *Popup {
 
 	popup.onTab = func(p *Popup) tea.Cmd {
 		p.cursor = 0
-		if p.tabIdx == 1 {
+		p.input.Reset()
+		p.searchable = p.tabIdx == 0
+		p.allOptions, p.allValues, p.allTails = nil, nil, nil
+		if p.tabIdx == 0 {
 			fillMcpConnectorTab(p, connectors, cfg, statuses)
+			p.allOptions, p.allValues, p.allTails = p.options, p.values, p.optionTail
 		} else {
 			fillMcpServerTab(p, plain)
 		}
@@ -279,7 +290,7 @@ func startMcpReconnect(p *Popup, name string) tea.Cmd {
 		func() tea.Msg {
 			_, err := ipcClient.Load().MCP("reconnect", name)
 			info, _ := mcpServerStatus(name)
-			return McpReconnectDone{server: name, err: err, info: info, menu: p, list: mcpPopup(0)}
+			return McpReconnectDone{server: name, err: err, info: info, menu: p, list: mcpPopup(1)}
 		},
 	)
 }

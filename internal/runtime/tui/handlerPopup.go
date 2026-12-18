@@ -66,6 +66,7 @@ type Popup struct {
 	searchable bool
 	allOptions []string
 	allValues  []string
+	allTails   []string
 	allMulti   map[int]bool
 	indexes    []int
 
@@ -609,10 +610,16 @@ func (p *Popup) filter() {
 	p.options = p.options[:0:0]
 	p.values = p.values[:0:0]
 	p.indexes = p.indexes[:0:0]
+	if p.allTails != nil {
+		p.optionTail = p.optionTail[:0:0]
+	}
 	for i, one := range p.allOptions {
 		if strings.Contains(strings.ToLower(ansi.Strip(one)), query) {
 			p.options = append(p.options, one)
 			p.values = append(p.values, p.allValues[i])
+			if p.allTails != nil {
+				p.optionTail = append(p.optionTail, p.allTails[i])
+			}
 			p.indexes = append(p.indexes, i)
 		}
 	}
