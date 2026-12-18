@@ -161,7 +161,7 @@ Agenvoy 是由[邱敬幃](https://pardn.io/)開發的台灣自研 AI Agent Harne
 - **一套工具供所有 Agent 使用** — Agenvoy、Claude Code、Codex 等 Agent 可共用同一套沙箱工具庫，不必重複建立。
 - **讓自動化持續運作** — 一句話建立排程，定期工作可在你的環境中執行並推送結果。
 - **每一步都看得見、控得住** — 命令輸出同步顯示於 TUI 與 Web 儀表板；敏感路徑與受限操作仍須確認。
-- **模型與外部服務可自由整合** — 依任務路由模型，支援圖片、STT、TTS、stdio／HTTP MCP 與 OAuth。
+- **模型與外部服務可自由整合** — 依任務路由模型，支援圖片、STT、TTS、stdio／HTTP MCP、OAuth、12 個一步加入的 connector（GitHub、Notion、Linear、Stripe...），以及透過 CuaDriver 操控桌面。
 - **從任何地方私下存取** — Telegram 與 Discord 由本機 daemon 主動連線，不必公開主機或開放入站連接埠。
 
 ### 把你的密鑰與資料留在本地

@@ -13,6 +13,7 @@ var GitHubClientSecret string
 type Connector struct {
 	Name         string `json:"name"`
 	Label        string `json:"label"`
+	Description  string `json:"description"`
 	URL          string `json:"url"`
 	ClientID     string `json:"client_id"`
 	ClientSecret string `json:"-"`

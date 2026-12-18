@@ -2,62 +2,74 @@
   {
     "name": "github",
     "label": "GitHub",
+    "description": "Repositories, issues, pull requests and Actions",
     "url": "https://api.githubcopilot.com/mcp/",
     "client_id": "Ov23li8Pf5DMEu436Yy9"
   },
   {
     "name": "cloudflare",
     "label": "Cloudflare",
+    "description": "Workers, DNS, R2 and other Cloudflare account resources",
     "url": "https://mcp.cloudflare.com/mcp"
   },
   {
     "name": "postman",
     "label": "Postman",
+    "description": "Collections, workspaces and API requests",
     "url": "https://mcp.postman.com/mcp"
   },
   {
     "name": "huggingface",
     "label": "Hugging Face",
+    "description": "Models, datasets, Spaces and papers on the Hub",
     "url": "https://huggingface.co/mcp"
   },
   {
     "name": "notion",
     "label": "Notion",
+    "description": "Search and edit Notion pages and databases",
     "url": "https://mcp.notion.com/mcp"
   },
   {
     "name": "linear",
     "label": "Linear",
+    "description": "Issues, projects and cycles",
     "url": "https://mcp.linear.app/mcp"
   },
   {
     "name": "sentry",
     "label": "Sentry",
+    "description": "Errors, issues and performance data",
     "url": "https://mcp.sentry.dev/mcp"
   },
   {
     "name": "vercel",
     "label": "Vercel",
+    "description": "Projects, deployments and logs",
     "url": "https://mcp.vercel.com/"
   },
   {
     "name": "supabase",
     "label": "Supabase",
+    "description": "Postgres databases, tables and project settings",
     "url": "https://mcp.supabase.com/mcp"
   },
   {
     "name": "neon",
     "label": "Neon",
+    "description": "Serverless Postgres projects, branches and queries",
     "url": "https://mcp.neon.tech/mcp"
   },
   {
     "name": "planetscale",
     "label": "PlanetScale",
+    "description": "Databases, branches and schemas",
     "url": "https://mcp.pscale.dev/mcp/planetscale"
   },
   {
     "name": "stripe",
     "label": "Stripe",
+    "description": "Payments, customers, subscriptions and Stripe docs",
     "url": "https://mcp.stripe.com"
   }
 ]

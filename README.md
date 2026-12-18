@@ -161,7 +161,7 @@ A chat can give you an answer; work needs a result. Agenvoy breaks requests into
 - **Shares one tool library across agents** — Agenvoy, Claude Code, Codex, and other agents use the same sandboxed tools instead of rebuilding them.
 - **Keeps automation running** — Create schedules in one sentence; recurring work runs in your environment and pushes the result.
 - **Makes every step visible and controllable** — Command output streams to the TUI and Web dashboard, while sensitive paths and restricted actions still require confirmation.
-- **Connects models and external services freely** — Route models by task and configure image generation, STT, TTS, stdio/HTTP MCP servers, and OAuth.
+- **Connects models and external services freely** — Route models by task and configure image generation, STT, TTS, stdio/HTTP MCP servers, OAuth, 12 one-step connectors (GitHub, Notion, Linear, Stripe...), and desktop control through CuaDriver.
 - **Provides private access from anywhere** — The local daemon connects outward to Telegram and Discord, without making your host public or opening inbound ports.
 
 ### Keep your keys and data on your machine

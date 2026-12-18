@@ -14,7 +14,7 @@ function connectorCards(list, status, picked) {
   const cards = list.map((one) => {
     const state = status[one.name];
     let flag = "none";
-    let detail = one.url;
+    let detail = one.description;
     if (one.added && state && state.Connected) {
       flag = "on";
     } else if (one.added && state && state.Error) {

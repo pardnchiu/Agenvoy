@@ -120,6 +120,15 @@ body[data-rendered="1"] section.right-content section.config {
 }
 
 body section.right-content section.config {
+  section.editor div#connector-list .card > p {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 3;
+    line-clamp: 3;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+
   // MCP · div.list.status 才有的連線狀態點
   section.editor div.list.status .card[data-state] {
     > strong {

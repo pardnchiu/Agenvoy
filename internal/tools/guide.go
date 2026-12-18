@@ -14,7 +14,7 @@ import (
 	tooltypes "github.com/pardnchiu/agenvoy/internal/tools/types"
 )
 
-var topicNames = []string{"tool_generate", "tool_error", "web_search", "market_analysis", "targeted_read", "ask_user", "subagent_dispatch", "write_todo", "html_render", "office", "figure", "hook_generate", "skill_generate", "cron_generate"}
+var topicNames = []string{"tool_generate", "tool_error", "web_search", "market_analysis", "targeted_read", "ask_user", "subagent_dispatch", "write_todo", "html_render", "office", "figure", "hook_generate", "skill_generate", "cron_generate", "computer_use"}
 
 var topicGuides = map[string]string{
 	"tool_generate":     configs.GuideToolGenerate,
@@ -31,6 +31,7 @@ var topicGuides = map[string]string{
 	"hook_generate":     configs.GuideHookGenerate,
 	"skill_generate":    configs.GuideSkillGenerate,
 	"cron_generate":     configs.GuideCronGenerate,
+	"computer_use":      configs.GuideComputerUse,
 }
 
 func registReasoningGuide() {
@@ -52,7 +53,8 @@ func registReasoningGuide() {
 - figure: answer carrying a chart, flowchart, diagram, or formula — before writing it.
 - hook_generate: auto-check, block, or report on every task (before input, around tool calls, after ask_user, on task end/cancel) — before the first write_hook.
 - skill_generate: creating or restructuring a skill (frontmatter, scripts, references) — before the first write_skill.
-- cron_generate: delayed or recurring task (in X minutes, at a time, tomorrow, every day, remind me), together with skill_generate — before any write_schedule or write_skill call.`,
+- cron_generate: delayed or recurring task (in X minutes, at a time, tomorrow, every day, remind me), together with skill_generate — before any write_schedule or write_skill call.
+- computer_use: operating a desktop app through mcp__cua-driver__* tools (click, type, read a window) — before the first cua-driver call.`,
 		Parameters: map[string]any{
 			"type": "object",
 			"properties": map[string]any{
