@@ -190,7 +190,7 @@ graph TB
 
 ## モジュール：MCP Client と Server
 
-Agenvoy は公式の `go-sdk` クライアントを通して stdio または streamable HTTP で外部 MCP server に接続し、カタログが変わるとツールを更新し、server instructions を Agent の system prompt に追加し、OAuth サインインを完了してトークンと client id を keychain に保存できます。プリセットのコネクタ（GitHub、Cloudflare、Postman、Hugging Face。`configs/jsons/mcp_connectors.json`）は、1 回の OAuth ログインでホスト型 server を追加します。GitHub には同梱の OAuth クライアント、その他には client ID metadata document を使います。Agent は `write_mcp` を通して server の追加、パッチ、削除、再接続を自分で行えます。逆方向では、stdin を端末以外にして `agen` を実行すると、Claude Code、Codex、OpenCode、その他の MCP 互換クライアント向けに MCP server を提供します。これは Agent のツールレジストリを共有せず、Agent も実行しません。公開するのは `script_*` と `ext_*` ツール、および `tool_generate_guide`、`read_public_apis`、`list_tools`、`write_tool`、`test_script`、`store_secret` のみで、クライアントは公開 API を探したり、生成ツールを構築して呼び出したりできます。
+Agenvoy は公式の `go-sdk` クライアントを通して stdio または streamable HTTP で外部 MCP server に接続し、カタログが変わるとツールを更新し、server instructions を Agent の system prompt に追加し、OAuth サインインを完了してトークンと client id を keychain に保存できます。プリセットのコネクタ（GitHub、Notion、Linear、Stripe など 12 のホスト型サービス。`configs/jsons/mcp_connectors.json`）は、1 回の OAuth ログインでホスト型 server を追加します。GitHub には同梱の OAuth クライアント、その他には client ID metadata document を使います。Agent は `write_mcp` を通して server の追加、パッチ、削除、再接続を自分で行えます。Computer use は CuaDriver を stdio server `cua-driver`（`<絶対パス> mcp`）として登録し、バイナリがなければ先に公式インストーラーを実行します。Agent は `computer_use` ガイドに従ってバックグラウンドで操作し、バックグラウンド入力が失敗した後にのみ前面に切り替えます。逆方向では、stdin を端末以外にして `agen` を実行すると、Claude Code、Codex、OpenCode、その他の MCP 互換クライアント向けに MCP server を提供します。これは Agent のツールレジストリを共有せず、Agent も実行しません。公開するのは `script_*` と `ext_*` ツール、および `tool_generate_guide`、`read_public_apis`、`list_tools`、`write_tool`、`test_script`、`store_secret` のみで、クライアントは公開 API を探したり、生成ツールを構築して呼び出したりできます。
 
 ```mermaid
 graph LR
