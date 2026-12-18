@@ -1,13 +1,19 @@
 package tui
 
 import (
+	"context"
 	"fmt"
+	"log/slog"
+	goruntime "runtime"
 	"slices"
+	"sync/atomic"
+	"time"
 
 	tea "github.com/charmbracelet/bubbletea"
 
 	"github.com/pardnchiu/agenvoy/configs"
 	"github.com/pardnchiu/agenvoy/internal/filesystem"
+	"github.com/pardnchiu/agenvoy/internal/runtime/mcp"
 	"github.com/pardnchiu/agenvoy/internal/session/config"
 	"github.com/pardnchiu/agenvoy/internal/startup"
 )
@@ -21,11 +27,19 @@ const (
 	configCmdNet    = "command_network"
 	configHookNet   = "hook_network"
 	configLAN       = "lan_access"
+	configComputer  = "computer_use"
 )
 
 type ConfigSelect struct {
 	key string
 }
+
+type ComputerUseDone struct {
+	enable bool
+	err    error
+}
+
+var computerUseBusy atomic.Bool
 
 type StartupDone struct {
 	action string
@@ -75,6 +89,21 @@ func (t TUI) openConfig(focus string) TUI {
 	values := []string{configStartup, configReplyLang, configOutputDir, configAdminChat, configOfficial, configCmdNet, configHookNet, configLAN}
 	if !configs.LAN_ENABLED {
 		names, settings, values = names[:len(names)-1], settings[:len(settings)-1], values[:len(values)-1]
+	}
+	if mcp.ComputerUseSupported() {
+		computerValue := hintStyle.Render("disable")
+		enabled := mcp.ComputerUseEnabled()
+		switch {
+		case computerUseBusy.Load() && enabled:
+			computerValue = warnStyle.Render("disabling...")
+		case computerUseBusy.Load():
+			computerValue = warnStyle.Render("installing...")
+		case enabled:
+			computerValue = okayStyle.Render("enable")
+		}
+		names = append(names, "Computer use")
+		settings = append(settings, computerValue)
+		values = append(values, configComputer)
 	}
 	options := optionColumn(names, settings)
 
@@ -137,6 +166,9 @@ func (t TUI) runConfigSelect(key string) (TUI, tea.Cmd) {
 			return t, nil
 		}
 		return t.openLANAccess()
+
+	case configComputer:
+		return t.toggleComputerUse()
 	}
 	return t, nil
 }
@@ -249,4 +281,48 @@ func (t TUI) setLANAccess(enable bool) (TUI, tea.Cmd) {
 		return t.openConfig(configLAN), notice(msgWarn("LAN access enabled: any device on your network can use the API without a password; turn it off when done") + "\n")
 	}
 	return t.openConfig(configLAN), nil
+}
+
+func (t TUI) toggleComputerUse() (TUI, tea.Cmd) {
+	if !mcp.ComputerUseSupported() || !computerUseBusy.CompareAndSwap(false, true) {
+		return t.openConfig(configComputer), nil
+	}
+	enable := !mcp.ComputerUseEnabled()
+	ctx := t.ctx
+	return t.openConfig(configComputer), func() tea.Msg {
+		defer computerUseBusy.Store(false)
+		if !enable {
+			return ComputerUseDone{enable: false, err: mcp.DisableComputerUse()}
+		}
+		installCtx, cancel := context.WithTimeout(ctx, 10*time.Minute)
+		defer cancel()
+		return ComputerUseDone{enable: true, err: mcp.EnableComputerUse(installCtx)}
+	}
+}
+
+func (t TUI) runComputerUseDone(msg ComputerUseDone) (TUI, tea.Cmd) {
+	text := ""
+	switch {
+	case msg.err != nil:
+		text = msgError(fmt.Sprintf("computer use: %v", msg.err))
+	case !msg.enable:
+		if _, err := ipcClient.Load().MCP("disconnect", mcp.COMPUTER_USE_SERVER); err != nil {
+			slog.Warn("computer use disconnect", slog.String("error", err.Error()))
+		}
+	default:
+		if _, err := ipcClient.Load().MCP("reconnect", mcp.COMPUTER_USE_SERVER); err != nil {
+			text = msgError(fmt.Sprintf("computer use: %v", err))
+		} else if goruntime.GOOS == "darwin" {
+			text = msgWarn("computer use enabled: run `cua-driver permissions grant` and allow Accessibility and Screen Recording for CuaDriver")
+		}
+	}
+	if t.popup != nil && t.popup.title == "/config" {
+		t = t.openConfig(configComputer)
+		t.popup.status = text
+		return t, nil
+	}
+	if text == "" {
+		return t, nil
+	}
+	return t, notice(text + "\n")
 }
