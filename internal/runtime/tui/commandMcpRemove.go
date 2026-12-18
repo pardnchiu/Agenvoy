@@ -10,15 +10,15 @@ import (
 )
 
 func (t TUI) openMcpRemoveConfirm(server string) (TUI, tea.Cmd) {
+	parts := []string{"/mcp"}
+	if cfg, err := mcp.Load(); err == nil {
+		if _, ok := cfg.Connectors[server]; ok {
+			parts = append(parts, "connector")
+		}
+	}
 	return t.openConfirmRemove("Disconnect "+server+" ?", "the server is disconnected and its oauth credentials are cleared",
 		func(t TUI) (TUI, tea.Cmd) { return t.runMcpRemove(server) },
 		func(t TUI) (TUI, tea.Cmd) {
-			parts := []string{"/mcp"}
-			if cfg, err := mcp.Load(); err == nil {
-				if _, ok := cfg.Connectors[server]; ok {
-					parts = append(parts, "connector")
-				}
-			}
 			next, cmd, _ := t.commandMcp(parts)
 			return next, cmd
 		})
