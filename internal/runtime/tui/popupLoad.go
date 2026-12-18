@@ -15,6 +15,7 @@ func (t TUI) openLoading(title string, build func() *Popup) (TUI, tea.Cmd) {
 		title:       title,
 		styledLines: []string{hintStyle.Render("  loading...")},
 		readOnly:    true,
+		reload:      func(t TUI) (TUI, tea.Cmd) { return t.openLoading(title, build) },
 	}
 	t.popup = target
 	return t, func() tea.Msg {
@@ -29,7 +30,15 @@ func (t TUI) runPopupLoaded(msg PopupLoaded) (TUI, tea.Cmd) {
 	if msg.popup.back == nil {
 		msg.popup.back = msg.target.back
 	}
+	msg.popup.reload = msg.target.reload
+	msg.popup.returned = msg.target.returned
+	if msg.target.status != "" {
+		msg.popup.status = msg.target.status
+	}
 	t.popup = msg.popup
+	if msg.target.from != nil {
+		return t, msg.popup.restore(msg.target.from)
+	}
 	return t, nil
 }
 

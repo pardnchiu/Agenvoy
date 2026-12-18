@@ -144,12 +144,17 @@ func (t TUI) runMcpOAuthInfo(msg McpOAuthInfo) (TUI, tea.Cmd) {
 }
 
 func (t TUI) runMcpOAuthDone(msg McpOAuthDone) (TUI, tea.Cmd) {
+	page := t.popup.page()
 	t.popup = nil
 	t.mcpOAuth = nil
 	switch {
 	case msg.err == nil:
 		slog.Debug("mcp oauth authorized", slog.String("server", msg.name))
-		return t.reconnectMcpServer(msg.name)
+		next, cmd := t.reconnectMcpServer(msg.name)
+		if next.popup != nil {
+			next.popup.linkBack(page)
+		}
+		return next, cmd
 	case errors.Is(msg.err, context.Canceled):
 		return t, nil
 	case errors.Is(msg.err, context.DeadlineExceeded):

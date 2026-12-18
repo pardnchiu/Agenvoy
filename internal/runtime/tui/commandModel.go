@@ -60,6 +60,10 @@ func (t TUI) modelPopup(tab int) (TUI, tea.Cmd, bool) {
 	popup := &Popup{
 		kind:  popupSingleSelect,
 		title: "/model",
+		reload: func(t TUI) (TUI, tea.Cmd) {
+			next, cmd, _ := t.modelPopup(0)
+			return next, cmd
+		},
 		mutedValues: []string{
 			sessionModelPrefix + configbot.DefaultModel,
 			sessionReasoningPrefix + configs.REASONING_AUTO,

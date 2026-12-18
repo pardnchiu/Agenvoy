@@ -14,6 +14,7 @@ set -euo pipefail
 
 REPO="pardnchiu/Agenvoy"
 BIN_DIR="${HOME}/.local/bin"
+LEGACY_BIN="/usr/local/bin/agen"
 AGENVOY_DIR="${HOME}/.config/agenvoy"
 SKILLS_DIR="${AGENVOY_DIR}/skills/.system"
 TOOLS_DIR="${AGENVOY_DIR}/tools/.system"
@@ -116,7 +117,7 @@ ensure_sudo() {
   command -v sudo >/dev/null 2>&1 || return 1
   sudo -n true 2>/dev/null && return 0
   if have_tty; then
-    warn "Need sudo to install system packages"
+    warn "Need sudo to ${1:-install system packages}"
     sudo -v </dev/tty >/dev/tty 2>/dev/tty && return 0
   fi
   return 1
@@ -364,8 +365,35 @@ verify_path_resolution() {
   elif [ "$resolved" != "${BIN_DIR}/agen" ]; then
     warn "Another agen shadows the new install: $resolved (new binary is at ${BIN_DIR}/agen)"
   fi
-  if [ -e /usr/local/bin/agen ]; then
-    warn "An older agen is still at /usr/local/bin/agen; remove it with: sudo rm /usr/local/bin/agen"
+}
+
+repoint_startup() {
+  local unit raw changed=""
+  for unit in "${HOME}/Library/LaunchAgents/com.pardnchiu.agenvoy.plist" "${HOME}/.config/systemd/user/agenvoy.service"; do
+    [ -f "$unit" ] && grep -qE "[>\"]${LEGACY_BIN}[<\"]" "$unit" || continue
+    raw="$(<"$unit")"
+    if printf '%s\n' "${raw//"$LEGACY_BIN"/${BIN_DIR}/agen}" > "$unit"; then
+      changed=1
+      ok "Startup on login now runs ${BIN_DIR}/agen"
+    else
+      warn "Could not update ${unit}; turn Startup on login off and on again in /config"
+    fi
+  done
+  if [ -n "$changed" ] && command -v systemctl >/dev/null 2>&1; then
+    systemctl --user daemon-reload 2>/dev/null || true
+  fi
+}
+
+remove_legacy_bin() {
+  repoint_startup
+  [ -e "$LEGACY_BIN" ] || [ -L "$LEGACY_BIN" ] || return 0
+
+  log "Removing old ${LEGACY_BIN}"
+  if rm -f "$LEGACY_BIN" 2>/dev/null \
+    || { ensure_sudo "remove ${LEGACY_BIN}" && sudo rm -f "$LEGACY_BIN"; }; then
+    ok "Removed ${LEGACY_BIN}"
+  else
+    warn "Could not remove ${LEGACY_BIN}; remove it with: sudo rm ${LEGACY_BIN}"
   fi
 }
 
@@ -386,6 +414,7 @@ install_release() {
   cp -R "${TMP_DIR}/skills/." "${SKILLS_DIR}/"
   find "$SKILLS_DIR" -name __pycache__ -prune -exec rm -rf {} + 2>/dev/null || true
 
+  remove_legacy_bin
   verify_path_resolution
   ok "agen installed at ${BIN_DIR}/agen"
 }

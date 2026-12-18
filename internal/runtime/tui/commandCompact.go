@@ -49,7 +49,11 @@ func (t TUI) commandCompactReset(tab int) (TUI, tea.Cmd, bool) {
 	popup := &Popup{
 		kind:  popupSingleSelect,
 		title: "/compact",
-		tabs:  []string{"summary", "compact", "reset"},
+		reload: func(t TUI) (TUI, tea.Cmd) {
+			next, cmd, _ := t.commandCompactReset(0)
+			return next, cmd
+		},
+		tabs: []string{"summary", "compact", "reset"},
 		onConfirm: func(chosen string) any {
 			if mode, ok := strings.CutPrefix(chosen, resetPrefix); ok {
 				return ResetSessionConfirm1{id: sid, mode: mode}

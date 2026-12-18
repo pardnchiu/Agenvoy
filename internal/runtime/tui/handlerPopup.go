@@ -7,6 +7,7 @@ import (
 	"os"
 	"os/exec"
 	goruntime "runtime"
+	"slices"
 	"strings"
 	"time"
 
@@ -65,6 +66,7 @@ type Popup struct {
 	searchable bool
 	allOptions []string
 	allValues  []string
+	allTails   []string
 	allMulti   map[int]bool
 	indexes    []int
 
@@ -97,6 +99,11 @@ type Popup struct {
 	onCancel  func() any
 	onClose   func()
 	back      *Popup
+	reload    func(t TUI) (TUI, tea.Cmd)
+	from      *Popup
+	returned  bool
+	inPlace   string
+	loading   string
 
 	oauth *oauthState
 }
@@ -132,6 +139,10 @@ func (t TUI) closePopup() TUI {
 }
 
 func (t TUI) updatePopup(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
+	if t.popup.returned {
+		t.popup.returned = false
+		t.popup.status = ""
+	}
 	switch t.popup.kind {
 	case popupConfirm:
 		return t.updateConfirmPopup(msg)
@@ -399,7 +410,7 @@ func (t TUI) updateSingleSelectPopup(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 		if p.values != nil && p.cursor < len(p.values) {
 			chosen = p.values[p.cursor]
 		}
-		if p.pendingId == "" && p.onEnter != nil {
+		if p.pendingId == "" && p.onEnter != nil && (p.inPlace == "" || p.inPlace == chosen) {
 			return t, p.onEnter(p, chosen)
 		}
 		if p.pendingId == "" && p.onConfirm == nil && p.onOpen != nil {
@@ -407,10 +418,10 @@ func (t TUI) updateSingleSelectPopup(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 		}
 		if p.pendingId == "" {
 			cb := p.onConfirm
-			t = t.closePopup()
 			if cb == nil {
-				return t, nil
+				return t.escapePopup()
 			}
+			t = t.closePopup()
 			return t, popupNext(p, func() any { return cb(chosen) })
 		}
 
@@ -434,9 +445,83 @@ func popupNext(parent *Popup, cb func() any) tea.Cmd {
 	}
 }
 
+type popupReturn struct {
+	page   *Popup
+	notice string
+}
+
+func (p *Popup) page() *Popup {
+	for one := p; one != nil; one = one.back {
+		if one.reload != nil {
+			return one
+		}
+	}
+	return nil
+}
+
+func (p *Popup) linkBack(parent *Popup) {
+	p.back = parent
+	for one := parent; one != nil; one = one.back {
+		if one.title == p.title {
+			p.back = one.back
+			return
+		}
+	}
+}
+
+func (p *Popup) restore(from *Popup) tea.Cmd {
+	var cmd tea.Cmd
+	if p.onTab != nil && from.tabIdx != p.tabIdx && from.tabIdx < len(p.tabs) {
+		p.tabIdx = from.tabIdx
+		cmd = p.onTab(p)
+	}
+	if len(p.options) == 0 {
+		return cmd
+	}
+	p.cursor = min(from.cursor, len(p.options)-1)
+	if from.cursor < len(from.values) {
+		if i := slices.Index(p.values, from.values[from.cursor]); i >= 0 {
+			p.cursor = i
+		}
+	}
+	if !p.readOnly && strings.TrimSpace(p.options[p.cursor]) == "" {
+		p.move(-1)
+	}
+	return cmd
+}
+
+func (t TUI) returnPopup(msg popupChild, cmd tea.Cmd) (tea.Model, tea.Cmd) {
+	if msg.parent == nil {
+		return t, cmd
+	}
+	page := msg.parent.back.page()
+	if page == nil {
+		return t, cmd
+	}
+	next := popupReturn{page: page, notice: t.notice}
+	if cmd == nil {
+		return t.runPopupReturn(next)
+	}
+	return t, tea.Sequence(cmd, func() tea.Msg { return next })
+}
+
+func (t TUI) runPopupReturn(msg popupReturn) (TUI, tea.Cmd) {
+	status := strings.Trim(strings.TrimPrefix(t.notice, msg.notice), "\n")
+	next, cmd := msg.page.reload(t)
+	p := next.popup
+	if p == nil {
+		return next, cmd
+	}
+	p.back = msg.page.back
+	p.from = msg.page
+	p.returned = true
+	p.status = status
+	return next, tea.Batch(cmd, p.restore(msg.page))
+}
+
 func (t TUI) runPopupChild(msg popupChild) (tea.Model, tea.Cmd) {
 	if msg.msg == nil {
-		return t, nil
+		return t.returnPopup(msg, nil)
 	}
 	t.popupOrigin = msg.parent
 	next, cmd := t.update(msg.msg)
@@ -445,16 +530,21 @@ func (t TUI) runPopupChild(msg popupChild) (tea.Model, tea.Cmd) {
 		return next, cmd
 	}
 	nt.popupOrigin = nil
-	if nt.popup == nil || nt.popup == msg.parent || nt.popup.pendingId != "" || nt.popup.back != nil {
+	if nt.popup == nil {
+		switch one := msg.msg.(type) {
+		case ConfirmRemove:
+			return nt, cmd
+		case ResetSessionConfirm2:
+			if one.yes {
+				return nt, cmd
+			}
+		}
+		return nt.returnPopup(msg, cmd)
+	}
+	if nt.popup == msg.parent || nt.popup.pendingId != "" || nt.popup.back != nil {
 		return nt, cmd
 	}
-	nt.popup.back = msg.parent
-	for one := msg.parent; one != nil; one = one.back {
-		if one.title == nt.popup.title {
-			nt.popup.back = one.back
-			break
-		}
-	}
+	nt.popup.linkBack(msg.parent)
 	return nt, cmd
 }
 
@@ -520,10 +610,16 @@ func (p *Popup) filter() {
 	p.options = p.options[:0:0]
 	p.values = p.values[:0:0]
 	p.indexes = p.indexes[:0:0]
+	if p.allTails != nil {
+		p.optionTail = p.optionTail[:0:0]
+	}
 	for i, one := range p.allOptions {
 		if strings.Contains(strings.ToLower(ansi.Strip(one)), query) {
 			p.options = append(p.options, one)
 			p.values = append(p.values, p.allValues[i])
+			if p.allTails != nil {
+				p.optionTail = append(p.optionTail, p.allTails[i])
+			}
 			p.indexes = append(p.indexes, i)
 		}
 	}
@@ -645,10 +741,10 @@ func (t TUI) updateMultiSelectPopup(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 
 		if p.pendingId == "" {
 			cb := p.onConfirm
-			t = t.closePopup()
 			if cb == nil {
-				return t, nil
+				return t.escapePopup()
 			}
+			t = t.closePopup()
 			return t, popupNext(p, func() any { return cb(strings.Join(selected, "\x1F")) })
 		}
 
@@ -689,10 +785,10 @@ func (t TUI) updateTextInputPopup(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 		value := p.input.Value()
 		if p.pendingId == "" {
 			cb := p.onConfirm
-			t = t.closePopup()
 			if cb == nil {
-				return t, nil
+				return t.escapePopup()
 			}
+			t = t.closePopup()
 			return t, popupNext(p, func() any { return cb(value) })
 		}
 		if p.passwordPrompt {

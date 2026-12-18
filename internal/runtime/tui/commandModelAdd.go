@@ -166,7 +166,11 @@ func (t TUI) commandModelAdd() (TUI, tea.Cmd, bool) {
 	popup := &Popup{
 		kind:  popupSingleSelect,
 		title: "/model add",
-		tabs:  tabs,
+		reload: func(t TUI) (TUI, tea.Cmd) {
+			next, cmd, _ := t.commandModelAdd()
+			return next, cmd
+		},
+		tabs: tabs,
 		onConfirm: func(chosen string) any {
 			return ModelAddProviderPick{provider: chosen}
 		},
@@ -374,8 +378,16 @@ func (t TUI) runOAuthSuccess(msg OAuthSuccess) (TUI, tea.Cmd) {
 	if t.modelAdd == nil {
 		t.modelAdd = &modelAddItem{provider: msg.provider}
 	}
+	var back *Popup
+	if t.popup != nil {
+		back = t.popup.back
+	}
 	t.popup = nil
-	return t.openModelAddModelPick()
+	next, cmd := t.openModelAddModelPick()
+	if next.popup != nil {
+		next.popup.back = back
+	}
+	return next, cmd
 }
 
 func (t TUI) runOAuthFailed(msg OAuthFailed) (TUI, tea.Cmd) {
@@ -862,6 +874,7 @@ func (t TUI) runCompatModelsResult(msg CompatModelsResult) (TUI, tea.Cmd) {
 		allValues:  values,
 		searchable: true,
 		input:      newModelSearchInput(),
+		back:       t.popup.back,
 		onConfirm: func(chosen string) any {
 			return ModelAddModelMultiPick{chosen: chosen}
 		},
@@ -941,6 +954,7 @@ func (t TUI) runRemoteModelsResult(msg RemoteModelsResult) (TUI, tea.Cmd) {
 		allValues:  values,
 		searchable: true,
 		input:      newModelSearchInput(),
+		back:       t.popup.back,
 		onConfirm: func(chosen string) any {
 			return ModelAddModelMultiPick{chosen: chosen}
 		},
