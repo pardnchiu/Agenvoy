@@ -70,7 +70,7 @@ function mcpServerCards(servers, oauth, status, picked) {
       const server = servers[name] || {};
       const state = status ? status[name] : null;
       const detail = [server.url ? "http" : "stdio"];
-      let flag = "off";
+      let flag = "none";
       if (state && state.Connected) {
         flag = "on";
       } else if (state && state.Error) {
@@ -166,11 +166,11 @@ async function loadMcpPage(params) {
 }
 
 async function refreshMcp() {
-  Object.assign(pageApp.data, await loadMcpPage(praseURL()));
+  Object.assign(pageApp.data, await loadConnectorPage(praseURL()));
 }
 
 function openMcp(name) {
-  window.location.href = getLink({ page: "config", tab: "MCP", target: name });
+  window.location.href = getLink({ page: "config", tab: "Connector", target: name });
 }
 
 function mcpTransportFlags(value) {

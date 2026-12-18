@@ -1,7 +1,7 @@
 document.addEventListener("DOMContentLoaded", function () {
   bootPage({
-    data: mcpInitData,
-    load: loadMcpPage,
+    data: connectorInitData,
+    load: loadConnectorPage,
     event: {
       mcp_reset: function () {
         openMcp("");
@@ -42,6 +42,15 @@ document.addEventListener("DOMContentLoaded", function () {
       },
       mcp_tool_toggle: function () {
         toggleMcpTool(this.dataset.entry, this.checked);
+      },
+      connector_open: function () {
+        openConnector(this.dataset.name);
+      },
+      connector_add: function () {
+        addConnector(pageApp.data.editing);
+      },
+      connector_delete: function () {
+        deleteConnector(pageApp.data.editing);
       },
     },
   });

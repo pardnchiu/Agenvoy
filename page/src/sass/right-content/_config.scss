@@ -19,7 +19,7 @@ body[data-rendered="1"] section.right-content section.config {
     overflow: scroll;
 
     header {
-      @include contentNav((Model, Usage, History, Lessons, MCP, Keychain, System, Daemon));
+      @include contentNav((Model, Usage, History, Lessons, Connector, MCP, Keychain, System, Daemon));
     }
 
     section.editor.daemon {
@@ -148,8 +148,16 @@ body section.right-content section.config {
       background-color: var(--error);
     }
 
+    &[data-state="none"] > strong {
+      padding-right: 0;
+    }
+
+    &[data-state="none"] > strong::after {
+      display: none;
+    }
+
     @media (hover: hover) {
-      &:hover > strong::after {
+      &:has(> button):hover > strong::after {
         opacity: 0;
       }
     }
@@ -192,6 +200,11 @@ body section.right-content section.config {
     color: var(--ink);
   }
 
+  section.editor[data-mode="connector"] > form#mcp-form,
+  section.editor[data-mode="server"] > form#connector-form {
+    display: none;
+  }
+
   section.editor form {
     footer > button#mcp-login,
     footer > button#mcp-logout {
@@ -215,6 +228,31 @@ body section.right-content section.config {
 
     &[data-oauth="done"] footer > button#mcp-logout {
       display: block;
+    }
+
+    &#connector-form {
+      footer > button#connector-login,
+      footer > button#connector-logout,
+      > label.secret {
+        display: none;
+      }
+
+      &[data-added="0"] footer > button:is(.remove, #connector-reconnect) {
+        display: none;
+      }
+
+      &[data-added="1"] footer > button.submit {
+        display: none;
+      }
+
+      &[data-added="0"][data-secret="1"] > label.secret {
+        display: flex;
+      }
+
+      &[data-oauth="pending"] footer > button#connector-login,
+      &[data-oauth="done"] footer > button#connector-logout {
+        display: block;
+      }
     }
 
     div.status {

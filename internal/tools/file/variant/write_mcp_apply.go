@@ -106,11 +106,11 @@ func writeMcpReconnect(ctx context.Context, name string) (string, error) {
 func connectMcp(ctx context.Context, name string, server runtimemcp.ServerConfig, menu string) string {
 	m := runtimemcp.Manager()
 	if m == nil {
-		return "status: not connected in this process; reconnect with " + menu + " → " + name + " → reconnect (WebUI: Config → MCP)"
+		return "status: not connected in this process; reconnect with " + menu + " → " + name + " → reconnect (WebUI: Config → Connector)"
 	}
 	if server.IsOAuth() && !runtimemcp.HasOAuth(name) {
 		m.Disconnect(name)
-		return "status: waiting for login; ask the user to sign in with " + menu + " → " + name + " → login (WebUI: Config → MCP)"
+		return "status: waiting for login; ask the user to sign in with " + menu + " → " + name + " → login (WebUI: Config → Connector)"
 	}
 
 	connectCtx, cancel := context.WithTimeout(ctx, MCP_CONNECT_TIMEOUT)

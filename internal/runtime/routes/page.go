@@ -80,7 +80,7 @@ func registPage(r *gin.Engine) gin.HandlerFunc {
 
 var PAGE_GROUPS = map[string][]string{
 	"monitor":  {"usage", "history", "lessons", "details", "daemon"},
-	"config":   {"model", "mcp", "keychain", "system"},
+	"config":   {"model", "connector", "keychain", "system"},
 	"features": {"roles", "schedule", "tools", "skills", "hooks"},
 }
 
