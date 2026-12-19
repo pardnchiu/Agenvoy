@@ -139,7 +139,7 @@ func fillMcpConnectorTab(p *Popup, list []mcp.Connector, cfg mcp.Config, statuse
 
 	var addedOptions, addedValues, addedTails, restOptions, restValues []string
 	for _, c := range list {
-		option := padToWidth(c.Label, maxLabel+2) + c.URL
+		option := padToWidth(c.Label, maxLabel+2) + c.Description
 		if _, ok := cfg.Connectors[c.Name]; !ok {
 			restOptions = append(restOptions, option)
 			restValues = append(restValues, "connector:"+c.Name)
