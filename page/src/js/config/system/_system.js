@@ -34,6 +34,18 @@ async function officialGuideConfig() {
   return false;
 }
 
+async function computerUseConfig() {
+  try {
+    const response = await fetch(`${API}/v1/config/computer_use`);
+    if (response.ok) {
+      return (await response.json()) || {};
+    }
+  } catch (err) {
+    console.error("computerUseConfig", err);
+  }
+  return {};
+}
+
 async function securityConfig() {
   try {
     const response = await fetch(`${API}/v1/config/security`);
@@ -77,7 +89,7 @@ async function openOutputDir() {
   }
 }
 
-const SYSTEM_SELECTS = ["startup", "replyLang", "officialGuide", "commandNetwork", "hookNetwork", "lanAccess", "adminChannel"];
+const SYSTEM_SELECTS = ["startup", "replyLang", "officialGuide", "computerUse", "commandNetwork", "hookNetwork", "lanAccess", "adminChannel"];
 
 function systemInitData() {
   return {
@@ -85,6 +97,9 @@ function systemInitData() {
     replyLang: "auto",
     languages: [],
     officialGuide: "disabled",
+    computerUse: "disabled",
+    computerSupported: false,
+    computerBusy: false,
     commandNetwork: "enabled",
     hookNetwork: "enabled",
     lanAccess: "disabled",
@@ -124,6 +139,7 @@ async function loadSystemPage() {
   pageApply(systemConfig().then(languageData));
   pageApply(startupConfig().then((on) => ({ startup: flag(on) })));
   pageApply(officialGuideConfig().then((on) => ({ officialGuide: flag(on) })));
+  pageApply(computerUseData());
   pageApply(
     securityConfig().then((security) => ({
       commandNetwork: flag(security && security.command_network),
@@ -136,6 +152,15 @@ async function loadSystemPage() {
   pageApply(channelData());
   pageApply(updateData());
   return {};
+}
+
+async function computerUseData() {
+  const detail = await computerUseConfig();
+  return {
+    computerUse: flag(detail.enabled === true),
+    computerSupported: detail.supported === true,
+    computerBusy: detail.busy === true,
+  };
 }
 
 function languageData(config) {
@@ -191,6 +216,7 @@ async function saveSystemSelect(name, value) {
   const request = {
     startup: ["/v1/config/startup", { enable: value === "enabled" }],
     officialGuide: ["/v1/config/official_guide", { enable: value === "enabled" }],
+    computerUse: ["/v1/config/computer_use", { enable: value === "enabled" }],
     commandNetwork: ["/v1/config/security", { command_network: value === "enabled" }],
     hookNetwork: ["/v1/config/security", { hook_network: value === "enabled" }],
     lanAccess: ["/v1/config/security", { lan_access: value === "enabled" }],
@@ -198,6 +224,9 @@ async function saveSystemSelect(name, value) {
   }[name];
   if (!request) {
     return;
+  }
+  if (name === "computerUse") {
+    pageApp.data.computerBusy = true;
   }
   const ok = await postSystem(request[0], request[1]);
   if (ok && name === "replyLang") {

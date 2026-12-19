@@ -293,6 +293,9 @@ var GuideSkillGenerate string
 //go:embed prompts/guide/cron_generate.md
 var GuideCronGenerate string
 
+//go:embed prompts/guide/computer_use.md
+var GuideComputerUse string
+
 // * Configs
 
 //go:embed jsons/exclude_list.json

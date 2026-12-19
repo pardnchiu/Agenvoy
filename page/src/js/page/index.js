@@ -67,10 +67,16 @@ async function bootPage(page) {
         renderChatList();
         markLeftTab(params);
         pageRenderedResolve();
-        loading.then((data) => {
-          Object.assign(app.data, data);
-          pageReadyResolve();
-        });
+        loading
+          .then((data) => {
+            Object.assign(app.data, data);
+            pageReadyResolve();
+          })
+          .finally(() => {
+            setTimeout(() => {
+              document.body.dataset.loaded = "1";
+            }, 0);
+          });
       },
       updated: function () {
         if (page.updated) {

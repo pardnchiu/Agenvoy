@@ -1,21 +1,28 @@
 package handler
 
 import (
+	"context"
 	"net/http"
 	"slices"
 	"strings"
+	"sync/atomic"
+	"time"
 
 	"github.com/gin-gonic/gin"
+	"github.com/pardnchiu/go-pkg/utils/msg"
 
 	"github.com/pardnchiu/agenvoy/configs"
 	"github.com/pardnchiu/agenvoy/internal/agents"
 	"github.com/pardnchiu/agenvoy/internal/filesystem"
 	"github.com/pardnchiu/agenvoy/internal/runtime"
+	"github.com/pardnchiu/agenvoy/internal/runtime/mcp"
 	"github.com/pardnchiu/agenvoy/internal/session/config"
 	"github.com/pardnchiu/agenvoy/internal/startup"
 )
 
 const maxReplyLang = 64
+
+var computerUseBusy atomic.Bool
 
 func GetConfig() gin.HandlerFunc {
 	return func(c *gin.Context) {
@@ -45,6 +52,12 @@ func GetConfig() gin.HandlerFunc {
 				return
 			}
 			c.JSON(http.StatusOK, gin.H{"enabled": cfg.OfficialGuideOn})
+		case "computer_use":
+			c.JSON(http.StatusOK, gin.H{
+				"supported": mcp.ComputerUseSupported(),
+				"enabled":   mcp.ComputerUseEnabled(),
+				"busy":      computerUseBusy.Load(),
+			})
 		case "security":
 			cfg, err := config.Load()
 			if err != nil {
@@ -85,6 +98,8 @@ func SetConfig() gin.HandlerFunc {
 			setOutputDir(c)
 		case "official_guide":
 			setOfficialGuide(c)
+		case "computer_use":
+			setComputerUse(c)
 		case "security":
 			setSecurity(c)
 		case "skill_source":
@@ -226,6 +241,56 @@ func setOfficialGuide(c *gin.Context) {
 	}
 
 	c.JSON(http.StatusOK, gin.H{"ok": true, "enabled": *body.Enable})
+}
+
+func setComputerUse(c *gin.Context) {
+	var body struct {
+		Enable *bool `json:"enable"`
+	}
+	if err := c.ShouldBindJSON(&body); err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": msg.Wrap(msg.Invalid, "gin: ShouldBindJSON", "", err).Error()})
+		return
+	}
+	if body.Enable == nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": msg.New(msg.Invalid, "enable", "required").Error()})
+		return
+	}
+	if !mcp.ComputerUseSupported() {
+		c.JSON(http.StatusBadRequest, gin.H{"error": msg.New(msg.Invalid, "computer use", "not supported on this platform").Error()})
+		return
+	}
+	if !computerUseBusy.CompareAndSwap(false, true) {
+		c.JSON(http.StatusConflict, gin.H{"error": msg.New(msg.Conflict, "computer use", "another enable or disable is in progress").Error()})
+		return
+	}
+	defer computerUseBusy.Store(false)
+
+	m := mcp.Manager()
+	if !*body.Enable {
+		if err := mcp.DisableComputerUse(); err != nil {
+			c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+			return
+		}
+		if m != nil {
+			m.Disconnect(mcp.COMPUTER_USE_SERVER)
+		}
+		c.JSON(http.StatusOK, gin.H{"ok": true, "enabled": false})
+		return
+	}
+
+	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Minute)
+	defer cancel()
+	if err := mcp.EnableComputerUse(ctx); err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+		return
+	}
+	if m != nil {
+		if err := m.ReconnectServer(ctx, mcp.COMPUTER_USE_SERVER); err != nil {
+			c.JSON(http.StatusBadGateway, gin.H{"error": err.Error()})
+			return
+		}
+	}
+	c.JSON(http.StatusOK, gin.H{"ok": true, "enabled": true})
 }
 
 func setSkillSource(c *gin.Context) {

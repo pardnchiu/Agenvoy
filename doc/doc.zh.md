@@ -149,7 +149,7 @@ Agenvoy 目前支援 Telegram 與 Discord。兩者都由本機 daemon 主動向�
 
 `reply_lang` 可填 `auto`、`configs/jsons/reply_lang.json` 內建的語言代碼（`en`、`zh-TW`、`zh-HK`、`zh-CN`、`ja`、`ko`、`es`、`fr`、`de`、`pt`、`it`、`ru`、`vi`、`th`、`id`、`ar`），或任意語言名稱（未列在內建清單時原字串交給模型）。`zh-TW` 與 `zh-HK` 分開：台灣與香港的繁體中文用詞與語法不同。作用範圍包含 agent system prompt、後續問題建議與 session 摘要。也決定 Web UI 的介面語言（見 `GET /v1/i18n`）。由 **Config › System** 設定會立即套用到執行中的 daemon；daemon 也會監看 `config.json`，手改存檔後即生效。
 
-`output_dir` 儲存時會展開 `~` 並建立資料夾；建立不了的路徑會被拒絕，之後變得無法使用時則退回預設值。由 **Config › System** 設定會立即套用到執行中的 daemon。同一分頁會並列目前版本與最新 release，只有兩者不同時才顯示 **update** 按鈕，按下後開啟終端機執行 `agen update`。License 卡片附上 GitHub 原始碼連結。TUI 的 `/config`（回覆語言、輸出資料夾、網路與 LAN 開關）寫入 `config.json` 的方式與手改相同。同一分頁的 **Security** 區塊可切換 Command network、Hook network 與 LAN access（`/v1/config/security`）；LAN access 只在 LAN build 顯示。
+`output_dir` 儲存時會展開 `~` 並建立資料夾；建立不了的路徑會被拒絕，之後變得無法使用時則退回預設值。由 **Config › System** 設定會立即套用到執行中的 daemon。同一分頁會並列目前版本與最新 release，只有兩者不同時才顯示 **update** 按鈕，按下後開啟終端機執行 `agen update`。License 卡片附上 GitHub 原始碼連結。TUI 的 `/config`（回覆語言、輸出資料夾、網路與 LAN 開關）寫入 `config.json` 的方式與手改相同。同一分頁的 **Security** 區塊可切換 Command network、Hook network 與 LAN access（`/v1/config/security`），最後是 Computer use（`/v1/config/computer_use`）；LAN access 只在 LAN build 顯示，Computer use 只在 WSL 以外的 macOS 與 Linux 顯示。
 
 `config.json` 無法解析時，內建的路徑規則（denied path、唯讀的 `~/.config/agenvoy`）照常生效。TUI 啟動時會詢問是否重置：`y` 把原檔改名為 `config.json.corrupt` 並寫入新的初始設定，其他答案直接離開；`agen -p` 則直接報錯結束。`denied_path` 不是字串陣列時會記一筆 warning 並略過使用者項目，內建清單照常套用。
 
@@ -313,7 +313,9 @@ MCP client 與 server 位於 `internal/runtime/mcp`，並使用官方 [`modelcon
 }
 ```
 
-預設 connector 一步設定託管 server：`/mcp` 的 `connector` 分頁（或 `/connector`）列出 GitHub、Cloudflare、Postman 與 Hugging Face（`configs/jsons/mcp_connectors.json`）。加入後以名稱存在 `mcp.json` 的 `connectors` 底下並開始 OAuth 登入——GitHub 使用內建的 OAuth client，其餘以 client ID metadata document 取代動態註冊；移除時一併清除其 OAuth 憑證。agent 也能以 `write_mcp`（`mode=add|patch|remove|reconnect`）自行管理 server；它新增的 stdio server 會以你的身分在沙箱外執行，因此 `write_mcp` 在 `⏸ safe` 下需確認。
+預設 connector 一步設定託管 server：`/mcp` 的 `connector` 分頁（或 `/connector`）列出 12 個託管服務並可搜尋：GitHub、Cloudflare、Postman、Hugging Face、Notion、Linear、Sentry、Vercel、Supabase、Neon、PlanetScale 與 Stripe（`configs/jsons/mcp_connectors.json`）。Web UI 的 **Config › Connector** 依序列出自訂 MCP 來源、已加入的 connector、其餘 connector，每張卡片附一行用途說明。加入後以名稱存在 `mcp.json` 的 `connectors` 底下並開始 OAuth 登入——GitHub 使用內建的 OAuth client，其餘以 client ID metadata document 取代動態註冊；移除時一併清除其 OAuth 憑證。agent 也能以 `write_mcp`（`mode=add|patch|remove|reconnect`）自行管理 server；它新增的 stdio server 會以你的身分在沙箱外執行，因此 `write_mcp` 在 `⏸ safe` 下需確認。
+
+**Computer use** 讓 agent 透過 [CuaDriver](https://cua.ai/cua-driver) 操控桌面 App。在 `/config` → **Computer use** 或 Web UI 的 **Config › System › Security** 開啟；只支援 macOS 與 Linux，不支援 WSL。`PATH` 與 `~/.local/bin` 都找不到 `cua-driver` 時，Agenvoy 先以 `--no-connect --no-test --no-modify-path` 執行官方安裝腳本（上限 10 分鐘），再把 stdio server `cua-driver` 以 `<絕對路徑> mcp` 寫入 `mcp.json` 並連線；關閉時移除該 server 並中斷連線，CuaDriver 本身保留不解除安裝。macOS 上 CuaDriver 需要「輔助使用」與「螢幕錄製」權限。agent 第一次呼叫 `mcp__cua-driver__*` 前會讀取 `computer_use` guide：能用檔案、CLI、API 完成就不碰 GUI，預設在背景操作，只有該動作在背景確認失敗（或視窗是 Stage Manager 縮圖）才改用前景，且除非你要求操作該 App，否則先以 `ask_user` 取得同意。
 
 Agenvoy 本身也是 MCP server，走 stdio：`agen` 的 stdin 不是 TTY（有管線輸入）時就啟動 MCP server 而非 TUI。要掛進其他 agent 請自行寫入該 agent 的設定檔——Claude Code 用 `~/.claude.json`、OpenCode 用 `~/.config/opencode/opencode.jsonc`、Codex 用 `~/.codex/config.toml`：
 
@@ -385,14 +387,14 @@ agen
 | 指令                       | 用途                                                                                                                                                                                                                                                                                                |
 | -------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `/model`                   | 八個分頁，每個路由角色一個：**model** 挑選 session 模型（`auto` 或已註冊模型；Enter 原地套用不關閉視窗、`d` 移除游標所在模型並把使用它的 session 改回 `auto`、`t` 設定其 tier、`w`／`s` 上下移動調整 fallback 順序並以 `Enter:confirm` 儲存）與 `add` 新增 provider（`o` 開啟 provider 主控台），**reasoning** 挑選該 session 的等級（`auto` 或固定等級），**dispatch** 挑選路由模型或 `Decision Model`，**summary** 挑選摘要模型（`auto` 清除），**decision** 挑選 decision model（`disable` 關閉），**image**／**stt**／**tts** 各自挑選該角色的模型或 provider（`disable` 清除）。`/model <分頁名>` 或 `/model add` 可直接開啟對應畫面 |
-| `/mcp`                     | 列出 MCP server（`d` 移除）並 `add` 新增；單一 server 可登入、設定 OAuth client、以 `tools` 多選設定免確認工具（第一列為 `all`）、重連；`connector` 分頁一步加入預設 server（GitHub、Cloudflare、Postman、Hugging Face），也可用 `/connector` 開啟 |
+| `/mcp`                     | 列出 MCP server（`d` 移除）並 `add` 新增；單一 server 可登入、設定 OAuth client、以 `tools` 多選設定免確認工具（第一列為 `all`）、重連；可搜尋的 `connector` 分頁一步加入 12 個預設 server 之一，也可用 `/connector` 開啟 |
 | `/session` `/new`          | 以 self id 切換 session（`d` 刪除）或建立新的；清單橫跨兩種以上前綴時依 `all`／`cli-`／`tg-`／`dc-`／`chat-`／`temp-` 分頁；`/session` 清單下方可編輯當前 session 的 `name`／`self id`／`role`（`/session name\|id\|role` 直接開啟） |
 | `/compact` `/reset`        | 同一個彈窗含三個分頁：`summary` 唯讀檢視目前滾動摘要；`compact` 以 LLM 分析移除冗餘對話；`reset` 重設 session（需二次確認）：`summary` 先重建摘要並保留，`all` 連摘要一併清除。`/compact` 開在 compact 分頁、`/reset` 開在 reset 分頁 |
 | `/tool`                    | `~/.config/agenvoy/tools/script` 底下的 script 工具；`enter` 切換游標所在工具為 `allow`（免確認執行）或 `ask`，存於 `~/.config/agenvoy/allow_tool`，`o` 開啟工具資料夾，`d` 經確認後移至工具垃圾桶。`tool.json` 設了 `always_allow` 的工具顯示 `allow  tool.json`，只能改該檔 |
 | `/skill`                   | 三個 tab。`permission`：Enter 切換目前這個 skill 的 `trust`／`ask`（見[信任層級](#權限模式)），`o` 開啟該 skill 所在資料夾，`d` 刪除 user 來源的 skill；`system`：多選官方 skill（按 Space 即時套用），勾選將 `github.com/agenvoy/skill-<name>` clone 至 `~/.config/agenvoy/skills/.system_design/<name>`，取消勾選則刪除；`source`：多選要讀取的外部 skill 來源（`claude`、`codex`、`copilot`、`opencode`、`agents`，即 `~/.<source>/skills`，按 Space 即時套用），取消勾選則略過 |
 | `/role`                    | 列出、新增、編輯或刪除（`d`）role（標題＋描述）                                                                                                                                                                                                                                                     |
 | `/channel`                 | 兩個分頁 `telegram`／`discord`：啟用（token 先驗證再存入）或停用該頻道，`d` 撤銷已授權對話                                                                                                                                                                                                          |
-| `/config`                  | 可搜尋的設定清單，`enter` 修改游標所在項目：登入時自動啟動 daemon（macOS 走 launchd agent，Linux 走 systemd user unit）、回覆／WebUI 語言（`auto` 跟隨每則訊息，Web UI 則跟隨瀏覽器語言）、輸出資料夾（產生的檔案存放位置；留空為 `~/Downloads`）、channel admin（接收新對話驗證碼的已授權對話；留空則只寫 log）、official guide（是否注入官方模型指引）、command network（`command_network_disabled`）、hook network（`hook_network_disabled`）與 LAN access（`lan_access_enabled`，只在 `make build ENABLE_LAN=1` 建置的 binary 列出；開啟前會先跳確認） |
+| `/config`                  | 可搜尋的設定清單，`enter` 修改游標所在項目：登入時自動啟動 daemon（macOS 走 launchd agent，Linux 走 systemd user unit）、回覆／WebUI 語言（`auto` 跟隨每則訊息，Web UI 則跟隨瀏覽器語言）、輸出資料夾（產生的檔案存放位置；留空為 `~/Downloads`）、channel admin（接收新對話驗證碼的已授權對話；留空則只寫 log）、official guide（是否注入官方模型指引）、command network（`command_network_disabled`）、hook network（`hook_network_disabled`）、computer use（安裝並連線 CuaDriver；WSL 不列出）與 LAN access（`lan_access_enabled`，只在 `make build ENABLE_LAN=1` 建置的 binary 列出；開啟前會先跳確認） |
 | `/schedule`                | 週期（cron）與單次（task）排程合併為一個清單；`enter` 立即執行、`d` 刪除；新增或編輯請直接交代 agent                                                                                                                                                                                                |
 | `/pending`                 | 列出並恢復中斷的任務（`ask_user`、錯誤復原）；`d` 經確認後移除                                                                                                                                                                                                                                      |
 | `/background`              | 即時跟隨執行中背景工作的 log 輸出                                                                                                                                                                                                                                                                   |
@@ -465,7 +467,7 @@ printf '%s\n' \
 
 Web 對話以豐富格式渲染回覆：```` ```chartjs ```` 區塊顯示為圖表（bar、line、pie、doughnut、radar、polarArea、scatter、bubble），```` ```mermaid ```` 區塊顯示為圖（flowchart、sequenceDiagram、stateDiagram-v2、classDiagram、erDiagram、gantt、timeline），```` ```math ```` 區塊與行內 `$...$` 以 KaTeX 顯示數學公式，其餘程式碼區塊套用語法高亮；無法解析的區塊改顯示原始碼。Telegram 與 Discord 只收到純 markdown。Web 對話的模型與 reasoning 選擇存在瀏覽器 cookie（`agenvoy_model`、`agenvoy_reasoning`），每次 `/v1/send` 隨請求送出，不寫入 session；載入時顯示 session 的預設值，cookie 內的值仍可選時以 cookie 為準。檔案預覽標題列附帶鎖頭按鈕（狀態記於 cookie），開啟後僅允許預覽讀取敏感檔案，其他檔案路由仍維持封鎖。
 
-Monitor、Config、Features 是獨立頁面：`/monitor/<tab>`（`usage`、`history`、`lessons`、`details`、`daemon`）、`/config/<tab>`（`model`、`mcp`、`keychain`、`system`）與 `/features/<tab>`（`roles`、`schedule`、`tools`、`skills`、`hooks`）；`/monitor`、`/config`、`/features` 與未知分頁以 302 轉到該組第一個分頁。
+Monitor、Config、Features 是獨立頁面：`/monitor/<tab>`（`usage`、`history`、`lessons`、`details`、`daemon`）、`/config/<tab>`（`model`、`connector`、`keychain`、`system`）與 `/features/<tab>`（`roles`、`schedule`、`tools`、`skills`、`hooks`）；`/monitor`、`/config`、`/features` 與未知分頁以 302 轉到該組第一個分頁。
 
 Web UI 文字取自 `configs/jsons/locale/i18n/<lang>.json`（16 種語言），經 `GET /v1/i18n` 載入。第三方 script、樣式與字型列在 `page/vendor.json`，每個版本下載一次到 `~/.config/agenvoy/vendor`；每個檔案都須符合其 `sha384`，不符時中止同步、不寫入該檔。
 
@@ -488,7 +490,7 @@ curl --fail-with-body -sS \
 | ------ | ---------------------- | ---------------------------------- |
 | TUI    | `agen`                 | 開啟或連接本機 daemon 的互動式 TUI |
 | 停止   | `agen stop`            | 停止 daemon                        |
-| 更新   | `agen update`          | 執行內嵌在 binary 中的更新腳本     |
+| 更新   | `agen update`          | 執行內嵌在 binary 中的更新腳本；並移除殘留的 `/usr/local/bin/agen`（必要時使用 `sudo`），把登入啟動設定改指向 `~/.local/bin/agen` |
 | 單次執行 | `agen -p <prompt> [flags]` | 在本程序內執行一則 prompt 並印出回覆（見[單次執行](#單次執行)） |
 | Daemon | `agen --daemon`        | 直接啟動 daemon                    |
 | MCP    | 非 TTY stdin 的 `agen` | 從 stdin 提供 MCP JSON-RPC         |
@@ -587,6 +589,9 @@ LAN access 只編進以 `make build ENABLE_LAN=1` 建置的 binary（build tag `
 | `POST`       | `/v1/mcp/oauth/callback` | **local** — `{name, url}`。瀏覽器連不到 daemon 的 `localhost:17988` loopback listener 時,把 redirect URL 貼回來,code 由 query 取出。該 server 沒有等待中的登入回 400                                                            |
 | `POST`       | `/v1/mcp/oauth/client`   | **local** — `{name, client_id, client_secret?, redirect_uri?}`。給拒絕動態註冊的 server 用的預先註冊 client;`redirect_uri` 預設 `http://localhost:17988/callback`,須與 provider console 完全一致。寫入前先清掉既有 token        |
 | `DELETE`     | `/v1/mcp/oauth`          | **local** — `{name}`。同時清除該 server 的 token 與 client 註冊                                                                                                                                                                 |
+| `GET`        | `/v1/mcp/connectors`     | **local** — 預設 connector 清單：`{connectors:[{name, label, description, url, added, oauth, needs_secret}]}`，`oauth` 表示已加入者是否已有 token |
+| `POST`       | `/v1/mcp/connector`      | **local** — `{name, client_secret?}`。依名稱加入預設 connector（未知名稱回 404，同名 server 已存在回 409）；只有 `needs_secret` 為 true 時才需要 `client_secret`。之後經 `/v1/mcp/oauth` 進行 OAuth 登入 |
+| `POST`       | `/v1/mcp/connector/remove` | **local** — `{name}`。移除 connector、中斷連線並清除其 OAuth 憑證 |
 
 **Rule、工具與 Skill**
 
@@ -635,6 +640,7 @@ LAN access 只編進以 `make build ENABLE_LAN=1` 建置的 binary（build tag `
 | `GET` `POST` | `/v1/config/official_guide` | **local** — 讀取／設定是否注入官方模型指引（預設關閉）。`GET` 回 `{enabled}`；`POST` `{enable}` 寫入 `config.json` 的 `official_guide_enabled` |
 | `GET` `POST` | `/v1/config/skill_source` | **local** — 讀取／設定外部 skill 來源。`GET` 回 `{sources, disabled}`；`POST` `{disabled:[...]}`，未知來源回 400，儲存後重新掃描 skill |
 | `GET` `POST` | `/v1/config/security` | **local** — 讀取／設定 Security 開關。`GET` 回 `{command_network, hook_network, lan_access, lan_available}`（`true` 表示允許網路／開啟 LAN；`lan_available` 表示此 build 是否編進 LAN access，未編進時 `lan_access` 恆為 `false`）。`POST` 可帶三個布林值中的任意幾個，寫入 `config.json` 的 `command_network_disabled`、`hook_network_disabled`、`lan_access_enabled`，回 `{ok}`；三者皆未帶時回 400，未編進 LAN access 的 build 帶 `lan_access` 回 403 |
+| `GET` `POST` | `/v1/config/computer_use` | **local** — `GET` 回 `{supported, enabled, busy}`。`POST` `{enable}`：缺少時安裝 CuaDriver（上限 10 分鐘）並註冊、連線 `cua-driver` server，或將其移除並中斷連線；不支援的平台回 400，另一個開關仍在進行時回 409 |
 | `GET`        | `/v1/system/update`     | **local** — 回 `{version, latest, update_available}`，`latest` 為 GitHub latest release 轉址指向的 tag，兩者不同即 `update_available` 為 true；取不到 release 時回 502 `{version, error}` |
 | `POST`       | `/v1/cmd/update`        | **local** — 開啟終端機執行 `agen update`，回 202 `{status:"opened"}`（v1.5.1 起由 `POST /v1/system/update` 移至此）：macOS 透過 `osascript` 開 Terminal.app，WSL 以 `cmd.exe start wsl.exe` 進入目前的 distro，Linux 使用第一個可用的終端機模擬器（需要 `DISPLAY` 或 `WAYLAND_DISPLAY`，daemon 環境缺少時從 systemd user environment 取得）。更新失敗時視窗保持開啟直到按 Enter。無法開啟終端機時回 501 `[Unavailable] terminal`，請手動執行 `agen update` |
 

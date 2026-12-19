@@ -63,6 +63,7 @@ var fixedLimit = map[string]map[string]modelLimit{
 		"gemini-pro-orchestrator":       {In: 1048576, Out: 943718},
 		"gemini-pro-orchestrator-neon":  {In: 1048576, Out: 943718},
 		"gemini-pro-orchestrator-argon": {In: 1048576, Out: 943718},
+		"gemini-4-helium":               {In: 1048576, Out: 65536},
 	},
 }
 

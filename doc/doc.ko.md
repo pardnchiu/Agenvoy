@@ -149,7 +149,7 @@ Agenvoy는 현재 Telegram과 Discord를 지원합니다. 두 연동 모두 로�
 
 `reply_lang`은 `auto`, `configs/jsons/reply_lang.json`에 나열된 코드(`en`, `zh-TW`, `zh-HK`, `zh-CN`, `ja`, `ko`, `es`, `fr`, `de`, `pt`, `it`, `ru`, `vi`, `th`, `id`, `ar`), 또는 그 밖의 임의 언어 이름을 받으며, 언어 이름은 적힌 그대로 모델에 전달됩니다. `zh-TW`와 `zh-HK`는 별개입니다. 대만과 홍콩의 번체 중국어는 어휘와 표현이 다릅니다. 이 설정은 agent system prompt, 생성되는 follow-up 제안, 세션 요약에 적용됩니다. Web UI 언어도 이 설정으로 정해집니다(`GET /v1/i18n` 참조). **Config › System**에서 설정하면 실행 중인 daemon에 즉시 적용됩니다. daemon은 `config.json`도 감시하므로 직접 수정한 내용도 저장하는 즉시 적용됩니다.
 
-`output_dir`은 저장할 때 `~`를 확장하고 디렉터리를 생성합니다. 생성할 수 없는 경로는 거부되며, 나중에 사용할 수 없게 된 경로는 기본값으로 fallback합니다. **Config › System**은 이 값을 실행 중인 daemon에 즉시 적용합니다. 같은 탭에는 실행 중인 버전과 최신 release가 나란히 표시되며, 둘이 다를 때만 `agen update`를 실행하는 터미널을 여는 **update** 버튼이 표시됩니다. License 카드는 GitHub의 해당 소스로 연결됩니다. TUI의 `/config`(응답 언어, 출력 디렉터리, 네트워크 및 LAN 스위치)는 직접 수정할 때와 같은 방식으로 `config.json`에 기록합니다. 같은 탭의 **Security** 섹션에서는 Command network, Hook network, LAN access(`/v1/config/security`)를 전환합니다. LAN access는 LAN 빌드에서만 표시됩니다.
+`output_dir`은 저장할 때 `~`를 확장하고 디렉터리를 생성합니다. 생성할 수 없는 경로는 거부되며, 나중에 사용할 수 없게 된 경로는 기본값으로 fallback합니다. **Config › System**은 이 값을 실행 중인 daemon에 즉시 적용합니다. 같은 탭에는 실행 중인 버전과 최신 release가 나란히 표시되며, 둘이 다를 때만 `agen update`를 실행하는 터미널을 여는 **update** 버튼이 표시됩니다. License 카드는 GitHub의 해당 소스로 연결됩니다. TUI의 `/config`(응답 언어, 출력 디렉터리, 네트워크 및 LAN 스위치)는 직접 수정할 때와 같은 방식으로 `config.json`에 기록합니다. 같은 탭의 **Security** 섹션에서는 Command network, Hook network, LAN access(`/v1/config/security`)를 전환하고, 마지막에 Computer use(`/v1/config/computer_use`)가 있습니다. LAN access는 LAN 빌드에서만, Computer use는 WSL이 아닌 macOS와 Linux에서만 표시됩니다.
 
 `config.json`을 파싱할 수 없어도 내장 경로 규칙(거부 경로, 읽기 전용 `~/.config/agenvoy`)은 계속 적용됩니다. 이때 TUI는 초기화할지 묻습니다. `y`를 입력하면 파일 이름을 `config.json.corrupt`로 바꾸고 새 초기 config를 작성하며, 그 밖의 응답은 종료합니다. `agen -p`는 대신 오류와 함께 종료합니다. 문자열 배열이 아닌 `denied_path` 값은 경고와 함께 무시되고 내장 목록이 유지됩니다.
 
@@ -313,7 +313,9 @@ MCP client와 server는 `internal/runtime/mcp`에 있으며 공식 [`modelcontex
 }
 ```
 
-프리셋 connector는 호스팅 server를 한 번에 설정합니다. `/mcp`의 `connector` 탭(또는 `/connector`)에 GitHub, Cloudflare, Postman, Hugging Face가 나열됩니다(`configs/jsons/mcp_connectors.json`). 하나를 추가하면 `mcp.json`의 `connectors` 아래에 이름으로 저장되고 OAuth 로그인이 시작됩니다. GitHub은 번들된 OAuth client를, 나머지는 dynamic registration 대신 client ID metadata document를 사용하며, 제거하면 해당 OAuth 자격 증명도 지워집니다. agent는 `write_mcp`(`mode=add|patch|remove|reconnect`)로 server를 직접 관리할 수 있습니다. agent가 추가한 stdio server는 sandbox 밖에서 사용자 권한으로 실행되므로, `write_mcp`는 `⏸ safe`에서 확인을 요청합니다.
+프리셋 connector는 호스팅 server를 한 번에 설정합니다. `/mcp`의 `connector` 탭(또는 `/connector`)에 12개의 호스팅 서비스가 검색 창과 함께 나열됩니다: GitHub, Cloudflare, Postman, Hugging Face, Notion, Linear, Sentry, Vercel, Supabase, Neon, PlanetScale, Stripe(`configs/jsons/mcp_connectors.json`). Web UI의 **Config › Connector**는 사용자 지정 MCP 소스, 추가된 connector, 나머지 connector 순으로 보여 주며, 각 카드에 한 줄 설명이 붙습니다. 하나를 추가하면 `mcp.json`의 `connectors` 아래에 이름으로 저장되고 OAuth 로그인이 시작됩니다. GitHub은 번들된 OAuth client를, 나머지는 dynamic registration 대신 client ID metadata document를 사용하며, 제거하면 해당 OAuth 자격 증명도 지워집니다. agent는 `write_mcp`(`mode=add|patch|remove|reconnect`)로 server를 직접 관리할 수 있습니다. agent가 추가한 stdio server는 sandbox 밖에서 사용자 권한으로 실행되므로, `write_mcp`는 `⏸ safe`에서 확인을 요청합니다.
+
+**Computer use**는 [CuaDriver](https://cua.ai/cua-driver)를 통해 agent가 데스크톱 앱을 조작하게 합니다. `/config` → **Computer use** 또는 Web UI의 **Config › System › Security**에서 켭니다. macOS와 Linux에서 제공되며 WSL은 지원하지 않습니다. `cua-driver`가 `PATH`에도 `~/.local/bin`에도 없으면 Agenvoy는 먼저 공식 설치 스크립트를 `--no-connect --no-test --no-modify-path`로 실행하고(최대 10분), stdio server `cua-driver`를 `<절대 경로> mcp`로 `mcp.json`에 등록한 뒤 연결합니다. 끄면 해당 server를 제거하고 연결을 끊으며, CuaDriver 자체는 설치된 채로 남습니다. macOS에서 CuaDriver는 손쉬운 사용과 화면 기록 권한이 필요합니다. agent는 첫 `mcp__cua-driver__*` 호출 전에 `computer_use` 가이드를 읽습니다. GUI보다 파일, CLI, API를 우선하고, 입력은 기본적으로 백그라운드로 보내며, 해당 동작에서 백그라운드 입력이 실패했을 때(또는 창이 Stage Manager 썸네일일 때)만 포그라운드로 전환하고, 그 앱을 조작하라고 요청하지 않은 한 먼저 `ask_user`로 동의를 받습니다.
 
 Agenvoy 자체도 stdio로 MCP를 제공합니다. stdin을 pipe로 연결해(TTY 없이) `agen` 바이너리를 실행하면 TUI 대신 MCP server가 시작됩니다. 다른 agent에 직접 등록하십시오. Claude Code(`~/.claude.json`), OpenCode(`~/.config/opencode/opencode.jsonc`), Codex(`~/.codex/config.toml`)는 각각 자체 파일을 사용합니다.
 
@@ -385,14 +387,14 @@ agen
 | 명령 | 용도 |
 | --- | --- |
 | `/model` | 라우팅 역할별로 하나씩 8개 탭: **model**은 세션 모델을 고르고(`auto` 또는 등록된 모델. Enter는 창을 닫지 않고 그 자리에서 적용, `d`는 강조된 모델을 제거하고 그 모델을 쓰는 세션을 `auto`로 재설정, `t`는 tier 설정, `w` / `s`는 위 / 아래로 이동해 fallback 순서 변경 후 `Enter:confirm`으로 저장) provider를 `add`함(`o`는 provider console 열기), **reasoning**은 세션 수준(`auto` 또는 고정값) 선택, **dispatch**는 라우팅 모델 또는 `Decision Model` 선택, **summary**는 요약 모델 선택(`auto`는 해제), **decision**은 decision 모델 선택(`disable`은 끄기), **image** / **stt** / **tts**는 해당 역할의 모델 또는 provider 선택(`disable`은 해제). `/model <tab>` 또는 `/model add`는 해당 화면을 바로 염 |
-| `/mcp` | MCP server 나열(`d`는 제거)과 새 server `add`. server별로 로그인, OAuth client 설정, 항상 허용할 `tools` 선택(첫 행 `all`), 재연결. `connector` 탭은 프리셋 server(GitHub, Cloudflare, Postman, Hugging Face)를 한 번에 추가하며 `/connector`로도 열림 |
+| `/mcp` | MCP server 나열(`d`는 제거)과 새 server `add`. server별로 로그인, OAuth client 설정, 항상 허용할 `tools` 선택(첫 행 `all`), 재연결. 검색 가능한 `connector` 탭은 12개 프리셋 server 중 하나를 한 번에 추가하며 `/connector`로도 열림 |
 | `/session` `/new` | self id로 다른 세션으로 전환(`d`는 삭제)하거나 새로 만듦. 목록이 두 개 이상의 접두사에 걸치면 `all` / `cli-` / `tg-` / `dc-` / `chat-` / `temp-` 탭으로 나뉨. `/session` 목록에서 현재 세션의 `name` / `self id` / `role`도 편집(`/session name\|id\|role`은 해당 항목을 바로 염) |
 | `/compact` `/reset` | 세 탭이 있는 팝업 하나: `summary`는 현재 rolling summary를 읽기 전용으로 표시, `compact`는 LLM 분석으로 중복 대화를 버림, `reset`은 세션을 재설정(이중 확인): `summary`는 먼저 요약을 재생성해 유지, `all`은 요약까지 삭제. `/compact`는 compact 탭, `/reset`은 reset 탭으로 열림 |
 | `/tool` | `~/.config/agenvoy/tools/script` 아래의 script tool. `enter`는 강조된 도구를 `allow`(묻지 않고 실행)와 `ask` 사이에서 전환하며 `~/.config/agenvoy/allow_tool`에 저장, `o`는 폴더 열기, `d`는 확인 후 도구 휴지통으로 이동. `tool.json`에 `always_allow`가 설정된 도구는 `allow  tool.json`으로 표시되며 그 파일을 편집해야만 변경 가능 |
 | `/skill` | 세 탭. `permission`: Enter는 강조된 skill을 `trust` / `ask` 사이에서 전환([신뢰 수준](#권한-모드) 참조), `o`는 강조된 skill의 폴더를 열고, `d`는 user source skill을 삭제. `system`: 공식 skill 다중 선택(Space로 즉시 적용). 체크하면 `github.com/agenvoy/skill-<name>`을 `~/.config/agenvoy/skills/.system_design/<name>`에 clone, 체크 해제하면 제거. `source`: 읽을 외부 skill source 다중 선택(`claude`, `codex`, `copilot`, `opencode`, `agents`, 즉 `~/.<source>/skills`, Space로 즉시 적용). 체크 해제한 것은 건너뜀 |
 | `/role` | 역할(제목 + 설명) 나열, 추가, 편집, 삭제(`d`) |
 | `/channel` | `telegram`과 `discord` 두 탭: 활성화(token은 저장 전 검증) 또는 비활성화, `d`는 인증된 채팅 취소 |
-| `/config` | 검색 가능한 설정 목록. `enter`로 강조된 항목 변경: 로그인 시 시작(macOS는 launchd agent, Linux는 systemd user unit), 응답 / WebUI 언어(`auto`는 각 메시지를, Web UI에서는 브라우저 언어를 따름), output dir(생성 파일 저장 위치, 비우면 `~/Downloads`), channel admin(새 채팅 인증 코드를 받는 인증된 채팅, 비우면 로그에만 기록), official guide(공식 모델 가이드 주입 여부), command network(`command_network_disabled`), hook network(`hook_network_disabled`), LAN access(`lan_access_enabled`, `make build ENABLE_LAN=1` 바이너리에서만 표시, 켤 때 먼저 확인을 요청) |
+| `/config` | 검색 가능한 설정 목록. `enter`로 강조된 항목 변경: 로그인 시 시작(macOS는 launchd agent, Linux는 systemd user unit), 응답 / WebUI 언어(`auto`는 각 메시지를, Web UI에서는 브라우저 언어를 따름), output dir(생성 파일 저장 위치, 비우면 `~/Downloads`), channel admin(새 채팅 인증 코드를 받는 인증된 채팅, 비우면 로그에만 기록), official guide(공식 모델 가이드 주입 여부), command network(`command_network_disabled`), hook network(`hook_network_disabled`), computer use(CuaDriver 설치 및 연결, WSL에서는 표시 안 됨), LAN access(`lan_access_enabled`, `make build ENABLE_LAN=1` 바이너리에서만 표시, 켤 때 먼저 확인을 요청) |
 | `/schedule` | 반복(cron) 및 일회성(task) 항목을 한 목록에 표시. `enter`는 즉시 실행, `d`는 삭제. 추가나 편집은 agent에게 요청 |
 | `/pending` | 중단된 작업(`ask_user`, 오류 복구) 나열 및 재개. `d`는 확인 후 하나를 삭제 |
 | `/background` | 실행 중인 백그라운드 작업의 로그 출력을 실시간으로 추적 |
@@ -453,7 +455,7 @@ backend는 이벤트가 result, SSE, pending, multilog handler를 거치는 동�
 
 웹 채팅은 응답을 rich markdown으로 렌더링합니다. ```` ```chartjs ```` 블록은 차트(bar, line, pie, doughnut, radar, polarArea, scatter, bubble)로, ```` ```mermaid ```` 블록은 다이어그램(flowchart, sequenceDiagram, stateDiagram-v2, classDiagram, erDiagram, gantt, timeline)으로 바뀌고, ```` ```math ```` 블록과 inline `$...$`는 KaTeX로 렌더링되며, 그 밖의 코드 블록은 문법 강조됩니다. 파싱에 실패한 블록은 대신 소스를 표시합니다. Telegram과 Discord는 일반 markdown만 받습니다. 웹 채팅은 모델과 reasoning 선택을 브라우저 쿠키(`agenvoy_model`, `agenvoy_reasoning`)에 보관하고 각 `/v1/send`와 함께 보내며, 세션에는 절대 기록하지 않습니다. 로드할 때는 쿠키에 아직 사용 가능한 값이 없으면 세션의 기본값을 표시합니다. 파일 미리 보기 헤더에는 자물쇠 토글(상태는 쿠키에 저장)이 있어 켜면 미리 보기에서만 민감한 파일 읽기를 허용하며 다른 파일 경로는 계속 차단됩니다.
 
-Monitor, Config, Features는 독립된 페이지입니다. `/monitor/<tab>`(`usage`, `history`, `lessons`, `details`, `daemon`), `/config/<tab>`(`model`, `mcp`, `keychain`, `system`), `/features/<tab>`(`roles`, `schedule`, `tools`, `skills`, `hooks`)이며, `/monitor`, `/config`, `/features`와 알 수 없는 탭은 그룹의 첫 번째 탭으로 redirect(302)됩니다.
+Monitor, Config, Features는 독립된 페이지입니다. `/monitor/<tab>`(`usage`, `history`, `lessons`, `details`, `daemon`), `/config/<tab>`(`model`, `connector`, `keychain`, `system`), `/features/<tab>`(`roles`, `schedule`, `tools`, `skills`, `hooks`)이며, `/monitor`, `/config`, `/features`와 알 수 없는 탭은 그룹의 첫 번째 탭으로 redirect(302)됩니다.
 
 Web UI 텍스트는 `GET /v1/i18n`을 통해 `configs/jsons/locale/i18n/<lang>.json`(16개 언어)에서 가져옵니다. 서드파티 스크립트, 스타일, 폰트는 `page/vendor.json`에 나열되어 있으며 버전마다 한 번 `~/.config/agenvoy/vendor`로 다운로드됩니다. 각 다운로드는 `sha384`와 일치해야 하며, 불일치하면 그 파일을 쓰지 않고 동기화를 중단합니다.
 
@@ -489,7 +491,7 @@ printf '%s\n' \
 | --- | --- | --- |
 | TUI | `agen` | 대화형 TUI를 열고 로컬 daemon에 연결합니다. |
 | Stop | `agen stop` | daemon을 중지합니다. |
-| Update | `agen update` | 바이너리에 내장된 업데이트 스크립트를 실행합니다. |
+| Update | `agen update` | 바이너리에 내장된 업데이트 스크립트를 실행합니다. 남아 있는 `/usr/local/bin/agen`도 제거하고(필요하면 `sudo`), 로그인 시 시작 설정을 `~/.local/bin/agen`으로 바꿉니다. |
 | Prompt | `agen -p <prompt> [flags]` | 이 프로세스에서 프롬프트 하나를 실행하고 응답을 출력합니다([단발성 프롬프트](#단발성-프롬프트) 참조). |
 | Daemon | `agen --daemon` | daemon을 직접 시작합니다. |
 | MCP server | TTY가 아닌 stdin으로 `agen` 실행 | 표준 I/O로 MCP JSON-RPC를 제공합니다. |
@@ -588,6 +590,9 @@ LAN 접근은 `make build ENABLE_LAN=1`(build tag `lan`)로 빌드한 바이너�
 | `POST` | `/v1/mcp/oauth/callback` | **local** — `{name, url}`. 브라우저가 `localhost:17988`의 daemon loopback listener에 접근할 수 없을 때 redirect URL을 되돌려 줌. code는 URL의 query에서 파싱. 그 server를 기다리는 로그인이 없으면 400. |
 | `POST` | `/v1/mcp/oauth/client` | **local** — `{name, client_id, client_secret?, redirect_uri?}`. 동적 등록을 거부하는 server를 위해 사전 등록된 OAuth client를 저장. `redirect_uri` 기본값은 `http://localhost:17988/callback`이며 provider console과 정확히 일치해야 함. 기존 token을 먼저 지움. |
 | `DELETE` | `/v1/mcp/oauth` | **local** — `{name}`. 그 server의 저장된 token과 client 등록을 모두 지움. |
+| `GET`        | `/v1/mcp/connectors`     | **local** — 프리셋 connector 목록: `{connectors:[{name, label, description, url, added, oauth, needs_secret}]}`. `oauth`는 추가된 항목이 이미 token을 가지고 있는지 여부. |
+| `POST`       | `/v1/mcp/connector`      | **local** — `{name, client_secret?}`. 이름으로 프리셋 connector를 추가(알 수 없는 이름은 404, 같은 이름의 server가 있으면 409). `client_secret`은 `needs_secret`이 true일 때만 필요. 이후 OAuth 로그인은 `/v1/mcp/oauth`로 진행. |
+| `POST`       | `/v1/mcp/connector/remove` | **local** — `{name}`. connector를 제거하고 연결을 끊으며 OAuth 자격 증명을 지움. |
 
 **규칙, 도구 및 skill**
 
@@ -636,6 +641,7 @@ LAN 접근은 `make build ENABLE_LAN=1`(build tag `lan`)로 빌드한 바이너�
 | `GET` `POST` | `/v1/config/official_guide` | **local** — 공식 모델 가이드 주입 여부 읽기/설정(기본값 꺼짐). `GET`은 `{enabled}`를 반환. `POST` `{enable}`은 `config.json`에 `official_guide_enabled`를 씀. |
 | `GET` `POST` | `/v1/config/skill_source` | **local** — 외부 skill source 읽기/설정. `GET`은 `{sources, disabled}`를 반환. `POST` `{disabled:[...]}`. 알 수 없는 source는 400이며, 저장 후 skill을 다시 스캔. |
 | `GET` `POST` | `/v1/config/security` | **local** — Security 스위치 읽기/설정. `GET`은 `{command_network, hook_network, lan_access, lan_available}`를 반환(`true`는 네트워크 허용 / LAN 켜짐. `lan_available`은 이 빌드에 LAN 접근이 컴파일되어 있는지이며, 없으면 `lan_access`는 항상 `false`). `POST`는 세 boolean 중 아무것이나 받아 `config.json`에 `command_network_disabled`, `hook_network_disabled`, `lan_access_enabled`를 쓰고 `{ok}`를 반환. 셋 중 아무것도 없는 body는 400, LAN 접근이 없는 빌드에서 `lan_access`는 403. |
+| `GET` `POST` | `/v1/config/computer_use` | **local** — `GET`은 `{supported, enabled, busy}`를 반환. `POST` `{enable}`은 CuaDriver가 없으면 설치하고(최대 10분) `cua-driver` server를 등록·연결하거나, 제거하고 연결을 끊음. 지원하지 않는 플랫폼은 400, 다른 켜기/끄기가 진행 중이면 409. |
 | `GET` | `/v1/system/update` | **local** — `{version, latest, update_available}`를 반환. `latest`는 GitHub의 latest-release redirect가 가리키는 tag이며, 둘이 다르면 `update_available`이 true. release를 확인할 수 없으면 `{version, error}`와 함께 502. |
 | `POST` | `/v1/cmd/update` | **local** — `agen update`를 실행하는 터미널을 열고 202 `{status:"opened"}`를 반환(v1.5.1에서 `POST /v1/system/update`로부터 이동). macOS는 `osascript`로 Terminal.app, WSL은 `cmd.exe start wsl.exe`로 현재 distro, Linux는 사용 가능한 첫 터미널 에뮬레이터(`DISPLAY` 또는 `WAYLAND_DISPLAY` 필요, daemon에 없으면 systemd user 환경에서 가져옴). 업데이트가 실패하면 Enter를 누를 때까지 창이 열린 채로 유지. 터미널을 열 수 없으면 501 `[Unavailable] terminal` — `agen update`를 직접 실행. |
 

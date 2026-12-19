@@ -232,6 +232,17 @@
                 <option value="enabled">{{ i18n.text_enabled }}</option>
               </select>
             </div>
+            <div :if="computerSupported == true" class="card">
+              <div class="label">
+                <strong>{{ i18n.title_computer_use }}</strong>
+                <p>{{ i18n.hint_computer_use_prefix }}<a href="https://cua.ai/cua-driver" target="_blank" rel="noreferrer">CuaDriver</a>{{ i18n.hint_computer_use_suffix }}</p>
+              </div>
+              <span :if="computerBusy == true">{{ i18n.label_computer_use_busy }}</span>
+              <select :else id="security-computer-use" data-bind="computerUse" @change="system_select">
+                <option value="disabled">{{ i18n.text_disabled }}</option>
+                <option value="enabled">{{ i18n.text_enabled }}</option>
+              </select>
+            </div>
             <strong class="group">{{ i18n.text_other }}</strong>
             <div class="card">
               <div class="label">

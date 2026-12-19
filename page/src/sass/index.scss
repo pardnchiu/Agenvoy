@@ -49,6 +49,15 @@ body {
     visibility: hidden;
   }
 
+  section.editor > form {
+    opacity: 0;
+    transition: opacity 0.15s var(--ease);
+  }
+
+  &[data-loaded="1"] section.editor > form {
+    opacity: 1;
+  }
+
   @include left-tab.styles;
   @include right-content.styles;
   @include toast.styles;
