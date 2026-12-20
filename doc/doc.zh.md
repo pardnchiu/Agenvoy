@@ -1,6 +1,6 @@
-# Agenvoy - 技術文件
+# Agenvoy 本機 AI 助理設定指南：Ollama、工作排程與 MCP 伺服器
 
-最後更新：2026-12-12
+最後更新：2026-12-21
 
 > 返回 [README](./README.zh.md)
 

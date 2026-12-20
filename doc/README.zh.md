@@ -5,12 +5,12 @@
 </p>
 
 <p align="center">
-  <strong>你的私有本地 AI Agent —— 24 小時跑在你自己的電腦上</strong>
+  <strong>Agenvoy｜讓本機 AI 助理自動處理重複工作</strong>
 </p>
 
 <p align="center">
-  不是別人雲端上的虛擬機 —— Agenvoy 以 daemon 常駐在你的電腦，記憶、排程、工具與憑證都留在你自己的硬碟。<br>
-  一句話說出需求，它自動打造工具、在沙箱測試，並與 Claude Code、Codex 及任何 MCP agent 共享；這一切都來自單一 Go 執行檔。
+  Agenvoy 以單一 Go 執行檔常駐在你的電腦上，記憶、排程、工具與憑證都儲存在本機。<br>
+  用一句話描述任務，Agenvoy 就會建立工具並在沙箱中測試。你也可以透過內建的 MCP 伺服器，讓 Claude Code 和 Codex 使用這些工具。
 </p>
 
 <p align="center">
@@ -29,7 +29,7 @@
 </p>
 
 > [!NOTE]
-> 自 v1.6.4 起，WebUI 與 TUI 主要以 LLM 輔助生成。
+> 自 v1.6.4 起，WebUI 與 TUI 改為以 LLM 輔助生成，時間會全部投入到 harness 核心優化。
 
 ## 基準測試
 

@@ -1,6 +1,6 @@
-# Agenvoy - 문서
+# Agenvoy 설정 가이드: Ollama 연결, 작업 예약 및 MCP 서버 설정
 
-최종 업데이트: 2026-12-12
+최종 업데이트: 2026-12-21
 
 > [README](./README.ko.md)로 돌아가기
 

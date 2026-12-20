@@ -5,12 +5,12 @@
 </p>
 
 <p align="center">
-  <strong>Your private, local AI agent — running 24/7 on your own machine</strong>
+  <strong>Agenvoy — a local AI agent for workflow automation</strong>
 </p>
 
 <p align="center">
-  Not a VM in someone else's cloud — Agenvoy runs as a daemon on your computer and keeps memory, schedules, tools and credentials on your own disk.<br>
-  Say what you need in one sentence; it builds the tool, sandbox-tests it, and shares it with Claude Code, Codex and any MCP agent — all from a single Go binary.
+  Run Agenvoy around the clock as a single Go binary. It stores memory, schedules, tools and credentials on your machine.<br>
+  Describe a task and Agenvoy builds a tool, tests it in a sandbox and makes it available to Claude Code and Codex through its MCP server.
 </p>
 
 <p align="center">
@@ -29,7 +29,7 @@
 </p>
 
 > [!NOTE]
-> From v1.6.4 on, WebUI and TUI changes are made mainly with LLM assistance.
+> Since v1.6.4, the WebUI and TUI have been generated with LLM assistance so I can devote all my development time to optimizing the harness core.
 
 ## Benchmark
 
