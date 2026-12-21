@@ -1,6 +1,6 @@
-# Agenvoy - Documentation
+# Agenvoy setup guide: Ollama, task scheduling and MCP server configuration
 
-Last updated: 2026-12-12
+Last updated: 2026-12-21
 
 > Back to [README](../README.md)
 

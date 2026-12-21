@@ -1,6 +1,6 @@
-# Agenvoy - 架構
+# Agenvoy 系統架構：Go 語言實作的 AI Agent 執行引擎與 MCP 伺服器
 
-最後更新：2026-12-12
+最後更新：2026-12-21
 
 > 返回 [README](./README.zh.md)
 
