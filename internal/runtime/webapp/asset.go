@@ -15,6 +15,7 @@ import (
 	go_pkg_http "github.com/pardnchiu/go-pkg/http"
 	"github.com/pardnchiu/go-pkg/utils/msg"
 
+	"github.com/pardnchiu/agenvoy/configs"
 	"github.com/pardnchiu/agenvoy/internal/filesystem"
 	"github.com/pardnchiu/agenvoy/internal/runtime"
 	"github.com/pardnchiu/agenvoy/page"
@@ -48,7 +49,7 @@ func SyncAsset(ctx context.Context) error {
 
 	client := &http.Client{Timeout: 60 * time.Second}
 	for _, item := range list {
-		body, _, err := go_pkg_http.GET[string](ctx, client, item.URL, nil)
+		body, _, err := go_pkg_http.GET[string](ctx, client, item.URL, map[string]string{"User-Agent": configs.APP_NAME})
 		if err != nil {
 			return msg.Wrap(msg.Upstream, "download", item.Path, err)
 		}

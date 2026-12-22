@@ -3,6 +3,7 @@ package handler
 import (
 	"context"
 	"errors"
+	"net/http"
 	"net/url"
 	"strings"
 	"time"
@@ -86,7 +87,7 @@ func VoiceLive() gin.HandlerFunc {
 		}
 
 		ctx, cancel := context.WithTimeout(c.Request.Context(), voiceDialTimeout)
-		upstream, _, err := websocket.DefaultDialer.DialContext(ctx, voiceLiveEndpoint+"?key="+url.QueryEscape(key), nil)
+		upstream, _, err := websocket.DefaultDialer.DialContext(ctx, voiceLiveEndpoint+"?key="+url.QueryEscape(key), http.Header{"User-Agent": {configs.APP_NAME}})
 		cancel()
 		if err != nil {
 			voiceClose(client, websocket.CloseInternalServerErr, "live dial failed")

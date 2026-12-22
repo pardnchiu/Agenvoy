@@ -136,7 +136,7 @@ func Warm(ctx context.Context) {
 	}
 
 	client := &http.Client{Timeout: limitTimeout}
-	dic, status, err := go_pkg_http.GET[map[string]map[string]modelLimit](ctx, client, configs.ENDPOINT_LLM_WINDOW, nil)
+	dic, status, err := go_pkg_http.GET[map[string]map[string]modelLimit](ctx, client, configs.ENDPOINT_LLM_WINDOW, map[string]string{"User-Agent": configs.APP_NAME})
 	if err != nil || status != http.StatusOK || len(dic) == 0 {
 		if ctx.Err() != nil {
 			return

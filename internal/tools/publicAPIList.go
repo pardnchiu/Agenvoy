@@ -46,7 +46,7 @@ Picked one → fetch_page its docs url, then http_request; no fitting API → re
 			defer cancel()
 
 			fetch := func(query url.Values) (string, error) {
-				body, _, err := go_pkg_http.GET[string](ctx, http.DefaultClient, configs.ENDPOINT_PUBLIC_API_LIST+"?"+query.Encode(), nil)
+				body, _, err := go_pkg_http.GET[string](ctx, http.DefaultClient, configs.ENDPOINT_PUBLIC_API_LIST+"?"+query.Encode(), map[string]string{"User-Agent": configs.APP_NAME})
 				if err != nil {
 					if ctx.Err() == context.DeadlineExceeded {
 						return "", msg.Wrap(msg.Timeout, "go_pkg_http: GET", "read_public_apis", err)

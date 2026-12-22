@@ -100,7 +100,7 @@ func installCuaDriver(ctx context.Context) error {
 }
 
 func downloadVerified(ctx context.Context, url, want string) (string, error) {
-	body, _, err := go_pkg_http.GET[string](ctx, nil, url, nil)
+	body, _, err := go_pkg_http.GET[string](ctx, nil, url, map[string]string{"User-Agent": configs.APP_NAME})
 	if err != nil {
 		return "", msg.Wrap(msg.Unavailable, "go_pkg_http: GET", url, err)
 	}

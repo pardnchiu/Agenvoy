@@ -4,6 +4,8 @@ import (
 	"context"
 	"net/http"
 	"time"
+
+	"github.com/pardnchiu/agenvoy/configs"
 )
 
 type LinkCheck struct {
@@ -38,7 +40,7 @@ func resolveLink(ctx context.Context, link string) (string, int) {
 	if err != nil {
 		return link, 0
 	}
-	req.Header.Set("User-Agent", "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/122.0.0.0 Safari/537.36")
+	req.Header.Set("User-Agent", configs.APP_NAME)
 	resp, err := client.Do(req)
 	if err != nil {
 		return link, 0

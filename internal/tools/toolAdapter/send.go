@@ -19,6 +19,7 @@ import (
 
 	"github.com/pardnchiu/go-pkg/utils/msg"
 
+	"github.com/pardnchiu/agenvoy/configs"
 	"github.com/pardnchiu/agenvoy/internal/filesystem"
 	toolsfileboundary "github.com/pardnchiu/agenvoy/internal/tools/file/boundary"
 	"github.com/pardnchiu/agenvoy/internal/utils"
@@ -117,6 +118,7 @@ func sendHTTPRequest(ctx context.Context, sessionID, workDir, api, method string
 	}
 
 	req.Header.Set("Accept", "application/json")
+	req.Header.Set("User-Agent", configs.APP_NAME)
 
 	for k, v := range headers {
 		req.Header.Set(k, v)
