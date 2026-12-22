@@ -149,6 +149,13 @@ func Run(ctx context.Context, data ExecuteMeta, events chan<- agentstypes.Event,
 
 		model := strings.TrimSpace(data.Model)
 		if model == "" {
+			var reasoning string
+			model, reasoning = interactive.LoadPendingModel(sessionID, data.PendingTask)
+			if data.Reasoning == "" {
+				data.Reasoning = reasoning
+			}
+		}
+		if model == "" {
 			model, _ = sessionconfigbot.GetModel(sessionID)
 			if _, ok := agents.ModelSet().Registry[model]; !ok {
 				model = sessionconfigbot.DefaultModel

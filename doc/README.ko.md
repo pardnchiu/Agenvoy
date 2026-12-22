@@ -172,7 +172,7 @@ Meta Muse, OpenAI dots, Grok Bot은 모두 벤더가 운영하는 클라우드 V
 | :-- | :-- |
 | **데이터는 내 디스크에** | 세션, 메모리, 스케줄은 `~/.config/agenvoy` 아래 SQLite에 저장. Agenvoy 계정 없음, 호스팅된 사본 없음 |
 | **자격 증명은 내 keychain에** | API key와 OAuth token은 OS keychain에 보관되며 로컬 daemon만 사용; 도구 출력 속 비밀 값은 모델이나 로그가 보기 전에 마스킹 |
-| **기본적으로 샌드박스** | 명령은 macOS에서는 `sandbox-exec`, Linux에서는 `bwrap` 아래에서 실행되며, 해당 호출에 대해 승인하지 않는 한 네트워크 차단, `/config` → Command network로 완전히 막을 수도 있음; 관리 엔드포인트는 localhost에만 응답; LAN access는 `make build ENABLE_LAN=1` 바이너리에만 존재하며 `/config`에서 켜기 전까지 꺼져 있음 |
+| **기본적으로 샌드박스** | 명령은 macOS에서는 `sandbox-exec`, Linux에서는 `bwrap` 아래에서 실행되며, 해당 호출에 대해 승인하지 않는 한 네트워크 차단, `/config` → Command network로 완전히 막을 수도 있음; 관리 엔드포인트는 localhost에만 응답; LAN access는 `make app ENABLE_LAN=1` 바이너리에만 존재하며 `/config`에서 켜기 전까지 꺼져 있음 |
 | **모델은 직접 선택** | 신뢰하는 제공자를 사용하거나, Agenvoy를 Ollama 또는 LM Studio에 연결해 프롬프트가 내 컴퓨터를 떠나지 않도록 함 |
 
 ## 무엇을 할 수 있나

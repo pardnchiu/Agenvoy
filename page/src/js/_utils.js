@@ -155,6 +155,7 @@ async function loadFileInFrame(frame, path) {
     section.className = "md-render nanomd";
     section.dataset.mode = "light";
     section.innerHTML = MDParser.Parse(await response.text()).html();
+    frame.addEventListener("load", renderSubviewMarkdown, { once: true });
     frame.srcdoc = subviewDocument(section.outerHTML, true);
   } catch (err) {
     console.error("openFileInSubview", err);
@@ -172,10 +173,24 @@ function escapeSubviewText(text) {
 }
 
 function subviewDocument(body, markdown = false) {
-  const script = markdown
-    ? `<script src="/vendor/nanomd/parser.min.js"></script><script>MDParser.Init({ fileEndpoint: ${JSON.stringify(FILE_OPEN_ENDPOINT)}, parseHeading: false, enable: { mermaid: true, latex: true, chartjs: true, highlight: true } }).then(() => { if (window.Chart) { Chart.defaults.animation = false; } return MDParser.Refresh(document.body); }).catch((err) => console.error(err.message))</script>`
-    : "";
+  const script = markdown ? `<script src="/vendor/nanomd/parser.min.js"></script>` : "";
   return `<!doctype html><html><head><meta charset="utf-8"><base href="${location.origin}${location.pathname}"><link rel="stylesheet" href="public/index.css"></head><body class="subview">${body}${script}</body></html>`;
+}
+
+function renderSubviewMarkdown(event) {
+  const view = event.target.contentWindow;
+  view.MDParser.Init({
+    fileEndpoint: FILE_OPEN_ENDPOINT,
+    parseHeading: false,
+    enable: { mermaid: true, latex: true, chartjs: true, highlight: true },
+  })
+    .then(() => {
+      if (view.Chart) {
+        view.Chart.defaults.animation = false;
+      }
+      return view.MDParser.Refresh(view.document.body);
+    })
+    .catch((err) => console.error("renderSubviewMarkdown", err));
 }
 
 const parserReady = MDParser.Init({

@@ -54,7 +54,7 @@ have_tty() {
 }
 
 source_build_hint() {
-  printf '%s' "git clone https://github.com/${REPO}.git && cd Agenvoy && make build"
+  printf '%s' "git clone https://github.com/${REPO}.git && cd Agenvoy && make app"
 }
 
 # ---------------------------------------------------------------- 1. platform

@@ -244,6 +244,7 @@ func invalidateReadFileCache(alreadyCall map[string]string, writeArgsJSON, baseD
 		if !ok {
 			continue
 		}
+		rest, _, _ = strings.Cut(rest, commandDigestSep)
 		var r struct {
 			Files []struct {
 				Path string `json:"path"`
@@ -260,6 +261,27 @@ func invalidateReadFileCache(alreadyCall map[string]string, writeArgsJSON, baseD
 			}
 		}
 	}
+}
+
+func readFilesDigest(args, baseDir string) string {
+	var p struct {
+		Files []struct {
+			Path string `json:"path"`
+		} `json:"files"`
+	}
+	if json.Unmarshal([]byte(args), &p) != nil {
+		return ""
+	}
+	var sb strings.Builder
+	for _, f := range p.Files {
+		info, err := os.Stat(cachePath(baseDir, f.Path))
+		if err != nil {
+			sb.WriteString("-;")
+			continue
+		}
+		fmt.Fprintf(&sb, "%d:%d;", info.ModTime().UnixNano(), info.Size())
+	}
+	return sb.String()
 }
 
 func cachePath(baseDir, path string) string {
@@ -382,6 +404,9 @@ func toolCall(ctx context.Context, exec *tooltypes.Executor, hooks map[string]ag
 			if cmdDigest = commandFileDigest(toolArg, exec.WorkDir); cmdDigest != "" {
 				hash += commandDigestSep + cmdDigest
 			}
+		}
+		if toolName == "read_files" {
+			hash += commandDigestSep + readFilesDigest(toolArg, boundary.BaseDir(exec.WorkDir))
 		}
 
 		slots[i] = toolSlot{

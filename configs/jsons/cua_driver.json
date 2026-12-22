@@ -1,0 +1,26 @@
+{
+  "version": "0.84.0",
+  "url": "https://github.com/trycua/cua/releases/download/cua-driver-rs-v0.84.0/",
+  "assets": {
+    "darwin/arm64": {
+      "file": "cua-driver-rs-0.84.0-darwin-arm64-cli.tar.gz",
+      "sha256": "18a31f9f4e600f8cd7fe3625bd1da6a590f03bcd4731527b2a4cf07dcbe15065",
+      "target": "aarch64-apple-darwin"
+    },
+    "darwin/amd64": {
+      "file": "cua-driver-rs-0.84.0-darwin-x86_64-cli.tar.gz",
+      "sha256": "9d1eb5552efaa69903c61dfc3f83cd7f7e9fe6162ac155ff8e235df8d6a0fdc9",
+      "target": "x86_64-apple-darwin"
+    },
+    "linux/arm64": {
+      "file": "cua-driver-rs-0.84.0-linux-arm64-cli.tar.gz",
+      "sha256": "be65279d5c211c4f1a13b7f601997aae333312a22f03995aa1efad7985da8c96",
+      "target": "aarch64-unknown-linux-gnu"
+    },
+    "linux/amd64": {
+      "file": "cua-driver-rs-0.84.0-linux-x86_64-cli.tar.gz",
+      "sha256": "2d7f02c4b83ae2a08a5bcb3e0b899e665869585f68f14be174c7e24c72e16684",
+      "target": "x86_64-unknown-linux-gnu"
+    }
+  }
+}

@@ -440,6 +440,17 @@ func CreateExecPending(sessionID, taskHash, objective, messageID, model, reasoni
 	return taskHash
 }
 
+func LoadPendingModel(sessionID, taskHash string) (model, reasoning string) {
+	if taskHash == "" {
+		return "", ""
+	}
+	meta, err := readPending(filesystem.PendingMetaPath(sessionID, taskHash))
+	if err != nil || !modelAvailable(meta.Model) {
+		return "", ""
+	}
+	return meta.Model, meta.Reasoning
+}
+
 func LoadPendingAllowAll(sessionID, taskHash string) bool {
 	if taskHash == "" {
 		return false
