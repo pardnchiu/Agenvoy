@@ -6,6 +6,7 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"fmt"
+	"log/slog"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -122,7 +123,11 @@ func installCuaDriverApp(ctx context.Context, archive, tmp, stage, link string) 
 		return err
 	}
 	if err := runInstall(ctx, "ditto", app, CUA_DRIVER_APP); err != nil {
-		os.RemoveAll(CUA_DRIVER_APP)
+		if err := os.RemoveAll(CUA_DRIVER_APP); err != nil {
+			slog.Warn("[Internal] os: RemoveAll",
+				slog.String("path", CUA_DRIVER_APP),
+				slog.String("error", err.Error()))
+		}
 		return err
 	}
 	if err := runInstall(ctx, LSREGISTER, "-f", CUA_DRIVER_APP); err != nil {
@@ -170,7 +175,11 @@ func replaceLink(target, link string) error {
 		return msg.Wrap(msg.Internal, "os: Symlink", tmp, err)
 	}
 	if err := os.Rename(tmp, link); err != nil {
-		os.Remove(tmp)
+		if err := os.Remove(tmp); err != nil {
+			slog.Warn("[Internal] os: Remove",
+				slog.String("path", tmp),
+				slog.String("error", err.Error()))
+		}
 		return msg.Wrap(msg.Internal, "os: Rename", link, err)
 	}
 	return nil
