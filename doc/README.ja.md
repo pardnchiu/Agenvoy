@@ -172,7 +172,7 @@ Meta Muse、OpenAI dots、Grok Bot は、いずれもベンダーが運用する
 | :-- | :-- |
 | **データは自分のディスクに** | セッション、記憶、スケジュールは `~/.config/agenvoy` 配下の SQLite に保存。Agenvoy アカウントもホスト型のコピーもなし |
 | **認証情報はキーチェーンに** | API キーと OAuth トークンは OS のキーチェーンに保管され、ローカルの daemon だけが使用。ツール出力内のシークレットはモデルやログに渡る前にマスク |
-| **デフォルトでサンドボックス化** | コマンドは macOS では `sandbox-exec`、Linux では `bwrap` の下で実行され、その呼び出しで承認しない限りネットワークはオフ。`/config` → Command network で完全にブロックすることも可能。管理用エンドポイントは localhost にのみ応答。LAN アクセスは `make build ENABLE_LAN=1` でビルドしたバイナリにのみ存在し、`/config` で有効にするまでオフのまま |
+| **デフォルトでサンドボックス化** | コマンドは macOS では `sandbox-exec`、Linux では `bwrap` の下で実行され、その呼び出しで承認しない限りネットワークはオフ。`/config` → Command network で完全にブロックすることも可能。管理用エンドポイントは localhost にのみ応答。LAN アクセスは `make app ENABLE_LAN=1` でビルドしたバイナリにのみ存在し、`/config` で有効にするまでオフのまま |
 | **モデルは自由に選択** | 信頼できるプロバイダーを使うか、Agenvoy を Ollama や LM Studio に向ければプロンプトがマシンの外に出ることはない |
 
 ## できること
