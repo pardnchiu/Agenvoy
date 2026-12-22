@@ -75,7 +75,7 @@ Saving the finished page → write_result; fetching any other web page → fetch
 func listHTMLTemplate(ctx context.Context) (string, error) {
 	body, _, err := go_pkg_http.GET[struct {
 		Templates []htmlTemplate `json:"templates"`
-	}](ctx, http.DefaultClient, configs.ENDPOINT_HTML_TEMPLATE+"/list", nil)
+	}](ctx, http.DefaultClient, configs.ENDPOINT_HTML_TEMPLATE+"/list", map[string]string{"User-Agent": configs.APP_NAME})
 	if err != nil {
 		return "", msg.Wrap(msg.Upstream, "go_pkg_http: GET", "", err)
 	}
@@ -91,7 +91,7 @@ func listHTMLTemplate(ctx context.Context) (string, error) {
 }
 
 func readHTMLTemplate(ctx context.Context, name string) (string, error) {
-	body, _, err := go_pkg_http.GET[string](ctx, http.DefaultClient, configs.ENDPOINT_HTML_TEMPLATE+"/view/"+url.PathEscape(name), nil)
+	body, _, err := go_pkg_http.GET[string](ctx, http.DefaultClient, configs.ENDPOINT_HTML_TEMPLATE+"/view/"+url.PathEscape(name), map[string]string{"User-Agent": configs.APP_NAME})
 	if err != nil {
 		return "", msg.New(msg.Upstream, "go_pkg_http: GET", "%s: %w; call mode=list for valid names", name, err)
 	}

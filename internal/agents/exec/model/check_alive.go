@@ -9,6 +9,7 @@ import (
 	go_pkg_keychain "github.com/pardnchiu/go-pkg/filesystem/keychain"
 	go_pkg_http "github.com/pardnchiu/go-pkg/http"
 
+	"github.com/pardnchiu/agenvoy/configs"
 	agentkeychain "github.com/pardnchiu/agenvoy/internal/agents/keychain"
 	"github.com/pardnchiu/agenvoy/internal/agents/probe"
 	agenttypes "github.com/pardnchiu/agenvoy/internal/agents/types"
@@ -38,9 +39,9 @@ func CheckAlive(ctx context.Context, agent agenttypes.Agent, timeout time.Durati
 	healthCtx, cancel := context.WithTimeout(ctx, timeout)
 	defer cancel()
 
-	var headers map[string]string
+	headers := map[string]string{"User-Agent": configs.APP_NAME}
 	if apiKey != "" {
-		headers = map[string]string{"Authorization": "Bearer " + apiKey}
+		headers["Authorization"] = "Bearer " + apiKey
 	}
 	client := &http.Client{Timeout: timeout}
 	_, status, err := go_pkg_http.GET[string](healthCtx, client, url, headers)

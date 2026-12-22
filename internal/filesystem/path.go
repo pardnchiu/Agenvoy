@@ -10,10 +10,13 @@ import (
 	"sync"
 	"time"
 
+	go_llm_router "github.com/pardnchiu/go-llm-router/core"
 	go_pkg_filesystem "github.com/pardnchiu/go-pkg/filesystem"
 	"github.com/pardnchiu/go-pkg/filesystem/keychain"
 	go_pkg_filesystem_reader "github.com/pardnchiu/go-pkg/filesystem/reader"
 	"github.com/pardnchiu/go-pkg/utils/msg"
+
+	"github.com/pardnchiu/agenvoy/configs"
 )
 
 var (
@@ -122,6 +125,7 @@ func Init() error {
 	}
 
 	keychain.Init(projectName, AgenvoyDir)
+	go_llm_router.SetApp(configs.APP_NAME, configs.APP_URL)
 
 	return nil
 }

@@ -13,6 +13,7 @@ import (
 	go_pkg_http "github.com/pardnchiu/go-pkg/http"
 	"github.com/pardnchiu/go-pkg/utils/msg"
 
+	"github.com/pardnchiu/agenvoy/configs"
 	"github.com/pardnchiu/agenvoy/internal/utils"
 )
 
@@ -52,7 +53,7 @@ func handler(ctx context.Context, keyword, timeRange, ceid, geo, lang string) (s
 
 func fetch(ctx context.Context, reqPath string) (string, error) {
 	data, status, err := go_pkg_http.GET[data](ctx, nil, reqPath, map[string]string{
-		"User-Agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/122.0.0.0 Safari/537.36",
+		"User-Agent": configs.APP_NAME,
 		"Accept":     "application/xml",
 	})
 	if err != nil {

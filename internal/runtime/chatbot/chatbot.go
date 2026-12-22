@@ -3,6 +3,7 @@ package chatbot
 import (
 	"context"
 	"html"
+	"net/http"
 	"strconv"
 	"strings"
 	"time"
@@ -65,7 +66,8 @@ func SendAdminCode(ctx context.Context, ch Channel, targetID, text string) error
 		if err != nil {
 			return msg.New(msg.Invalid, "chatID", "parse %q: %w", targetID, err)
 		}
-		client, err := go_bot_telegram.New(token)
+		client, err := go_bot_telegram.New(token,
+			go_bot_telegram.WithHTTPClient(go_llm_router.WithUserAgent(&http.Client{Timeout: time.Minute})))
 		if err != nil {
 			return msg.Wrap(msg.Upstream, "go_bot_telegram: New", "", err)
 		}

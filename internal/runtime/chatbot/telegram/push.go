@@ -5,11 +5,14 @@ import (
 	"fmt"
 	"html"
 	"log/slog"
+	"net/http"
 	"regexp"
 	"strconv"
 	"strings"
+	"time"
 
 	go_bot_telegram "github.com/pardnchiu/go-bot/core/telegram"
+	go_llm_router "github.com/pardnchiu/go-llm-router/core"
 	"github.com/pardnchiu/go-pkg/filesystem/keychain"
 
 	"github.com/pardnchiu/agenvoy/internal/agents/exec"
@@ -58,7 +61,8 @@ func PushTelegramResult(ctx context.Context, payload exec.PushPayload) {
 			slog.String("key", Key))
 		return
 	}
-	client, err := go_bot_telegram.New(token)
+	client, err := go_bot_telegram.New(token,
+		go_bot_telegram.WithHTTPClient(go_llm_router.WithUserAgent(&http.Client{Timeout: time.Minute})))
 	if err != nil {
 		slog.Warn("go_bot_telegram.New",
 			slog.String("session", id),

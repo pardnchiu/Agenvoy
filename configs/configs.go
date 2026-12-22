@@ -11,6 +11,7 @@ import (
 const (
 	// * App
 	APP_NAME              = "Agenvoy"
+	APP_URL               = "https://agenvoy.com"
 	TIME_LAYOUT           = "2006-01-02 15:04:05"
 	REASONING_AUTO        = "auto"
 	BAN_TAG               = "[KARAPPO]"

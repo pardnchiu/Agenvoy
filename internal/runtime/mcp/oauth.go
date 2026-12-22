@@ -207,6 +207,7 @@ func (h *oauthHandler) TokenSource(ctx context.Context) (oauth2.TokenSource, err
 	if !ok {
 		return nil, nil
 	}
+	ctx = context.WithValue(ctx, oauth2.HTTPClient, &http.Client{Transport: &headerRoundTripper{base: http.DefaultTransport}})
 	h.src = &persistTokenSource{
 		name: h.name,
 		rec:  rec,
@@ -342,7 +343,7 @@ func Login(ctx context.Context, name string, onURL func(string)) error {
 	pendingLogin.Store(name, result)
 	defer pendingLogin.Delete(name)
 
-	recorder := &loginRecorder{base: http.DefaultTransport}
+	recorder := &loginRecorder{base: &headerRoundTripper{base: http.DefaultTransport}}
 	handlerCfg := &mcp_auth.AuthorizationCodeHandlerConfig{
 		RedirectURL:           callback.redirectURL,
 		AcceptUnadvertisedIss: true,

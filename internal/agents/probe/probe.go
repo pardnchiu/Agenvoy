@@ -125,9 +125,9 @@ func CompatModels(ctx context.Context, baseURL, apiKey string) ([]string, error)
 		return nil, msg.New(msg.Invalid, "compat base url", "not configured")
 	}
 
-	var headers map[string]string
+	headers := map[string]string{"User-Agent": configs.APP_NAME}
 	if apiKey != "" {
-		headers = map[string]string{"Authorization": "Bearer " + apiKey}
+		headers["Authorization"] = "Bearer " + apiKey
 	}
 
 	client := &http.Client{Timeout: 10 * time.Second}

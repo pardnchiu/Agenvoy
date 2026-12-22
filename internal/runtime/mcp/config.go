@@ -20,6 +20,7 @@ import (
 
 	"github.com/pardnchiu/agenvoy/configs"
 	"github.com/pardnchiu/agenvoy/internal/filesystem"
+	"github.com/pardnchiu/agenvoy/internal/runtime"
 )
 
 type ServerConfig struct {
@@ -167,6 +168,7 @@ type headerRoundTripper struct {
 
 func (r *headerRoundTripper) RoundTrip(req *http.Request) (*http.Response, error) {
 	req = req.Clone(req.Context())
+	req.Header.Set("User-Agent", configs.APP_NAME+"/"+strings.TrimPrefix(runtime.CurrentVersion, "v"))
 	for key, value := range r.headers {
 		req.Header.Set(key, value)
 	}
@@ -180,11 +182,7 @@ func headerClient(headers map[string]string) *http.Client {
 	}
 	transport.ResponseHeaderTimeout = configs.DEFAULT_TOOL_TIMEOUT
 
-	var roundTripper http.RoundTripper = transport
-	if len(headers) > 0 {
-		roundTripper = &headerRoundTripper{base: transport, headers: headers}
-	}
-	return &http.Client{Transport: &jsonrpcStatusRoundTripper{base: roundTripper}}
+	return &http.Client{Transport: &jsonrpcStatusRoundTripper{base: &headerRoundTripper{base: transport, headers: headers}}}
 }
 
 type jsonrpcStatusRoundTripper struct {

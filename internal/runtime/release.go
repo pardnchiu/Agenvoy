@@ -7,6 +7,8 @@ import (
 	"time"
 
 	"github.com/pardnchiu/go-pkg/utils/msg"
+
+	"github.com/pardnchiu/agenvoy/configs"
 )
 
 const LATEST_RELEASE_URL = "https://github.com/pardnchiu/Agenvoy/releases/latest/download/x"
@@ -23,6 +25,7 @@ func LatestRelease(ctx context.Context) (string, error) {
 	if err != nil {
 		return "", msg.Wrap(msg.Internal, "http: NewRequestWithContext", "", err)
 	}
+	req.Header.Set("User-Agent", configs.APP_NAME)
 	resp, err := releaseClient.Do(req)
 	if err != nil {
 		return "", msg.Wrap(msg.Unavailable, "resolve latest release", "", err)
