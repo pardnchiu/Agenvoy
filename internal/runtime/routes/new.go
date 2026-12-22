@@ -37,6 +37,7 @@ func New() *gin.Engine {
 
 	r := gin.New()
 	r.Use(gin.Recovery())
+	r.Use(securityHeaders())
 	r.Use(hostOnly())
 	r.Use(cors())
 
@@ -193,6 +194,14 @@ func isLocalName(name string) bool {
 		return true
 	}
 	return inLAN(net.ParseIP(name))
+}
+
+func securityHeaders() gin.HandlerFunc {
+	return func(c *gin.Context) {
+		c.Header("Content-Security-Policy", "script-src 'self' blob: https://cdn.jsdelivr.net; frame-ancestors 'self'")
+		c.Header("X-Content-Type-Options", "nosniff")
+		c.Next()
+	}
 }
 
 func hostOnly() gin.HandlerFunc {

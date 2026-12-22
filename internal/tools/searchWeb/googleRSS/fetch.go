@@ -2,9 +2,9 @@ package googleRSS
 
 import (
 	"context"
+	"crypto/sha256"
 	"encoding/json"
 	"fmt"
-	"hash/fnv"
 	"io"
 	"net/http"
 	"net/url"
@@ -83,7 +83,7 @@ func fetch(ctx context.Context, reqPath string) (string, error) {
 }
 
 func deduplicate(items []item) []item {
-	done := make(map[uint64]bool)
+	done := make(map[[sha256.Size]byte]bool)
 	newItems := make([]item, 0, len(items))
 
 	for _, item := range items {
@@ -98,12 +98,12 @@ func deduplicate(items []item) []item {
 	return newItems
 }
 
-func hash(parts ...string) uint64 {
-	h := fnv.New64a()
+func hash(parts ...string) [sha256.Size]byte {
+	h := sha256.New()
 	for _, p := range parts {
 		_, _ = io.WriteString(h, p)
 	}
-	return h.Sum64()
+	return [sha256.Size]byte(h.Sum(nil))
 }
 
 func resolveLinks(ctx context.Context, items []item) []item {

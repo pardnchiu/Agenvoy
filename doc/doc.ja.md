@@ -1,6 +1,6 @@
-# Agenvoy - ドキュメント
+# Agenvoy の設定方法：Ollama でのローカルLLMの利用、タスクの予約、MCPサーバーの設定
 
-最終更新：2026-12-12
+最終更新：2026-12-21
 
 > [README](./README.ja.md) に戻る
 
@@ -66,18 +66,16 @@ go build -tags fts5 -ldflags "-X github.com/pardnchiu/agenvoy/internal/runtime.C
 ### Makefile を使う
 
 ```bash
-make build
-agen
+make app
 ```
 
-`make build` はバイナリを `~/.local/bin/agen` にインストールし（`sudo` は不要です）、同梱 skill を更新して `~/.config/agenvoy/skills/.system` を `extensions/skills` の内容で置き換えます。script tool には同梱版がなく、`~/.config/agenvoy/tools` からのみ読み込まれ、作業ディレクトリからは読み込まれません。
+`make app` は実行中のデーモンを停止し、バイナリを `~/.local/bin/agen` にインストールしたうえで（`sudo` は不要です）、デーモンを起動して TUI を開きます。同時に同梱 skill を更新し、`~/.config/agenvoy/skills/.system` を `extensions/skills` の内容で置き換えます。script tool には同梱版がなく、`~/.config/agenvoy/tools` からのみ読み込まれ、作業ディレクトリからは読み込まれません。
 
 | ターゲット                              | 内容                                                                                                      |
 | --------------------------------------- | --------------------------------------------------------------------------------------------------------- |
-| `make build`                            | ビルド（`HEAD` がちょうどタグ上にあればそのタグ、そうでなければ `(dev)` をバージョンとする）、`~/.local/bin/agen` へのインストール、同梱 skill の更新 |
-| `make build ENABLE_LAN=1`               | `make build` と同じだが、LAN アクセスを組み込む（build tag `lan`）。デフォルトのビルドでは API を LAN に公開できない |
-| `make app`                              | `stop` → `build` → TUI を起動                                                                             |
-| `make dev`                              | `stop` → `build` → `page/` をディスクから配信（`AGENVOY_PAGE_DIR`）して TUI を起動。フロントエンドの編集に再ビルド不要 |
+| `make app`                              | デーモンを停止 → ビルド（`HEAD` がちょうどタグ上にあればそのタグ、そうでなければ `(dev)` をバージョンとする）→ `~/.local/bin/agen` へのインストールと同梱 skill の更新 → デーモンと TUI を起動 |
+| `make app ENABLE_LAN=1`                 | `make app` と同じだが、LAN アクセスを組み込む（build tag `lan`）。デフォルトのビルドでは API を LAN に公開できない |
+| `make dev`                              | `make app` と同じだが、`page/` をディスクから配信する（`AGENVOY_PAGE_DIR`）ため、フロントエンドの編集に再ビルド不要 |
 | `make stop`                             | デーモンを停止                                                                                            |
 | `make update`                           | バイナリに埋め込まれたアップデータースクリプトを実行                                                      |
 | `make test`                             | `go test -v -count=1 ./...`                                                                               |
@@ -145,7 +143,7 @@ Agenvoy は現在 Telegram と Discord に対応しています。どちらの�
 | `read_only_command`                 |      `[]` | 組み込みの読み取り専用許可リストに追加するコマンド。`bin`、`bin subcommand`、`bin subcommand subcommand` として照合（長いものから）。`run_command` は確認なしで実行する |
 | `command_network_disabled`          |   `false` | `true` にすると、`run_command`（フォアグラウンドまたは `background: true`）の `network: true` を確認前に拒否し、モデルには `network: false` のみで再試行するよう伝える。サンドボックス内の `network: false` 呼び出しが失敗した場合、または出力がネットワークエラーと判定された場合（`configs/jsons/network_error.json`）は、原因がネットワークなら `network: true` は拒否され、ユーザーが Command network を有効にする必要があるとモデルに返す。`/config` → **Command network** |
 | `hook_network_disabled`             |   `false` | `true` にするとネットワークを拒否してフックを実行する。ネットワークエラーで失敗したフックは `/config` → **Hook network** を案内する |
-| `lan_access_enabled`                |   `false` | `true` にすると、すべてのプライベートまたは IPv4 リンクローカルのインターフェースアドレスのポート `17989` でも API を提供する。`make build ENABLE_LAN=1` でビルドしたバイナリのみが読み取る。[HTTP API リファレンス](#http-api-リファレンス) を参照。`/config` → **LAN access** |
+| `lan_access_enabled`                |   `false` | `true` にすると、すべてのプライベートまたは IPv4 リンクローカルのインターフェースアドレスのポート `17989` でも API を提供する。`make app ENABLE_LAN=1` でビルドしたバイナリのみが読み取る。[HTTP API リファレンス](#http-api-リファレンス) を参照。`/config` → **LAN access** |
 
 `reply_lang` には `auto`、`configs/jsons/reply_lang.json` に列挙されたコード（`en`、`zh-TW`、`zh-HK`、`zh-CN`、`ja`、`ko`、`es`、`fr`、`de`、`pt`、`it`、`ru`、`vi`、`th`、`id`、`ar`）、またはその他の任意の言語名を指定でき、言語名は書かれたとおりにモデルへ渡されます。`zh-TW` と `zh-HK` は別物です。台湾と香港の繁体字中国語は語彙と言い回しが異なります。この設定はエージェントの system prompt、生成されるフォローアップの提案、セッションの要約に適用されます。Web UI の言語もこれで決まります（`GET /v1/i18n` を参照）。**Config › System** から設定すると、実行中のデーモンに即座に適用されます。デーモンは `config.json` も監視しているため、手で編集した場合も保存した時点で適用されます。
 
@@ -394,7 +392,7 @@ agen
 | `/skill`                   | 3 つのタブ。`permission`：Enter で選択中の skill を `trust` / `ask` で切り替え（[信頼レベル](#権限モード)を参照）、`o` で選択中の skill のフォルダを開き、`d` で user ソースの skill を削除。`system`：公式 skill を複数選択（Space で即時反映）。チェックすると `github.com/agenvoy/skill-<name>` を `~/.config/agenvoy/skills/.system_design/<name>` に clone し、チェックを外すと削除する。`source`：読み込む外部 skill のソース（`claude`、`codex`、`copilot`、`opencode`、`agents`、つまり `~/.<source>/skills`、Space で即時反映）を複数選択。チェックのないものはスキップ |
 | `/role`                    | ロール（タイトル + 説明）の一覧、追加、編集、削除（`d`）                                                                                                                                                                                                                                                                                                               |
 | `/channel`                 | `telegram` と `discord` の 2 つのタブ：有効化（token は保存前に検証）または無効化。`d` で認可済みのチャットを取り消す                                                                                                                                                                                                                                                     |
-| `/config`                  | 検索可能な設定一覧。`enter` で選択中の項目を変更：ログイン時の起動（macOS では launchd エージェント、Linux では systemd ユーザーユニット）、応答 / WebUI の言語（`auto` はメッセージごとに従い、Web UI ではブラウザの言語に従う）、output dir（生成したファイルの保存先。空欄で `~/Downloads`）、channel admin（新しいチャットの検証コードを受け取る認可済みチャット。空欄ならログのみ）、official guide（公式モデルガイドを注入するかどうか）、command network（`command_network_disabled`）、hook network（`hook_network_disabled`）、computer use（CuaDriver をインストールして接続。WSL では表示されない）、LAN access（`lan_access_enabled`。`make build ENABLE_LAN=1` のバイナリでのみ表示され、オンにするとまず確認を求める）                                                                                                                  |
+| `/config`                  | 検索可能な設定一覧。`enter` で選択中の項目を変更：ログイン時の起動（macOS では launchd エージェント、Linux では systemd ユーザーユニット）、応答 / WebUI の言語（`auto` はメッセージごとに従い、Web UI ではブラウザの言語に従う）、output dir（生成したファイルの保存先。空欄で `~/Downloads`）、channel admin（新しいチャットの検証コードを受け取る認可済みチャット。空欄ならログのみ）、official guide（公式モデルガイドを注入するかどうか）、command network（`command_network_disabled`）、hook network（`hook_network_disabled`）、computer use（CuaDriver をインストールして接続。WSL では表示されない）、LAN access（`lan_access_enabled`。`make app ENABLE_LAN=1` のバイナリでのみ表示され、オンにするとまず確認を求める）                                                                                                                  |
 | `/schedule`                | 定期（cron）と単発（task）のエントリを 1 つの一覧で表示。`enter` で今すぐ実行、`d` で削除。追加や編集はエージェントに依頼する                                                                                                                                                                                                                                              |
 | `/pending`                 | 中断されたタスク（`ask_user`、エラー回復）の一覧と再開。`d` で確認後に破棄                                                                                                                                                                                                                                                                                                |
 | `/background`              | 実行中のバックグラウンドタスクのログ出力をライブ表示                                                                                                                                                                                                                                                                                                                      |
@@ -500,7 +498,7 @@ printf '%s\n' \
 
 デーモンは loopback（`127.0.0.1` と `[::1]`）にバインドし、ヘッダー読み取りのタイムアウトは 10 秒です。すべてのルートはまず `Host` を確認します。通過するのは `localhost`、`127.0.0.1`、`::1`（ポートは任意）だけで、それ以外は 403 になるため、DNS リバインディングを使うページが自分のドメイン経由で API に到達することはできません。**local** と記したエンドポイントは、さらにリクエストが `127.0.0.1`/`::1` から発信されていることを要求します（`localhostOnly()` ガード）。これらは認証情報、設定ファイル、プロセスのライフサイクルを管理するもので、リモートクライアントではなく同じマシン上のダッシュボード向けです。loopback 以外の `Origin` ヘッダーを持つ `POST`、`PUT`、`PATCH`、`DELETE` は 403 で拒否され、`/v1/send` は `Content-Type: application/json` のみを受け付けます（それ以外は 415）。そのため、Web ページがフォームや `text/plain` のリクエストで実行をトリガーすることはできません。
 
-LAN アクセスは `make build ENABLE_LAN=1`（build tag `lan`）でビルドしたバイナリにのみ組み込まれます。デフォルトのビルドは LAN で待ち受けることがなく、TUI と Web UI で設定を表示せず、`POST /v1/config/security` の `lan_access` には 403 を返します。LAN ビルドで `lan_access_enabled` をオンにすると（`/config` → **LAN access**、デフォルトはオフ。デーモンは再起動なしで変更を適用します）、デーモンは各プライベートまたは IPv4 リンクローカルのインターフェースアドレスのポート `17989` でも待ち受け、`Host`、`Origin`、**local** ガードもそれらのインターフェースのサブネット内の IP リテラル（ドメイン名は不可）を受け付けます。そのネットワーク上のどのデバイスも、**local** エンドポイントを含む API をパスワードなしで使えるようになるため、オンにするのは短時間の利用時だけにしてください。制限付きの確認（`password`）の承認は、引き続きこのマシンからのみ受け付けます。
+LAN アクセスは `make app ENABLE_LAN=1`（build tag `lan`）でビルドしたバイナリにのみ組み込まれます。デフォルトのビルドは LAN で待ち受けることがなく、TUI と Web UI で設定を表示せず、`POST /v1/config/security` の `lan_access` には 403 を返します。LAN ビルドで `lan_access_enabled` をオンにすると（`/config` → **LAN access**、デフォルトはオフ。デーモンは再起動なしで変更を適用します）、デーモンは各プライベートまたは IPv4 リンクローカルのインターフェースアドレスのポート `17989` でも待ち受け、`Host`、`Origin`、**local** ガードもそれらのインターフェースのサブネット内の IP リテラル（ドメイン名は不可）を受け付けます。そのネットワーク上のどのデバイスも、**local** エンドポイントを含む API をパスワードなしで使えるようになるため、オンにするのは短時間の利用時だけにしてください。制限付きの確認（`password`）の承認は、引き続きこのマシンからのみ受け付けます。
 
 **エージェント実行**
 

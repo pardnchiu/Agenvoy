@@ -1,16 +1,16 @@
-.PHONY: help build app dev stop update test
+.PHONY: help _build app dev stop update test
 
 help:
 	@echo "How to use:"
-	@echo "  make build              Build binary and install to ~/.local/bin/agen"
-	@echo "  make build ENABLE_LAN=1 Same, with LAN access compiled in (off by default, unauthenticated API on the LAN)"
-	@echo "  make app                Attach TUI; spawn server daemon (HTTP + Discord + Telegram) if not running"
+	@echo "  make app                Stop the daemon, build and install to ~/.local/bin/agen, then start the daemon (HTTP + Discord + Telegram + LINE) and attach TUI"
+	@echo "  make app ENABLE_LAN=1   Same, with LAN access compiled in (off by default, unauthenticated API on the LAN)"
 	@echo "  make dev                Same as app, but serves page/ from disk so index.html/public edits need no rebuild"
 	@echo "  make stop               Stop the running server daemon"
 	@echo "  make update             Update agen to the latest release (always overwrite)"
 	@echo "  make test               Run all unit tests"
 
-build:
+_build:
+	@$(MAKE) stop
 	@git fetch --tags --force 2>/dev/null || true
 	@ver=$$(git describe --tags --exact-match 2>/dev/null || echo '(dev)'); \
 	secret=$${MCP_GITHUB_CLIENT_SECRET:-$$([ -f .env ] && sed -n 's/^MCP_GITHUB_CLIENT_SECRET=//p' .env | tail -1)}; \
@@ -21,13 +21,11 @@ build:
 	@find "$$HOME/.config/agenvoy/skills/.system" -name __pycache__ -prune -exec rm -rf {} + 2>/dev/null || true
 
 app:
-	@$(MAKE) stop
-	@$(MAKE) build
+	@$(MAKE) _build
 	@"$$HOME/.local/bin/agen"
 
 dev:
-	@$(MAKE) stop
-	@$(MAKE) build
+	@$(MAKE) _build
 	@AGENVOY_PAGE_DIR=$(CURDIR)/page "$$HOME/.local/bin/agen"
 
 stop:

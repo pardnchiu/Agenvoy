@@ -363,7 +363,7 @@ func setSecurity(c *gin.Context) {
 		dic["hook_network_disabled"] = !*body.HookNetwork
 	}
 	if body.LANAccess != nil && !configs.LAN_ENABLED {
-		c.JSON(http.StatusForbidden, gin.H{"error": "[Denied] lan_access: this build has no LAN access; rebuild with make build ENABLE_LAN=1"})
+		c.JSON(http.StatusForbidden, gin.H{"error": "[Denied] lan_access: this build has no LAN access; rebuild with make app ENABLE_LAN=1"})
 		return
 	}
 	if body.LANAccess != nil {

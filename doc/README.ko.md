@@ -5,12 +5,12 @@
 </p>
 
 <p align="center">
-  <strong>나만의 프라이빗 로컬 AI 에이전트 — 내 컴퓨터에서 24시간 실행</strong>
+  <strong>Agenvoy | 반복 작업을 자동화하는 로컬 AI 에이전트</strong>
 </p>
 
 <p align="center">
-  남의 클라우드에 있는 VM이 아닙니다 — Agenvoy는 내 컴퓨터에서 daemon으로 실행되며, 메모리, 스케줄, 도구, 자격 증명을 내 디스크에 보관합니다.<br>
-  필요한 것을 한 문장으로 말하면 도구를 만들고, 샌드박스에서 테스트한 뒤, Claude Code, Codex 및 모든 MCP 에이전트와 공유합니다 — 이 모든 것이 단일 Go 바이너리 하나로 이루어집니다.
+  Agenvoy는 단일 Go 실행 파일로 내 컴퓨터에서 상시 실행됩니다. 메모리, 일정, 도구, 인증 정보는 내 컴퓨터에 저장됩니다.<br>
+  작업을 설명하면 Agenvoy가 도구를 만들고 샌드박스에서 테스트합니다. 내장 MCP 서버를 통해 Claude Code와 Codex에서도 이 도구를 사용할 수 있습니다.
 </p>
 
 <p align="center">
@@ -29,7 +29,7 @@
 </p>
 
 > [!NOTE]
-> v1.6.4부터 WebUI와 TUI는 주로 LLM의 도움으로 생성됩니다.
+> v1.6.4부터 WebUI와 TUI를 LLM의 도움으로 생성하는 방식으로 전환하고, 개발 시간은 모두 harness 코어 최적화에 투입합니다.
 
 ## 벤치마크
 
@@ -172,7 +172,7 @@ Meta Muse, OpenAI dots, Grok Bot은 모두 벤더가 운영하는 클라우드 V
 | :-- | :-- |
 | **데이터는 내 디스크에** | 세션, 메모리, 스케줄은 `~/.config/agenvoy` 아래 SQLite에 저장. Agenvoy 계정 없음, 호스팅된 사본 없음 |
 | **자격 증명은 내 keychain에** | API key와 OAuth token은 OS keychain에 보관되며 로컬 daemon만 사용; 도구 출력 속 비밀 값은 모델이나 로그가 보기 전에 마스킹 |
-| **기본적으로 샌드박스** | 명령은 macOS에서는 `sandbox-exec`, Linux에서는 `bwrap` 아래에서 실행되며, 해당 호출에 대해 승인하지 않는 한 네트워크 차단, `/config` → Command network로 완전히 막을 수도 있음; 관리 엔드포인트는 localhost에만 응답; LAN access는 `make build ENABLE_LAN=1` 바이너리에만 존재하며 `/config`에서 켜기 전까지 꺼져 있음 |
+| **기본적으로 샌드박스** | 명령은 macOS에서는 `sandbox-exec`, Linux에서는 `bwrap` 아래에서 실행되며, 해당 호출에 대해 승인하지 않는 한 네트워크 차단, `/config` → Command network로 완전히 막을 수도 있음; 관리 엔드포인트는 localhost에만 응답; LAN access는 `make app ENABLE_LAN=1` 바이너리에만 존재하며 `/config`에서 켜기 전까지 꺼져 있음 |
 | **모델은 직접 선택** | 신뢰하는 제공자를 사용하거나, Agenvoy를 Ollama 또는 LM Studio에 연결해 프롬프트가 내 컴퓨터를 떠나지 않도록 함 |
 
 ## 무엇을 할 수 있나

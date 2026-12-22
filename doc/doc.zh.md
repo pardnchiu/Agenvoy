@@ -1,6 +1,6 @@
-# Agenvoy - 技術文件
+# Agenvoy 本機 AI 助理設定指南：Ollama、工作排程與 MCP 伺服器
 
-最後更新：2026-12-12
+最後更新：2026-12-21
 
 > 返回 [README](./README.zh.md)
 
@@ -66,18 +66,16 @@ go build -tags fts5 -ldflags "-X github.com/pardnchiu/agenvoy/internal/runtime.C
 ### 使用 Makefile
 
 ```bash
-make build
-agen
+make app
 ```
 
-`make build` 會將二進位檔安裝至 `~/.local/bin/agen`（不需要 `sudo`），並以 `extensions/skills` 的內容重建 `~/.config/agenvoy/skills/.system`。script 工具沒有內建副本，只從 `~/.config/agenvoy/tools` 載入，不讀工作目錄。
+`make app` 會先停止執行中的 daemon，將二進位檔安裝至 `~/.local/bin/agen`（不需要 `sudo`），再啟動 daemon 並開啟 TUI；同時以 `extensions/skills` 的內容重建 `~/.config/agenvoy/skills/.system`。script 工具沒有內建副本，只從 `~/.config/agenvoy/tools` 載入，不讀工作目錄。
 
 | Target                                  | 作用                                                                          |
 | --------------------------------------- | ----------------------------------------------------------------------------- |
-| `make build`                            | 建置（`HEAD` 剛好落在 tag 上時以該 tag 為版本，否則為 `(dev)`）、安裝到 `~/.local/bin/agen`、更新內建 skill |
-| `make build ENABLE_LAN=1`               | 同 `make build`，另編進 LAN access（build tag `lan`）；預設 build 無法對區網開放 API |
-| `make app`                              | `stop` → `build` → 啟動 TUI                                                   |
-| `make dev`                              | `stop` → `build` → 啟動 TUI，`page/` 直接讀磁碟（`AGENVOY_PAGE_DIR`），前端改動免重建 |
+| `make app`                              | 停止 daemon → 建置（`HEAD` 剛好落在 tag 上時以該 tag 為版本，否則為 `(dev)`）→ 安裝到 `~/.local/bin/agen` 並更新內建 skill → 啟動 daemon 與 TUI |
+| `make app ENABLE_LAN=1`                 | 同 `make app`，另編進 LAN access（build tag `lan`）；預設 build 無法對區網開放 API |
+| `make dev`                              | 同 `make app`，但 `page/` 直接讀磁碟（`AGENVOY_PAGE_DIR`），前端改動免重建 |
 | `make stop`                             | 停止 daemon                                                                   |
 | `make update`                           | 執行內嵌在 binary 中的更新腳本                                                |
 | `make test`                             | `go test -v -count=1 ./...`                                                   |
@@ -145,7 +143,7 @@ Agenvoy 目前支援 Telegram 與 Discord。兩者都由本機 daemon 主動向�
 | `read_only_command`                 |      `[]` | 追加到內建唯讀白名單的指令，比對 `bin`、`bin subcommand` 或 `bin subcommand subcommand`（最長優先）；`run_command` 執行時不需確認 |
 | `command_network_disabled`          |   `false` | `true` 時 `run_command`（前景或 `background: true`）的 `network: true` 在確認前即拒絕，並要求模型只用 `network: false` 重試；在沙箱內以 `network: false` 執行失敗，或輸出命中網路錯誤（`configs/jsons/network_error.json`）時，結果告知模型：若是網路造成，`network: true` 會被拒絕，需由使用者開啟 Command network。`/config` → **Command network** |
 | `hook_network_disabled`             |   `false` | `true` 時 hook 以禁網方式執行；hook 因網路錯誤失敗時，錯誤提示到 `/config` → **Hook network** 開啟 |
-| `lan_access_enabled`                |   `false` | `true` 時另在每個私有或 IPv4 link-local 網卡位址的 `17989` 提供 API；只有 `make build ENABLE_LAN=1` 建置的 binary 會讀取；見 [HTTP API 參考](#http-api-參考)。`/config` → **LAN access** |
+| `lan_access_enabled`                |   `false` | `true` 時另在每個私有或 IPv4 link-local 網卡位址的 `17989` 提供 API；只有 `make app ENABLE_LAN=1` 建置的 binary 會讀取；見 [HTTP API 參考](#http-api-參考)。`/config` → **LAN access** |
 
 `reply_lang` 可填 `auto`、`configs/jsons/reply_lang.json` 內建的語言代碼（`en`、`zh-TW`、`zh-HK`、`zh-CN`、`ja`、`ko`、`es`、`fr`、`de`、`pt`、`it`、`ru`、`vi`、`th`、`id`、`ar`），或任意語言名稱（未列在內建清單時原字串交給模型）。`zh-TW` 與 `zh-HK` 分開：台灣與香港的繁體中文用詞與語法不同。作用範圍包含 agent system prompt、後續問題建議與 session 摘要。也決定 Web UI 的介面語言（見 `GET /v1/i18n`）。由 **Config › System** 設定會立即套用到執行中的 daemon；daemon 也會監看 `config.json`，手改存檔後即生效。
 
@@ -394,7 +392,7 @@ agen
 | `/skill`                   | 三個 tab。`permission`：Enter 切換目前這個 skill 的 `trust`／`ask`（見[信任層級](#權限模式)），`o` 開啟該 skill 所在資料夾，`d` 刪除 user 來源的 skill；`system`：多選官方 skill（按 Space 即時套用），勾選將 `github.com/agenvoy/skill-<name>` clone 至 `~/.config/agenvoy/skills/.system_design/<name>`，取消勾選則刪除；`source`：多選要讀取的外部 skill 來源（`claude`、`codex`、`copilot`、`opencode`、`agents`，即 `~/.<source>/skills`，按 Space 即時套用），取消勾選則略過 |
 | `/role`                    | 列出、新增、編輯或刪除（`d`）role（標題＋描述）                                                                                                                                                                                                                                                     |
 | `/channel`                 | 兩個分頁 `telegram`／`discord`：啟用（token 先驗證再存入）或停用該頻道，`d` 撤銷已授權對話                                                                                                                                                                                                          |
-| `/config`                  | 可搜尋的設定清單，`enter` 修改游標所在項目：登入時自動啟動 daemon（macOS 走 launchd agent，Linux 走 systemd user unit）、回覆／WebUI 語言（`auto` 跟隨每則訊息，Web UI 則跟隨瀏覽器語言）、輸出資料夾（產生的檔案存放位置；留空為 `~/Downloads`）、channel admin（接收新對話驗證碼的已授權對話；留空則只寫 log）、official guide（是否注入官方模型指引）、command network（`command_network_disabled`）、hook network（`hook_network_disabled`）、computer use（安裝並連線 CuaDriver；WSL 不列出）與 LAN access（`lan_access_enabled`，只在 `make build ENABLE_LAN=1` 建置的 binary 列出；開啟前會先跳確認） |
+| `/config`                  | 可搜尋的設定清單，`enter` 修改游標所在項目：登入時自動啟動 daemon（macOS 走 launchd agent，Linux 走 systemd user unit）、回覆／WebUI 語言（`auto` 跟隨每則訊息，Web UI 則跟隨瀏覽器語言）、輸出資料夾（產生的檔案存放位置；留空為 `~/Downloads`）、channel admin（接收新對話驗證碼的已授權對話；留空則只寫 log）、official guide（是否注入官方模型指引）、command network（`command_network_disabled`）、hook network（`hook_network_disabled`）、computer use（安裝並連線 CuaDriver；WSL 不列出）與 LAN access（`lan_access_enabled`，只在 `make app ENABLE_LAN=1` 建置的 binary 列出；開啟前會先跳確認） |
 | `/schedule`                | 週期（cron）與單次（task）排程合併為一個清單；`enter` 立即執行、`d` 刪除；新增或編輯請直接交代 agent                                                                                                                                                                                                |
 | `/pending`                 | 列出並恢復中斷的任務（`ask_user`、錯誤復原）；`d` 經確認後移除                                                                                                                                                                                                                                      |
 | `/background`              | 即時跟隨執行中背景工作的 log 輸出                                                                                                                                                                                                                                                                   |
@@ -499,7 +497,7 @@ curl --fail-with-body -sS \
 
 Daemon 綁定 loopback（`127.0.0.1` 與 `[::1]`），讀取 header 逾時 10 秒。所有路由先檢查 `Host`：只收 `localhost`、`127.0.0.1` 或 `::1`（任意 port），其餘一律 403，DNS rebinding 的網頁無法透過自己的網域連到 API。標示 **local** 的 endpoint 另外要求請求來源必須是 `127.0.0.1`／`::1`（`localhostOnly()` 守衛）——這些會動到 credential、設定檔或行程生命週期，設計上是給同機器的 dashboard 用，不是給遠端 client 呼叫。帶非 loopback `Origin` 標頭的 `POST`、`PUT`、`PATCH`、`DELETE` 一律回 403；`/v1/send` 只接受 `Content-Type: application/json`（否則回 415），網頁無法用表單或 `text/plain` 請求觸發執行。
 
-LAN access 只編進以 `make build ENABLE_LAN=1` 建置的 binary（build tag `lan`）；預設 build 一律不聽區網、TUI 與 Web UI 不顯示此設定，`POST /v1/config/security` 帶 `lan_access` 回 403。LAN build 開啟 `lan_access_enabled`（`/config` → **LAN access**，預設關閉；daemon 免重啟即套用）時，daemon 另在各私有或 IPv4 link-local 網卡位址聽 `17989`，`Host`、`Origin` 與 **local** 守衛另收落在這些網卡子網內的 IP 字面值（不收網域名稱）。此時同網段任何裝置都能免密碼使用 API，含 **local** endpoint，只應短暫開啟。核准受限確認（`password`）仍只接受本機來源。
+LAN access 只編進以 `make app ENABLE_LAN=1` 建置的 binary（build tag `lan`）；預設 build 一律不聽區網、TUI 與 Web UI 不顯示此設定，`POST /v1/config/security` 帶 `lan_access` 回 403。LAN build 開啟 `lan_access_enabled`（`/config` → **LAN access**，預設關閉；daemon 免重啟即套用）時，daemon 另在各私有或 IPv4 link-local 網卡位址聽 `17989`，`Host`、`Origin` 與 **local** 守衛另收落在這些網卡子網內的 IP 字面值（不收網域名稱）。此時同網段任何裝置都能免密碼使用 API，含 **local** endpoint，只應短暫開啟。核准受限確認（`password`）仍只接受本機來源。
 
 **Agent 執行**
 

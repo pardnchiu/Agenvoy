@@ -1,6 +1,6 @@
-# Agenvoy - 架構
+# Agenvoy 系統架構：Go 語言實作的 AI Agent 執行引擎與 MCP 伺服器
 
-最後更新：2026-12-12
+最後更新：2026-12-21
 
 > 返回 [README](./README.zh.md)
 
@@ -78,7 +78,7 @@ graph TB
 
 每個請求先檢查 Skill；開頭的 `/<skill_name>` 是唯一的行內語法，委派給特定 session 則透過 `invoke_subagent` 工具帶 `self_id`。Skill 描述會作為模型選擇提示。呼叫端明確指定的模型（例如 `/send` 的 `model` 欄位）只用於該次請求，未註冊時回傳錯誤；`auto` 交給 dispatcher，未指定時用 session 綁定的模型，session 為 `auto` 或其模型已不存在時交給 dispatcher。請求的模型與 reasoning 不回寫 session。完成事件帶有實際使用的 reasoning 等級，以 `model/reasoning` 顯示，並以 `reasoning=` 記錄在 `action.log` 的 `done` 行。事件不帶 provider 額度：TUI 與 Web 聊天在收到事件後，另外非同步查詢回答所用模型的剩餘額度，不阻塞事件（`claude-code`（讀 `claude -p /usage`，不打 API）、`agy`（讀 `agy -p /usage`，分 Gemini 與其他模型兩組）、`codex`、`grok`、`copilot` 為百分比，`openrouter`、`deepseek` 為餘額）。TUI 顯示在狀態列右側，Web 聊天顯示為回覆上的標籤；Telegram 與 Discord 的 footer 不顯示額度。執行器建立帶有來源、附件與 session context 的 prompt，依序加入 `official_guides/` 的三層：`_base.md`（一律注入）、模型名含該廠商字樣時的 `_vendor_<vendor>.md`（例如自 Anthropic 總表萃取的 `_vendor_claude.md`）、檔名被模型名包含的那份模型指引（最長 key 優先）；模型檔與 vendor 檔都沒命中時，後兩層改注入 `_base_unlisted.md`。`claude` 開頭的 key 比對時把 `.` 與 `-` 互換後再比，所以 `claude-opus-5.5.md` 同時吃 `claude-opus-5.5` 與 Anthropic 官方的 `claude-opus-5-5`。三層是合併而非串接：同名的 `## 區塊` 只出現一次，後面層的條目接在同一個標題下，逐字相同的條目去重，選定主要 Agent 後迭代執行模型回應與工具呼叫。歷史達模型輸入上限的 80% 時會 compact；上限值取自 `llm-io.agenvoy.com`，執行前最多每小時刷新一次，依 vendor 與模型查找（`nvidia`、`openrouter` 模型以模型名稱內的 vendor 解析），`copilot@` 模型另會非同步向 GitHub Copilot models API 暖機模型限制快取，最多每 24 小時刷新一次；若 API 回報 chat 模型的 `max_context_window_tokens`，就使用該值。未知 Copilot 模型退回一般 128K 上限，其他未列模型也使用 128K。TUI 會以解析出的輸入上限顯示目前 context token 用量，並在達上限 80% 時開始 compact。模型傳送失敗時會使用 fallback Agent。圖片生成、STT 與 TTS 是可各自設定的模型路由能力。
 
-Skill 依固定順序掃描，同名時先找到的生效（不讀工作目錄）：`~/.config/agenvoy/skills/.system`、`~/.config/agenvoy/skills/.system_design`、`~/.config/agenvoy/skills`，最後是 `~/.claude`、`~/.codex`、`~/.opencode`、`~/.copilot`、`~/.agents` 的 skills；`config.json` 的 `skill_source_off` 可停用個別來源。掃描目錄內其他以 `.` 開頭的資料夾會被略過。`.system` 每次 `make build` 都會以 `extensions/skills` 重建；`.system_design` 存放 TUI `/skill` 指令管理的官方 Skill，勾選時從 `github.com/agenvoy/skill-<name>` clone、取消勾選時刪除，因此重建不會清掉它們。兩個資料夾中的 Skill 來源都標為 `system`，Web 介面無法刪除。Agent 只能經 `write_skill` 寫入 `~/.config/agenvoy/skills`（write、patch、remove，或以 copy 複製整個 skill 目錄含二進位檔）；改到已 trust 的 skill 時會從 `trust_skill` 移除，並告知使用者到 `/skill` 重新 trust。
+Skill 依固定順序掃描，同名時先找到的生效（不讀工作目錄）：`~/.config/agenvoy/skills/.system`、`~/.config/agenvoy/skills/.system_design`、`~/.config/agenvoy/skills`，最後是 `~/.claude`、`~/.codex`、`~/.opencode`、`~/.copilot`、`~/.agents` 的 skills；`config.json` 的 `skill_source_off` 可停用個別來源。掃描目錄內其他以 `.` 開頭的資料夾會被略過。`.system` 每次 `make app` 或 `make dev` 都會以 `extensions/skills` 重建；`.system_design` 存放 TUI `/skill` 指令管理的官方 Skill，勾選時從 `github.com/agenvoy/skill-<name>` clone、取消勾選時刪除，因此重建不會清掉它們。兩個資料夾中的 Skill 來源都標為 `system`，Web 介面無法刪除。Agent 只能經 `write_skill` 寫入 `~/.config/agenvoy/skills`（write、patch、remove，或以 copy 複製整個 skill 目錄含二進位檔）；改到已 trust 的 skill 時會從 `trust_skill` 移除，並告知使用者到 `/skill` 重新 trust。
 
 Skill 以 `/<name>` 啟動時，歷史中補一組假的 `run_skill` 呼叫，執行規則與解析後的 SKILL.md 放在它的 tool result。system prompt 有無 Skill 都相同，Skill 與一般對話切換時 prompt cache 不會中斷。tool 歷史在 compact 或換模型時會被清空，Skill 內容隨之移除，後續步驟由 todo 清單承接。
 
@@ -240,7 +240,7 @@ sequenceDiagram
 
 ## 安全邊界
 
-- LAN access 只編進 `make build ENABLE_LAN=1`（build tag `lan`）建置的 binary；未編進或未開啟時 daemon 只監聽 `127.0.0.1` 與 `[::1]`；每條路由都檢查 `Host` header（`hostOnly`），DNS rebinding 的網頁無法以自己的網域連入；管理類 endpoint 另有 `localhostOnly()` 守衛。開啟 LAN access 時，私有子網內的裝置不需密碼即可使用 API 與管理類 endpoint，但需要系統密碼的 restricted 確認仍只接受 loopback。
+- LAN access 只編進 `make app ENABLE_LAN=1`（build tag `lan`）建置的 binary；未編進或未開啟時 daemon 只監聽 `127.0.0.1` 與 `[::1]`；每條路由都檢查 `Host` header（`hostOnly`），DNS rebinding 的網頁無法以自己的網域連入；管理類 endpoint 另有 `localhostOnly()` 守衛。開啟 LAN access 時，私有子網內的裝置不需密碼即可使用 API 與管理類 endpoint，但需要系統密碼的 restricted 確認仍只接受 loopback。
 - 內建的 `configs/jsons/denied_path.json`（`~/.config/agenvoy` 底下的 `.store`、`.telegram`、`.discord`，瀏覽器設定檔、郵件與密碼管理器、其他 CLI 的憑證）固定併入 `denied_path`。`~/.config/agenvoy` 其餘部分為唯讀：可讀，但不可寫入、搬移或刪除，`boundary.ResolveWrite` 與沙箱（macOS `deny file-write*`、Linux 唯讀 bind）都擋，執行中的 `agen` 執行檔亦同，避免沙箱內的指令換掉下次啟動時在沙箱外執行的 binary；以最深的規則為準，因此內建的 `configs/jsons/writable_path.json`（`~/.config/agenvoy/download`）仍可寫，兩份清單都不開放從 `config.json` 擴充。這些路徑規則在解析 `config.json` 其他設定之前套用，檔案損壞時照常生效；Linux 上不存在或為 symlink 的 denied 項目不放進 `bwrap` bind。agent 因此無法放寬自己的閘門；Agenvoy 自己的寫入（`write_skill`、`write_tool`、`write_hook`、設定）在程序內進行，不經沙箱與 boundary。
 - Hook 腳本與 `run_command` 在同一個 OS 沙箱中執行（時限 30 秒）；除非關閉 Hook network（`hook_network_disabled`，`/config` → Hook network，預設開啟），否則允許網路，關閉後失敗輸出命中 `network_error.json` 時會提示該開關。
 - denied path 與 denied command 會直接拒絕；`$HOME` 內的敏感路徑要求確認，檔案工具在 `$HOME` 外的讀取與寫入（`read_files`、`find_files`、`write_file`、`restore_file`、`open_file`）、`sudo` 與 `sandbox: false` 另要求系統密碼；核准範圍限於該 session 與所請求的路徑或執行檔。`read_files` 與 `find_files` 讀取 go-pkg 可讀清單內的系統與套件位置及 `readable_path` 項目時不需確認。
@@ -278,7 +278,7 @@ flowchart LR
     MCP[~/.config/agenvoy/mcp.json] --> MCPClients[MCP Clients]
     Tools[~/.config/agenvoy/tools] --> Registry[工具註冊表]
     Skills[~/.config/agenvoy/skills] --> Scanner[Skill Scanner]
-    SystemSkills[skills/.system] -->|make build| Scanner
+    SystemSkills[skills/.system] -->|make app| Scanner
     DesignSkills[skills/.system_design] -->|/skill| Scanner
     Hooks[~/.config/agenvoy/hooks] --> HookRun[exec/hook]
     Schedules[crons.json／tasks.json] --> Scheduler[Scheduler]

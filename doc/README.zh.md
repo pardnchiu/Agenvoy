@@ -5,12 +5,12 @@
 </p>
 
 <p align="center">
-  <strong>你的私有本地 AI Agent —— 24 小時跑在你自己的電腦上</strong>
+  <strong>Agenvoy｜讓本機 AI 助理自動處理重複工作</strong>
 </p>
 
 <p align="center">
-  不是別人雲端上的虛擬機 —— Agenvoy 以 daemon 常駐在你的電腦，記憶、排程、工具與憑證都留在你自己的硬碟。<br>
-  一句話說出需求，它自動打造工具、在沙箱測試，並與 Claude Code、Codex 及任何 MCP agent 共享；這一切都來自單一 Go 執行檔。
+  Agenvoy 以單一 Go 執行檔常駐在你的電腦上，記憶、排程、工具與憑證都儲存在本機。<br>
+  用一句話描述任務，Agenvoy 就會建立工具並在沙箱中測試。你也可以透過內建的 MCP 伺服器，讓 Claude Code 和 Codex 使用這些工具。
 </p>
 
 <p align="center">
@@ -29,7 +29,7 @@
 </p>
 
 > [!NOTE]
-> 自 v1.6.4 起，WebUI 與 TUI 主要以 LLM 輔助生成。
+> 自 v1.6.4 起，WebUI 與 TUI 改為以 LLM 輔助生成，時間會全部投入到 harness 核心優化。
 
 ## 基準測試
 
@@ -172,7 +172,7 @@ Meta Muse、OpenAI dots 與 Grok Bot 都把你的 agent 放在廠商營運的雲
 | :-- | :-- |
 | **資料在你的硬碟** | 對話、記憶與排程存在 `~/.config/agenvoy` 下的 SQLite。不需要 Agenvoy 帳號，也沒有雲端副本 |
 | **憑證在你的 keychain** | API key 與 OAuth token 存放在作業系統 keychain，只由本機 daemon 使用；工具輸出中的密鑰在進入模型或 log 前先遮蓋 |
-| **預設沙箱執行** | 指令在 macOS 的 `sandbox-exec` 或 Linux 的 `bwrap` 中執行，預設禁網，需要連線時逐次由你確認，也可在 `/config` → Command network 完全封鎖；管理端點只回應 localhost；LAN access 只存在於 `make build ENABLE_LAN=1` 建置的 binary，且需你在 `/config` 開啟 |
+| **預設沙箱執行** | 指令在 macOS 的 `sandbox-exec` 或 Linux 的 `bwrap` 中執行，預設禁網，需要連線時逐次由你確認，也可在 `/config` → Command network 完全封鎖；管理端點只回應 localhost；LAN access 只存在於 `make app ENABLE_LAN=1` 建置的 binary，且需你在 `/config` 開啟 |
 | **模型由你選** | 使用你信任的供應商，或接上 Ollama、LM Studio，讓提示內容完全不離開你的電腦 |
 
 ## 你可以用它做什麼

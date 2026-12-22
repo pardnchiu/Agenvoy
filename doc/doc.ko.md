@@ -1,6 +1,6 @@
-# Agenvoy - 문서
+# Agenvoy 설정 가이드: Ollama 연결, 작업 예약 및 MCP 서버 설정
 
-최종 업데이트: 2026-12-12
+최종 업데이트: 2026-12-21
 
 > [README](./README.ko.md)로 돌아가기
 
@@ -66,18 +66,16 @@ go build -tags fts5 -ldflags "-X github.com/pardnchiu/agenvoy/internal/runtime.C
 ### Makefile 사용
 
 ```bash
-make build
-agen
+make app
 ```
 
-`make build`는 바이너리를 `~/.local/bin/agen`에 설치하고(`sudo`가 필요 없습니다) 번들 skill을 갱신하여 `~/.config/agenvoy/skills/.system`을 `extensions/skills`의 내용으로 교체합니다. Script tool에는 번들 사본이 없으며, `~/.config/agenvoy/tools`에서만 로드되고 작업 디렉터리에서는 절대 로드되지 않습니다.
+`make app`은 실행 중인 daemon을 중지하고 바이너리를 `~/.local/bin/agen`에 설치한 뒤(`sudo`가 필요 없습니다) daemon을 시작하고 TUI를 엽니다. 또한 번들 skill을 갱신하여 `~/.config/agenvoy/skills/.system`을 `extensions/skills`의 내용으로 교체합니다. Script tool에는 번들 사본이 없으며, `~/.config/agenvoy/tools`에서만 로드되고 작업 디렉터리에서는 절대 로드되지 않습니다.
 
 | 타깃 | 동작 |
 | --- | --- |
-| `make build` | 빌드(`HEAD`가 정확히 하나의 tag 위에 있으면 그 tag, 아니면 `(dev)`가 버전), `~/.local/bin/agen`에 설치, 번들 skill 갱신 |
-| `make build ENABLE_LAN=1` | `make build`와 동일하되 LAN 접근을 포함해 컴파일(build tag `lan`). 기본 빌드는 API를 LAN에 열 수 없음 |
-| `make app` | `stop` → `build` → TUI 실행 |
-| `make dev` | `stop` → `build` → `page/`를 디스크에서 제공(`AGENVOY_PAGE_DIR`)하며 TUI 실행. 프런트엔드 수정 시 재빌드 불필요 |
+| `make app` | daemon 중지 → 빌드(`HEAD`가 정확히 하나의 tag 위에 있으면 그 tag, 아니면 `(dev)`가 버전) → `~/.local/bin/agen`에 설치하고 번들 skill 갱신 → daemon과 TUI 실행 |
+| `make app ENABLE_LAN=1` | `make app`과 동일하되 LAN 접근을 포함해 컴파일(build tag `lan`). 기본 빌드는 API를 LAN에 열 수 없음 |
+| `make dev` | `make app`과 동일하되 `page/`를 디스크에서 제공(`AGENVOY_PAGE_DIR`)하므로 프런트엔드 수정 시 재빌드 불필요 |
 | `make stop` | daemon 중지 |
 | `make update` | 바이너리에 내장된 업데이트 스크립트 실행 |
 | `make test` | `go test -v -count=1 ./...` |
@@ -145,7 +143,7 @@ Agenvoy는 현재 Telegram과 Discord를 지원합니다. 두 연동 모두 로�
 | `read_only_command` | `[]` | 내장 읽기 전용 allowlist에 추가하는 명령. `bin`, `bin subcommand`, `bin subcommand subcommand`로 매칭(긴 것 우선). `run_command`가 확인 없이 실행 |
 | `command_network_disabled` | `false` | `true`면 `run_command`(foreground 또는 `background: true`)의 `network: true`를 확인 전에 거부하고, 모델에게 `network: false`로만 재시도하라고 알림. sandbox 안의 `network: false` 호출이 실패하거나 출력이 네트워크 오류로 보이면(`configs/jsons/network_error.json`), 네트워크가 원인이라면 `network: true`는 거부되며 사용자가 Command network를 켜야 한다고 모델에게 전달. `/config` → **Command network** |
 | `hook_network_disabled` | `false` | `true`면 네트워크를 거부한 상태로 hook 실행. 네트워크 오류로 실패한 hook은 `/config` → **Hook network**를 안내 |
-| `lan_access_enabled` | `false` | `true`면 모든 사설 또는 IPv4 link-local 인터페이스 주소의 `17989` 포트에서도 API를 제공. `make build ENABLE_LAN=1`로 빌드한 바이너리만 읽음. [HTTP API 레퍼런스](#http-api-레퍼런스) 참조. `/config` → **LAN access** |
+| `lan_access_enabled` | `false` | `true`면 모든 사설 또는 IPv4 link-local 인터페이스 주소의 `17989` 포트에서도 API를 제공. `make app ENABLE_LAN=1`로 빌드한 바이너리만 읽음. [HTTP API 레퍼런스](#http-api-레퍼런스) 참조. `/config` → **LAN access** |
 
 `reply_lang`은 `auto`, `configs/jsons/reply_lang.json`에 나열된 코드(`en`, `zh-TW`, `zh-HK`, `zh-CN`, `ja`, `ko`, `es`, `fr`, `de`, `pt`, `it`, `ru`, `vi`, `th`, `id`, `ar`), 또는 그 밖의 임의 언어 이름을 받으며, 언어 이름은 적힌 그대로 모델에 전달됩니다. `zh-TW`와 `zh-HK`는 별개입니다. 대만과 홍콩의 번체 중국어는 어휘와 표현이 다릅니다. 이 설정은 agent system prompt, 생성되는 follow-up 제안, 세션 요약에 적용됩니다. Web UI 언어도 이 설정으로 정해집니다(`GET /v1/i18n` 참조). **Config › System**에서 설정하면 실행 중인 daemon에 즉시 적용됩니다. daemon은 `config.json`도 감시하므로 직접 수정한 내용도 저장하는 즉시 적용됩니다.
 
@@ -394,7 +392,7 @@ agen
 | `/skill` | 세 탭. `permission`: Enter는 강조된 skill을 `trust` / `ask` 사이에서 전환([신뢰 수준](#권한-모드) 참조), `o`는 강조된 skill의 폴더를 열고, `d`는 user source skill을 삭제. `system`: 공식 skill 다중 선택(Space로 즉시 적용). 체크하면 `github.com/agenvoy/skill-<name>`을 `~/.config/agenvoy/skills/.system_design/<name>`에 clone, 체크 해제하면 제거. `source`: 읽을 외부 skill source 다중 선택(`claude`, `codex`, `copilot`, `opencode`, `agents`, 즉 `~/.<source>/skills`, Space로 즉시 적용). 체크 해제한 것은 건너뜀 |
 | `/role` | 역할(제목 + 설명) 나열, 추가, 편집, 삭제(`d`) |
 | `/channel` | `telegram`과 `discord` 두 탭: 활성화(token은 저장 전 검증) 또는 비활성화, `d`는 인증된 채팅 취소 |
-| `/config` | 검색 가능한 설정 목록. `enter`로 강조된 항목 변경: 로그인 시 시작(macOS는 launchd agent, Linux는 systemd user unit), 응답 / WebUI 언어(`auto`는 각 메시지를, Web UI에서는 브라우저 언어를 따름), output dir(생성 파일 저장 위치, 비우면 `~/Downloads`), channel admin(새 채팅 인증 코드를 받는 인증된 채팅, 비우면 로그에만 기록), official guide(공식 모델 가이드 주입 여부), command network(`command_network_disabled`), hook network(`hook_network_disabled`), computer use(CuaDriver 설치 및 연결, WSL에서는 표시 안 됨), LAN access(`lan_access_enabled`, `make build ENABLE_LAN=1` 바이너리에서만 표시, 켤 때 먼저 확인을 요청) |
+| `/config` | 검색 가능한 설정 목록. `enter`로 강조된 항목 변경: 로그인 시 시작(macOS는 launchd agent, Linux는 systemd user unit), 응답 / WebUI 언어(`auto`는 각 메시지를, Web UI에서는 브라우저 언어를 따름), output dir(생성 파일 저장 위치, 비우면 `~/Downloads`), channel admin(새 채팅 인증 코드를 받는 인증된 채팅, 비우면 로그에만 기록), official guide(공식 모델 가이드 주입 여부), command network(`command_network_disabled`), hook network(`hook_network_disabled`), computer use(CuaDriver 설치 및 연결, WSL에서는 표시 안 됨), LAN access(`lan_access_enabled`, `make app ENABLE_LAN=1` 바이너리에서만 표시, 켤 때 먼저 확인을 요청) |
 | `/schedule` | 반복(cron) 및 일회성(task) 항목을 한 목록에 표시. `enter`는 즉시 실행, `d`는 삭제. 추가나 편집은 agent에게 요청 |
 | `/pending` | 중단된 작업(`ask_user`, 오류 복구) 나열 및 재개. `d`는 확인 후 하나를 삭제 |
 | `/background` | 실행 중인 백그라운드 작업의 로그 출력을 실시간으로 추적 |
@@ -500,7 +498,7 @@ printf '%s\n' \
 
 daemon은 loopback(`127.0.0.1`과 `[::1]`)에 bind하며 read-header timeout은 10초입니다. 모든 경로는 먼저 `Host`를 검사합니다. `localhost`, `127.0.0.1`, `::1`(포트 무관)만 통과하고 그 밖은 403을 받으므로, DNS rebinding 페이지는 자신의 도메인을 통해 API에 접근할 수 없습니다. **local**로 표시된 endpoint는 추가로 요청이 `127.0.0.1`/`::1`에서 시작되어야 합니다(`localhostOnly()` guard). 이들은 자격 증명, config 파일, 프로세스 생명 주기를 관리하며 원격 client가 아닌 같은 머신의 대시보드용입니다. loopback이 아닌 `Origin` header를 가진 `POST`, `PUT`, `PATCH`, `DELETE`는 403으로 거부되며, `/v1/send`는 `Content-Type: application/json`만 받으므로(그 밖은 415), 웹 페이지가 form이나 `text/plain` 요청으로 run을 일으킬 수 없습니다.
 
-LAN 접근은 `make build ENABLE_LAN=1`(build tag `lan`)로 빌드한 바이너리에만 컴파일됩니다. 기본 빌드는 LAN에서 절대 수신하지 않으며, TUI와 Web UI에서 설정을 숨기고, `POST /v1/config/security`의 `lan_access`에 403으로 응답합니다. LAN 빌드에서 `lan_access_enabled`를 켜면(`/config` → **LAN access**, 기본값 꺼짐. daemon이 재시작 없이 변경을 적용) daemon은 각 사설 또는 IPv4 link-local 인터페이스 주소의 `17989` 포트에서도 수신하며, `Host`, `Origin`, **local** guard는 해당 인터페이스 서브넷 안의 IP literal도 받습니다(도메인 이름은 절대 받지 않음). 그러면 그 네트워크의 모든 기기가 비밀번호 없이 **local** endpoint를 포함한 API를 사용할 수 있으므로, 짧게 사용할 때만 켜십시오. 제한된 확인(`password`) 승인은 여전히 이 머신에서만 받습니다.
+LAN 접근은 `make app ENABLE_LAN=1`(build tag `lan`)로 빌드한 바이너리에만 컴파일됩니다. 기본 빌드는 LAN에서 절대 수신하지 않으며, TUI와 Web UI에서 설정을 숨기고, `POST /v1/config/security`의 `lan_access`에 403으로 응답합니다. LAN 빌드에서 `lan_access_enabled`를 켜면(`/config` → **LAN access**, 기본값 꺼짐. daemon이 재시작 없이 변경을 적용) daemon은 각 사설 또는 IPv4 link-local 인터페이스 주소의 `17989` 포트에서도 수신하며, `Host`, `Origin`, **local** guard는 해당 인터페이스 서브넷 안의 IP literal도 받습니다(도메인 이름은 절대 받지 않음). 그러면 그 네트워크의 모든 기기가 비밀번호 없이 **local** endpoint를 포함한 API를 사용할 수 있으므로, 짧게 사용할 때만 켜십시오. 제한된 확인(`password`) 승인은 여전히 이 머신에서만 받습니다.
 
 **Agent 실행**
 
