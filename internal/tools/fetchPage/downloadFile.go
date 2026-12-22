@@ -16,6 +16,7 @@ import (
 	go_pkg_http "github.com/pardnchiu/go-pkg/http"
 	"github.com/pardnchiu/go-pkg/utils/msg"
 
+	"github.com/pardnchiu/agenvoy/configs"
 	"github.com/pardnchiu/agenvoy/internal/filesystem"
 	"github.com/pardnchiu/agenvoy/internal/tools/file/boundary"
 	toolregister "github.com/pardnchiu/agenvoy/internal/tools/register"
@@ -135,7 +136,7 @@ Reading a page without saving → fetch_page; JSON or an API response → http_r
 			httpCtx, cancel := context.WithTimeout(ctx, time.Duration(timeout)*time.Second)
 			defer cancel()
 
-			httpResp, err := go_pkg_http.GETStream(httpCtx, &http.Client{Timeout: time.Duration(timeout) * time.Second}, link, nil)
+			httpResp, err := go_pkg_http.GETStream(httpCtx, &http.Client{Timeout: time.Duration(timeout) * time.Second}, link, map[string]string{"User-Agent": configs.APP_NAME})
 			if err != nil {
 				return "", msg.Wrap(msg.Upstream, "go_pkg_http: GETStream", link, err)
 			}

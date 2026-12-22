@@ -56,7 +56,7 @@ func Options(ctx context.Context) []string {
 				return
 			}
 
-			base := go_llm_router.Config{APIKey: cfg.APIKey, AccountID: cfg.AccountID}
+			base := go_llm_router.Config{APIKey: cfg.APIKey, Token: cfg.Token, AccountID: cfg.AccountID}
 			models, err := torii.CachedList(ctx, torii.ModelsCacheKey("image", name), configs.TTL_MODELS_CACHE_SEC, func() ([]string, error) {
 				switch name {
 				case "openai":

@@ -11,6 +11,7 @@ import (
 	"time"
 
 	go_bot_telegram "github.com/pardnchiu/go-bot/core/telegram"
+	go_llm_router "github.com/pardnchiu/go-llm-router/core"
 	go_pkg_filesystem "github.com/pardnchiu/go-pkg/filesystem"
 	"github.com/pardnchiu/go-pkg/filesystem/keychain"
 	"github.com/pardnchiu/go-pkg/utils/msg"
@@ -43,7 +44,7 @@ func New() (*Bot, error) {
 	}
 
 	client, err := go_bot_telegram.New(token,
-		go_bot_telegram.WithHTTPClient(&http.Client{Timeout: 5 * time.Minute}),
+		go_bot_telegram.WithHTTPClient(go_llm_router.WithUserAgent(&http.Client{Timeout: 5 * time.Minute})),
 	)
 	if err != nil {
 		return nil, msg.Wrap(msg.Upstream, "go_bot_telegram: New", "", err)

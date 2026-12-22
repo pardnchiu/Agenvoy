@@ -11,6 +11,7 @@ import (
 	"time"
 
 	go_bot_telegram "github.com/pardnchiu/go-bot/core/telegram"
+	go_llm_router "github.com/pardnchiu/go-llm-router/core"
 	"github.com/pardnchiu/go-pkg/filesystem/keychain"
 
 	"github.com/pardnchiu/agenvoy/internal/filesystem"
@@ -35,7 +36,7 @@ func sendAttachments(ctx context.Context, chatID int64, chatName string, photoPa
 	}
 
 	client, err := go_bot_telegram.New(token,
-		go_bot_telegram.WithHTTPClient(&http.Client{Timeout: attachmentSendTimeout}))
+		go_bot_telegram.WithHTTPClient(go_llm_router.WithUserAgent(&http.Client{Timeout: attachmentSendTimeout})))
 	if err != nil {
 		slog.Error("go_bot_telegram.New",
 			slog.String("chat", chatName),
