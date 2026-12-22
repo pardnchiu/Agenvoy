@@ -331,6 +331,9 @@ var NetworkError []byte
 //go:embed jsons/mcp_connectors.json
 var MCPConnectors []byte
 
+//go:embed jsons/cua_driver.json
+var CuaDriver []byte
+
 //go:embed scripts/update.sh
 var UpdateShell []byte
 
