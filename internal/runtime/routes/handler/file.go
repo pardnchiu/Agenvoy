@@ -63,6 +63,7 @@ func GetFile() gin.HandlerFunc {
 			return
 		}
 
+		c.Header("Content-Security-Policy", "sandbox allow-scripts allow-popups allow-popups-to-escape-sandbox; frame-ancestors 'self'")
 		c.File(absPath)
 	}
 }

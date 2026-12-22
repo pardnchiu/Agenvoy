@@ -79,7 +79,7 @@ self.addEventListener("fetch", function (event) {
     return;
   }
   const url = new URL(request.url);
-  if (url.origin !== self.location.origin) {
+  if (url.origin !== self.location.origin || url.pathname.startsWith("/v1/")) {
     return;
   }
   if (request.mode === "navigate") {
