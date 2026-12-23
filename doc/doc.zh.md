@@ -1,6 +1,6 @@
 # Agenvoy 本機 AI 助理設定指南：Ollama、工作排程與 MCP 伺服器
 
-最後更新：2026-12-21
+最後更新：2026-12-24
 
 > 返回 [README](./README.zh.md)
 
@@ -184,7 +184,7 @@ compat 通道只送 request body 與 `Authorization: Bearer <key>`，不夾帶�
 
 ### Agent 選擇與確認路由
 
-請求以 `/<skill_name>` 開頭或符合 Skill 時，dispatcher 會收到該 Skill 的說明作為選擇提示；排程觸發的 Skill 走 subagent 路徑，以 Skill 內容作為請求、不帶此提示，模型在對話中以 `run_skill` 載入的 Skill 也不會重新選模型。因此模型選擇會反映目前任務契約，而不只依賴使用者輸入文字。建立 prompt 時，Agenvoy 會為 100B 以下小型模型切換為精簡版 `system_prompt_small.md`，並在啟用時（預設關閉，由 `official_guide_enabled` 控制）加入官方操作指南與符合所選模型的專屬指南。
+請求以 `/<skill_name>` 開頭或符合 Skill 時，dispatcher 會收到該 Skill 的說明作為選擇提示；排程觸發的 Skill 直接以頂層任務執行（不走 subagent 路徑），以 Skill 內容作為請求、不帶此提示，因此內容可直接派發 `invoke_subagent`，而模型在對話中以 `run_skill` 載入的 Skill 也不會重新選模型。因此模型選擇會反映目前任務契約，而不只依賴使用者輸入文字。建立 prompt 時，Agenvoy 會為 100B 以下小型模型切換為精簡版 `system_prompt_small.md`，並在啟用時（預設關閉，由 `official_guide_enabled` 控制）加入官方操作指南與符合所選模型的專屬指南。
 
 ### 模型 tier
 
@@ -258,7 +258,7 @@ TUI、Web、Telegram 與 Discord 的回覆 footer 以 `model/reasoning` 顯示�
 
 **模式切換**：TUI 啟動時依工作目錄決定預設模式（`filesystem.WorkDirAllowsAll`），之後隨時可用 `Shift+Tab` 依 `⏸ safe` → `⏵⏵ auto` → `⚠ trust` → `⏸ safe` 循環切換；auto 只在工作目錄符合條件時生效，trust 不限工作目錄。Web UI 在聊天輸入框右上角有模式標籤（`safe` 綠、`auto` 藍、`trust` 紅），點擊依同樣順序循環；每個對話預設 `safe`，選擇依 session 記在 cookie `agenvoy_mode`（`{session_id: mode}`，safe 不記），每次 `/v1/send` 以 `mode` 帶出。trust 不寫進 pending 與背景 job：接續時依送出當下選的模式執行，背景工作完成後自動開的下一輪最多以 auto 執行。**Yes, allow this turn** 讓該任務剩下的部分套用 auto 的規則，不受工作目錄限制，並寫進 pending 供接續時沿用。
 
-**Trusted skill**：在 `/skill` → `permission`（TUI）或 **Skills** → **Trust**（Web）調整，清單只存於 `~/.config/agenvoy/trust_skill`（不讀工作目錄的 `.agenvoy/trust_skill`）；舊版的 `allow_skill` 檔在第一次讀取時改名為 `trust_skill`。`write_skill` 改到已 trust 的 skill（以目錄名與 frontmatter `name` 判斷，該 skill 的 `.doc/` 除外）時照常寫入，但會把它從清單移除，並在結果中提示需重新 trust。請求以該 skill 執行時套用：`/<skill>`、`/v1/send` 的 `skill` 欄位、排程 skill；回合中以 `run_skill` 載入的 skill 不套用，其中啟動的 subagent 會繼承。**只對內容已逐一確認過的 skill 開啟**：它的指令會在不詢問的情況下寫入任意路徑、執行不可逆指令。
+**Trusted skill 與排程**：一般 skill 在 `/skill` → `permission`（TUI）或 **Skills** → **Trust**（Web）調整，排程在 `/schedule` → `permission`（TUI）或 **Schedule** → **Setting schedule**（Web）調整，清單只存於 `~/.config/agenvoy/trust_skill`（排程以 `scheduler/<name>` 記錄；不讀工作目錄的 `.agenvoy/trust_skill`）；舊版的 `allow_skill` 檔在第一次讀取時改名為 `trust_skill`。`write_skill` 改到已 trust 的 skill 或排程（以目錄名與 frontmatter `name` 判斷，該 skill 的 `.doc/` 除外），或排程遭刪除時，會自動把它從清單移除並在結果中提示需重新 trust。請求以該 skill 或排程執行時套用：`/<skill>`、`/v1/send` 的 `skill` 欄位、排程 skill；回合中以 `run_skill` 載入的 skill 不套用，其中啟動的 subagent 會繼承。**只對內容已逐一確認過的 skill 開啟**：它的指令會在不詢問的情況下寫入任意路徑、執行不可逆指令。
 
 | 呼叫 | `⏸ safe` | `⏵⏵ auto`／本輪放行 | `⚠ trust`／Trusted skill |
 | --- | --- | --- | --- |
@@ -393,7 +393,7 @@ agen
 | `/role`                    | 列出、新增、編輯或刪除（`d`）role（標題＋描述）                                                                                                                                                                                                                                                     |
 | `/channel`                 | 兩個分頁 `telegram`／`discord`：啟用（token 先驗證再存入）或停用該頻道，`d` 撤銷已授權對話                                                                                                                                                                                                          |
 | `/config`                  | 可搜尋的設定清單，`enter` 修改游標所在項目：登入時自動啟動 daemon（macOS 走 launchd agent，Linux 走 systemd user unit）、回覆／WebUI 語言（`auto` 跟隨每則訊息，Web UI 則跟隨瀏覽器語言）、輸出資料夾（產生的檔案存放位置；留空為 `~/Downloads`）、channel admin（接收新對話驗證碼的已授權對話；留空則只寫 log）、official guide（是否注入官方模型指引）、command network（`command_network_disabled`）、hook network（`hook_network_disabled`）、computer use（安裝並連線 CuaDriver；WSL 不列出）與 LAN access（`lan_access_enabled`，只在 `make app ENABLE_LAN=1` 建置的 binary 列出；開啟前會先跳確認） |
-| `/schedule`                | 週期（cron）與單次（task）排程合併為一個清單；`enter` 立即執行、`d` 刪除；新增或編輯請直接交代 agent                                                                                                                                                                                                |
+| `/schedule`                | 兩個分頁：`schedule` 合併列出週期（cron）與單次（task）排程（`enter` 立即執行、`d` 刪除），`permission` 切換排程信任狀態（`enter` 切換 `auto`／`trust`）；新增或編輯請直接交代 agent |
 | `/pending`                 | 列出並恢復中斷的任務（`ask_user`、錯誤復原）；`d` 經確認後移除                                                                                                                                                                                                                                      |
 | `/background`              | 即時跟隨執行中背景工作的 log 輸出                                                                                                                                                                                                                                                                   |
 | `/hook`                    | 列出已安裝的 hook 腳本（`.py` 與 `.js`；同一 state 兩者都有時，以 `(primary)` 標出實際執行的 `.py`）；`enter` 開啟檔案，`d` 移到 `~/.config/agenvoy/hooks/.Trash`；尚未安裝任何 hook 時，`enter` 開啟 hooks 資料夾。見[生命週期 Hook](#生命週期-hook) |
@@ -613,7 +613,7 @@ LAN access 只編進以 `make app ENABLE_LAN=1` 建置的 binary（build tag `la
 
 | Method         | Path                  | 說明                                                                                                                                                                                            |
 | -------------- | --------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `GET`          | `/v1/schedule`        | **local** — 以單一 `schedules` 陣列列出 cron 與單次任務，每筆帶 `type=cron\|task`；`?type=` 可只取其一                                                                                          |
+| `GET`          | `/v1/schedule`        | **local** — 以單一 `schedules` 陣列列出 cron 與單次任務，每筆帶 `type=cron\|task` 與 `trusted`；`?type=` 可只取其一                                                                              |
 | `GET`          | `/v1/schedule/*skill` | **local** — 讀取 scheduler skill，回 `name`／`body`（SKILL.md 原文，含 frontmatter）／`files`（該資料夾內的其他檔案）                                                                           |
 | `POST` `PATCH` | `/v1/schedule`        | **local** — 由 `name`／`content` 建立／更新 scheduler skill（`content` 自帶 frontmatter 則原樣寫入，否則由後端組出）並整組重綁到 `type=cron\|task`；切換 type 時同步刪除該 skill 在另一邊的排程 |
 | `DELETE`       | `/v1/schedule`        | **local** — 刪除該 skill 的排程（帶 `type` 只刪一邊，不帶則兩邊都刪）；刪除後若無其他綁定則將 skill 移入 .Trash                                                                                 |
@@ -625,7 +625,7 @@ LAN access 只編進以 `make app ENABLE_LAN=1` 建置的 binary（build tag `la
 
 | Method       | Path            | 說明                                                                                                                                                                                                                                                                                                                                                                                                                                         |
 | ------------ | --------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `GET` `POST` | `/v1/allowlist` | **local** — 兩份白名單合在同一個物件，鍵為 `skill` 與 `tool`。skill 區塊為全域 `trust_skill` 的 `{skills, allowed, source}`；`GET` 以 `?prefix=` 縮小 tool 區塊。`POST` 收 `{skill: {name}}` 切換單一 skill，與／或 `{tool: {prefix, entries}}` 只替換該前綴底下的免確認項目（與 TUI `/mcp` → tools 同一支），其餘規則不受影響；每個 entry 必須以 `prefix` 開頭，出現 `prefix*` 時收斂成單一項。未帶的區塊不動 |
+| `GET` `POST` | `/v1/allowlist` | **local** — 兩份白名單合在同一個物件，鍵為 `skill` 與 `tool`。skill 區塊為全域 `trust_skill` 的 `{skills, allowed, source}`；`GET` 以 `?prefix=` 縮小 tool 區塊。`POST` 收 `{skill: {name}}` 切換單一 skill、`{schedule: {name}}` 切換已綁定排程的信任狀態，與／或 `{tool: {prefix, entries}}` 只替換該前綴底下的免確認項目（與 TUI `/mcp` → tools 同一支），其餘規則不受影響；每個 entry 必須以 `prefix` 開頭，出現 `prefix*` 時收斂成單一項。未帶的區塊不動 |
 
 **設定**
 

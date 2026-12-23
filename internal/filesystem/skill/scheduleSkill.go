@@ -9,6 +9,7 @@ import (
 	go_pkg_filesystem_reader "github.com/pardnchiu/go-pkg/filesystem/reader"
 	"github.com/pardnchiu/go-pkg/utils/msg"
 
+	agentsexecallowskill "github.com/pardnchiu/agenvoy/internal/agents/exec/allow/skill"
 	"github.com/pardnchiu/agenvoy/internal/filesystem"
 	historystore "github.com/pardnchiu/agenvoy/internal/runtime/store"
 )
@@ -73,6 +74,9 @@ func TrashSchedule(ctx context.Context, name string, meta historystore.Meta) err
 
 	trashPath, err := filesystem.TrashDir(dir, filesystem.ScheduleSkillTrashDir, name)
 	if err != nil {
+		return err
+	}
+	if _, err := agentsexecallowskill.Revoke(agentsexecallowskill.ScheduleName(name)); err != nil {
 		return err
 	}
 

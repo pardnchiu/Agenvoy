@@ -21,7 +21,7 @@ import (
 	usagelog "github.com/pardnchiu/agenvoy/internal/session/usage"
 )
 
-type Runner func(ctx context.Context, sessionID, skillName string) (string, error)
+type Runner func(ctx context.Context, sessionID, skillName string) error
 
 var runnerFn atomic.Pointer[Runner]
 
@@ -272,16 +272,16 @@ func reload() error {
 	return nil
 }
 
-func Fire(sessionID, skillName string) (string, error) {
+func Fire(sessionID, skillName string) error {
 	fn := runnerFn.Load()
 	if fn == nil || *fn == nil {
-		return "", msg.New(msg.Unavailable, "scheduler runner", "not initialized")
+		return msg.New(msg.Unavailable, "scheduler runner", "not initialized")
 	}
 	return (*fn)(context.Background(), sessionID, skillName)
 }
 
 func fire(sessionID, skillName string) {
-	if _, err := Fire(sessionID, skillName); err != nil {
+	if err := Fire(sessionID, skillName); err != nil {
 		slog.Warn("scheduler.fire: runner error",
 			slog.String("session", sessionID),
 			slog.String("error", err.Error()))

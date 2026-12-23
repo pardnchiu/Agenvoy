@@ -33,7 +33,11 @@ func revokeSkillTrust(e *tooltypes.Executor, path string) string {
 	}
 
 	names := []string{filepath.Base(skillDir)}
-	if one, err := skill.Get(filepath.Join(skillDir, "SKILL.md")); err == nil && one.Name != names[0] {
+	place := "/skill → permission (or WebUI Skills)"
+	if filepath.Dir(skillDir) == filesystem.ScheduleSkillsDir {
+		names[0] = agentsexecallowskill.ScheduleName(names[0])
+		place = "/schedule → permission (or WebUI Schedule → Setting schedule)"
+	} else if one, err := skill.Get(filepath.Join(skillDir, "SKILL.md")); err == nil && one.Name != names[0] {
 		names = append(names, one.Name)
 	}
 
@@ -57,5 +61,5 @@ func revokeSkillTrust(e *tooltypes.Executor, path string) string {
 	if len(revoked) == 0 {
 		return ""
 	}
-	return fmt.Sprintf("\n%s was trusted; this skill's files changed, so its trust was removed. Tell the user to trust it again in /skill → permission (or WebUI Skills) if needed.", strings.Join(revoked, ", "))
+	return fmt.Sprintf("\n%s was trusted; this skill's files changed, so its trust was removed. Tell the user to trust it again in %s if needed.", strings.Join(revoked, ", "), place)
 }

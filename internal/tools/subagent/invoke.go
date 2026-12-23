@@ -95,7 +95,7 @@ func invokeSubagent(ctx context.Context, e *tooltypes.Executor, params invokePar
 	}
 
 	output, err := execsubagent.Exec(ctx, task, sessionID, model, reasoning,
-		strings.TrimSpace(params.SystemPrompt), excludeTools, ignoreHistory, false)
+		strings.TrimSpace(params.SystemPrompt), excludeTools, ignoreHistory)
 	if err != nil {
 		return "", err
 	}

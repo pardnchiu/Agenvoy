@@ -13,6 +13,10 @@ import (
 	"github.com/pardnchiu/agenvoy/internal/filesystem"
 )
 
+func ScheduleName(name string) string {
+	return "scheduler/" + strings.TrimSpace(name)
+}
+
 // check is in list or not
 func Match(skillName string) bool {
 	name := strings.TrimSpace(skillName)

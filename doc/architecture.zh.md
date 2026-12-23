@@ -1,6 +1,6 @@
 # Agenvoy 系統架構：Go 語言實作的 AI Agent 執行引擎與 MCP 伺服器
 
-最後更新：2026-12-21
+最後更新：2026-12-24
 
 > 返回 [README](./README.zh.md)
 
@@ -172,7 +172,7 @@ graph TB
 
 ## 模組：Session、歷史與排程
 
-Session ID 前綴代表來源：`cli-`、`chat-`、`tg-`、`dc-` 與 `temp-`。Session 設定、token 用量（`claude` 與 `claude-code` 的 input 含 cache 寫入量，與其他 provider 回報「未命中 cache 的 input」一致）、action history 與檔案歷史存於 SQLite（`history.db`）；訊息、摘要、`action.log` 與 pending 工作依 session 目錄保存。執行中的工作會在 ToriiDB 寫入短效 `action:<session>:<task>` 標記並定期刷新，因此 pending 清單只會顯示可恢復的工作。工具確認與 `ask_user` 提問依 `Origin` 導向對應 listener，`DeliverTo` 決定哪個 session 視窗接收提問與結果；TUI 連線只接自己發起的任務的提問（以任務帶的 window hash 比對），多個 TUI 同時開著也不會收到彼此的提問；其他來源的任務（例如跑在 `cli-` session 的排程）沒有 listener，走逾時轉 pending 的路徑；subagent 在自己的 session 執行，但繼承父層的 `Origin`，並透過 `DeliverTo` 把提問送回父層 session。TUI 發出的 `ask_user` 為 inline 提問，執行不中斷；其他來源則中止執行並寫入 pending（其中 tool args 截 4 KiB、result 截 32 KiB，保留前 3/4 與後 1/4），由之後的回答續跑。工作會先註冊再競爭每個 session 的併發名額，因此排隊中的工作仍可見、可取消。使用者取消（TUI 取消或 `ctrl+c`、**Abort task**、cancel API）會移除該任務的 pending；暫停與其他中斷只停止執行，pending 保留可恢復。排程器以 subagent 路徑執行週期或單次的 scheduler skill（不經 `Prepare`，套用 subagent 的工具限制與 30 分鐘逾時）。
+Session ID 前綴代表來源：`cli-`、`chat-`、`tg-`、`dc-` 與 `temp-`。Session 設定、token 用量（`claude` 與 `claude-code` 的 input 含 cache 寫入量，與其他 provider 回報「未命中 cache 的 input」一致）、action history 與檔案歷史存於 SQLite（`history.db`）；訊息、摘要、`action.log` 與 pending 工作依 session 目錄保存。執行中的工作會在 ToriiDB 寫入短效 `action:<session>:<task>` 標記並定期刷新，因此 pending 清單只會顯示可恢復的工作。工具確認與 `ask_user` 提問依 `Origin` 導向對應 listener，`DeliverTo` 決定哪個 session 視窗接收提問與結果；TUI 連線只接自己發起的任務的提問（以任務帶的 window hash 比對），多個 TUI 同時開著也不會收到彼此的提問；其他來源的任務（例如跑在 `cli-` session 的排程）沒有 listener，走逾時轉 pending 的路徑；subagent 在自己的 session 執行，但繼承父層的 `Origin`，並透過 `DeliverTo` 把提問送回父層 session。TUI 發出的 `ask_user` 為 inline 提問，執行不中斷；其他來源則中止執行並寫入 pending（其中 tool args 截 4 KiB、result 截 32 KiB，保留前 3/4 與後 1/4），由之後的回答續跑。工作會先註冊再競爭每個 session 的併發名額，因此排隊中的工作仍可見、可取消。使用者取消（TUI 取消或 `ctrl+c`、**Abort task**、cancel API）會移除該任務的 pending；暫停與其他中斷只停止執行，pending 保留可恢復。排程器透過 `app.RunSkill`／`exec.Stream` 直接以頂層任務執行週期或單次的 scheduler skill（帶 `AllowAll` 並排除管理類與 TUI 專用工具，可直接派發 `invoke_subagent`，不受 subagent 工具限制與 30 分鐘逾時約束）。
 
 ```mermaid
 graph TB
@@ -185,7 +185,7 @@ graph TB
     Origin --> Listener[對應頻道 Listener]
     Listener --> Resume[恢復執行]
     Execute -->|暫停／中斷| Pending
-    Scheduler[Scheduler Skill] -->|subagent.Exec| Execute[Agent 執行]
+    Scheduler[Scheduler Skill] -->|app.RunSkill / exec.Stream| Execute[Agent 執行]
 ```
 
 ## 模組：聊天頻道與 MCP 整合
@@ -247,7 +247,7 @@ sequenceDiagram
 - 確認依三種信任層級，由 `toolCall` 逐次判斷：
   - `⏸ safe`：寫入、指令與非唯讀工具都先詢問。
   - `⏵⏵ auto`（只在工作目錄是 `$HOME` 底下、`~/.config/agenvoy` 以外的非敏感子目錄時生效，`filesystem.WorkDirAllowsAll`，TUI 啟動時也依它決定預設模式）與 **Yes, allow this turn**（`allowTurn`，不限工作目錄，寫進 pending 供接續）：所有工具直接執行。三種情況先交給 decision model 判斷（`unsafeByDecision`）：目標在 `$HOME` 內、工作目錄外的寫入與指令（`boundary.OutsideWorkDir`）、碰到敏感路徑的寫入與指令，以及不可逆指令（`isIrreversibleCommand`，對齊 Claude Code auto mode 預設擋的類別，allow rule 不能略過）。有把握判為低影響時直接執行並授權路徑（`boundary.Grant`）；其餘情況，包括未設定 decision model 或呼叫失敗，一律詢問。`$HOME` 以外的路徑、`sudo` 與 `sandbox: false` 仍要密碼。
-  - `⚠ trust` 模式（TUI `Shift+Tab`、Web UI 模式標籤或 `/v1/send` 的 `mode: 2`，以 `ExecuteMeta.Trust` 傳遞，不寫進 pending 與背景 job）與 Trusted skill（只有 `~/.config/agenvoy/trust_skill`，不讀工作目錄；舊版 `allow_skill` 檔在第一次讀取時改名；只在請求以該 skill 執行時）：以 `TrustCtxKey` 標記整次執行。所有讀寫一律放行並授權路徑，含 `$HOME` 以外、敏感路徑與不可逆指令，不呼叫 decision model；`sandbox: false` 也直接執行；只有 `sudo`（取自 `RestrictedRunCommand`）仍要密碼。subagent 經 context 繼承。
+  - `⚠ trust` 模式（TUI `Shift+Tab`、Web UI 模式標籤或 `/v1/send` 的 `mode: 2`，以 `ExecuteMeta.Trust` 傳遞，不寫進 pending 與背景 job）與 Trusted skill／排程（只有 `~/.config/agenvoy/trust_skill`，排程以 `scheduler/<name>` 儲存，不讀工作目錄；舊版 `allow_skill` 檔在第一次讀取時改名；只在請求以該 skill 或排程執行時）：以 `TrustCtxKey` 標記整次執行。所有讀寫一律放行並授權路徑，含 `$HOME` 以外、敏感路徑與不可逆指令，不呼叫 decision model；`sandbox: false` 也直接執行；只有 `sudo`（取自 `RestrictedRunCommand`）仍要密碼。subagent 經 context 繼承。
   - subagent 不受工作目錄限制；denied path 與 denied command 在任何層級都直接拒絕。
 - 透過 `write_file` 寫入或修改既有檔案前，必須在同一次執行中成功以 `read_files` 讀過該檔，且之後修改時間未變，否則拒絕；新檔案不需事先讀取。這項新鮮度檢查是路徑邊界與權限檢查的補充，不取代它們。
 - 命令執行受 shell AST validation 及 OS 沙箱限制（macOS 的 `sandbox-exec`、Linux 的 `bwrap`），且預設禁網；該次呼叫帶 `network: true` 才開放，auto 模式以外要求確認，Command network 關閉時直接拒絕。需要寫入 `$HOME` 以外的命令，要在該次呼叫以 `write_paths` 宣告路徑；需要 root 的命令以 argv `['sudo', ...]` 執行（不接受 sudo 參數，也不可放在 `sh -c` 內），以 `sudo -n` 在沙箱外執行，取消時經 `sudo` 轉送 SIGTERM；兩者都由使用者輸入系統密碼核准。被沙箱擋住且找不到可放行的路徑時，回傳內容會提示改用 `sandbox: false` 重跑。script 工具的沙箱保持網路開啟，只能寫入 `$HOME`。

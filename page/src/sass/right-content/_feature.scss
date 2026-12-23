@@ -158,6 +158,10 @@ body[data-rendered="1"] section.right-content section.feature {
         display: none;
       }
 
+      form#schedule-form[data-view="config"] > :not(#schedule-allow-list) {
+        display: none;
+      }
+
       form#skill-form[data-view="source"] > footer.source {
         display: flex;
       }

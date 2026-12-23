@@ -118,8 +118,10 @@ function rowActionItem(icon, label, style, action) {
 }
 
 function pinListItem(sessionId, title, tag) {
+  const standalone = Boolean(PAGE_GROUPS[praseURL().page]);
+  const link = getLink(standalone && isWide() ? { page: "chat" } : { page: "chat", chat: sessionId });
   const body = [
-    _("a", { href: getLink({ page: "chat", chat: sessionId }) }, [_("span.tag.pin", "PIN"), _("span", title)]),
+    _("a", { href: link }, [_("span.tag.pin", "PIN"), _("span", title)]),
     _("div.actions", [
       rowActionItem("keep_off", i18n("text_unpin"), "", () => removePinChat(sessionId)),
       rowActionItem("delete", i18n("text_delete"), "remove", function () {
@@ -135,7 +137,7 @@ function pinListItem(sessionId, title, tag) {
     {
       "data-id": sessionId,
       "data-name": title.toLowerCase(),
-      "data-pin": 1,
+      "data-pin": standalone ? 0 : 1,
       "data-tag": tag,
       "data-selected": sessionId === currentSessionId ? 1 : 0,
     },

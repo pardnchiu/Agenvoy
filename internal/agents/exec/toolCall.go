@@ -532,7 +532,8 @@ func toolCall(ctx context.Context, exec *tooltypes.Executor, hooks map[string]ag
 			})
 			restrictedList = unsandboxed
 		}
-		scoped := allowAll && !agenttypes.SubagentFrom(ctx)
+		unscoped := agenttypes.SubagentFrom(ctx) || IsSchedule(ctx)
+		scoped := allowAll && !unscoped
 		autoAllow := allowAll && (!scoped || filesystem.WorkDirAllowsAll(exec.WorkDir))
 		allowTurn := trust || *turnAllowAll || autoAllow
 		allowRead := allowTurn && (toolName == "read_files" || toolName == "find_files")
@@ -542,7 +543,7 @@ func toolCall(ctx context.Context, exec *tooltypes.Executor, hooks map[string]ag
 		var outsidePaths []string
 		risky := false
 		if !restricted && allowTurn && !trust {
-			if !allowRead && !agenttypes.SubagentFrom(ctx) && toolNeedsConfirmation(exec, toolName, toolArg, false) {
+			if !allowRead && !unscoped && toolNeedsConfirmation(exec, toolName, toolArg, false) {
 				outsidePaths = boundary.OutsideWorkDir(exec.SessionID, exec.WorkDir, toolName, toolArg)
 			}
 			irreversible := len(unsandboxed) == 0 && isMutatingCommand(toolName, toolArg) && isIrreversibleCommand(toolName, toolArg)

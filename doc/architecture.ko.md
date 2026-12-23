@@ -1,6 +1,6 @@
 # Agenvoy 아키텍처: Go 기반 AI 에이전트 실행 엔진과 MCP 서버
 
-최종 업데이트: 2026-12-21
+최종 업데이트: 2026-12-24
 
 > [README](./README.ko.md)로 돌아가기
 
@@ -140,7 +140,7 @@ graph TB
 
 ## 모듈: 세션, 메모리, 작업 수명 주기
 
-모든 요청은 하나의 세션에 속합니다. 세션 ID prefix는 출처를 나타내며 `cli-`, `chat-`, `tg-`, `dc-`, `temp-` 중 하나입니다. 세션 설정, token 사용량(`claude`와 `claude-code`의 input에는 캐시 쓰기가 포함되며, 다른 provider가 캐시되지 않은 input을 보고하는 방식과 맞춘 것입니다), action 기록, 파일 기록은 SQLite(`history.db`)에 저장되고, 세션 디렉터리에는 메시지, summary, `action.log`, pending 질문이 보관됩니다. 활성 작업은 ToriiDB에 수명이 짧은 `action:<session>:<task>` 마커를 게시하고 실행 중에 갱신하므로, pending 목록에는 실제로 재개할 수 있는 작업만 표시됩니다. pending 요청에는 두 가지 라우팅 키가 있습니다. `Origin`은 listener(CLI/TUI, 웹, Telegram, Discord)를 선택하고, `DeliverTo`는 prompt와 결과를 받을 세션 창을 선택합니다. TUI 연결은 자신이 시작한 실행이 발생시킨 prompt만 받으며, 실행이 가진 창 hash로 매칭하므로 여러 TUI를 열어도 서로의 prompt를 보지 않습니다. 다른 출처의 실행(예: `cli-` 세션의 스케줄)에는 listener가 없으므로 timeout 후 pending으로 전환되는 경로를 따릅니다. subagent는 자체 세션에서 실행되지만 부모의 origin을 상속하고, 확인과 `ask_user` prompt를 부모 세션으로 돌려보냅니다. TUI에서 발생한 `ask_user`는 인라인으로 묻고 실행이 계속 살아 있습니다. 그 밖의 모든 출처에서는 실행이 멈추고 상태가 pending 항목에 기록되며(도구 인자는 4 KiB, 결과는 32 KiB로 제한하고 앞 3/4와 뒤 1/4를 유지), 나중의 답변이 이를 재개합니다. 작업은 세션별 동시 실행 슬롯을 두고 경쟁하기 전에 등록되므로, 대기 중인 작업도 보이고 취소할 수 있습니다. 사용자 취소(TUI 취소 또는 `ctrl+c`, **Abort task**, cancel API)는 작업의 pending 항목을 버립니다. 일시 정지나 그 밖의 중단은 실행을 멈추지만 항목은 재개 가능한 상태로 유지됩니다. 스케줄러는 반복 또는 일회성 scheduler Skill을 subagent 경로로 실행합니다(`Prepare`를 건너뛰며, subagent 도구 제한과 30분 timeout이 적용됩니다).
+모든 요청은 하나의 세션에 속합니다. 세션 ID prefix는 출처를 나타내며 `cli-`, `chat-`, `tg-`, `dc-`, `temp-` 중 하나입니다. 세션 설정, token 사용량(`claude`와 `claude-code`의 input에는 캐시 쓰기가 포함되며, 다른 provider가 캐시되지 않은 input을 보고하는 방식과 맞춘 것입니다), action 기록, 파일 기록은 SQLite(`history.db`)에 저장되고, 세션 디렉터리에는 메시지, summary, `action.log`, pending 질문이 보관됩니다. 활성 작업은 ToriiDB에 수명이 짧은 `action:<session>:<task>` 마커를 게시하고 실행 중에 갱신하므로, pending 목록에는 실제로 재개할 수 있는 작업만 표시됩니다. pending 요청에는 두 가지 라우팅 키가 있습니다. `Origin`은 listener(CLI/TUI, 웹, Telegram, Discord)를 선택하고, `DeliverTo`는 prompt와 결과를 받을 세션 창을 선택합니다. TUI 연결은 자신이 시작한 실행이 발생시킨 prompt만 받으며, 실행이 가진 창 hash로 매칭하므로 여러 TUI를 열어도 서로의 prompt를 보지 않습니다. 다른 출처의 실행(예: `cli-` 세션의 스케줄)에는 listener가 없으므로 timeout 후 pending으로 전환되는 경로를 따릅니다. subagent는 자체 세션에서 실행되지만 부모의 origin을 상속하고, 확인과 `ask_user` prompt를 부모 세션으로 돌려보냅니다. TUI에서 발생한 `ask_user`는 인라인으로 묻고 실행이 계속 살아 있습니다. 그 밖의 모든 출처에서는 실행이 멈추고 상태가 pending 항목에 기록되며(도구 인자는 4 KiB, 결과는 32 KiB로 제한하고 앞 3/4와 뒤 1/4를 유지), 나중의 답변이 이를 재개합니다. 작업은 세션별 동시 실행 슬롯을 두고 경쟁하기 전에 등록되므로, 대기 중인 작업도 보이고 취소할 수 있습니다. 사용자 취소(TUI 취소 또는 `ctrl+c`, **Abort task**, cancel API)는 작업의 pending 항목을 버립니다. 일시 정지나 그 밖의 중단은 실행을 멈추지만 항목은 재개 가능한 상태로 유지됩니다. 스케줄러는 반복 또는 일회성 scheduler Skill을 `app.RunSkill` / `exec.Stream`을 통해 최상위 작업으로 직접 실행합니다(`AllowAll`을 적용하고 관리용 및 TUI 전용 도구를 제외하므로, subagent 제한이나 30분 timeout 없이 `invoke_subagent`를 디스패치할 수 있습니다).
 
 ```mermaid
 graph TB
@@ -185,7 +185,7 @@ graph TB
     Discord --> Attachment
     Attachment --> ChannelRun[에이전트 실행]
     ChannelRun --> Delivery[텍스트 / 파일 전달]
-    Scheduler -->|subagent.Exec| ScheduledRun[예약된 에이전트 실행]
+    Scheduler -->|app.RunSkill / exec.Stream| ScheduledRun[예약된 최상위 실행]
 ```
 
 ## 모듈: MCP Client와 Server
@@ -241,7 +241,7 @@ sequenceDiagram
 - 확인은 세 가지 신뢰 수준을 따르며, `toolCall`에서 호출마다 결정됩니다.
   - `⏸ safe`는 모든 쓰기, 명령, 읽기 전용이 아닌 도구 전에 묻습니다.
   - `⏵⏵ auto`(작업 디렉터리가 `~/.config/agenvoy` 밖에 있는 `$HOME`의 민감하지 않은 하위 디렉터리일 때만 적용되며, `filesystem.WorkDirAllowsAll`이 판단하고 TUI의 시작 모드도 이것으로 정합니다)와 **Yes, allow this turn**(`allowTurn`, 작업 디렉터리 제한 없음, pending 항목에 저장됨)은 모든 도구를 실행합니다. 세 가지 경우는 먼저 decision model로 갑니다(`unsafeByDecision`). `$HOME` 안이지만 작업 디렉터리 밖을 대상으로 하는 쓰기와 명령(`boundary.OutsideWorkDir`), 민감 경로를 건드리는 쓰기와 명령, 되돌릴 수 없는 명령(`isIrreversibleCommand`, Claude Code auto mode의 기본 차단 항목과 맞췄으며 allow rule로 건너뛸 수 없음)입니다. 확신 있는 저영향 답변이면 호출을 실행하고 해당 경로를 허가합니다(`boundary.Grant`). 그 밖의 경우는 decision model이 없거나 호출이 실패한 경우를 포함해 모두 묻습니다. `$HOME` 밖의 경로, `sudo`, `sandbox: false`는 여전히 비밀번호가 필요합니다.
-  - `⚠ trust` 모드(TUI `Shift+Tab`, Web UI 모드 태그, 또는 `/v1/send`의 `mode: 2`. `ExecuteMeta.Trust`로 전달되며 pending 항목이나 백그라운드 job에는 기록되지 않음)와 신뢰된 skill(`~/.config/agenvoy/trust_skill`만 사용하며 작업 디렉터리는 읽지 않음. 레거시 `allow_skill` 파일은 처음 읽을 때 이름이 바뀜. 요청이 그 skill을 실행할 때만)은 실행을 `TrustCtxKey`로 표시합니다. `$HOME` 밖의 경로, 민감 경로, 되돌릴 수 없는 명령을 포함해 모든 읽기와 쓰기가 통과하고 해당 경로가 허가되며, decision model 호출은 없습니다. `sandbox: false`도 실행되며, `sudo`(`RestrictedRunCommand`에서 오는 것)만 여전히 비밀번호를 요구합니다. subagent는 이 context 값을 상속합니다.
+  - `⚠ trust` 모드(TUI `Shift+Tab`, Web UI 모드 태그, 또는 `/v1/send`의 `mode: 2`. `ExecuteMeta.Trust`로 전달되며 pending 항목이나 백그라운드 job에는 기록되지 않음)와 신뢰된 skill·스케줄(`~/.config/agenvoy/trust_skill`만 사용하며 스케줄은 `scheduler/<name>`으로 저장, 작업 디렉터리는 읽지 않음. 레거시 `allow_skill` 파일은 처음 읽을 때 이름이 바뀜. 요청이 그 skill이나 스케줄을 실행할 때만)은 실행을 `TrustCtxKey`로 표시합니다. `$HOME` 밖의 경로, 민감 경로, 되돌릴 수 없는 명령을 포함해 모든 읽기와 쓰기가 통과하고 해당 경로가 허가되며, decision model 호출은 없습니다. `sandbox: false`도 실행되며, `sudo`(`RestrictedRunCommand`에서 오는 것)만 여전히 비밀번호를 요구합니다. subagent는 이 context 값을 상속합니다.
   - subagent는 작업 디렉터리로 제한되지 않습니다. 금지 경로와 금지 명령은 모든 수준에서 거부됩니다.
 - `write_file`로 기존 파일을 쓰거나 패치하려면 같은 실행에서 그 파일에 대한 `read_files`가 성공한 뒤여야 하며, 그 이후 파일 수정 시각이 바뀌었으면 실패합니다. 새 파일은 사전 읽기가 필요하지 않습니다. 이 최신성 검사는 경로 경계와 권한 검사를 보완하는 것이며 대체하지 않습니다.
 - 명령 실행은 shell AST 검증을 거치고 샌드박스에서 실행되며(macOS는 `sandbox-exec`, Linux는 `bwrap`), 네트워크는 차단됩니다. 호출이 `network: true`를 지정할 때만 열리며, 이는 auto mode 밖에서는 확인이 필요하고 Command network가 꺼져 있으면 즉시 거부됩니다. `$HOME` 밖에 쓰는 명령은 해당 호출에서 `write_paths`로 그 경로를 선언합니다. root가 필요한 명령은 argv `['sudo', ...]`(sudo 플래그 없음, `sh -c` 안에서는 사용 불가)를 사용하고 샌드박스 밖에서 `sudo -n`으로 실행되며, 취소는 `sudo`를 통해 SIGTERM으로 전달됩니다. 두 경우 모두 시스템 비밀번호로 승인합니다. 허가할 경로가 없는 샌드박스 차단은 `sandbox: false`로 다시 실행하라는 힌트를 반환합니다. script 도구 샌드박스는 네트워크를 켜 두고 `$HOME` 아래에만 씁니다.
