@@ -1,6 +1,6 @@
 # Agenvoy の設定方法：Ollama でのローカルLLMの利用、タスクの予約、MCPサーバーの設定
 
-最終更新：2026-12-21
+最終更新：2026-12-24
 
 > [README](./README.ja.md) に戻る
 
@@ -184,7 +184,7 @@ compat チャネルが送るのはリクエストボディと `Authorization: Be
 
 ### エージェント選択と確認のルーティング
 
-リクエストが `/<skill_name>` で始まるか Skill に一致すると、dispatcher はその Skill の description を選択のヒントとして受け取ります。スケジュール実行される Skill は subagent の経路を通り、このヒントなしで Skill の本文をリクエストとして渡します。また、ターンの途中でモデルが `run_skill` で読み込んだ Skill はモデルを再選択しません。そのため、モデル選択はユーザーのテキストだけに頼らず、有効なタスク契約を反映します。プロンプトを組み立てる際、Agenvoy は 100B 未満の小型モデルには簡潔な `system_prompt_small.md` を選択し、有効時（デフォルトはオフ、`official_guide_enabled` で制御）には公式運用ガイドと選択されたモデルに対応するガイドを追加します。
+リクエストが `/<skill_name>` で始まるか Skill に一致すると、dispatcher はその Skill の description を選択のヒントとして受け取ります。スケジュール実行される Skill は subagent ではなくトップレベルタスクとして直接実行され、このヒントなしで Skill の本文をリクエストとして渡すため `invoke_subagent` を呼び出せます。また、ターンの途中でモデルが `run_skill` で読み込んだ Skill はモデルを再選択しません。そのため、モデル選択はユーザーのテキストだけに頼らず、有効なタスク契約を反映します。プロンプトを組み立てる際、Agenvoy は 100B 未満の小型モデルには簡潔な `system_prompt_small.md` を選択し、有効時（デフォルトはオフ、`official_guide_enabled` で制御）には公式運用ガイドと選択されたモデルに対応するガイドを追加します。
 
 ### モデルティア
 
@@ -258,7 +258,7 @@ TUI、Web、Telegram、Discord の応答フッターには、実際に使われ�
 
 **モードの切り替え**：TUI は作業ディレクトリから開始時のモードを選び（`filesystem.WorkDirAllowsAll`）、`Shift+Tab` でいつでも `⏸ safe` → `⏵⏵ auto` → `⚠ trust` → `⏸ safe` の順に切り替えられます。auto が有効になるのは作業ディレクトリが条件を満たしている間だけで、trust は作業ディレクトリを問いません。Web UI ではチャット入力欄の右上にあるモードタグ（`safe` は緑、`auto` は青、`trust` は赤）を押すと同じ順に切り替わります。各チャットは `safe` で始まり、選択は session ごとに cookie `agenvoy_mode`（`{session_id: mode}`、safe は記録しない）に保持され、`/v1/send` のたびに `mode` として送られます。trust は pending エントリやバックグラウンドジョブには書き込まれません。resume は送信時に選ばれているモードで実行され、バックグラウンドジョブ完了後に始まるラウンドは最大でも auto で実行されます。**Yes, allow this turn** は、作業ディレクトリにかかわらず、そのタスクの残りに auto のルールを適用し、resume 用に pending エントリに保持されます。
 
-**信頼済み skill**：`/skill` → `permission`（TUI）または **Skills** → **Trust**（Web）で設定します。リストは `~/.config/agenvoy/trust_skill` にのみ存在し（作業ディレクトリの `.agenvoy/trust_skill` は読み込まれません）、旧来の `allow_skill` ファイルは初回読み込み時に `trust_skill` にリネームされます。`write_skill` が信頼済み skill のファイルを変更すると（ディレクトリ名と frontmatter の `name` で照合。`.doc/` は除く）、変更は書き込まれ、その skill はリストから削除され、結果で再度 trust するよう案内されます。trust が適用されるのは、リクエストがその skill を実行する場合です：`/<skill>`、`/v1/send` の `skill` フィールド、またはスケジュール実行の skill。ターンの途中で `run_skill` で読み込んだ skill は対象外で、信頼済み skill 内で開始した subagent は trust を継承します。**内容を確認した skill に対してのみ有効にしてください**：その指示は確認なしで任意のパスに書き込み、元に戻せないコマンドを実行できます。
+**信頼済み skill とスケジュール**：skill は `/skill` → `permission`（TUI）または **Skills** → **Trust**（Web）、スケジュールは `/schedule` → `permission`（TUI）または **Schedule** → **Setting schedule**（Web）で設定します。リストは `~/.config/agenvoy/trust_skill` にのみ存在し（スケジュールは `scheduler/<name>` として保存、作業ディレクトリの `.agenvoy/trust_skill` は読み込まれません）、旧来の `allow_skill` ファイルは初回読み込み時に `trust_skill` にリネームされます。`write_skill` が信頼済み skill やスケジュールのファイルを変更すると（ディレクトリ名と frontmatter の `name` で照合。`.doc/` は除く）、またはスケジュールが削除されると、リストから削除され、結果で再度 trust するよう案内されます。trust が適用されるのは、リクエストがその skill やスケジュールを実行する場合です：`/<skill>`、`/v1/send` の `skill` フィールド、またはスケジュール実行の skill。ターンの途中で `run_skill` で読み込んだ skill は対象外で、信頼済み実行内で開始した subagent は trust を継承します。**内容を確認した skill に対してのみ有効にしてください**：その指示は確認なしで任意のパスに書き込み、元に戻せないコマンドを実行できます。
 
 | 呼び出し | `⏸ safe` | `⏵⏵ auto` / allow this turn | `⚠ trust` / 信頼済み skill |
 | --- | --- | --- | --- |
@@ -393,7 +393,7 @@ agen
 | `/role`                    | ロール（タイトル + 説明）の一覧、追加、編集、削除（`d`）                                                                                                                                                                                                                                                                                                               |
 | `/channel`                 | `telegram` と `discord` の 2 つのタブ：有効化（token は保存前に検証）または無効化。`d` で認可済みのチャットを取り消す                                                                                                                                                                                                                                                     |
 | `/config`                  | 検索可能な設定一覧。`enter` で選択中の項目を変更：ログイン時の起動（macOS では launchd エージェント、Linux では systemd ユーザーユニット）、応答 / WebUI の言語（`auto` はメッセージごとに従い、Web UI ではブラウザの言語に従う）、output dir（生成したファイルの保存先。空欄で `~/Downloads`）、channel admin（新しいチャットの検証コードを受け取る認可済みチャット。空欄ならログのみ）、official guide（公式モデルガイドを注入するかどうか）、command network（`command_network_disabled`）、hook network（`hook_network_disabled`）、computer use（CuaDriver をインストールして接続。WSL では表示されない）、LAN access（`lan_access_enabled`。`make app ENABLE_LAN=1` のバイナリでのみ表示され、オンにするとまず確認を求める）                                                                                                                  |
-| `/schedule`                | 定期（cron）と単発（task）のエントリを 1 つの一覧で表示。`enter` で今すぐ実行、`d` で削除。追加や編集はエージェントに依頼する                                                                                                                                                                                                                                              |
+| `/schedule`                | 2 つのタブ：`schedule` は定期（cron）と単発（task）のエントリ一覧（`enter` で今すぐ実行、`d` で削除）、`permission` はスケジュールの信頼状態を切り替え（`enter` で `auto` / `trust`）。追加や編集はエージェントに依頼する |
 | `/pending`                 | 中断されたタスク（`ask_user`、エラー回復）の一覧と再開。`d` で確認後に破棄                                                                                                                                                                                                                                                                                                |
 | `/background`              | 実行中のバックグラウンドタスクのログ出力をライブ表示                                                                                                                                                                                                                                                                                                                      |
 | `/hook`                    | インストール済みのフックスクリプト（`.py` と `.js`。state に両方ある場合は実行される `.py` に `(primary)` を表示）の一覧。`enter` でファイルを開き、`d` で `~/.config/agenvoy/hooks/.Trash` に移動。何もインストールされていない場合、`enter` でフックのフォルダを開く。[ライフサイクルフック](#ライフサイクルフック)を参照 |
@@ -614,7 +614,7 @@ LAN アクセスは `make app ENABLE_LAN=1`（build tag `lan`）でビルドし�
 
 | メソッド       | パス                  | 説明                                                                                                                                                                                                                                                                                                       |
 | -------------- | --------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `GET`          | `/v1/schedule`        | **local** — cron エントリと単発タスクを 1 つの `schedules` 配列で一覧表示し、それぞれ `type=cron\|task` のタグを付ける。`?type=` で一方に絞り込む。                                                                                                                                                        |
+| `GET`          | `/v1/schedule`        | **local** — cron エントリと単発タスクを 1 つの `schedules` 配列で一覧表示し、それぞれ `type=cron\|task` と `trusted` を付与する。`?type=` で一方に絞り込む。                                                                                                                                     |
 | `GET`          | `/v1/schedule/*skill` | **local** — スケジューラーの skill を `name` / `body`（frontmatter を含む生の SKILL.md）/ `files`（そのフォルダ内の他のファイル）として読み取る。                                                                                                                                                         |
 | `POST` `PATCH` | `/v1/schedule`        | **local** — `name` / `content` からスケジューラーの skill を作成 / 更新し（独自の frontmatter を持つ `content` はそのまま書き込み、そうでなければ frontmatter をサーバー側で組み立てる）、エントリ全体を `type=cron\|task` に再バインドする。type を切り替えると、その skill がもう一方の type で持っていたエントリは削除される。 |
 | `DELETE`       | `/v1/schedule`        | **local** — skill のエントリを削除する（`type` で一方に絞り込み、省略すると両方を削除）。他に何もバインドしていなければ skill をゴミ箱に移す。                                                                                                                                                             |
@@ -626,7 +626,7 @@ LAN アクセスは `make app ENABLE_LAN=1`（build tag `lan`）でビルドし�
 
 | メソッド     | パス            | 説明                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
 | ------------ | --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `GET` `POST` | `/v1/allowlist` | **local** — 2 つの許可リスト `skill` と `tool` を 1 つのオブジェクトで扱う。skill ブロックはグローバルの `trust_skill` から得た `{skills, allowed, source}`。`GET` は `?prefix=` で tool ブロックを絞り込む。`POST` は `{skill: {name}}` で 1 つの skill を切り替え、`{tool: {prefix, entries}}` でそのプレフィックスの自動承認エントリだけを置き換える（TUI の `/mcp` → tools と同じ呼び出し）ため、関係のないルールは残る。各エントリは `prefix` で始まる必要があり、`prefix*` は残りをまとめる。省略したブロックは変更されない。 |
+| `GET` `POST` | `/v1/allowlist` | **local** — 2 つの許可リスト `skill` と `tool` を 1 つのオブジェクトで扱う。skill ブロックはグローバルの `trust_skill` から得た `{skills, allowed, source}`。`GET` は `?prefix=` で tool ブロックを絞り込む。`POST` は `{skill: {name}}` で 1 つの skill を切り替え、`{schedule: {name}}` でバインド済みスケジュールの trust を切り替え、`{tool: {prefix, entries}}` でそのプレフィックスの自動承認エントリだけを置き換える（TUI の `/mcp` → tools と同じ呼び出し）ため、関係のないルールは残る。各エントリは `prefix` で始まる必要があり、`prefix*` は残りをまとめる。省略したブロックは変更されない。 |
 
 **設定**
 
