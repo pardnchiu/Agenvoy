@@ -65,6 +65,9 @@ func SetAllowlist() gin.HandlerFunc {
 			Skill *struct {
 				Name string `json:"name"`
 			} `json:"skill"`
+			Schedule *struct {
+				Name string `json:"name"`
+			} `json:"schedule"`
 			Tool *struct {
 				Prefix  string   `json:"prefix"`
 				Entries []string `json:"entries"`
@@ -74,8 +77,8 @@ func SetAllowlist() gin.HandlerFunc {
 			c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
 			return
 		}
-		if body.Skill == nil && body.Tool == nil {
-			c.JSON(http.StatusBadRequest, gin.H{"error": "skill or tool is required"})
+		if body.Skill == nil && body.Schedule == nil && body.Tool == nil {
+			c.JSON(http.StatusBadRequest, gin.H{"error": "skill, schedule or tool is required"})
 			return
 		}
 
@@ -121,6 +124,25 @@ func SetAllowlist() gin.HandlerFunc {
 				return
 			}
 			out["skill"] = gin.H{"added": added}
+		}
+
+		if body.Schedule != nil {
+			name := strings.TrimSpace(body.Schedule.Name)
+			bound, err := scheduleBound(name)
+			if err != nil {
+				c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+				return
+			}
+			if !bound {
+				c.JSON(http.StatusNotFound, gin.H{"error": "schedule not found: " + name})
+				return
+			}
+			added, err := agentsexecallowskill.Toggle(agentsexecallowskill.ScheduleName(name))
+			if err != nil {
+				c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+				return
+			}
+			out["schedule"] = gin.H{"added": added}
 		}
 
 		c.JSON(http.StatusOK, out)

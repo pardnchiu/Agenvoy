@@ -80,6 +80,9 @@ function scheduleInitData() {
   return Object.assign(
     {
       items: [],
+      view: "",
+      allowOpen: "0",
+      allow: [],
       editing: "",
       editingFlag: "0",
       name: "",
@@ -133,20 +136,56 @@ async function loadSchedulePage(params) {
 
   const group = await listing;
   const picked = group[target] ? target : "";
+  return scheduleListData(group, picked);
+}
+
+function scheduleListData(group, picked) {
+  const names = Object.keys(group);
   return {
-    items: Object.keys(group).map((name) => ({
+    items: names.map((name) => ({
       name: name,
-      detail: `${i18n(SCHEDULE_TYPES[group[name].type].label)} · ${group[name].values.join(" · ")}`,
+      detail: [i18n(SCHEDULE_TYPES[group[name].type].label)].concat(group[name].values, group[name].trusted ? i18n("text_trust") : []).join(" · "),
       selected: name === picked ? "1" : "0",
     })),
+    allow: names.map((name) => ({ name: name, checked: group[name].trusted })),
   };
+}
+
+function openScheduleConfig() {
+  Object.assign(pageApp.data, {
+    view: "config",
+    allowOpen: "1",
+    items: pageApp.data.items.map((one) => Object.assign({}, one, { selected: "0" })),
+  });
+}
+
+async function toggleScheduleAllow(box) {
+  try {
+    const response = await fetch(`${API}/v1/allowlist`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ schedule: { name: box.dataset.name } }),
+    });
+    if (!response.ok) {
+      const detail = await response.json().catch(() => ({}));
+      scheduleError(detail.error || `HTTP ${response.status}`);
+      box.checked = !box.checked;
+      return;
+    }
+  } catch (err) {
+    console.error("toggleScheduleAllow", err);
+    scheduleError(err.message || i18n("text_failed"));
+    box.checked = !box.checked;
+    return;
+  }
+  Object.assign(pageApp.data, scheduleListData(scheduleGroups(await scheduleList()), ""));
 }
 
 function scheduleGroups(schedules) {
   const group = {};
   for (const item of schedules) {
     if (!item.skill) continue;
-    group[item.skill] = group[item.skill] || { type: item.type || "cron", session_id: item.session_id || "", values: [] };
+    group[item.skill] = group[item.skill] || { type: item.type || "cron", session_id: item.session_id || "", trusted: Boolean(item.trusted), values: [] };
     group[item.skill].values.push(scheduleValue(item));
   }
   return group;

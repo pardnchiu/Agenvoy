@@ -114,6 +114,10 @@
               <span class="material-symbols-outlined"> add_2 </span>
               <p>{{ i18n.label_add_schedule }}</p>
             </button>
+            <button type="button" class="new" @click="schedule_config">
+              <span class="material-symbols-outlined"> checklist </span>
+              <p>{{ i18n.label_setting_schedule }}</p>
+            </button>
             <details class="group" open>
               <summary>
                 {{ i18n.text_schedule }}
@@ -130,7 +134,15 @@
               </div>
             </details>
           </div>
-          <form id="schedule-form" :data-editing="{{editingFlag}}">
+          <form id="schedule-form" :data-editing="{{editingFlag}}" :data-view="{{view}}">
+            <section class="tools" id="schedule-allow-list" :data-open="{{allowOpen}}">
+              <strong>{{ i18n.title_trust }}</strong>
+              <label :for="a in allow" :key="a.name" class="tool">
+                <input :if="a.checked == true" type="checkbox" checked :data-name="{{a.name}}" @change="schedule_allow" />
+                <input :else type="checkbox" :data-name="{{a.name}}" @change="schedule_allow" />
+                <p>{{ a.name }}</p>
+              </label>
+            </section>
             <label for="schedule-name">
               <span>{{ i18n.text_name }}</span>
               <input :if="editing != empty" id="schedule-name" type="text" maxlength="64" readonly :value="{{editing}}" />
