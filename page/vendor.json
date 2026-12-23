@@ -26,12 +26,12 @@
   },
   {
     "path": "nanomd/parser.min.js",
-    "url": "https://cdn.jsdelivr.net/npm/@pardnchiu/nanomd@2.0.16/dist/parser.min.js",
-    "sha384": "sha384-LHtESLz3hwgshER+AcjRm5zRFgStNcvRHzuu31RyctzRAiPLHxxrZHZyYc/bMYlR"
+    "url": "https://cdn.jsdelivr.net/npm/@pardnchiu/nanomd@2.0.19/dist/parser.min.js",
+    "sha384": "sha384-ZSh7jQX0U2fzV5UT60FsXs4eGAqvxpvWCi/X0umqI2D50bGHtfeYTrn4qy+DovWu"
   },
   {
     "path": "nanomd/parser.css",
-    "url": "https://cdn.jsdelivr.net/npm/@pardnchiu/nanomd@2.0.16/dist/parser.css",
+    "url": "https://cdn.jsdelivr.net/npm/@pardnchiu/nanomd@2.0.19/dist/parser.css",
     "sha384": "sha384-hUUL/hRmf+g5P0NUMG52A/cZX3J7YNWLloXDd6Oh5vpkNNnhIyyMnqoIai9cvexJ"
   },
   {

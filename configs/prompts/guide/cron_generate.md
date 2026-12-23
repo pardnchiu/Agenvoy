@@ -1,4 +1,4 @@
-A schedule is a skill under `~/.config/agenvoy/skills/scheduler/<short>-<hash8>/SKILL.md` bound to a time with `write_schedule(mode=write)`. When the time comes, the daemon runs that SKILL.md body in a fresh subagent with no access to this conversation. The scanner skips `scheduler/`, so these skills never appear in the skill list or `/` completion.
+A schedule is a skill under `~/.config/agenvoy/skills/scheduler/<short>-<hash8>/SKILL.md` bound to a time with `write_schedule(mode=write)`. When the time comes, the daemon runs that SKILL.md body as its own task, not as a subagent, so the body may dispatch `invoke_subagent` legs. Write it as if this conversation were not available. The scanner skips `scheduler/`, so these skills never appear in the skill list or `/` completion.
 
 Not this guide: a message carrying `[執行已存在 scheduler skill:`, a bare SKILL.md body, or "run skill X" without a time is an execution of an existing skill; run its body now.
 
@@ -33,7 +33,7 @@ Follow the `skill_generate` guide for content, with these overrides:
 - Every tool it names must already have its schema in your tools or come back from `find_tools(mode=search)`; every skill it names must be in the skill list (do not `run_skill` to check). A missing name aborts the run silently.
 - Scripts go in `scheduler/<short>-<hash8>/scripts/`, never `write_tool`.
 - Output only the result text. The runtime delivers it to the caller (Discord sessions get it in the original channel, CLI/HTTP/TUI in session history), so never add notify steps (channel posts, webhooks, Discord MCP).
-- A needed API key must already be in the keychain (`store_secret` now, before binding); the subagent cannot ask for one when it runs.
+- A needed API key must already be in the keychain (`store_secret` now, before binding); the run cannot ask for one.
 
 ### 5. Bind and report
 

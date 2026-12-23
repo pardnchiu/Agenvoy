@@ -6,6 +6,12 @@ document.addEventListener("DOMContentLoaded", function () {
       schedule_reset: function () {
         openSchedule("");
       },
+      schedule_config: function () {
+        openScheduleConfig();
+      },
+      schedule_allow: function () {
+        toggleScheduleAllow(this);
+      },
       schedule_open: function () {
         openSchedule(this.dataset.name);
       },

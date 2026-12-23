@@ -1,9 +1,14 @@
 package tui
 
 import (
+	"fmt"
+	"slices"
 	"strings"
 
 	tea "github.com/charmbracelet/bubbletea"
+
+	agentsexecallowskill "github.com/pardnchiu/agenvoy/internal/agents/exec/allow/skill"
+	"github.com/pardnchiu/agenvoy/internal/filesystem"
 )
 
 func (t TUI) commandScheduleMenu(_ []string) (TUI, tea.Cmd, bool) {
@@ -17,24 +22,69 @@ func (t TUI) schedulePopup() *Popup {
 		return messagePopup("/schedule", "nothing scheduled yet  ask the agent to add one")
 	}
 
-	return &Popup{
+	popup := &Popup{
 		kind:       popupSingleSelect,
 		title:      "/schedule",
-		subtitle:   "enter fires it now  d deletes it",
-		options:    labels,
-		optionTail: tails,
-		values:     values,
+		tabs:       []string{"schedule", "permission"},
 		maxVisible: cmdSelectorMaxVisible,
-		cursor:     0,
-		onConfirm: func(chosen string) any {
+	}
+	popup.onTab = func(p *Popup) tea.Cmd {
+		p.cursor = 0
+		if p.tabIdx == 1 {
+			p.enterAction = "change"
+			p.optionTail = nil
+			p.onConfirm, p.onDelete = nil, nil
+			p.onEnter = func(p *Popup, chosen string) tea.Cmd {
+				if _, err := agentsexecallowskill.Toggle(agentsexecallowskill.ScheduleName(chosen)); err != nil {
+					p.subtitle = errorStyle.Render(fmt.Sprintf("trust %s: %v", chosen, err))
+					return nil
+				}
+				fillAllowSchedules(p, values)
+				return nil
+			}
+			fillAllowSchedules(p, values)
+			return nil
+		}
+		p.enterAction = ""
+		p.subtitle = "enter fires it now  d deletes it"
+		p.options, p.optionTail, p.values = labels, tails, values
+		p.onEnter = nil
+		p.onConfirm = func(chosen string) any {
 			_, name, _ := strings.Cut(chosen, ":")
 			return ScheduleTestPick{skill: name}
-		},
-		onDelete: func(chosen string) any {
+		}
+		p.onDelete = func(chosen string) any {
 			kind, name, _ := strings.Cut(chosen, ":")
 			return ScheduleRemovePick{kind: kind, skill: name}
-		},
+		}
+		return nil
 	}
+	popup.onTab(popup)
+	return popup
+}
+
+func fillAllowSchedules(p *Popup, entries []string) {
+	var names []string
+	for _, one := range entries {
+		_, name, _ := strings.Cut(one, ":")
+		if !slices.Contains(names, name) {
+			names = append(names, name)
+		}
+	}
+	slices.Sort(names)
+
+	allowed := agentsexecallowskill.Load()
+	settings := make([]string, len(names))
+	for i, name := range names {
+		settings[i] = hintStyle.Render("auto")
+		if allowed[agentsexecallowskill.ScheduleName(name)] {
+			settings[i] = okayStyle.Render("trust")
+		}
+	}
+	p.subtitle = "trusted schedules pass every read and write without asking when they fire; only sudo still asks  " + filesystem.TrustSkillPath
+	p.options = optionColumn(names, settings)
+	p.values = names
+	p.cursor = min(p.cursor, len(names)-1)
 }
 
 func (t TUI) scheduleOptions() (labels, tails, values []string) {

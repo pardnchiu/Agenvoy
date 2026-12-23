@@ -11,6 +11,7 @@ import (
 
 	go_pkg_filesystem_reader "github.com/pardnchiu/go-pkg/filesystem/reader"
 
+	agentsexecallowskill "github.com/pardnchiu/agenvoy/internal/agents/exec/allow/skill"
 	"github.com/pardnchiu/agenvoy/internal/filesystem"
 	"github.com/pardnchiu/agenvoy/internal/filesystem/skill"
 	"github.com/pardnchiu/agenvoy/internal/runtime"
@@ -27,10 +28,12 @@ type scheduleItem struct {
 	SessionID  string     `json:"session_id"`
 	Expression string     `json:"expression,omitempty"`
 	At         *time.Time `json:"at,omitempty"`
+	Trusted    bool       `json:"trusted"`
 }
 
 func loadSchedules(kind string) ([]scheduleItem, error) {
 	list := make([]scheduleItem, 0)
+	trusted := agentsexecallowskill.Load()
 	if kind != "task" {
 		crons, err := runtime.LoadCrons()
 		if err != nil {
@@ -42,6 +45,7 @@ func loadSchedules(kind string) ([]scheduleItem, error) {
 				Skill:      one.Skill,
 				SessionID:  one.SessionID,
 				Expression: one.Expression,
+				Trusted:    trusted[agentsexecallowskill.ScheduleName(one.Skill)],
 			})
 		}
 	}
@@ -57,6 +61,7 @@ func loadSchedules(kind string) ([]scheduleItem, error) {
 				Skill:     one.Skill,
 				SessionID: one.SessionID,
 				At:        &at,
+				Trusted:   trusted[agentsexecallowskill.ScheduleName(one.Skill)],
 			})
 		}
 	}
