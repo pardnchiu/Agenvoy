@@ -1,6 +1,6 @@
 # Agenvoy のアーキテクチャ：Go 製 AI エージェントの実行基盤と MCPサーバー
 
-最終更新：2026-12-21
+最終更新：2026-12-24
 
 > [README](./README.ja.md) に戻る
 
@@ -140,7 +140,7 @@ graph TB
 
 ## モジュール：Session、メモリ、タスクのライフサイクル
 
-すべてのリクエストは session に属します。session ID のプレフィックスはその起点を示し、`cli-`、`chat-`、`tg-`、`dc-`、`temp-` のいずれかです。session の設定、トークン使用量（`claude` と `claude-code` では、他の provider がキャッシュされていない入力を報告する方法に合わせ、入力にキャッシュ書き込みを含めます）、action history、ファイル履歴は SQLite（`history.db`）に保存されます。session ディレクトリにはメッセージ、サマリー、`action.log`、pending の質問が保存されます。アクティブなタスクは ToriiDB に短命の `action:<session>:<task>` マーカーを公開し、実行中はそれを更新し続けるため、pending 一覧には実際に再開できるタスクのみが表示されます。pending リクエストには 2 つのルーティングキーがあります。`Origin` はリスナー（CLI/TUI、Web、Telegram、Discord）を選び、`DeliverTo` はプロンプトと結果を受け取る session ウィンドウを選びます。TUI の接続は、自身が開始した実行で発生したプロンプトのみを受け取り（実行が持つウィンドウハッシュで照合）、複数の TUI を開いていても互いのプロンプトを見ることはありません。その他の起点からの実行（たとえば `cli-` session 上のスケジュール）にはリスナーがなく、タイムアウトして pending に移る経路をたどります。subagent は自身の session で実行されますが、親の origin を継承し、確認と `ask_user` のプロンプトを親 session に返します。TUI から発生した `ask_user` はインラインで尋ねられ、実行は継続します。その他のすべての起点では実行が停止し、その状態が pending エントリーに書き込まれます（ツール引数は 4 KiB、結果は 32 KiB に制限され、先頭 3/4 と末尾 1/4 を保持します）。後の回答でそこから再開します。タスクは session ごとの並行実行スロットを奪い合う前に登録されるため、待機中の作業も可視でキャンセル可能なままです。ユーザーによるキャンセル（TUI のキャンセルまたは `ctrl+c`、**Abort task**、キャンセル API）はタスクの pending エントリーを破棄します。一時停止やその他の中断は実行を止めますが、エントリーは再開可能なまま保持されます。スケジューラーは、定期実行または単発の scheduler Skill を subagent の経路で実行します（`Prepare` をスキップし、subagent のツール制限と 30 分のタイムアウトを適用します）。
+すべてのリクエストは session に属します。session ID のプレフィックスはその起点を示し、`cli-`、`chat-`、`tg-`、`dc-`、`temp-` のいずれかです。session の設定、トークン使用量（`claude` と `claude-code` では、他の provider がキャッシュされていない入力を報告する方法に合わせ、入力にキャッシュ書き込みを含めます）、action history、ファイル履歴は SQLite（`history.db`）に保存されます。session ディレクトリにはメッセージ、サマリー、`action.log`、pending の質問が保存されます。アクティブなタスクは ToriiDB に短命の `action:<session>:<task>` マーカーを公開し、実行中はそれを更新し続けるため、pending 一覧には実際に再開できるタスクのみが表示されます。pending リクエストには 2 つのルーティングキーがあります。`Origin` はリスナー（CLI/TUI、Web、Telegram、Discord）を選び、`DeliverTo` はプロンプトと結果を受け取る session ウィンドウを選びます。TUI の接続は、自身が開始した実行で発生したプロンプトのみを受け取り（実行が持つウィンドウハッシュで照合）、複数の TUI を開いていても互いのプロンプトを見ることはありません。その他の起点からの実行（たとえば `cli-` session 上のスケジュール）にはリスナーがなく、タイムアウトして pending に移る経路をたどります。subagent は自身の session で実行されますが、親の origin を継承し、確認と `ask_user` のプロンプトを親 session に返します。TUI から発生した `ask_user` はインラインで尋ねられ、実行は継続します。その他のすべての起点では実行が停止し、その状態が pending エントリーに書き込まれます（ツール引数は 4 KiB、結果は 32 KiB に制限され、先頭 3/4 と末尾 1/4 を保持します）。後の回答でそこから再開します。タスクは session ごとの並行実行スロットを奪い合う前に登録されるため、待機中の作業も可視でキャンセル可能なままです。ユーザーによるキャンセル（TUI のキャンセルまたは `ctrl+c`、**Abort task**、キャンセル API）はタスクの pending エントリーを破棄します。一時停止やその他の中断は実行を止めますが、エントリーは再開可能なまま保持されます。スケジューラーは、定期実行または単発の scheduler Skill を `app.RunSkill` / `exec.Stream` 経由でトップレベルタスクとして直接実行します（`AllowAll` を有効にし、管理系および TUI 専用ツールを除外するため、subagent 制限や 30 分タイムアウトなしで `invoke_subagent` をディスパッチできます）。
 
 ```mermaid
 graph TB
@@ -185,7 +185,7 @@ graph TB
     Discord --> Attachment
     Attachment --> ChannelRun[Agent 実行]
     ChannelRun --> Delivery[テキスト / ファイル配信]
-    Scheduler -->|subagent.Exec| ScheduledRun[スケジュールされた Agent 実行]
+    Scheduler -->|app.RunSkill / exec.Stream| ScheduledRun[スケジュールされたトップレベル実行]
 ```
 
 ## モジュール：MCP Client と Server
@@ -241,7 +241,7 @@ sequenceDiagram
 - 確認は 3 つの信頼レベルに従い、`toolCall` で呼び出しごとに決まります。
   - `⏸ safe` は、すべての書き込み、コマンド、読み取り専用でないツールの前に確認します。
   - `⏵⏵ auto`（作業ディレクトリが `~/.config/agenvoy` 外にある `$HOME` の機密でないサブディレクトリである間のみ。`filesystem.WorkDirAllowsAll` で判定し、TUI の開始モードもこれで決まります）と **Yes, allow this turn**（`allowTurn`。作業ディレクトリを問わず、pending エントリーに保存されます）は、すべてのツールを実行します。3 つのケースはまず decision model に渡されます（`unsafeByDecision`）。`$HOME` 内だが作業ディレクトリ外を対象とする書き込みとコマンド（`boundary.OutsideWorkDir`）、機密パスに触れる書き込みとコマンド、そして不可逆なコマンド（`isIrreversibleCommand`。Claude Code の auto mode がデフォルトでブロックするものに合わせており、allow ルールでスキップされることはありません）です。確信度の高い低影響の回答であれば呼び出しを実行してそのパスを付与し（`boundary.Grant`）、それ以外は decision model がない場合や呼び出しが失敗した場合も含め、確認します。`$HOME` 外のパス、`sudo`、`sandbox: false` には引き続きパスワードが必要です。
-  - `⚠ trust` モード（TUI の `Shift+Tab`、Web UI のモードタグ、または `/v1/send` の `mode: 2`。`ExecuteMeta.Trust` で渡され、pending エントリやバックグラウンドジョブには書き込まれません）と trust 済みの skill（`~/.config/agenvoy/trust_skill` のみで作業ディレクトリは読みません。レガシーの `allow_skill` ファイルは初回読み取り時に改名されます。リクエストがその skill を実行する場合のみ）は、`TrustCtxKey` で実行をマークします。すべての読み書きが通過してそのパスが付与され、これには `$HOME` 外のパス、機密パス、不可逆なコマンドも含まれ、decision model は呼び出しません。`sandbox: false` も実行され、`sudo`（`RestrictedRunCommand` から）のみが引き続きパスワードを求めます。subagent はこの context 値を継承します。
+  - `⚠ trust` モード（TUI の `Shift+Tab`、Web UI のモードタグ、または `/v1/send` の `mode: 2`。`ExecuteMeta.Trust` で渡され、pending エントリやバックグラウンドジョブには書き込まれません）と trust 済みの skill・スケジュール（`~/.config/agenvoy/trust_skill` のみでスケジュールは `scheduler/<name>` として保存、作業ディレクトリは読みません。レガシーの `allow_skill` ファイルは初回読み取り時に改名されます。リクエストがその skill やスケジュールを実行する場合のみ）は、`TrustCtxKey` で実行をマークします。すべての読み書きが通過してそのパスが付与され、これには `$HOME` 外のパス、機密パス、不可逆なコマンドも含まれ、decision model は呼び出しません。`sandbox: false` も実行され、`sudo`（`RestrictedRunCommand` から）のみが引き続きパスワードを求めます。subagent はこの context 値を継承します。
   - subagent は作業ディレクトリに限定されません。denied path と denied command はどのレベルでも拒否されます。
 - `write_file` による既存ファイルへの書き込みとパッチは、同じ実行の中でそのファイルに対する `read_files` が成功した後でなければならず、その後にファイルの更新日時が変わっていれば失敗します。新規ファイルには事前の読み取りは不要です。この鮮度チェックはパス境界と権限チェックを補完するものであり、それらに代わるものではありません。
 - コマンド実行はシェル AST 検証を経てサンドボックス化され（macOS では `sandbox-exec`、Linux では `bwrap`）、ネットワークは拒否されます。ネットワークが開かれるのは呼び出しが `network: true` を設定した場合のみで、auto mode 以外では確認が必要で、Command network がオフの間は即座に拒否されます。`$HOME` 外に書き込むコマンドは、その呼び出しで `write_paths` によりパスを宣言します。root が必要なコマンドは argv `['sudo', ...]`（sudo のフラグなし。`sh -c` 内では不可）を使い、サンドボックス外で `sudo -n` として実行され、キャンセルは `sudo` を通して SIGTERM として中継されます。どちらもシステムパスワードで承認されます。付与できるパスのないサンドボックスによるブロックは、`sandbox: false` で再実行するようヒントを返します。script ツールのサンドボックスは、ネットワークを有効にしたまま `$HOME` 配下に書き込みます。

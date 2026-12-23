@@ -1,6 +1,6 @@
 # Agenvoy 설정 가이드: Ollama 연결, 작업 예약 및 MCP 서버 설정
 
-최종 업데이트: 2026-12-21
+최종 업데이트: 2026-12-24
 
 > [README](./README.ko.md)로 돌아가기
 
@@ -184,7 +184,7 @@ compat 채널은 요청 body와 `Authorization: Bearer <key>`만 전달하며 �
 
 ### 에이전트 선택 및 확인 라우팅
 
-요청이 `/<skill_name>`으로 시작하거나 Skill과 일치하면 dispatcher는 그 Skill의 설명을 선택 힌트로 받습니다. 예약된 Skill 실행은 subagent 경로를 거치며, 이 경로는 힌트 없이 Skill 본문을 요청으로 전달합니다. 턴 도중 모델이 `run_skill`로 로드한 Skill은 모델을 다시 선택하지 않습니다. 따라서 모델 선택은 사용자 텍스트에만 의존하지 않고 현재 활성화된 작업 계약을 반영합니다. 프롬프트를 조립하는 동안 Agenvoy는 100B 미만 소형 모델에 간결한 `system_prompt_small.md` 템플릿을 선택하며, 활성화되어 있을 때(기본값 꺼짐, `official_guide_enabled`로 제어) 공식 운영 가이드와 선택된 모델에 맞는 가이드를 추가합니다.
+요청이 `/<skill_name>`으로 시작하거나 Skill과 일치하면 dispatcher는 그 Skill의 설명을 선택 힌트로 받습니다. 예약된 Skill 실행은 subagent가 아닌 최상위 작업으로 직접 실행되며, `invoke_subagent` 레그를 디스패치할 수 있도록 이 힌트 없이 Skill 본문을 요청으로 전달합니다. 턴 도중 모델이 `run_skill`로 로드한 Skill은 모델을 다시 선택하지 않습니다. 따라서 모델 선택은 사용자 텍스트에만 의존하지 않고 현재 활성화된 작업 계약을 반영합니다. 프롬프트를 조립하는 동안 Agenvoy는 100B 미만 소형 모델에 간결한 `system_prompt_small.md` 템플릿을 선택하며, 활성화되어 있을 때(기본값 꺼짐, `official_guide_enabled`로 제어) 공식 운영 가이드와 선택된 모델에 맞는 가이드를 추가합니다.
 
 ### 모델 티어
 
@@ -258,7 +258,7 @@ TUI, 웹, Telegram, Discord의 응답 footer는 실제로 사용된 수준을 `m
 
 **모드 전환**: TUI는 작업 디렉터리에 따라 시작 모드를 정하며(`filesystem.WorkDirAllowsAll`), `Shift+Tab`으로 언제든 `⏸ safe` → `⏵⏵ auto` → `⚠ trust` → `⏸ safe` 순서로 전환할 수 있습니다. auto는 작업 디렉터리가 조건을 충족하는 동안에만 적용되고, trust는 작업 디렉터리와 관계없이 적용됩니다. Web UI에서는 채팅 입력창 오른쪽 위의 모드 태그(`safe` 초록, `auto` 파랑, `trust` 빨강)를 누르면 같은 순서로 바뀝니다. 각 채팅은 `safe`로 시작하며, 선택은 세션별로 cookie `agenvoy_mode`(`{session_id: mode}`, safe는 기록하지 않음)에 저장되고 매 `/v1/send`에 `mode`로 전송됩니다. trust는 pending 항목이나 백그라운드 job에 기록되지 않습니다. 재개는 전송 시점에 선택된 모드로 실행되며, 백그라운드 job이 끝난 뒤 시작되는 라운드는 최대 auto로 실행됩니다. **Yes, allow this turn**은 작업 디렉터리와 관계없이 그 작업의 나머지에 auto 규칙을 적용하며, 재개를 위해 pending 항목에 보관됩니다.
 
-**신뢰된 skill**: `/skill` → `permission`(TUI) 또는 **Skills** → **Trust**(웹)에서 설정합니다. 목록은 `~/.config/agenvoy/trust_skill`에만 있으며(작업 디렉터리의 `.agenvoy/trust_skill`은 읽지 않음), 레거시 `allow_skill` 파일은 처음 읽을 때 `trust_skill`로 이름이 바뀝니다. `write_skill`이 신뢰된 skill의 파일을 변경하면(디렉터리 이름과 frontmatter `name`으로 매칭, `.doc/`는 예외) 변경은 기록되지만 skill은 목록에서 제거되며, 결과에서 다시 신뢰하라고 안내합니다. 신뢰는 요청이 그 skill을 실행할 때 적용됩니다. `/<skill>`, `/v1/send`의 `skill` 필드, 예약된 skill이 해당하며, 턴 도중 `run_skill`로 로드한 skill은 해당하지 않습니다. 신뢰된 skill 안에서 시작된 subagent는 신뢰를 상속합니다. **내용을 검토한 skill에만 켜십시오**. 그 지시는 확인 없이 임의의 경로에 쓰고 되돌릴 수 없는 명령을 실행할 수 있습니다.
+**신뢰된 skill 및 예약 작업**: skill은 `/skill` → `permission`(TUI) 또는 **Skills** → **Trust**(웹)에서, 예약 작업은 `/schedule` → `permission`(TUI) 또는 **Schedule** → **Setting schedule**(웹)에서 설정합니다. 목록은 `~/.config/agenvoy/trust_skill`에만 있으며(예약 작업은 `scheduler/<name>`으로 저장, 작업 디렉터리의 `.agenvoy/trust_skill`은 읽지 않음), 레거시 `allow_skill` 파일은 처음 읽을 때 `trust_skill`로 이름이 바뀝니다. `write_skill`이 신뢰된 skill이나 예약 작업의 파일을 변경하거나(디렉터리 이름과 frontmatter `name`으로 매칭, `.doc/`는 예외) 예약 작업이 삭제되면 신뢰 항목이 목록에서 제거되며, 결과에서 다시 신뢰하라고 안내합니다. 신뢰는 요청이 그 skill이나 예약 작업을 실행할 때 적용됩니다. `/<skill>`, `/v1/send`의 `skill` 필드, 예약된 skill이 해당하며, 턴 도중 `run_skill`로 로드한 skill은 해당하지 않습니다. 신뢰된 실행 안에서 시작된 subagent는 신뢰를 상속합니다. **내용을 검토한 skill에만 켜십시오**. 그 지시는 확인 없이 임의의 경로에 쓰고 되돌릴 수 없는 명령을 실행할 수 있습니다.
 
 | 호출 | `⏸ safe` | `⏵⏵ auto` / allow this turn | `⚠ trust` / 신뢰된 skill |
 | --- | --- | --- | --- |
@@ -393,7 +393,7 @@ agen
 | `/role` | 역할(제목 + 설명) 나열, 추가, 편집, 삭제(`d`) |
 | `/channel` | `telegram`과 `discord` 두 탭: 활성화(token은 저장 전 검증) 또는 비활성화, `d`는 인증된 채팅 취소 |
 | `/config` | 검색 가능한 설정 목록. `enter`로 강조된 항목 변경: 로그인 시 시작(macOS는 launchd agent, Linux는 systemd user unit), 응답 / WebUI 언어(`auto`는 각 메시지를, Web UI에서는 브라우저 언어를 따름), output dir(생성 파일 저장 위치, 비우면 `~/Downloads`), channel admin(새 채팅 인증 코드를 받는 인증된 채팅, 비우면 로그에만 기록), official guide(공식 모델 가이드 주입 여부), command network(`command_network_disabled`), hook network(`hook_network_disabled`), computer use(CuaDriver 설치 및 연결, WSL에서는 표시 안 됨), LAN access(`lan_access_enabled`, `make app ENABLE_LAN=1` 바이너리에서만 표시, 켤 때 먼저 확인을 요청) |
-| `/schedule` | 반복(cron) 및 일회성(task) 항목을 한 목록에 표시. `enter`는 즉시 실행, `d`는 삭제. 추가나 편집은 agent에게 요청 |
+| `/schedule` | 두 개의 탭: `schedule`은 반복(cron) 및 일회성(task) 항목을 나열(`enter`는 즉시 실행, `d`는 삭제), `permission`은 예약 작업 신뢰 전환(`enter`로 `auto` / `trust` 전환). 추가나 편집은 agent에게 요청 |
 | `/pending` | 중단된 작업(`ask_user`, 오류 복구) 나열 및 재개. `d`는 확인 후 하나를 삭제 |
 | `/background` | 실행 중인 백그라운드 작업의 로그 출력을 실시간으로 추적 |
 | `/hook` | 설치된 hook 스크립트 나열(`.py`와 `.js`. `(primary)`는 state에 둘 다 있을 때 실행되는 `.py`를 표시). `enter`는 파일 열기, `d`는 `~/.config/agenvoy/hooks/.Trash`로 이동. 설치된 것이 없으면 `enter`는 hooks 폴더를 염. [라이프사이클 훅](#라이프사이클-훅) 참조 |
@@ -614,7 +614,7 @@ LAN 접근은 `make app ENABLE_LAN=1`(build tag `lan`)로 빌드한 바이너리
 
 | 메서드 | 경로 | 설명 |
 | --- | --- | --- |
-| `GET` | `/v1/schedule` | **local** — cron 항목과 일회성 작업을 하나의 `schedules` 배열로 나열하며 각각 `type=cron\|task`로 표시. `?type=`으로 하나로 좁힘. |
+| `GET` | `/v1/schedule` | **local** — cron 항목과 일회성 작업을 하나의 `schedules` 배열로 나열하며 각각 `type=cron\|task`와 `trusted`로 표시. `?type=`으로 하나로 좁힘. |
 | `GET` | `/v1/schedule/*skill` | **local** — scheduler skill을 `name` / `body`(frontmatter를 포함한 원본 SKILL.md) / `files`(폴더 안의 그 밖의 파일)로 읽음. |
 | `POST` `PATCH` | `/v1/schedule` | **local** — `name` / `content`로 scheduler skill을 생성/갱신하고(자체 frontmatter를 가진 `content`는 그대로 기록, 그렇지 않으면 frontmatter를 서버 측에서 구성) 전체 항목 집합을 `type=cron\|task`에 다시 bind. type을 바꾸면 skill이 다른 type 아래에 갖고 있던 항목은 버림. |
 | `DELETE` | `/v1/schedule` | **local** — skill의 항목 삭제(`type`은 하나로 좁히며, 생략하면 둘 다 제거). 다른 무엇도 bind하지 않으면 skill을 휴지통으로 이동. |
@@ -626,7 +626,7 @@ LAN 접근은 `make app ENABLE_LAN=1`(build tag `lan`)로 빌드한 바이너리
 
 | 메서드 | 경로 | 설명 |
 | --- | --- | --- |
-| `GET` `POST` | `/v1/allowlist` | **local** — 두 allowlist를 한 객체(`skill`과 `tool`)로 반환. skill 블록은 전역 `trust_skill`에서 온 `{skills, allowed, source}`. `GET`은 `?prefix=`로 tool 블록을 좁힘. `POST`는 skill 하나를 전환하는 `{skill: {name}}` 및/또는 그 prefix의 자동 승인 항목만 교체하는 `{tool: {prefix, entries}}`를 받으므로(TUI의 `/mcp` → tools와 같은 호출) 관련 없는 규칙은 유지됨. 모든 항목은 `prefix`로 시작해야 하며, `prefix*`는 나머지를 하나로 합침. 생략한 블록은 그대로. |
+| `GET` `POST` | `/v1/allowlist` | **local** — 두 allowlist를 한 객체(`skill`과 `tool`)로 반환. skill 블록은 전역 `trust_skill`에서 온 `{skills, allowed, source}`. `GET`은 `?prefix=`로 tool 블록을 좁힘. `POST`는 skill 하나를 전환하는 `{skill: {name}}`, 바인딩된 예약 작업의 신뢰를 전환하는 `{schedule: {name}}` 및/또는 그 prefix의 자동 승인 항목만 교체하는 `{tool: {prefix, entries}}`를 받으므로(TUI의 `/mcp` → tools와 같은 호출) 관련 없는 규칙은 유지됨. 모든 항목은 `prefix`로 시작해야 하며, `prefix*`는 나머지를 하나로 합침. 생략한 블록은 그대로. |
 
 **설정**
 
