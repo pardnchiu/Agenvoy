@@ -21,7 +21,7 @@ func startBackground(ctx context.Context, e *tooltypes.Executor, params invokePa
 	systemPrompt := strings.TrimSpace(params.SystemPrompt)
 	goal := interactive.BackgroundGoal{Objective: params.Objective, Next: params.Next}
 	id, err := interactive.StartBackground(ctx, e.SessionID, e.PendingTask, e.BackgroundGroup, e.WorkDir, goal, "sub", description, func(ctx context.Context, _ func(string), log io.Writer) string {
-		output, err := execsubagent.Exec(execsubagent.WithBackground(ctx, params.TimeoutMin, log), task, sessionID, model, reasoning, systemPrompt, excludeTools, ignoreHistory, false)
+		output, err := execsubagent.Exec(execsubagent.WithBackground(ctx, params.TimeoutMin, log), task, sessionID, model, reasoning, systemPrompt, excludeTools, ignoreHistory)
 		if err != nil {
 			return "failed: " + err.Error()
 		}

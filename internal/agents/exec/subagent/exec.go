@@ -55,7 +55,7 @@ func isBackground(ctx context.Context) bool {
 	return backgroundTimeout(ctx) > 0
 }
 
-func Exec(ctx context.Context, task, sessionID, modelName, reasoning, systemPrompt string, excludedTools []string, ignoreHistory, topLevel bool) (string, error) {
+func Exec(ctx context.Context, task, sessionID, modelName, reasoning, systemPrompt string, excludedTools []string, ignoreHistory bool) (string, error) {
 	// * step 1: model exist
 	registry := agents.ModelSet()
 	if len(registry.Registry) == 0 {
@@ -121,17 +121,6 @@ func Exec(ctx context.Context, task, sessionID, modelName, reasoning, systemProm
 		"write_schedule",
 		"store_secret",
 	}
-	if topLevel {
-		baseExclude = []string{
-			"write_tool",
-			"test_script",
-			"write_skill",
-			"write_hook",
-			"write_mcp",
-			"write_schedule",
-			"store_secret",
-		}
-	}
 	if isBackground(ctx) {
 		baseExclude = append(baseExclude, "ask_user")
 	}
@@ -139,13 +128,10 @@ func Exec(ctx context.Context, task, sessionID, modelName, reasoning, systemProm
 
 	// * step 7: create task
 	trimSystemPrompt := strings.TrimSpace(systemPrompt)
-	charter := ""
-	if !topLevel {
-		if trimSystemPrompt != "" {
-			trimSystemPrompt = "---\n\n" + trimSystemPrompt
-		}
-		charter = strings.TrimSpace(strings.ReplaceAll(configs.SubagentPrompt, "{{.SystemPrompt}}", trimSystemPrompt))
+	if trimSystemPrompt != "" {
+		trimSystemPrompt = "---\n\n" + trimSystemPrompt
 	}
+	charter := strings.TrimSpace(strings.ReplaceAll(configs.SubagentPrompt, "{{.SystemPrompt}}", trimSystemPrompt))
 	hash := go_pkg_utils.UUID()
 	hashPath := filesystem.PendingMetaPath(sessID, hash)
 	taskMeta := exec.ExecuteMeta{
@@ -178,7 +164,7 @@ func Exec(ctx context.Context, task, sessionID, modelName, reasoning, systemProm
 	if isBackground(ctx) {
 		timeout = time.Duration(backgroundTimeout(ctx)) * time.Minute
 	}
-	runCtx := agentstypes.WithDeliverTo(ctx, parentSessID)
+	runCtx := agentstypes.WithDeliverTo(exec.WithoutSchedule(ctx), parentSessID)
 	if isBackground(ctx) {
 		runCtx = agentstypes.WithNoPrompt(runCtx)
 	}
