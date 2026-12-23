@@ -10,6 +10,7 @@ import (
 	"github.com/pardnchiu/go-pkg/utils/msg"
 
 	"github.com/pardnchiu/agenvoy/internal/agents/exec"
+	agentsexecallowskill "github.com/pardnchiu/agenvoy/internal/agents/exec/allow/skill"
 	agentstypes "github.com/pardnchiu/agenvoy/internal/agents/types"
 	"github.com/pardnchiu/agenvoy/internal/filesystem"
 	"github.com/pardnchiu/agenvoy/internal/filesystem/skill"
@@ -59,6 +60,7 @@ func RunSkill(ctx context.Context, sessionID, skillName string) error {
 		ExcludeTools:  append(append([]string{}, scheduleExcludeTools...), tools.TUIOnlyTools...),
 		ExcludeSkills: tools.TUIOnlySkills,
 		AllowAll:      true,
+		Trust:         agentsexecallowskill.Match(agentsexecallowskill.ScheduleName(skillName)),
 	}
 	events, wait := exec.Stream(execCtx, sessionID, 64, func(stream chan<- agentstypes.Event) (err error) {
 		defer func() {
