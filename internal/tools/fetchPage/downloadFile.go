@@ -5,7 +5,9 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"io"
+	"log/slog"
 	"net/http"
 	"path/filepath"
 	"strings"
@@ -13,11 +15,13 @@ import (
 
 	go_browser "github.com/pardnchiu/go-browser/core"
 	go_pkg_filesystem "github.com/pardnchiu/go-pkg/filesystem"
+	go_pkg_filesystem_reader "github.com/pardnchiu/go-pkg/filesystem/reader"
 	go_pkg_http "github.com/pardnchiu/go-pkg/http"
 	"github.com/pardnchiu/go-pkg/utils/msg"
 
 	"github.com/pardnchiu/agenvoy/configs"
 	"github.com/pardnchiu/agenvoy/internal/filesystem"
+	historystore "github.com/pardnchiu/agenvoy/internal/runtime/store"
 	"github.com/pardnchiu/agenvoy/internal/tools/file/boundary"
 	toolregister "github.com/pardnchiu/agenvoy/internal/tools/register"
 	tooltypes "github.com/pardnchiu/agenvoy/internal/tools/types"
@@ -104,6 +108,7 @@ Reading a page without saving → fetch_page; JSON or an API response → http_r
 				if e.ChallengeEnabled() {
 					wait = challengeWait
 				}
+				previous := capturePrevious(outputFile)
 				result, err := handler(ctx, link, false, true, true, outType, defaultScroll, &outputFile, false, wait)
 				if errors.Is(err, go_browser.ErrChallengeRequired) {
 					enabled, askErr := e.DecideChallenge(func() (bool, error) {
@@ -121,7 +126,13 @@ Reading a page without saving → fetch_page; JSON or an API response → http_r
 					e.ResetChallenge()
 					return "", challengeDeclined(link)
 				}
-				return result, err
+				if err != nil {
+					return "", err
+				}
+				if note := previous.record(ctx, e); note != "" {
+					result += "\nprevious version: " + note
+				}
+				return result, nil
 			}
 
 			// NOTE: 需搭配預設 timeput 避免卡死
@@ -148,6 +159,7 @@ Reading a page without saving → fetch_page; JSON or an API response → http_r
 				return "", msg.New(msg.Upstream, "http", "%d: %s", httpResp.StatusCode, strings.TrimSpace(string(bytes)))
 			}
 
+			previous := capturePrevious(outputFile)
 			size, err := go_pkg_filesystem.WriteStream(outputFile, httpResp.Body, 0644)
 			if err != nil {
 				return "", msg.Wrap(msg.Internal, "go_pkg_filesystem: WriteStream", outputFile, err)
@@ -157,6 +169,9 @@ Reading a page without saving → fetch_page; JSON or an API response → http_r
 				"url":         link,
 				"output_file": outputFile,
 				"size_bytes":  size,
+			}
+			if note := previous.record(ctx, e); note != "" {
+				dic["previous_version"] = note
 			}
 			if sha := strings.TrimSpace(httpResp.Header.Get("X-Sha256")); sha != "" {
 				dic["sha256"] = sha
@@ -169,4 +184,41 @@ Reading a page without saving → fetch_page; JSON or an API response → http_r
 			return string(raw), nil
 		},
 	})
+}
+
+type previousVersion struct {
+	exists bool
+	change historystore.Change
+	err    error
+}
+
+func capturePrevious(path string) previousVersion {
+	if !go_pkg_filesystem_reader.Exists(path) {
+		return previousVersion{}
+	}
+
+	dir, err := go_pkg_filesystem.RealPath(filepath.Dir(path))
+	if err != nil {
+		return previousVersion{exists: true, err: msg.Wrap(msg.Internal, "go_pkg_filesystem: RealPath", filepath.Dir(path), err)}
+	}
+	change, err := historystore.Capture(filepath.Join(dir, filesystem.DiskName(dir, filepath.Base(path))))
+	return previousVersion{exists: true, change: change, err: err}
+}
+
+func (p previousVersion) record(ctx context.Context, e *tooltypes.Executor) string {
+	if !p.exists {
+		return ""
+	}
+
+	err := p.err
+	if err == nil {
+		err = historystore.Record(ctx, p.change, historystore.Meta{SessionID: e.SessionID, TaskID: e.PendingTask, Tool: "download_file"})
+	}
+	if err != nil {
+		slog.Warn(msg.Text(msg.Internal, "runtime/store: Record"),
+			slog.String("tool", "download_file"),
+			slog.String("error", err.Error()))
+		return fmt.Sprintf("the overwritten file was not recorded (%v), so it cannot be restored", err)
+	}
+	return "an existing file was overwritten; restore_file can bring it back"
 }
