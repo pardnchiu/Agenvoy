@@ -71,7 +71,7 @@ func PushTelegramResult(ctx context.Context, payload exec.PushPayload) {
 	}
 
 	chatName := utils.LookupChatName(filesystem.TelegramAuthPath, strconv.FormatInt(chatID, 10))
-	cleanText, photoPaths, docPaths := extractFileMarkers(str)
+	cleanText, photoPaths, docPaths := extractFileMarkers(id, str)
 
 	if strings.TrimSpace(cleanText) != "" {
 		message := cleanText + chatbot.BuildPushFooter(chatbot.Telegram, payload.Duration, payload.OutputElapsed, payload.Usage)

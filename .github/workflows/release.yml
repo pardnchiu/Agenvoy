@@ -53,9 +53,14 @@ jobs:
           GOARCH: ${{ matrix.goarch }}
           MCP_GITHUB_CLIENT_SECRET: ${{ secrets.MCP_GITHUB_CLIENT_SECRET }}
         run: |
-          go build -trimpath -tags fts5 \
-            -ldflags "-s -w -X github.com/pardnchiu/agenvoy/internal/runtime.CurrentVersion=${GITHUB_REF_NAME} -X github.com/pardnchiu/agenvoy/internal/runtime/mcp.GitHubClientSecret=${MCP_GITHUB_CLIENT_SECRET}" \
-            -o agen ./cmd/app/
+          set -euo pipefail
+          build() {
+            go build -trimpath -tags "$1" \
+              -ldflags "-s -w -X github.com/pardnchiu/agenvoy/internal/runtime.CurrentVersion=${GITHUB_REF_NAME} -X github.com/pardnchiu/agenvoy/internal/runtime/mcp.GitHubClientSecret=${MCP_GITHUB_CLIENT_SECRET}" \
+              -o "$2" ./cmd/app/
+          }
+          build fts5 agen
+          build "fts5 lan" agen-lan
 
       # -X against a symbol that no longer resolves is silently ignored by the
       # linker — v0.32.12 shipped printing "dev" because the variable had moved
@@ -79,25 +84,26 @@ jobs:
         run: |
           set -euo pipefail
           stage="$(mktemp -d)"
-          install -m 0755 agen "$stage/agen"
           mkdir -p "$stage/skills"
           if [ -d extensions/skills ]; then cp -R extensions/skills/. "$stage/skills/"; fi
           find "$stage/skills" -name __pycache__ -prune -exec rm -rf {} +
-          asset="agen-${GITHUB_REF_NAME}-${{ matrix.goos }}-${{ matrix.goarch }}.tar.gz"
-          tar -C "$stage" -czf "$asset" agen skills
-          if command -v sha256sum >/dev/null 2>&1; then
-            sha256sum "$asset" > "${asset}.sha256"
-          else
-            shasum -a 256 "$asset" > "${asset}.sha256"
-          fi
-          echo "asset=$asset" >> "$GITHUB_ENV"
+          for suffix in "" "-lan"; do
+            install -m 0755 "agen${suffix}" "$stage/agen"
+            asset="agen-${GITHUB_REF_NAME}-${{ matrix.goos }}-${{ matrix.goarch }}${suffix}.tar.gz"
+            tar -C "$stage" -czf "$asset" agen skills
+            if command -v sha256sum >/dev/null 2>&1; then
+              sha256sum "$asset" > "${asset}.sha256"
+            else
+              shasum -a 256 "$asset" > "${asset}.sha256"
+            fi
+          done
 
       - uses: actions/upload-artifact@v7
         with:
           name: ${{ matrix.goos }}-${{ matrix.goarch }}
           path: |
-            ${{ env.asset }}
-            ${{ env.asset }}.sha256
+            agen-*.tar.gz
+            agen-*.tar.gz.sha256
           if-no-files-found: error
           retention-days: 7
 

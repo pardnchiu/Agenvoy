@@ -10,34 +10,43 @@ import (
 	"github.com/pardnchiu/go-pkg/utils/msg"
 )
 
-func IsDeniedPath(absPath string) bool {
-	absPath = filepath.Clean(strings.TrimSpace(absPath))
-	if absPath == "" || absPath == "." {
-		return false
+func withRealPath(absPath string) []string {
+	absPath = strings.TrimSpace(absPath)
+	if absPath == "" {
+		return nil
 	}
-	sep := string(filepath.Separator)
-	return slices.ContainsFunc(DeniedPath, func(one string) bool {
-		return absPath == one || strings.HasPrefix(absPath, one+sep)
+	absPath = filepath.Clean(absPath)
+	if !filepath.IsAbs(absPath) {
+		return []string{absPath}
+	}
+	if real, err := go_pkg_filesystem.RealPath(absPath); err == nil && real != absPath {
+		return []string{absPath, real}
+	}
+	return []string{absPath}
+}
+
+func IsDeniedPath(absPath string) bool {
+	return slices.ContainsFunc(withRealPath(absPath), func(path string) bool {
+		return slices.ContainsFunc(DeniedPath, func(root string) bool {
+			return IsWithin(root, path)
+		})
 	})
 }
 
 func IsReadOnlyPath(absPath string) bool {
-	absPath = filepath.Clean(strings.TrimSpace(absPath))
-	if absPath == "" || absPath == "." {
-		return false
-	}
-	sep := string(filepath.Separator)
-	deepest := func(list []string) int {
-		depth := -1
-		for _, one := range list {
-			if absPath == one || strings.HasPrefix(absPath, one+sep) {
-				depth = max(depth, len(one))
+	return slices.ContainsFunc(withRealPath(absPath), func(path string) bool {
+		deepest := func(list []string) int {
+			depth := -1
+			for _, one := range list {
+				if IsWithin(one, path) {
+					depth = max(depth, len(one))
+				}
 			}
+			return depth
 		}
-		return depth
-	}
-	readOnly := deepest(ReadOnlyPath)
-	return readOnly >= 0 && readOnly > deepest(WritablePath)
+		readOnly := deepest(ReadOnlyPath)
+		return readOnly >= 0 && readOnly > deepest(WritablePath)
+	})
 }
 
 func IsReadablePath(absPath string) bool {
@@ -134,4 +143,21 @@ func CheckDirName(field, name string) error {
 		return msg.New(msg.Invalid, field, "%q cannot start with a dot", name)
 	}
 	return nil
+}
+
+func DiskName(dir, name string) string {
+	target, err := os.Lstat(filepath.Join(dir, name))
+	if err != nil {
+		return name
+	}
+	entries, err := os.ReadDir(dir)
+	if err != nil || slices.ContainsFunc(entries, func(entry os.DirEntry) bool { return entry.Name() == name }) {
+		return name
+	}
+	for _, entry := range entries {
+		if info, err := entry.Info(); err == nil && os.SameFile(info, target) {
+			return entry.Name()
+		}
+	}
+	return name
 }

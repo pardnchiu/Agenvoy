@@ -93,7 +93,7 @@ func (r Reply) deliver(events <-chan agentstypes.Event, wait func() error) error
 		return msg.Trace("exec", "", execErr)
 	}
 
-	text, paths := utils.ExtractFileMarkers(text)
+	text, paths := ExtractFiles(r.Channel, r.SessionID, text)
 	footer := utils.FormatEventFooter(result.Done.Duration, result.Done.OutputElapsed, result.Done.Usage, time.Now().Format("15:04"))
 	text = AppendReplyFooter(r.Channel, text, footer, len(paths) > 0, result.ExecErrors)
 	if r.Channel == Telegram {

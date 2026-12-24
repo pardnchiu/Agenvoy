@@ -53,5 +53,16 @@ func skillPath(path string) (string, error) {
 	if !strings.HasPrefix(absPath, filesystem.SkillsDir+string(filepath.Separator)) {
 		return "", msg.New(msg.Denied, "path", "must stay within skills dir")
 	}
-	return absPath, nil
+	return skillDiskPath(absPath), nil
+}
+
+func skillDiskPath(absPath string) string {
+	sep := string(filepath.Separator)
+	parts := strings.Split(strings.TrimPrefix(absPath, filesystem.SkillsDir+sep), sep)
+	last := len(parts) - 1
+	dir := filesystem.SkillsDir
+	for _, part := range parts[:last] {
+		dir = filepath.Join(dir, filesystem.DiskName(dir, part))
+	}
+	return filepath.Join(dir, parts[last])
 }

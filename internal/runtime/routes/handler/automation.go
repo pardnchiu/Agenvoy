@@ -236,6 +236,8 @@ func writeSchedule(c *gin.Context, exists bool) {
 		return
 	}
 
+	body.Name = filesystem.DiskName(filesystem.ScheduleSkillsDir, body.Name)
+
 	commit, err := prepareSchedule(body.Type, list)
 	if err != nil {
 		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
@@ -246,9 +248,16 @@ func writeSchedule(c *gin.Context, exists bool) {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
 		return
 	}
+	before, _ := skill.ReadSchedule(body.Name)
 	if err := skill.WriteSchedule(body.Name, body.Content); err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
 		return
+	}
+	if after, err := skill.ReadSchedule(body.Name); err != nil || after != before {
+		if _, err := agentsexecallowskill.Revoke(agentsexecallowskill.ScheduleName(body.Name)); err != nil {
+			c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+			return
+		}
 	}
 	if err := commit(body.Name, sessionID); err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
