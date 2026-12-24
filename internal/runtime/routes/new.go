@@ -103,7 +103,7 @@ func New() *gin.Engine {
 	r.GET("/v1/providers/quota", localhostOnly(), handler.ListProviderQuota())
 	r.GET("/v1/model/quota", localhostOnly(), handler.GetModelQuota())
 	r.POST("/v1/provider/:provider/key", localhostOnly(), handler.AddProviderKey())
-	r.GET("/v1/provider/:provider/oauth", localhostOnly(), handler.ProviderOAuth())
+	r.GET("/v1/provider/:provider/oauth", localhostOnly(), sameOriginOnly(), handler.ProviderOAuth())
 	r.POST("/v1/provider/:provider/oauth/code", localhostOnly(), handler.SubmitProviderOAuthCode())
 	r.DELETE("/v1/provider/:provider/oauth", localhostOnly(), handler.ClearProviderOAuth())
 	r.GET("/v1/provider/:provider/models", localhostOnly(), handler.ListProviderModels())
@@ -118,7 +118,7 @@ func New() *gin.Engine {
 	r.POST("/v1/mcp/connector", localhostOnly(), handler.AddMcpConnector())
 	r.POST("/v1/mcp/connector/remove", localhostOnly(), handler.RemoveMcpConnector())
 	r.POST("/v1/mcp/reconnect", localhostOnly(), handler.McpReconnect())
-	r.GET("/v1/mcp/oauth", localhostOnly(), handler.McpOAuthLogin())
+	r.GET("/v1/mcp/oauth", localhostOnly(), sameOriginOnly(), handler.McpOAuthLogin())
 	r.POST("/v1/mcp/oauth/callback", localhostOnly(), handler.McpOAuthCallback())
 	r.POST("/v1/mcp/oauth/client", localhostOnly(), handler.McpOAuthClient())
 	r.DELETE("/v1/mcp/oauth", localhostOnly(), handler.McpOAuthClear())
@@ -197,7 +197,7 @@ func isLocalName(name string) bool {
 
 func securityHeaders() gin.HandlerFunc {
 	return func(c *gin.Context) {
-		c.Header("Content-Security-Policy", "script-src 'self' blob: https://cdn.jsdelivr.net; frame-ancestors 'self'")
+		c.Header("Content-Security-Policy", "script-src 'self' blob: https://cdn.jsdelivr.net; base-uri 'self'; object-src 'none'; form-action 'self'; frame-ancestors 'self'")
 		c.Header("X-Content-Type-Options", "nosniff")
 		c.Next()
 	}
