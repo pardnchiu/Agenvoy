@@ -223,6 +223,7 @@ func buildMultipart(sessionID, baseDir string, body map[string]any) (*bytes.Buff
 
 var privateNets = []net.IPNet{
 	{IP: net.IP{10, 0, 0, 0}, Mask: net.CIDRMask(8, 32)},
+	{IP: net.IP{100, 64, 0, 0}, Mask: net.CIDRMask(10, 32)},
 	{IP: net.IP{172, 16, 0, 0}, Mask: net.CIDRMask(12, 32)},
 	{IP: net.IP{192, 168, 0, 0}, Mask: net.CIDRMask(16, 32)},
 	{IP: net.IP{169, 254, 0, 0}, Mask: net.CIDRMask(16, 32)},

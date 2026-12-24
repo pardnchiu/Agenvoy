@@ -50,7 +50,7 @@ func PushDiscordResult(ctx context.Context, payload exec.PushPayload) {
 	}
 
 	chanName := utils.LookupChatName(filesystem.DiscordAuthPath, channelID)
-	cleanText, attachmentPaths := utils.ExtractFileMarkers(str)
+	cleanText, attachmentPaths := chatbot.ExtractFiles(chatbot.Discord, id, str)
 
 	if strings.TrimSpace(cleanText) != "" {
 		message := cleanText + chatbot.BuildPushFooter(chatbot.Discord, payload.Duration, payload.OutputElapsed, payload.Usage)
