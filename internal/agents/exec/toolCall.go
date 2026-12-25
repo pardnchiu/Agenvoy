@@ -368,6 +368,10 @@ func toolCall(ctx context.Context, exec *tooltypes.Executor, hooks map[string]ag
 	for i, tool := range calls {
 		toolID := strings.TrimSpace(tool.ID)
 		toolArg := strings.TrimSpace(tool.Function.Arguments)
+		var argObject map[string]any
+		if toolArg != "" && json.Unmarshal([]byte(toolArg), &argObject) != nil {
+			calls[i].Function.Arguments = "{}"
+		}
 		toolName := strings.TrimSpace(tool.Function.Name)
 		if idx := strings.Index(toolName, "<|"); idx != -1 {
 			toolName = toolName[:idx]

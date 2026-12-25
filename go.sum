@@ -130,8 +130,8 @@ github.com/pardnchiu/go-bot v0.5.1 h1:MOrfP7RT+A9wqRDhu1NvdpKSsQAwjfBewp25SkWdi7
 github.com/pardnchiu/go-bot v0.5.1/go.mod h1:9eE+MLerrx6XTz/WS0tGPiPdjKCGGeOHPRhIGfD1HfI=
 github.com/pardnchiu/go-browser v0.3.8 h1:Mq0F24HkfcAU8FtDqMMwT27eJgxXVdVMCTjjM2mw1Vs=
 github.com/pardnchiu/go-browser v0.3.8/go.mod h1:zNpuRLCLzPD4kbdVEUtL59RydzlpuAeNEnfv6kSYCX8=
-github.com/pardnchiu/go-llm-router v1.0.9 h1:TLaPZifk3jVoQ/DATwd6Iv+7h+bXYBKtQ4m+9eqZyFw=
-github.com/pardnchiu/go-llm-router v1.0.9/go.mod h1:D6Z8WFFiuzEjrx/11XhKlf88J0Un0uF9beIpJXbeZJU=
+github.com/pardnchiu/go-llm-router v1.0.10 h1:rmn5s/2vIgHYORFtIOv838NWJfDcq9aSt+VIHsDhxzU=
+github.com/pardnchiu/go-llm-router v1.0.10/go.mod h1:D6Z8WFFiuzEjrx/11XhKlf88J0Un0uF9beIpJXbeZJU=
 github.com/pardnchiu/go-pkg v0.14.3 h1:vFl4xnmdoz8GQNs3iYtiX3CqDYQ4m9tVY08EfEUl68I=
 github.com/pardnchiu/go-pkg v0.14.3/go.mod h1:+PmJADzygt3BudTuWa+3UGXPCd3IX+Je7RAaMg6rDJE=
 github.com/pardnchiu/go-scheduler v1.2.0 h1:DBmFWOPjGUzQEKYHZNeLS9v9PmJrKk/VwxQeVO754Ns=

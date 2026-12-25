@@ -26,13 +26,13 @@
   },
   {
     "path": "nanomd/parser.min.js",
-    "url": "https://cdn.jsdelivr.net/npm/@pardnchiu/nanomd@2.0.20/dist/parser.js",
-    "sha384": "sha384-u2RkqE0kYSi++JMQkwKucFFg4+F/EHQddIumkcUQelyotmyuhztGiV6gMDG+YDJH"
+    "url": "https://cdn.jsdelivr.net/npm/@pardnchiu/nanomd@2.0.21/dist/parser.js",
+    "sha384": "sha384-JBYU9L2ORB8z4CNGDsHdAOI6Gw1Nq5tJ+R9QFw79W4RO+a89dz3w8pJ75Y1pgxfb"
   },
   {
     "path": "nanomd/parser.css",
-    "url": "https://cdn.jsdelivr.net/npm/@pardnchiu/nanomd@2.0.20/dist/parser.css",
-    "sha384": "sha384-GSQ79gYhI9vqop4ECPtHpBfb/xGrxCiM7Ph461qLlXL+s9PmwGwidrLq9u6sjrRW"
+    "url": "https://cdn.jsdelivr.net/npm/@pardnchiu/nanomd@2.0.21/dist/parser.css",
+    "sha384": "sha384-H4Ok65QWhywwDRX2o19txsQGSFYN9kQUJpHSiS/kboS39+kqA9umg/NMzBgd9AHs"
   },
   {
     "path": "cloud.pardn.io/voice-realtime.js",
