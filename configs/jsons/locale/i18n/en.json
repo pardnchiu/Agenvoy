@@ -269,6 +269,7 @@
   "text_enabled": "enabled",
   "text_environment": "environment",
   "text_error": "error",
+  "text_extension": "extension",
   "text_failed": "failed",
   "text_files": "files",
   "text_headers": "headers",
