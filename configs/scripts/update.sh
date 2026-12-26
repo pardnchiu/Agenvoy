@@ -307,9 +307,9 @@ verify_checksum() {
 }
 
 download_release() {
-  local platform="$1" tag="$2"
+  local platform="$1" tag="$2" suffix="$3"
   local asset url
-  asset="agen-${tag}-${platform}.tar.gz"
+  asset="agen-${tag}-${platform}${suffix}.tar.gz"
   url="https://github.com/${REPO}/releases/download/${tag}/${asset}"
 
   TMP_DIR="$(mktemp -d "${TMPDIR:-/tmp}/agenvoy-install.XXXXXX")"
@@ -464,8 +464,13 @@ main() {
   require_cmd uname
   require_cmd curl
 
+  local suffix=""
+  if [ "${1:-}" = "--lan" ]; then
+    suffix="-lan"
+  fi
+
   local platform; platform="$(detect_platform)"
-  log "Platform: $platform"
+  log "Platform: ${platform}${suffix}"
 
   ensure_homebrew_darwin
   detect_pkg_mgr
@@ -474,7 +479,7 @@ main() {
   local tag; tag="$(resolve_tag)"
   log "Latest release: $tag"
 
-  download_release "$platform" "$tag"
+  download_release "$platform" "$tag" "$suffix"
   stop_daemon_and_verify
   install_release
   print_done "$tag"

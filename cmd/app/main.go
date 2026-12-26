@@ -140,7 +140,11 @@ func update(yes bool) {
 		os.Exit(1)
 	}
 
-	cmd := osexec.Command("bash", tmpPath)
+	args := []string{tmpPath}
+	if configs.LAN_ENABLED {
+		args = append(args, "--lan")
+	}
+	cmd := osexec.Command("bash", args...)
 	cmd.Stdout = os.Stdout
 	cmd.Stderr = os.Stderr
 	cmd.Stdin = os.Stdin
