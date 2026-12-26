@@ -240,7 +240,15 @@ func Daemon() {
 	syncLAN := func() {
 		cfg, err := config.Load()
 		lan := configs.LAN_ENABLED && err == nil && cfg.LANAccess
-		routes.SetLAN(app.SyncLANListeners(server, filesystem.Port, lan))
+		var allowlist []string
+		if err == nil {
+			allowlist = cfg.LANAllowlist
+		}
+		prefixes, invalid := config.ParseLANAllowlist(allowlist)
+		if invalid != nil {
+			slog.Warn("config.ParseLANAllowlist", slog.String("error", invalid.Error()))
+		}
+		routes.SetLAN(app.SyncLANListeners(server, filesystem.Port, lan), prefixes, len(allowlist) > 0)
 	}
 	syncLAN()
 	stopLANWatcher := app.WatchConfig(context.Background(), syncLAN)

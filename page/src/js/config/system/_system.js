@@ -103,6 +103,8 @@ function systemInitData() {
     commandNetwork: "enabled",
     hookNetwork: "enabled",
     lanAccess: "disabled",
+    lanAllowlist: "",
+    lanEnabled: false,
     outputDir: "",
     outputHint: "~/Downloads",
     telegram: { enabled: false, status: "" },
@@ -145,6 +147,8 @@ async function loadSystemPage() {
       hookNetwork: flag(security && security.hook_network),
       lanAccess: flag(security && security.lan_access),
       lanAvailable: Boolean(security && security.lan_available),
+      lanAllowlist: ((security && security.lan_allowlist) || []).join(", "),
+      lanEnabled: Boolean(security && security.lan_access),
     })),
   );
   pageApply(outputDirConfig().then((dir) => ({ outputDir: dir.output_dir || "", outputHint: dir.resolved || "~/Downloads" })));
@@ -208,8 +212,8 @@ async function postSystem(path, body) {
 }
 
 async function saveSystemSelect(name, value) {
-  if (name === "lanAccess" && value === "enabled" && !confirm(i18n("confirm_lan_access"))) {
-    syncSystemSelects();
+  if (name === "lanAccess" && value === "enabled") {
+    openLanPopup();
     return;
   }
   const request = {
@@ -238,6 +242,68 @@ async function saveSystemSelect(name, value) {
 async function saveSystemOutput() {
   await postSystem("/v1/config/output_dir", { output_dir: pageApp.data.outputDir.trim() });
   refreshSystem();
+}
+
+function splitLanAllowlist(text) {
+  return text.split(/[\s,;，、]+/).filter(Boolean);
+}
+
+async function saveLanAllowlist() {
+  if (await postSystem("/v1/config/security", { lan_allowlist: splitLanAllowlist(pageApp.data.lanAllowlist) })) {
+    refreshSystem();
+  }
+}
+
+function openLanPopup() {
+  $("#lan-popup")?.remove();
+
+  const field = _("input.code", {
+    type: "text",
+    autocomplete: "off",
+    spellcheck: "false",
+    placeholder: "192.168.1.20, 10.79.89.0/24",
+  });
+  field.value = pageApp.data.lanAllowlist;
+  const cancel = _("button", { type: "button" }, i18n("text_cancel"));
+  const enable = _("button.submit", { type: "button" }, i18n("text_enable"));
+  const root = _("div.popup", [
+    _("div.panel", [
+      _("strong", i18n("title_lan_allowlist")),
+      _("p", i18n("hint_lan_access")),
+      _("p", i18n("hint_lan_allowlist")),
+      field,
+      _("footer", [cancel, enable]),
+    ]),
+  ]);
+  root.id = "lan-popup";
+
+  const close = () => {
+    root.remove();
+    syncSystemSelects();
+  };
+  const submit = async () => {
+    enable.disabled = true;
+    const ok = await postSystem("/v1/config/security", { lan_access: true, lan_allowlist: splitLanAllowlist(field.value) });
+    enable.disabled = false;
+    if (ok) {
+      root.remove();
+      refreshSystem();
+    }
+  };
+  cancel.addEventListener("click", close);
+  enable.addEventListener("click", submit);
+  field.addEventListener("keydown", (e) => {
+    if (e.key === "Enter" && !e.isComposing) {
+      e.preventDefault();
+      submit();
+    }
+  });
+  root.addEventListener("click", (e) => {
+    if (e.target === root) close();
+  });
+
+  document.body.appendChild(root);
+  field.focus();
 }
 
 async function runSystemUpdate() {

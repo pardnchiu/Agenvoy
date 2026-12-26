@@ -6,6 +6,7 @@ import (
 	"log/slog"
 	goruntime "runtime"
 	"slices"
+	"strings"
 	"sync/atomic"
 	"time"
 
@@ -27,6 +28,7 @@ const (
 	configCmdNet    = "command_network"
 	configHookNet   = "hook_network"
 	configLAN       = "lan_access"
+	configLANList   = "lan_allowlist"
 	configComputer  = "computer_use"
 )
 
@@ -60,6 +62,8 @@ func (t TUI) openConfig(focus string) TUI {
 	cmdNetValue := okayStyle.Render("enable")
 	hookNetValue := okayStyle.Render("enable")
 	lanValue := hintStyle.Render("disable")
+	lanOn := false
+	lanListValue := hintStyle.Render("empty  any device on your network")
 	if cfg, err := config.Load(); err == nil {
 		if cfg.OfficialGuideOn {
 			officialValue = okayStyle.Render("enable")
@@ -73,9 +77,13 @@ func (t TUI) openConfig(focus string) TUI {
 		if cfg.LANAccess {
 			lanValue = warnStyle.Render("enable  do not leave it on")
 		}
+		lanOn = configs.LAN_ENABLED && cfg.LANAccess
+		if len(cfg.LANAllowlist) > 0 {
+			lanListValue = whiteStyle.Render(strings.Join(cfg.LANAllowlist, ", "))
+		}
 	}
 
-	names := []string{"Startup on login", "Reply / WebUI language", "Output dir", "Admin Channel", "Official guide", "Command network", "Hook network", "LAN access"}
+	names := []string{"Startup on login", "Reply / WebUI language", "Output dir", "Admin Channel", "Official guide", "Command network", "Hook network"}
 	settings := []string{
 		startupValue,
 		whiteStyle.Render(filesystem.CanonicalReplyLang(filesystem.GetReplyLang())),
@@ -84,11 +92,17 @@ func (t TUI) openConfig(focus string) TUI {
 		officialValue,
 		cmdNetValue,
 		hookNetValue,
-		lanValue,
 	}
-	values := []string{configStartup, configReplyLang, configOutputDir, configAdminChat, configOfficial, configCmdNet, configHookNet, configLAN}
-	if !configs.LAN_ENABLED {
-		names, settings, values = names[:len(names)-1], settings[:len(settings)-1], values[:len(values)-1]
+	values := []string{configStartup, configReplyLang, configOutputDir, configAdminChat, configOfficial, configCmdNet, configHookNet}
+	if configs.LAN_ENABLED {
+		names = append(names, "LAN access")
+		settings = append(settings, lanValue)
+		values = append(values, configLAN)
+	}
+	if lanOn {
+		names = append(names, "LAN allowlist")
+		settings = append(settings, lanListValue)
+		values = append(values, configLANList)
 	}
 	if mcp.ComputerUseSupported() {
 		computerValue := hintStyle.Render("disable")
@@ -166,6 +180,12 @@ func (t TUI) runConfigSelect(key string) (TUI, tea.Cmd) {
 			return t, nil
 		}
 		return t.openLANAccess()
+
+	case configLANList:
+		if !configs.LAN_ENABLED {
+			return t, nil
+		}
+		return t.openLANAllowlist(false)
 
 	case configComputer:
 		return t.toggleComputerUse()
@@ -246,11 +266,11 @@ func (t TUI) openLANAccess() (TUI, tea.Cmd) {
 		return t, notice(msgError(fmt.Sprintf("lan-access: %v", err)) + "\n")
 	}
 	if cfg.LANAccess {
-		return t.setLANAccess(false)
+		return t.disableLANAccess()
 	}
 	t.popup = &Popup{
 		kind:     popupSingleSelect,
-		title:    "LAN access lets any device on your network use the API without a password",
+		title:    "LAN access lets other devices on your network use the API without a password",
 		subtitle: "for short use only  do not leave it on  turn it off when done",
 		options:  []string{"Cancel", "Enable"},
 		values:   []string{"cancel", "enable"},
@@ -263,24 +283,57 @@ func (t TUI) openLANAccess() (TUI, tea.Cmd) {
 
 func (t TUI) runLANChoice(choice string) (TUI, tea.Cmd) {
 	if choice == "enable" {
-		return t.setLANAccess(true)
+		return t.openLANAllowlist(true)
 	}
 	return t.openConfig(configLAN), nil
 }
 
-func (t TUI) setLANAccess(enable bool) (TUI, tea.Cmd) {
+func (t TUI) disableLANAccess() (TUI, tea.Cmd) {
 	dic, err := config.Get()
 	if err != nil {
 		return t, notice(msgError(fmt.Sprintf("lan-access: %v", err)) + "\n")
 	}
-	dic["lan_access_enabled"] = enable
+	dic["lan_access_enabled"] = false
 	if err := config.Write(dic); err != nil {
 		return t, notice(msgError(fmt.Sprintf("lan-access: %v", err)) + "\n")
 	}
-	if enable {
-		return t.openConfig(configLAN), notice(msgWarn("LAN access enabled: any device on your network can use the API without a password; turn it off when done") + "\n")
-	}
 	return t.openConfig(configLAN), nil
+}
+
+func (t TUI) openLANAllowlist(enable bool) (TUI, tea.Cmd) {
+	cfg, err := config.Load()
+	if err != nil {
+		return t, notice(msgError(fmt.Sprintf("lan-allowlist: %v", err)) + "\n")
+	}
+	return t.openInput("LAN allowlist", "IPs or ranges, comma separated  e.g. 192.168.1.20, 10.79.89.0/24  blank allows any device on your network", strings.Join(cfg.LANAllowlist, ", "), inputLine, func(t TUI, value string) (tea.Model, tea.Cmd) {
+		return t.runLANAllowlistSubmit(value, enable)
+	})
+}
+
+func (t TUI) runLANAllowlistSubmit(value string, enable bool) (TUI, tea.Cmd) {
+	list, err := config.NormalizeLANAllowlist(config.SplitLANAllowlist(value))
+	if err != nil {
+		return t, notice(msgError(fmt.Sprintf("lan-allowlist: %v", err)) + "\n")
+	}
+	dic, err := config.Get()
+	if err != nil {
+		return t, notice(msgError(fmt.Sprintf("lan-allowlist: %v", err)) + "\n")
+	}
+	dic["lan_allowlist"] = list
+	if enable {
+		dic["lan_access_enabled"] = true
+	}
+	if err := config.Write(dic); err != nil {
+		return t, notice(msgError(fmt.Sprintf("lan-allowlist: %v", err)) + "\n")
+	}
+	if enable {
+		who := "any device on your network"
+		if len(list) > 0 {
+			who = strings.Join(list, ", ")
+		}
+		return t.openConfig(configLAN), notice(msgWarn("LAN access enabled: "+who+" can use the API without a password; turn it off when done") + "\n")
+	}
+	return t.openConfig(configLANList), nil
 }
 
 func (t TUI) toggleComputerUse() (TUI, tea.Cmd) {

@@ -30,6 +30,15 @@ document.addEventListener("DOMContentLoaded", function () {
           saveSystemOutput();
         }
       },
+      lan_allowlist: function () {
+        saveLanAllowlist();
+      },
+      lan_allowlist_keydown: function (e) {
+        if (e.key === "Enter") {
+          e.preventDefault();
+          saveLanAllowlist();
+        }
+      },
       system_output_open: function () {
         openOutputDir();
       },

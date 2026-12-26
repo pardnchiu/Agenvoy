@@ -217,6 +217,16 @@
                 <option value="enabled">{{ i18n.text_enabled }}</option>
               </select>
             </div>
+            <div :if="lanEnabled == true" class="card">
+              <div class="label">
+                <strong>{{ i18n.title_lan_allowlist }}</strong>
+                <p>{{ i18n.hint_lan_allowlist }}</p>
+              </div>
+              <div class="row">
+                <input id="security-lan-allowlist" type="text" placeholder="192.168.1.20, 10.79.89.0/24" :value="{{lanAllowlist}}" :model="lanAllowlist" @keydown="lan_allowlist_keydown" />
+                <button type="button" class="submit" @click="lan_allowlist">{{ i18n.text_save }}</button>
+              </div>
+            </div>
             <div :if="computerSupported == true" class="card">
               <div class="label">
                 <strong>{{ i18n.title_computer_use }}</strong>

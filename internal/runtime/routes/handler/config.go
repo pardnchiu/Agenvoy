@@ -69,6 +69,7 @@ func GetConfig() gin.HandlerFunc {
 				"hook_network":    !cfg.HookNetOff,
 				"lan_access":      configs.LAN_ENABLED && cfg.LANAccess,
 				"lan_available":   configs.LAN_ENABLED,
+				"lan_allowlist":   append([]string{}, cfg.LANAllowlist...),
 			})
 		case "skill_source":
 			cfg, err := config.Load()
@@ -338,16 +339,17 @@ func setSkillSource(c *gin.Context) {
 
 func setSecurity(c *gin.Context) {
 	var body struct {
-		CommandNetwork *bool `json:"command_network"`
-		HookNetwork    *bool `json:"hook_network"`
-		LANAccess      *bool `json:"lan_access"`
+		CommandNetwork *bool     `json:"command_network"`
+		HookNetwork    *bool     `json:"hook_network"`
+		LANAccess      *bool     `json:"lan_access"`
+		LANAllowlist   *[]string `json:"lan_allowlist"`
 	}
 	if err := c.ShouldBindJSON(&body); err != nil {
 		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
 		return
 	}
-	if body.CommandNetwork == nil && body.HookNetwork == nil && body.LANAccess == nil {
-		c.JSON(http.StatusBadRequest, gin.H{"error": "command_network, hook_network or lan_access is required"})
+	if body.CommandNetwork == nil && body.HookNetwork == nil && body.LANAccess == nil && body.LANAllowlist == nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "command_network, hook_network, lan_access or lan_allowlist is required"})
 		return
 	}
 
@@ -362,12 +364,20 @@ func setSecurity(c *gin.Context) {
 	if body.HookNetwork != nil {
 		dic["hook_network_disabled"] = !*body.HookNetwork
 	}
-	if body.LANAccess != nil && !configs.LAN_ENABLED {
+	if (body.LANAccess != nil || body.LANAllowlist != nil) && !configs.LAN_ENABLED {
 		c.JSON(http.StatusForbidden, gin.H{"error": "[Denied] lan_access: this build has no LAN access; rebuild with make app ENABLE_LAN=1"})
 		return
 	}
 	if body.LANAccess != nil {
 		dic["lan_access_enabled"] = *body.LANAccess
+	}
+	if body.LANAllowlist != nil {
+		list, err := config.NormalizeLANAllowlist(*body.LANAllowlist)
+		if err != nil {
+			c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+			return
+		}
+		dic["lan_allowlist"] = list
 	}
 	if err := config.Write(dic); err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})

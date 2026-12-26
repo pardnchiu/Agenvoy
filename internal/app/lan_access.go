@@ -50,7 +50,7 @@ func SyncLANListeners(server *http.Server, port string, enable bool) []*net.IPNe
 		}
 		lanListeners = append(lanListeners, listener)
 		lanNets = append(lanNets, ipNet)
-		slog.Warn("LAN access enabled: API reachable from the local network without a password; turn it off when done",
+		slog.Warn("LAN access enabled: API reachable from the local network without a password (limited to lan_allowlist when set); turn it off when done",
 			slog.String("addr", listener.Addr().String()))
 		go func(l net.Listener) {
 			if err := server.Serve(l); err != nil && !errors.Is(err, http.ErrServerClosed) && !errors.Is(err, net.ErrClosed) {

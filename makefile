@@ -4,7 +4,7 @@ help:
 	@echo "How to use:"
 	@echo "  make app                Stop the daemon, build and install to ~/.local/bin/agen, then start the daemon (HTTP + Discord + Telegram) and attach TUI"
 	@echo "  make app ENABLE_LAN=1   Same, with LAN access compiled in (off by default, unauthenticated API on the LAN)"
-	@echo "  make dev                Same as app, but serves page/ from disk so index.html/public edits need no rebuild"
+	@echo "  make dev                Same as app, but serves page/ from disk so index.html/public edits need no rebuild; LAN access compiled in"
 	@echo "  make stop               Stop the running server daemon"
 	@echo "  make update             Update agen to the latest release (always overwrite)"
 	@echo "  make test               Run all unit tests"
@@ -25,7 +25,7 @@ app:
 	@"$$HOME/.local/bin/agen"
 
 dev:
-	@$(MAKE) _build
+	@$(MAKE) _build ENABLE_LAN=1
 	@AGENVOY_PAGE_DIR=$(CURDIR)/page "$$HOME/.local/bin/agen"
 
 stop:
