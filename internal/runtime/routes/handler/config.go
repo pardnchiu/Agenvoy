@@ -1,12 +1,10 @@
 package handler
 
 import (
-	"context"
+	"errors"
 	"net/http"
 	"slices"
 	"strings"
-	"sync/atomic"
-	"time"
 
 	"github.com/gin-gonic/gin"
 	"github.com/pardnchiu/go-pkg/utils/msg"
@@ -21,8 +19,6 @@ import (
 )
 
 const maxReplyLang = 64
-
-var computerUseBusy atomic.Bool
 
 func GetConfig() gin.HandlerFunc {
 	return func(c *gin.Context) {
@@ -53,11 +49,7 @@ func GetConfig() gin.HandlerFunc {
 			}
 			c.JSON(http.StatusOK, gin.H{"enabled": cfg.OfficialGuideOn})
 		case "computer_use":
-			c.JSON(http.StatusOK, gin.H{
-				"supported": mcp.ComputerUseSupported(),
-				"enabled":   mcp.ComputerUseEnabled(),
-				"busy":      computerUseBusy.Load(),
-			})
+			c.JSON(http.StatusOK, mcp.ComputerUseStatus())
 		case "security":
 			cfg, err := config.Load()
 			if err != nil {
@@ -260,38 +252,15 @@ func setComputerUse(c *gin.Context) {
 		c.JSON(http.StatusBadRequest, gin.H{"error": msg.New(msg.Invalid, "computer use", "not supported on this platform").Error()})
 		return
 	}
-	if !computerUseBusy.CompareAndSwap(false, true) {
-		c.JSON(http.StatusConflict, gin.H{"error": msg.New(msg.Conflict, "computer use", "another enable or disable is in progress").Error()})
+	if err := mcp.SetComputerUse(*body.Enable); err != nil {
+		status := http.StatusInternalServerError
+		if errors.Is(err, mcp.ErrComputerUseBusy) {
+			status = http.StatusConflict
+		}
+		c.JSON(status, gin.H{"error": err.Error()})
 		return
 	}
-	defer computerUseBusy.Store(false)
-
-	m := mcp.Manager()
-	if !*body.Enable {
-		if err := mcp.DisableComputerUse(); err != nil {
-			c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
-			return
-		}
-		if m != nil {
-			m.Disconnect(mcp.COMPUTER_USE_SERVER)
-		}
-		c.JSON(http.StatusOK, gin.H{"ok": true, "enabled": false})
-		return
-	}
-
-	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Minute)
-	defer cancel()
-	if err := mcp.EnableComputerUse(ctx); err != nil {
-		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
-		return
-	}
-	if m != nil {
-		if err := m.ReconnectServer(ctx, mcp.COMPUTER_USE_SERVER); err != nil {
-			c.JSON(http.StatusBadGateway, gin.H{"error": err.Error()})
-			return
-		}
-	}
-	c.JSON(http.StatusOK, gin.H{"ok": true, "enabled": true})
+	c.JSON(http.StatusOK, mcp.ComputerUseStatus())
 }
 
 func setSkillSource(c *gin.Context) {

@@ -6,7 +6,9 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"fmt"
+	"io"
 	"log/slog"
+	"net/http"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -82,6 +84,7 @@ func installCuaDriver(ctx context.Context) error {
 	if err != nil {
 		return err
 	}
+	computerUse.setStep(STEP_INSTALL)
 	tmp, err := os.MkdirTemp("", "cua-driver-*")
 	if err != nil {
 		return msg.Wrap(msg.Internal, "os: MkdirTemp", "", err)
@@ -100,15 +103,43 @@ func installCuaDriver(ctx context.Context) error {
 }
 
 func downloadVerified(ctx context.Context, url, want string) (string, error) {
-	body, _, err := go_pkg_http.GET[string](ctx, nil, url, map[string]string{"User-Agent": configs.APP_NAME})
+	computerUse.setStep(STEP_DOWNLOAD)
+	computerUse.add("GET " + url)
+	resp, err := go_pkg_http.GETStream(ctx, nil, url, map[string]string{"User-Agent": configs.APP_NAME})
 	if err != nil {
-		return "", msg.Wrap(msg.Unavailable, "go_pkg_http: GET", url, err)
+		return "", msg.Wrap(msg.Unavailable, "go_pkg_http: GETStream", url, err)
 	}
+	defer resp.Body.Close()
+	if resp.StatusCode != http.StatusOK {
+		raw, _ := io.ReadAll(io.LimitReader(resp.Body, 8<<10))
+		return "", msg.New(msg.Unavailable, "go_pkg_http: GETStream "+url, "HTTP %d: %s", resp.StatusCode, strings.TrimSpace(string(raw)))
+	}
+	var buf strings.Builder
+	if _, err := io.Copy(io.MultiWriter(&buf, &downloadCounter{total: resp.ContentLength}), resp.Body); err != nil {
+		return "", msg.Wrap(msg.Unavailable, "io: Copy", url, err)
+	}
+	body := buf.String()
 	sum := sha256.Sum256([]byte(body))
 	if got := hex.EncodeToString(sum[:]); got != want {
 		return "", msg.New(msg.Upstream, "download "+url, "sha256 mismatch: want %q, got %q", want, got)
 	}
+	computerUse.add("sha256 " + want)
 	return body, nil
+}
+
+type downloadCounter struct {
+	done  int64
+	total int64
+}
+
+func (d *downloadCounter) Write(raw []byte) (int, error) {
+	d.done += int64(len(raw))
+	detail := fmt.Sprintf("%.1f MB", float64(d.done)/1e6)
+	if d.total > 0 {
+		detail = fmt.Sprintf("%.1f / %.1f MB", float64(d.done)/1e6, float64(d.total)/1e6)
+	}
+	computerUse.setDetail(detail)
+	return len(raw), nil
 }
 
 func installCuaDriverApp(ctx context.Context, archive, tmp, stage, link string) error {
@@ -186,7 +217,9 @@ func replaceLink(target, link string) error {
 }
 
 func runInstall(ctx context.Context, name string, args ...string) error {
+	computerUse.add("$ " + filepath.Base(name) + " " + strings.Join(args, " "))
 	out, err := exec.CommandContext(ctx, name, args...).CombinedOutput()
+	computerUse.add(string(out))
 	if err != nil {
 		return msg.New(msg.Internal, "cua-driver install", "%s: %v: %s", filepath.Base(name), err, strings.TrimSpace(string(out)))
 	}

@@ -100,6 +100,7 @@ function systemInitData() {
     computerUse: "disabled",
     computerSupported: false,
     computerBusy: false,
+    computerFailed: false,
     commandNetwork: "enabled",
     hookNetwork: "enabled",
     lanAccess: "disabled",
@@ -159,11 +160,10 @@ async function loadSystemPage() {
 
 async function computerUseData() {
   const detail = await computerUseConfig();
-  return {
-    computerUse: flag(detail.enabled === true),
-    computerSupported: detail.supported === true,
-    computerBusy: detail.busy === true,
-  };
+  if (detail.busy === true) {
+    watchComputerUse();
+  }
+  return computerUseFields(detail);
 }
 
 function languageData(config) {
@@ -228,10 +228,10 @@ async function saveSystemSelect(name, value) {
   if (!request) {
     return;
   }
-  if (name === "computerUse") {
-    pageApp.data.computerBusy = true;
-  }
   const ok = await postSystem(request[0], request[1]);
+  if (ok && name === "computerUse" && value === "enabled") {
+    openComputerPopup();
+  }
   if (ok && name === "replyLang") {
     window.location.reload();
     return;

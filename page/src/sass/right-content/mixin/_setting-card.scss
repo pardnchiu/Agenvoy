@@ -50,6 +50,10 @@
       color: var(--accent);
       text-decoration: none;
       white-space: nowrap;
+
+      &.failed {
+        color: var(--error);
+      }
     }
   }
 
@@ -65,6 +69,19 @@
     text-align: left;
     background-color: transparent;
     border: none;
+  }
+
+  > button.state {
+    align-self: flex-start;
+    margin-top: auto;
+    padding: 0;
+    height: 2.25rem;
+    font-size: small;
+    font-weight: 400;
+    color: var(--text-color);
+    background-color: transparent;
+    border: none;
+    cursor: pointer;
   }
 
   > div.row {

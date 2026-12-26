@@ -232,6 +232,39 @@ div.popup {
       }
     }
 
+    > p.grant {
+      color: var(--warn);
+    }
+
+    > p[hidden] {
+      display: none;
+    }
+
+    > p.error {
+      color: var(--error);
+      overflow-wrap: anywhere;
+    }
+
+    > pre.log {
+      flex: 0 1 auto;
+      margin: 0;
+      padding: 0.75rem 0.875rem;
+      min-height: 0;
+      overflow-y: auto;
+      font-family: var(--font-mono);
+      font-size: 0.75rem;
+      line-height: 1.25rem;
+      color: var(--gray-3);
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
+      background-color: var(--gray);
+      border-radius: 0.625rem;
+
+      &:empty {
+        display: none;
+      }
+    }
+
     > button.code {
       display: flex;
       flex-flow: row;

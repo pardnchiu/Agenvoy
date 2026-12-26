@@ -24,6 +24,7 @@ import (
 	"github.com/pardnchiu/agenvoy/internal/runtime"
 	"github.com/pardnchiu/agenvoy/internal/runtime/chatbot/discord"
 	"github.com/pardnchiu/agenvoy/internal/runtime/chatbot/telegram"
+	"github.com/pardnchiu/agenvoy/internal/runtime/mcp"
 	"github.com/pardnchiu/agenvoy/internal/session/config"
 	configbot "github.com/pardnchiu/agenvoy/internal/session/config/bot"
 	"github.com/pardnchiu/agenvoy/internal/tools/interactive"
@@ -41,6 +42,9 @@ const (
 )
 
 type TUI struct {
+	computerUse        mcp.ComputerUseState
+	computerUsePolling bool
+
 	bashMode bool
 	ctx      context.Context
 	textarea textarea.Model

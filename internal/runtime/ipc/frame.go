@@ -42,6 +42,8 @@ type MCP struct {
 	Server  string           `json:"server,omitempty"`
 	Servers []mcp.ServerInfo `json:"servers,omitempty"`
 	Tools   []mcp.Tool       `json:"tools,omitempty"`
+
+	ComputerUse *mcp.ComputerUseState `json:"computer_use,omitempty"`
 }
 
 type Ask struct {

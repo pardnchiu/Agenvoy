@@ -1,14 +1,9 @@
 package tui
 
 import (
-	"context"
 	"fmt"
-	"log/slog"
-	goruntime "runtime"
 	"slices"
 	"strings"
-	"sync/atomic"
-	"time"
 
 	tea "github.com/charmbracelet/bubbletea"
 
@@ -36,13 +31,6 @@ type ConfigSelect struct {
 	key string
 }
 
-type ComputerUseDone struct {
-	enable bool
-	err    error
-}
-
-var computerUseBusy atomic.Bool
-
 type StartupDone struct {
 	action string
 	detail string
@@ -50,7 +38,7 @@ type StartupDone struct {
 }
 
 func (t TUI) commandConfig() (TUI, tea.Cmd, bool) {
-	return t.openConfig(""), nil, true
+	return t.openConfig(""), requestComputerUse("computer_use"), true
 }
 
 func (t TUI) openConfig(focus string) TUI {
@@ -108,10 +96,10 @@ func (t TUI) openConfig(focus string) TUI {
 		computerValue := hintStyle.Render("disable")
 		enabled := mcp.ComputerUseEnabled()
 		switch {
-		case computerUseBusy.Load() && enabled:
-			computerValue = warnStyle.Render("disabling...")
-		case computerUseBusy.Load():
-			computerValue = warnStyle.Render("installing...")
+		case t.computerUse.Busy:
+			computerValue = warnStyle.Render("installing...  Enter to see progress")
+		case t.computerUse.Error != "":
+			computerValue = errorStyle.Render("failed  Enter to see why")
 		case enabled:
 			computerValue = okayStyle.Render("enable")
 		}
@@ -188,7 +176,7 @@ func (t TUI) runConfigSelect(key string) (TUI, tea.Cmd) {
 		return t.openLANAllowlist(false)
 
 	case configComputer:
-		return t.toggleComputerUse()
+		return t.selectComputerUse()
 	}
 	return t, nil
 }
@@ -334,48 +322,4 @@ func (t TUI) runLANAllowlistSubmit(value string, enable bool) (TUI, tea.Cmd) {
 		return t.openConfig(configLAN), notice(msgWarn("LAN access enabled: "+who+" can use the API without a password; turn it off when done") + "\n")
 	}
 	return t.openConfig(configLANList), nil
-}
-
-func (t TUI) toggleComputerUse() (TUI, tea.Cmd) {
-	if !mcp.ComputerUseSupported() || !computerUseBusy.CompareAndSwap(false, true) {
-		return t.openConfig(configComputer), nil
-	}
-	enable := !mcp.ComputerUseEnabled()
-	ctx := t.ctx
-	return t.openConfig(configComputer), func() tea.Msg {
-		defer computerUseBusy.Store(false)
-		if !enable {
-			return ComputerUseDone{enable: false, err: mcp.DisableComputerUse()}
-		}
-		installCtx, cancel := context.WithTimeout(ctx, 10*time.Minute)
-		defer cancel()
-		return ComputerUseDone{enable: true, err: mcp.EnableComputerUse(installCtx)}
-	}
-}
-
-func (t TUI) runComputerUseDone(msg ComputerUseDone) (TUI, tea.Cmd) {
-	text := ""
-	switch {
-	case msg.err != nil:
-		text = msgError(fmt.Sprintf("computer use: %v", msg.err))
-	case !msg.enable:
-		if _, err := ipcClient.Load().MCP("disconnect", mcp.COMPUTER_USE_SERVER); err != nil {
-			slog.Warn("computer use disconnect", slog.String("error", err.Error()))
-		}
-	default:
-		if _, err := ipcClient.Load().MCP("reconnect", mcp.COMPUTER_USE_SERVER); err != nil {
-			text = msgError(fmt.Sprintf("computer use: %v", err))
-		} else if goruntime.GOOS == "darwin" {
-			text = msgWarn("computer use enabled: run `cua-driver permissions grant` and allow Accessibility and Screen Recording for CuaDriver")
-		}
-	}
-	if t.popup != nil && t.popup.title == "/config" {
-		t = t.openConfig(configComputer)
-		t.popup.status = text
-		return t, nil
-	}
-	if text == "" {
-		return t, nil
-	}
-	return t, notice(text + "\n")
 }

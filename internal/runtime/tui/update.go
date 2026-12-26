@@ -117,8 +117,8 @@ func (t TUI) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			return t.runRoutingTabLoaded(msg)
 		case SkillsInstallDone:
 			return t.runSkillsInstallDone(msg)
-		case ComputerUseDone:
-			return t.runComputerUseDone(msg)
+		case ComputerUseLoaded:
+			return t.runComputerUseLoaded(msg)
 		case ModelSelectApply:
 			t.popup = nil
 			next, cmd := t.update(msg.next)
@@ -847,14 +847,17 @@ func (t TUI) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		}
 		return t, tea.Sequence(seq...)
 
+	case ComputerUsePick:
+		return t.runComputerUsePick(msg.action)
+
 	case ConfigSelect:
 		return t.runConfigSelect(msg.key)
 
 	case ConfigLANChoice:
 		return t.runLANChoice(msg.choice)
 
-	case ComputerUseDone:
-		return t.runComputerUseDone(msg)
+	case ComputerUseLoaded:
+		return t.runComputerUseLoaded(msg)
 
 	case StartupDone:
 		t = t.openConfig(configStartup)

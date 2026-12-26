@@ -39,6 +39,9 @@ document.addEventListener("DOMContentLoaded", function () {
           saveLanAllowlist();
         }
       },
+      computer_progress: function () {
+        openComputerPopup();
+      },
       system_output_open: function () {
         openOutputDir();
       },

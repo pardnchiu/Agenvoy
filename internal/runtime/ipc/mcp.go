@@ -2,6 +2,7 @@ package ipc
 
 import (
 	"context"
+	"errors"
 	"time"
 
 	"github.com/pardnchiu/go-pkg/utils/msg"
@@ -31,6 +32,15 @@ func (c *conn) mcp(ctx context.Context, f Frame) {
 		result.MCP.Tools, err = m.Tools(opCtx, f.MCP.Server)
 	case "disconnect":
 		m.Disconnect(f.MCP.Server)
+	case "computer_use", "computer_use_enable", "computer_use_disable":
+		if f.MCP.Action != "computer_use" {
+			enable := f.MCP.Action == "computer_use_enable"
+			if err = mcp.SetComputerUse(enable); enable && errors.Is(err, mcp.ErrComputerUseBusy) {
+				err = nil
+			}
+		}
+		state := mcp.ComputerUseStatus()
+		result.MCP.ComputerUse = &state
 	default:
 		err = msg.New(msg.Invalid, "mcp action", "unknown %q", f.MCP.Action)
 	}
