@@ -346,14 +346,8 @@ Agenvoy の主要な処理は、同じ作者による 7 つの MIT ライセン�
 | TUI | スラッシュコマンドとセッション切り替えを備えたインタラクティブなターミナル |
 | Web ダッシュボード | バイナリに同梱され `http://127.0.0.1:17989` で提供。セッション、ツール、スケジュール、記憶を管理でき、インターフェースは返信言語に合わせて 16 言語に対応 |
 | Telegram / Discord | ローカルの daemon が bot トークンで外向きに接続 — インバウンドポートもリバースプロキシも不要。新しいメッセージで実行中のタスクの方向を変え、`/new <message>` で別のタスクを開始 |
-| REST API | OpenAI 互換の chat completions エンドポイント。`agen -p` でシェルから単発のプロンプトを実行 |
+| REST API | `POST /v1/send` で HTTP 経由でエージェントを実行し、応答を SSE でストリーミング可能。`agen -p` でシェルから単発のプロンプトを実行 |
 | MCP サーバー | ツールを Claude Code、Codex、OpenCode、Cursor に公開 |
-
-<p align="center">
-  <a href="https://youtu.be/oaXxrTNvLaU">
-    <img src="https://img.youtube.com/vi/oaXxrTNvLaU/maxresdefault.jpg" alt="Agenvoy Web Dashboard demo" width="640">
-  </a>
-</p>
 
 ## 推奨セットアップ
 

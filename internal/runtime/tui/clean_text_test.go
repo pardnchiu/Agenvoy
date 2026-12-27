@@ -13,6 +13,7 @@ import (
 
 	agenttypes "github.com/pardnchiu/agenvoy/internal/agents/types"
 	"github.com/pardnchiu/agenvoy/internal/runtime"
+	sessionlog "github.com/pardnchiu/agenvoy/internal/session/log"
 )
 
 const (
@@ -168,5 +169,25 @@ func TestWrapTextIgnoresUnknownLinkSlot(t *testing.T) {
 		if !strings.Contains(out, "https://a.io") || strings.Contains(out, slot) {
 			t.Errorf("%q: got %q", slot, out)
 		}
+	}
+}
+
+func TestResumedReplyKeepsLineBreaks(t *testing.T) {
+	reply := "目前系統資源如下：\n\n| 資源 | 狀態 |\n|---|---|\n| CPU | 4 核心 |\n\n結尾 " + clipboardEscape
+	raw := "[2026-12-27 05:18:00.000][hash][assistant] " + strings.ReplaceAll(reply, "\n", sessionlog.ActionNewlineMarker)
+	_, got := formatLog(raw, 80)
+	want := renderEvent(agenttypes.Event{Type: agenttypes.EventText, Text: reply}, 80)
+	if got != want {
+		t.Errorf("resumed reply differs from the live one:\ngot  %q\nwant %q", got, want)
+	}
+	if strings.Contains(got, "|---|") {
+		t.Errorf("table is not rendered: %q", got)
+	}
+}
+
+func TestResumedUserInputKeepsLineBreaks(t *testing.T) {
+	raw := "[2026-12-27 05:18:00.000][hash][user] " + strings.ReplaceAll("first\nsecond", "\n", sessionlog.ActionNewlineMarker)
+	if _, got := formatLog(raw, 80); got != messageBlock("first\nsecond", 80) {
+		t.Errorf("line break is lost: %q", got)
 	}
 }

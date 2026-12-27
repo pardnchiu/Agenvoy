@@ -346,14 +346,8 @@ Same agent, same tools, same memory — from the terminal, chat apps, HTTP or ot
 | TUI | Interactive terminal with slash commands and session switching |
 | Web dashboard | Ships inside the binary at `http://127.0.0.1:17989`; manage sessions, tools, schedules and memory, with the interface in 16 languages that follows your reply language |
 | Telegram / Discord | The local daemon connects outward with a bot token — no inbound port, no reverse proxy. New messages steer a running task; `/new <message>` starts a separate one |
-| REST API | OpenAI-compatible chat completions endpoint; `agen -p` runs one-shot prompts from the shell |
+| REST API | `POST /v1/send` runs the agent over HTTP and can stream the reply as SSE; `agen -p` runs one-shot prompts from the shell |
 | MCP server | Expose tools to Claude Code, Codex, OpenCode and Cursor |
-
-<p align="center">
-  <a href="https://youtu.be/oaXxrTNvLaU">
-    <img src="https://img.youtube.com/vi/oaXxrTNvLaU/maxresdefault.jpg" alt="Agenvoy Web Dashboard demo" width="640">
-  </a>
-</p>
 
 ## Recommended setup
 
