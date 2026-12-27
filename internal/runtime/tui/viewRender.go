@@ -3,6 +3,7 @@ package tui
 import (
 	"fmt"
 	"regexp"
+	"slices"
 	"strconv"
 	"strings"
 
@@ -366,30 +367,35 @@ func noticeBlock(body string, offset, width int) string {
 		noticeFrameStyle, systemStyle)
 }
 
-func headerBlock(daemon, http, discord, telegram, sessionID string, width int) string {
+func headerBlock(webui, discord, telegram, sessionID string, width int) string {
 	const markCol = 18
 	width = max(width, 1)
 	session := hintStyle.Render("Session ID: ") + whiteStyle.Render(utils.ShortenSessionID(sessionID))
 
-	showMark := width >= markCol+max(lipgloss.Width(session), lipgloss.Width(daemon), lipgloss.Width(http), lipgloss.Width(discord), lipgloss.Width(telegram))
+	showMark := width >= markCol+max(lipgloss.Width(session), lipgloss.Width(webui), lipgloss.Width(discord), lipgloss.Width(telegram))
 	textCol := width
 	if showMark {
 		textCol -= markCol
 	}
 
-	lines := []string{whiteStyle.Bold(true).Render("Agenvoy ") + hintStyle.Render(runtime.CurrentVersion)}
+	title := ansi.SetHyperlink("https://github.com/pardnchiu/Agenvoy") + whiteStyle.Bold(true).Render("Agenvoy") + ansi.ResetHyperlink() + " " + hintStyle.Render(runtime.CurrentVersion)
+	copyright := hintStyle.Render("© 2026 ") + ansi.SetHyperlink("https://github.com/pardnchiu") + hintStyle.Render("Pardn Chiu") + ansi.ResetHyperlink()
+	lines := []string{"", title + " " + copyright}
+	if lipgloss.Width(lines[1]) > textCol {
+		lines = []string{"", title, copyright}
+	}
 	for line := range strings.SplitSeq(ansi.Wrap("Your local agent that builds its own tools", textCol, ""), "\n") {
 		lines = append(lines, hintStyle.Render(line))
 	}
 	lines = append(lines, session, "")
 
-	const gap = "   "
-	first, second := daemon+gap+discord, http+gap+telegram
-	if max(lipgloss.Width(first), lipgloss.Width(second)) <= textCol {
-		lines = append(lines, first, second)
-	} else {
-		lines = append(lines, daemon, http, discord, telegram)
+	lines = append(lines, strings.Split(ansi.Wrap(webui, textCol, ""), "\n")...)
+
+	channels := slices.DeleteFunc([]string{discord, telegram}, func(status string) bool { return status == "" })
+	if joined := strings.Join(channels, "   "); joined != "" && lipgloss.Width(joined) <= textCol {
+		channels = []string{joined}
 	}
+	lines = append(lines, channels...)
 	lines = append(lines, "")
 
 	rows := make([]string, len(lines))

@@ -9,6 +9,8 @@ import (
 
 	"github.com/charmbracelet/lipgloss"
 	"github.com/charmbracelet/x/ansi"
+	"github.com/pardnchiu/agenvoy/internal/filesystem"
+	"github.com/pardnchiu/agenvoy/internal/runtime"
 )
 
 func TestMessageBlockKeepsOneRowPerInputLine(t *testing.T) {
@@ -43,10 +45,10 @@ func TestMessageBlockKeepsOneRowPerInputLine(t *testing.T) {
 }
 
 func TestHeaderBlockFitsTerminalWidth(t *testing.T) {
-	facts := []string{"uid:  84539", "http: 17989", "discord:  disable", "telegram: disable", "cli-71876839"}
-	for _, width := range []int{120, 80, 60, 59, 53, 45, 42, 41, 30, 24} {
+	facts := []string{"localhost:17989", "discord: my_discord_bot", "telegram: my_tg_bot", "cli-71876839"}
+	for _, width := range []int{120, 80, 61, 60, 59, 47, 42, 41, 30, 24} {
 		t.Run(strconv.Itoa(width), func(t *testing.T) {
-			out := ansi.Strip(headerBlock(facts[0], facts[1], facts[2], facts[3], facts[4], width))
+			out := ansi.Strip(headerBlock("webui: "+facts[0], facts[1], facts[2], facts[3], width))
 			for i, row := range strings.Split(out, "\n") {
 				if w := lipgloss.Width(row); w > width {
 					t.Errorf("row %d width = %d, want at most %d: %q", i, w, width, row)
@@ -76,10 +78,147 @@ func TestHeaderBlockFitsTerminalWidth(t *testing.T) {
 
 func TestHeaderBlockSurvivesTinyWidth(t *testing.T) {
 	for _, width := range []int{0, 1, 5} {
-		for i, row := range strings.Split(headerBlock("uid:  1", "http: 2", "discord:  disable", "telegram: disable", "cli-71876839", width), "\n") {
+		for i, row := range strings.Split(headerBlock("webui: localhost:17989", "", "", "cli-71876839", width), "\n") {
 			if w := lipgloss.Width(row); w > max(width, 1) {
 				t.Errorf("width %d row %d = %d columns", width, i, w)
 			}
+		}
+	}
+}
+
+func TestHeaderBlockShowsCopyright(t *testing.T) {
+	const copyright = "© 2026 Pardn Chiu"
+	for _, tt := range []struct {
+		width int
+		want  []string
+	}{
+		{120, []string{"Agenvoy  " + copyright}},
+		{80, []string{"Agenvoy  " + copyright}},
+		{47, []string{"Agenvoy  " + copyright}},
+		{42, []string{"Agenvoy", copyright}},
+		{30, []string{"Agenvoy  " + copyright}},
+		{24, []string{"Agenvoy", copyright}},
+	} {
+		t.Run(strconv.Itoa(tt.width), func(t *testing.T) {
+			version := runtime.CurrentVersion
+			runtime.CurrentVersion = ""
+			t.Cleanup(func() { runtime.CurrentVersion = version })
+			rows := strings.Split(ansi.Strip(headerBlock("webui: localhost:17989", "", "", "cli-71876839", tt.width)), "\n")
+			if strings.TrimSpace(rows[0]) != "" {
+				t.Errorf("first row = %q, want blank", rows[0])
+			}
+			rows = rows[1:]
+			if strings.Contains(strings.Join(rows, "\n"), "AGPL") {
+				t.Errorf("license still shown in:\n%s", strings.Join(rows, "\n"))
+			}
+			for i, want := range tt.want {
+				if !strings.HasSuffix(strings.TrimRight(rows[i], " "), want) {
+					t.Errorf("row %d = %q, want suffix %q", i, rows[i], want)
+				}
+			}
+		})
+	}
+}
+
+func TestHeaderBlockListsOnlyEnabledChannels(t *testing.T) {
+	const webui = "webui: localhost:17989"
+	for _, tt := range []struct {
+		name, discord, telegram string
+		want                    []string
+	}{
+		{"none", "", "", []string{webui}},
+		{"discord", "discord: bot", "", []string{webui, "discord: bot"}},
+		{"telegram", "", "telegram: bot", []string{webui, "telegram: bot"}},
+		{"both", "discord: bot", "telegram: bot", []string{webui, "discord: bot   telegram: bot"}},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			rows := strings.Split(ansi.Strip(headerBlock(webui, tt.discord, tt.telegram, "cli-71876839", 40)), "\n")
+			start := slices.IndexFunc(rows, func(line string) bool { return strings.HasPrefix(line, "webui:") })
+			if start < 0 {
+				t.Fatalf("missing %q in:\n%s", webui, strings.Join(rows, "\n"))
+			}
+			got := []string{}
+			for _, row := range rows[start:] {
+				if row = strings.TrimRight(row, " "); row != "" {
+					got = append(got, row)
+				}
+			}
+			if !slices.Equal(got, tt.want) {
+				t.Errorf("rows = %q, want %q", got, tt.want)
+			}
+		})
+	}
+}
+
+func TestWebUIStatusWithoutDaemon(t *testing.T) {
+	previous := filesystem.AgenvoyDir
+	filesystem.AgenvoyDir = t.TempDir()
+	t.Cleanup(func() { filesystem.AgenvoyDir = previous })
+	if got := ansi.Strip(getWebUIStatus()); got != "webui: failed" {
+		t.Errorf("webui = %q", got)
+	}
+}
+
+func TestHeaderBlockLinksTitleToGitHub(t *testing.T) {
+	const open, closing = "\x1b]8;;https://github.com/pardnchiu/Agenvoy\x07", "\x1b]8;;\x07"
+	for _, width := range []int{120, 47, 24, 5, 1} {
+		t.Run(strconv.Itoa(width), func(t *testing.T) {
+			out := headerBlock("webui: localhost:17989", "", "", "cli-71876839", width)
+			_, rest, ok := strings.Cut(out, open)
+			if !ok {
+				t.Fatalf("missing link in %q", out)
+			}
+			label, _, ok := strings.Cut(rest, closing)
+			if !ok {
+				t.Fatalf("link is not closed in %q", out)
+			}
+			if got, want := ansi.Strip(label), "Agenvoy"[:min(width, len("Agenvoy"))]; got != want {
+				t.Errorf("link text = %q, want %q", got, want)
+			}
+		})
+	}
+}
+
+func TestHeaderBlockLinksAuthorToGitHub(t *testing.T) {
+	const open, closing = "\x1b]8;;https://github.com/pardnchiu\x07", "\x1b]8;;\x07"
+	for _, width := range []int{120, 47, 24} {
+		t.Run(strconv.Itoa(width), func(t *testing.T) {
+			out := headerBlock("webui: localhost:17989", "", "", "cli-71876839", width)
+			_, rest, ok := strings.Cut(out, open)
+			if !ok {
+				t.Fatalf("missing link in %q", out)
+			}
+			label, _, ok := strings.Cut(rest, closing)
+			if !ok {
+				t.Fatalf("link is not closed in %q", out)
+			}
+			if got := ansi.Strip(label); got != "Pardn Chiu" {
+				t.Errorf("link text = %q", got)
+			}
+		})
+	}
+}
+
+func TestWebUIStatusLinksToLocalhost(t *testing.T) {
+	previous := filesystem.AgenvoyDir
+	filesystem.AgenvoyDir = t.TempDir()
+	t.Cleanup(func() { filesystem.AgenvoyDir = previous })
+	if _, err := runtime.Init(); err != nil {
+		t.Fatal(err)
+	}
+	status := getWebUIStatus()
+	if got := ansi.Strip(status); got != "webui: localhost:17989" {
+		t.Errorf("text = %q", got)
+	}
+	for _, width := range []int{120, 42, 24} {
+		out := headerBlock(status, "", "", "cli-71876839", width)
+		_, rest, ok := strings.Cut(out, "\x1b]8;;http://localhost:17989\x07")
+		if !ok {
+			t.Fatalf("width %d: missing link in %q", width, out)
+		}
+		label, _, ok := strings.Cut(rest, "\x1b]8;;\x07")
+		if !ok || ansi.Strip(label) != "localhost:17989" {
+			t.Errorf("width %d: link text = %q, closed = %v", width, ansi.Strip(label), ok)
 		}
 	}
 }
