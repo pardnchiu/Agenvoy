@@ -88,7 +88,7 @@ func runShell(command, workDir, password string) {
 func (t TUI) openShellPassword(msg shellPassword) (tea.Model, tea.Cmd) {
 	t.running = false
 	t.cancelExec = nil
-	return t.openInput("System password:", msg.command, "", inputSecret, func(t TUI, value string) (tea.Model, tea.Cmd) {
+	return t.openInput("System password:", msg.command, "", inputPassword, func(t TUI, value string) (tea.Model, tea.Cmd) {
 		return t.startShellSudo(msg.command, msg.workDir, value)
 	})
 }

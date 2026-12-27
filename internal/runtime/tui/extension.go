@@ -2,6 +2,7 @@ package tui
 
 import (
 	"fmt"
+	"runtime"
 	"slices"
 	"time"
 
@@ -124,37 +125,46 @@ func (t TUI) selectExtension(name string) (TUI, tea.Cmd) {
 	case one.enabled():
 		return t.openConfig(name), requestExtension(name, "extension_disable")
 	}
-	return t.startExtension(one, "")
+	return t.startExtension(one)
 }
 
 func (t TUI) runExtensionPick(pick ExtensionPick) (TUI, tea.Cmd) {
 	if pick.action == "extension_disable" {
 		return t.openConfig(pick.name), requestExtension(pick.name, pick.action)
 	}
-	return t.startExtension(findExtension(pick.name), "")
+	return t.startExtension(findExtension(pick.name))
 }
 
-func (t TUI) startExtension(one extensionItem, password string) (TUI, tea.Cmd) {
+func (t TUI) startExtension(one extensionItem) (TUI, tea.Cmd) {
 	t = t.withExtension(one.name, install.State{Supported: true, Busy: true})
-	return t.openExtension(one), enableExtension(one.name, password)
+	return t.openExtension(one), enableExtension(one.name, "")
 }
 
 func (t TUI) askExtensionPassword(msg ExtensionLoaded) (TUI, tea.Cmd) {
 	one := findExtension(msg.name)
 	t = t.withExtension(msg.name, install.State{Supported: true})
-	if t.popup == nil || t.popup.title != one.title {
+	if t.popup == nil || t.popup.title != one.title && t.popup.extension != one.name {
 		return t, notice(msgWarn(one.title+": needs your system password to install Homebrew; enable it again in /config") + "\n")
 	}
 	content := "Homebrew is not installed. Enter your system password to install it."
 	if msg.err != nil {
 		content = msg.err.Error()
 	}
-	return t.openInput("System password:", content, "", inputSecret, func(t TUI, value string) (tea.Model, tea.Cmd) {
+	back := t.popup.back
+	var p *Popup
+	t, cmd := t.openInput("System password:", content, "", inputPassword, func(t TUI, value string) (tea.Model, tea.Cmd) {
+		t.popup = p
 		if value == "" {
-			return t.openConfig(one.name), nil
+			p.status = warnStyle.Render("password is required; Esc to go back")
+			return t, nil
 		}
-		return t.startExtension(one, value)
+		p.verifying = true
+		p.status = hintStyle.Render(verifyingHint(runtime.GOOS))
+		return t.withExtension(one.name, install.State{Supported: true, Busy: true}), enableExtension(one.name, value)
 	})
+	p = t.popup
+	p.extension, p.back = one.name, back
+	return t, cmd
 }
 
 func (t TUI) openExtension(one extensionItem) TUI {
@@ -229,6 +239,11 @@ func (t TUI) runExtensionLoaded(msg ExtensionLoaded) (TUI, tea.Cmd) {
 	t = t.withExtension(msg.name, state)
 	title := findExtension(msg.name).title
 
+	if p := t.popup; p != nil && p.extension == msg.name && p.verifying && (state.Busy || state.Enabled || state.Error != "") {
+		t = t.openExtension(findExtension(msg.name))
+		t.popup.back = p.back
+	}
+
 	shown := false
 	for p := t.popup; p != nil; p = p.back {
 		switch p.title {
@@ -275,4 +290,11 @@ func (t TUI) refreshConfigRows(p *Popup) {
 	}
 	p.options = update(p.options, p.values)
 	p.allOptions = update(p.allOptions, p.allValues)
+}
+
+func verifyingHint(goos string) string {
+	if goos == "linux" {
+		return "verifying... touch the fingerprint reader if you have one"
+	}
+	return "verifying..."
 }
