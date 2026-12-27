@@ -312,7 +312,7 @@ OpenClaw, Hermes Agent, DeepSeek Harness and pi are TypeScript or Python project
 | Multi-model dispatch | Eleven providers behind one interface plus any OpenAI-compatible endpoint; each task is routed to the model best suited to it |
 | Scheduler | One-shot and cron tasks bound to skills, created from a single sentence |
 | 3-tier memory | Context window, semantic vector search and full-text SQLite archive; tool failures and their fixes persist across sessions |
-| Sandboxed execution | Every command and script runs in an OS-native sandbox — bubblewrap on Linux, sandbox-exec on macOS |
+| Sandboxed execution | Every command and script runs in an OS-native sandbox — bubblewrap on Linux, sandbox-exec on macOS; when it cannot start, nothing runs |
 | Skills & sub-agents | Loadable markdown instruction packs and multi-agent collaboration for multi-step work |
 | Lifecycle hooks | Python or JavaScript scripts at seven points of a task (before send, around each tool call, after `ask_user`, on done / cancel) can block a call or stop the task; the agent writes and tests them |
 | Self-improvement | Rewrites and retries a failing tool; every file the tools touch is versioned, so a version or a whole task can be restored |
