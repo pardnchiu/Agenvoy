@@ -32,7 +32,7 @@
       <!---->
       <header>
         <img src="/public/logo-min.svg" :alt="i18n.text_logo" />
-        <a href="https://github.com/pardnchiu/Agenvoy" target="_blank" rel="noreferrer">Agenvoy</a>
+        <a href="/">Agenvoy</a>
         <button type="button" @click="show_tab">
           <span class="material-symbols-outlined"> right_panel_close </span>
         </button>
@@ -145,31 +145,6 @@
                 <option :for="o in adminOptions" :key="o.value" :value="{{o.value}}">{{ o.label }}</option>
               </select>
             </div>
-            <strong :if="extensionShow == true" class="group">{{ i18n.title_third_party_extension }}</strong>
-            <div :if="computerSupported == true" class="card">
-              <div class="label">
-                <strong>{{ i18n.title_computer_use }}</strong>
-                <p>{{ i18n.hint_computer_use_prefix }}<a href="https://cua.ai/cua-driver" target="_blank" rel="noreferrer">CuaDriver</a>{{ i18n.hint_computer_use_suffix }}</p>
-                <a :if="computerFailed == true" class="failed" data-name="computerUse" @click="extension_progress">{{ i18n.text_failed }}</a>
-              </div>
-              <button :if="computerBusy == true" type="button" class="state" data-name="computerUse" @click="extension_progress">{{ i18n.label_computer_use_busy }}</button>
-              <select :else id="security-computer-use" data-bind="computerUse" @change="system_select">
-                <option value="disabled">{{ i18n.text_disabled }}</option>
-                <option value="enabled">{{ i18n.text_enabled }}</option>
-              </select>
-            </div>
-            <div :if="ghidraSupported == true" class="card">
-              <div class="label">
-                <strong>{{ i18n.title_app_decompiler }}</strong>
-                <p>{{ i18n.hint_ghidra_prefix }}<a href="https://github.com/nationalsecurityagency/ghidra" target="_blank" rel="noreferrer">Ghidra</a>{{ i18n.hint_ghidra_suffix }}</p>
-                <a :if="ghidraFailed == true" class="failed" data-name="ghidra" @click="extension_progress">{{ i18n.text_failed }}</a>
-              </div>
-              <button :if="ghidraBusy == true" type="button" class="state" data-name="ghidra" @click="extension_progress">{{ i18n.label_computer_use_busy }}</button>
-              <select :else id="extension-ghidra" data-bind="ghidra" @change="system_select">
-                <option value="disabled">{{ i18n.text_disabled }}</option>
-                <option value="enabled">{{ i18n.text_enabled }}</option>
-              </select>
-            </div>
             <strong class="group">{{ i18n.text_system }}</strong>
             <div class="card">
               <div class="label">
@@ -252,12 +227,39 @@
                 <button type="button" class="submit" @click="lan_allowlist">{{ i18n.text_save }}</button>
               </div>
             </div>
+            <strong :if="extensionShow == true" class="group">{{ i18n.title_third_party_extension }}</strong>
+            <div :if="computerSupported == true" class="card">
+              <div class="label">
+                <strong>{{ i18n.title_computer_use }}</strong>
+                <p>{{ i18n.hint_computer_use_prefix }}<a href="https://cua.ai/cua-driver" target="_blank" rel="noreferrer">CuaDriver</a>{{ i18n.hint_computer_use_suffix }}</p>
+                <a href="https://github.com/trycua/cua/issues/3985" target="_blank" rel="noreferrer">GitHub issue #3985</a>
+                <a :if="computerFailed == true" class="failed" data-name="computerUse" @click="extension_progress">{{ i18n.text_failed }}</a>
+              </div>
+              <button :if="computerBusy == true" type="button" class="state" data-name="computerUse" @click="extension_progress">{{ i18n.label_computer_use_busy }}</button>
+              <select :else id="security-computer-use" data-bind="computerUse" @change="system_select">
+                <option value="disabled">{{ i18n.text_disabled }}</option>
+                <option value="enabled">{{ i18n.text_enabled }}</option>
+              </select>
+            </div>
+            <div :if="ghidraSupported == true" class="card">
+              <div class="label">
+                <strong>{{ i18n.title_app_decompiler }}</strong>
+                <p>{{ i18n.hint_ghidra_prefix }}<a href="https://github.com/nationalsecurityagency/ghidra" target="_blank" rel="noreferrer">Ghidra</a>{{ i18n.hint_ghidra_suffix }}</p>
+                <a :if="ghidraFailed == true" class="failed" data-name="ghidra" @click="extension_progress">{{ i18n.text_failed }}</a>
+              </div>
+              <button :if="ghidraBusy == true" type="button" class="state" data-name="ghidra" @click="extension_progress">{{ i18n.label_computer_use_busy }}</button>
+              <select :else id="extension-ghidra" data-bind="ghidra" @change="system_select">
+                <option value="disabled">{{ i18n.text_disabled }}</option>
+                <option value="enabled">{{ i18n.text_enabled }}</option>
+              </select>
+            </div>
             <strong class="group">{{ i18n.text_other }}</strong>
             <div class="card">
               <div class="label">
-                <strong>{{ i18n.text_license }}</strong>
+                <strong>{{ i18n.title_license }}</strong>
                 <p>{{ i18n.hint_license_prefix }}<a href="https://pardn.io/" target="_blank" rel="noreferrer">{{ i18n.label_author }}</a>{{ i18n.hint_license_suffix }}</p>
                 <a href="https://github.com/pardnchiu/Agenvoy" target="_blank" rel="noreferrer">{{ i18n.text_source }}</a>
+                <p>{{ i18n.hint_license_removal }}</p>
               </div>
               <div class="row">
                 <span>&copy; 2026 Pardn Chiu</span>
@@ -268,6 +270,7 @@
               <div class="label">
                 <strong>{{ i18n.text_doc }}</strong>
                 <p>{{ i18n.hint_doc }}</p>
+                <p>{{ i18n.hint_license_removal }}</p>
               </div>
               <div class="row">
                 <span>agenvoy.com</span>
@@ -284,6 +287,21 @@
                 <span id="system-version">{{ update.version }}</span>
                 <button :if="update.busy == true" id="system-update" type="button" class="submit" disabled>{{ i18n.button_opened_in_terminal }}</button>
                 <button :elif="update.available == true" id="system-update" type="button" class="submit" @click="system_update">{{ i18n.text_update }}</button>
+              </div>
+            </div>
+            <div class="card">
+              <div class="label">
+                <strong>{{ i18n.title_core_packages }}</strong>
+                <p>{{ i18n.hint_core_packages }}</p>
+                <p>
+                  <a href="https://go-llm-router.pardn.io/" target="_blank" rel="noreferrer">{{ i18n.label_package_llm_router }}</a>&nbsp;·
+                  <a href="https://toriidb.pardn.io/" target="_blank" rel="noreferrer">{{ i18n.label_package_vector_db }}</a>&nbsp;·
+                  <a href="https://go-scheduler.pardn.io/" target="_blank" rel="noreferrer">{{ i18n.label_package_scheduler }}</a>&nbsp;·
+                  <a href="https://go-browser.pardn.io/" target="_blank" rel="noreferrer">{{ i18n.label_package_web_extractor }}</a>&nbsp;·
+                  <a href="https://go-bot.pardn.io/" target="_blank" rel="noreferrer">{{ i18n.label_package_chat_bot }}</a>&nbsp;·
+                  <a href="https://quickui.pardn.io/" target="_blank" rel="noreferrer">{{ i18n.label_package_frontend_framework }}</a>&nbsp;·
+                  <a href="https://nanomd.pardn.io/" target="_blank" rel="noreferrer">{{ i18n.label_package_markdown_parser }}</a>
+                </p>
               </div>
             </div>
           </form>

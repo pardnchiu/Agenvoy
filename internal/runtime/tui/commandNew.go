@@ -103,7 +103,7 @@ func (t TUI) runCreateSession(name, body string) (TUI, tea.Cmd) {
 
 	return t, tea.Sequence(
 		tea.ClearScreen,
-		tea.Println(headerBlock(t.daemonStatus, t.httpStatus, t.discordStatus, t.telegramStatus, t.currentSessionID)),
+		tea.Println(headerBlock(t.webuiStatus, t.discordStatus, t.telegramStatus, t.currentSessionID, t.width)),
 	)
 }
 

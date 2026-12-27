@@ -85,7 +85,7 @@ func renderLogLine(e Log) string {
 	for _, a := range e.Attrs {
 		body += " " + a.Key + "=" + fmt.Sprintf("%v", a.Value.Any())
 	}
-	body = strings.TrimSpace(body)
+	body = strings.TrimSpace(cleanText(body))
 	if strings.HasPrefix(e.Msg, "Telegram Verification Code") {
 		code := extractField(body, "code=")
 		username := extractField(body, "name=")

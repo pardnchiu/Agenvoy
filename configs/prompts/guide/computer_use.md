@@ -5,16 +5,17 @@ Desktop control uses `mcp__cua-driver__*`. The user shares the same screen: pres
 - Narrowest available interface:
   - Native apps: accessibility elements → window-relative pixels.
   - Chrome, Edge, Brave: `get_browser_state` → `browser_*`; never desktop pointer tools for their content.
-  - Other browsers (e.g. Firefox) have no `browser_*` route: drive them as native apps, e.g. `hotkey` cmd+L → `type_text` the URL → `press_key` return.
+  - Other browsers (e.g. Firefox) have no `browser_*` route: drive them as native apps, e.g. `press_key` `l` with `modifiers` `["cmd"]` (Linux: `["ctrl"]`) → `type_text` the URL → `press_key` return.
   - Window geometry: `set_window_frame` → `list_windows`.
 
 **Observation**
 - Resolve `pid` and `window_id` via `list_windows` or `launch_app`.
 - Start with `get_window_state` and a targeted `query`; widen only when the target is missing.
 - An empty or incomplete accessibility tree is not an empty window: inspect the window screenshot before concluding the content is inaccessible; when capture fails, check window state, rendering and permissions.
-- Text too small to read in the screenshot → `zoom` that region (`x1`, `y1`, `x2`, `y2`) or raise `max_image_dimension`; content below the fold → `scroll`. Content counts as unreadable only after zooming.
+- Text too small to read in the screenshot → raise `max_image_dimension` (`0` = native), or `zoom` that region (`x1`, `y1`, `x2`, `y2`) when the tool is listed; content below the fold → `scroll`. Content counts as unreadable only after zooming.
 - Collecting or summarizing a feed, list or long page ("collect the trending posts", "summarize the feed"): one screen is not the answer. Keep scrolling by page (`scroll`; a `suspected_noop` → the Page Down key) and re-reading, skipping items already seen, until the requested count, the end of the content, or about 5 screens; state how far it read.
 - A window whose `list_windows` `bounds` are thumbnail-sized (e.g. 128×152 in the Stage Manager strip) captures only that thumbnail with an empty accessibility tree, and `zoom` cannot recover it: reading it needs the window brought forward under the foreground rules below.
+- Linux, `surface_identity_unproven` instead of a window image: keep working from the accessibility tree; when pixels are needed, `get_desktop_state` and trust it only if its text does not say native Wayland windows are missing.
 - `since: "latest"` for incremental reads; a fresh snapshot when the previous state is stale or insufficient.
 
 **Interaction**

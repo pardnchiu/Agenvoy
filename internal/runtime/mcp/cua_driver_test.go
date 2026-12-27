@@ -20,12 +20,9 @@ import (
 // 守住固定版本清單：四個發佈平台都要有檔名含版本的壓縮檔與完整的 SHA-256。
 func TestCuaDriverManifest(t *testing.T) {
 	sha := regexp.MustCompile(`^[0-9a-f]{64}$`)
-	if !strings.HasPrefix(cuaDriver.URL, "https://") || !strings.Contains(cuaDriver.URL, "v"+cuaDriver.Version+"/") {
-		t.Fatalf("url %q does not pin version %q over https", cuaDriver.URL, cuaDriver.Version)
-	}
 	for _, platform := range []string{"darwin/arm64", "darwin/amd64", "linux/arm64", "linux/amd64"} {
-		asset := cuaDriver.Assets[platform]
-		if !strings.Contains(asset.File, "-"+cuaDriver.Version+"-") || !sha.MatchString(asset.SHA256) || asset.Target == "" {
+		asset := cuaDriver[platform]
+		if asset.Version == "" || !strings.HasPrefix(asset.URL, "https://") || !strings.Contains(asset.URL, "v"+asset.Version+"/cua-driver-rs-"+asset.Version+"-") || !sha.MatchString(asset.SHA256) || asset.Target == "" {
 			t.Errorf("%s: incomplete asset %+v", platform, asset)
 		}
 	}

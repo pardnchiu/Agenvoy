@@ -5,7 +5,6 @@ import (
 	"fmt"
 	"log/slog"
 	"os"
-	"strconv"
 	"strings"
 	"time"
 
@@ -14,6 +13,8 @@ import (
 	"github.com/charmbracelet/bubbles/textarea"
 	tea "github.com/charmbracelet/bubbletea"
 	"github.com/charmbracelet/lipgloss"
+	"github.com/charmbracelet/x/ansi"
+	"github.com/charmbracelet/x/term"
 	"github.com/pardnchiu/go-pkg/utils/msg"
 
 	"github.com/pardnchiu/go-pkg/filesystem/keychain"
@@ -95,8 +96,7 @@ type TUI struct {
 	width          int
 	height         int
 	cwd            string
-	daemonStatus   string
-	httpStatus     string
+	webuiStatus    string
 	discordStatus  string
 	telegramStatus string
 	runTarget      string
@@ -130,7 +130,7 @@ func (t TUI) Init() tea.Cmd {
 	sid := strings.TrimSpace(t.currentSessionID)
 	seq := []tea.Cmd{tea.ClearScreen}
 	if sid != "" {
-		seq = append(seq, tea.Println(headerBlock(t.daemonStatus, t.httpStatus, t.discordStatus, t.telegramStatus, t.currentSessionID)))
+		seq = append(seq, tea.Println(headerBlock(t.webuiStatus, t.discordStatus, t.telegramStatus, t.currentSessionID, t.width)))
 	}
 	seq = append(seq, func() tea.Msg { return initTailer{} })
 	if sid != "" {
@@ -233,18 +233,22 @@ func newModel(ctx context.Context) TUI {
 		agentMode = agentModeAuto
 	}
 
+	width := defaultWrapWidth
+	if w, _, err := term.GetSize(os.Stdout.Fd()); err == nil && w > 0 {
+		width = w
+	}
+
 	return TUI{
 		ctx:                ctx,
 		textarea:           textArea,
 		spinner:            sp,
 		cwd:                cwd,
 		agentMode:          agentMode,
-		daemonStatus:       getDaemonStatus(),
 		connecting:         true,
-		httpStatus:         getHttpStatus(),
+		webuiStatus:        getWebUIStatus(),
 		discordStatus:      getDiscordStatus(),
 		telegramStatus:     getTelegramStatus(),
-		width:              80,
+		width:              width,
 		currentSessionID:   currentSID,
 		currentSessionName: currentName,
 		inputHistory:       loadInputHistory(currentSID),
@@ -255,19 +259,19 @@ func newModel(ctx context.Context) TUI {
 func getDiscordStatus() string {
 	cfg, err := config.Load()
 	if err != nil || cfg == nil || !cfg.DiscordEnabled || keychain.Get(discord.Key) == "" {
-		return textStyle.Render("discord:  ") + hintStyle.Render("disable")
+		return ""
 	}
 	name := cfg.DiscordUsername
 	if name == "" {
 		name = "enabled"
 	}
-	return textStyle.Render("discord:  ") + okayStyle.Render(name)
+	return textStyle.Render("discord: ") + okayStyle.Render(name)
 }
 
 func getTelegramStatus() string {
 	cfg, err := config.Load()
 	if err != nil || cfg == nil || !cfg.TelegramEnabled || keychain.Get(telegram.Key) == "" {
-		return textStyle.Render("telegram: ") + hintStyle.Render("disable")
+		return ""
 	}
 	name := cfg.TelegramUsername
 	if name == "" {
@@ -276,20 +280,13 @@ func getTelegramStatus() string {
 	return textStyle.Render("telegram: ") + okayStyle.Render(name)
 }
 
-func getDaemonStatus() string {
+func getWebUIStatus() string {
 	r, err := runtime.Read()
 	if err != nil || r == nil || !runtime.IsAlive(r.PID) {
-		return textStyle.Render("uid:  ") + errorStyle.Render("failed")
+		return textStyle.Render("webui: ") + errorStyle.Render("failed")
 	}
-	return textStyle.Render("uid:  ") + okayStyle.Render(strconv.Itoa(r.PID))
-}
-
-func getHttpStatus() string {
-	r, err := runtime.Read()
-	if err != nil || r == nil || !runtime.IsAlive(r.PID) {
-		return textStyle.Render("http: ") + errorStyle.Render("failed")
-	}
-	return textStyle.Render("http: ") + okayStyle.Render(filesystem.Port)
+	host := "localhost:" + filesystem.Port
+	return textStyle.Render("webui: ") + ansi.SetHyperlink("http://"+host) + okayStyle.Render(host) + ansi.ResetHyperlink()
 }
 
 func refreshBotNames() {

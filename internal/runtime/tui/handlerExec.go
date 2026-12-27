@@ -224,6 +224,7 @@ func runExec(f ipc.Frame) {
 }
 
 func (t TUI) handleAgentEvent(ev agenttypes.Event) (tea.Model, tea.Cmd) {
+	ev = cleanEvent(ev)
 	switch ev.Type {
 	case agenttypes.EventAgentSelect:
 		if ev.Source != "" {
@@ -555,8 +556,7 @@ func (t *TUI) flushTableBuf() []tea.Cmd {
 	block := strings.Join(t.tableBuf, "\n")
 	t.tableBuf = nil
 
-	rendered := renderTables(block, t.width-2)
-	rendered = renderMarkdown(rendered, t.width-2)
+	rendered := renderMarkdown(block, t.width-2)
 
 	var sb strings.Builder
 	for i, line := range strings.Split(rendered, "\n") {

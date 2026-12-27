@@ -1,0 +1,8 @@
+- Linux 首次啟用 Computer use 時，GNOME 擴充已裝好卻顯示 `Extension “winrects@cua” does not exist`（GNOME 要重新登入才認得新擴充）→ `gnome-extensions enable`／`disable` 的失敗只記 debug log，不當成安裝錯誤，登出再登入後生效｜待做
+- GNOME 50 以上（Ubuntu 26.04、Fedora 44 起）裝了 `winrects@cua` 後，擷取視窗會讓 GNOME Shell 當掉並登出（trycua/cua#3985，未解決）→ 只在 GNOME 45–49 安裝擴充，WebUI 註明限制並連到該 issue｜`TestSetupLinuxDesktop` 的 `gnome 50 refuses the helper`
+- `cua-driver` 0.84.0 在 labwc（Raspberry Pi OS）拿不到視窗的 `pid`，0.87.0 移除了 `kwin-capture` 使 KDE 不能擷取視窗 → Linux 固定用 0.86.0，已裝的舊版在啟用時升級；升到 0.87.0 以上前先重測 KDE｜`TestCuaDriverOutdated`、`TestCuaDriverManifest`
+- KDE 與 GNOME 的 Wayland 列得到視窗但沒有畫面，回傳 `surface_identity_unproven` → KDE 執行 `kwin-capture on`，GNOME 45–49 安裝 `winrects@cua` 擴充，停用時還原｜`TestSetupLinuxDesktop`、`TestResetLinuxDesktop`
+- Linux 的 `cua-driver mcp` 預設只給 4 個工具，沒有 `list_windows`，與指引寫的工具名對不上 → 啟動參數加 `--legacy-mcp`｜`TestComputerUseServerPerPlatform`
+- Linux 的 Wayland 桌面列不到原生視窗，只看得到 XWayland 的視窗 → 啟動時設 `CUA_DRIVER_RS_ENABLE_WAYLAND=1`｜`TestComputerUseServerPerPlatform`
+- 指引 `computer_use.md` 叫模型用 `hotkey`，也沒說 `zoom` 可能不在工具清單 → 快捷鍵改用 `press_key` 加 `modifiers`，`zoom` 只在清單有列出時用｜待做
+- 登入時自動啟動的 daemon 沒有 `DISPLAY`、`WAYLAND_DISPLAY`，`cua-driver` 連不到桌面 → 從 `systemctl --user show-environment` 補齊，仍沒有就回 `[Unavailable] graphical session: not found`｜`internal/utils` 的 `TestDisplayEnvFillsFromUserSession`、`TestHasDisplayWithoutSession`

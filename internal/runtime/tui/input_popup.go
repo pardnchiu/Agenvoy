@@ -11,6 +11,7 @@ type inputMode int
 const (
 	inputLine inputMode = iota
 	inputSecret
+	inputPassword
 	inputMultiline
 )
 
@@ -21,7 +22,7 @@ type inputSubmit struct {
 
 func (t TUI) openInput(title, content, value string, mode inputMode, submit func(TUI, string) (tea.Model, tea.Cmd)) (TUI, tea.Cmd) {
 	kind := popupText
-	if mode == inputSecret {
+	if mode == inputSecret || mode == inputPassword {
 		kind = popupSecret
 	}
 	multiline := mode == inputMultiline
@@ -32,6 +33,9 @@ func (t TUI) openInput(title, content, value string, mode inputMode, submit func
 		multiline: multiline,
 		input:     newPopupInput(value, multiline),
 		onConfirm: func(value string) any {
+			if mode == inputPassword {
+				return inputSubmit{value: strings.TrimRight(value, "\r\n"), submit: submit}
+			}
 			return inputSubmit{value: strings.TrimSpace(value), submit: submit}
 		},
 	}
