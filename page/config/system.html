@@ -232,6 +232,7 @@
               <div class="label">
                 <strong>{{ i18n.title_computer_use }}</strong>
                 <p>{{ i18n.hint_computer_use_prefix }}<a href="https://cua.ai/cua-driver" target="_blank" rel="noreferrer">CuaDriver</a>{{ i18n.hint_computer_use_suffix }}</p>
+                <a href="https://github.com/trycua/cua/issues/3985" target="_blank" rel="noreferrer">GitHub issue #3985</a>
                 <a :if="computerFailed == true" class="failed" data-name="computerUse" @click="extension_progress">{{ i18n.text_failed }}</a>
               </div>
               <button :if="computerBusy == true" type="button" class="state" data-name="computerUse" @click="extension_progress">{{ i18n.label_computer_use_busy }}</button>

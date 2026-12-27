@@ -78,7 +78,7 @@
   "hint_compact": "buang pesan lama, simpan ringkasan",
   "hint_computer_use_grant": "CuaDriver memerlukan izin Aksesibilitas dan Perekaman Layar. Jika belum aktif, jalankan `%s` di terminal dan izinkan keduanya.",
   "hint_computer_use_prefix": "mengontrol aplikasi desktop lewat ",
-  "hint_computer_use_suffix": " · memasangnya jika belum ada · tidak didukung di WSL",
+  "hint_computer_use_suffix": " · memasangnya jika belum ada · untuk sementara tidak berfungsi dengan baik di GNOME 50+ (Ubuntu 26.04+, Fedora 44+)",
   "hint_core_packages": "paket open source buatan penulis",
   "hint_cron": "Ekspresi cron · {min} {hour} {dom} {mon} {dow} · @daily · @every 30m",
   "hint_custom": "Endpoint apa pun yang kompatibel dengan OpenAI.",

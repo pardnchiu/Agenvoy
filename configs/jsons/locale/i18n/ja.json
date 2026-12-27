@@ -78,7 +78,7 @@
   "hint_compact": "古いメッセージを削除し、要約は残します",
   "hint_computer_use_grant": "CuaDriver には「アクセシビリティ」と「画面収録」の権限が必要です。まだオンでない場合は、ターミナルで `%s` を実行して両方を許可してください",
   "hint_computer_use_prefix": "デスクトップアプリを ",
-  "hint_computer_use_suffix": " で操作 · 未インストールなら自動でインストール · WSL は非対応",
+  "hint_computer_use_suffix": " で操作 · 未インストールなら自動でインストール · GNOME 50 以降（Ubuntu 26.04、Fedora 44 以降）では一時的に正常に動作しません",
   "hint_core_packages": "作者が開発したオープンソースパッケージ",
   "hint_cron": "Cron 式 · {min} {hour} {dom} {mon} {dow} · @daily · @every 30m",
   "hint_custom": "OpenAI 互換の任意のエンドポイント。",

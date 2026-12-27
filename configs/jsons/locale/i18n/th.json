@@ -78,7 +78,7 @@
   "hint_compact": "ลบข้อความเก่า เก็บสรุปไว้",
   "hint_computer_use_grant": "CuaDriver ต้องใช้สิทธิ์การช่วยการเข้าถึงและการบันทึกหน้าจอ หากยังไม่ได้เปิด ให้รัน `%s` ในเทอร์มินัลแล้วอนุญาตทั้งสองรายการ",
   "hint_computer_use_prefix": "ควบคุมแอปเดสก์ท็อปผ่าน ",
-  "hint_computer_use_suffix": " · ติดตั้งให้อัตโนมัติหากยังไม่มี · ไม่รองรับ WSL",
+  "hint_computer_use_suffix": " · ติดตั้งให้อัตโนมัติหากยังไม่มี · ใช้งานบน GNOME 50+ (Ubuntu 26.04+, Fedora 44+) ได้ไม่ปกติชั่วคราว",
   "hint_core_packages": "แพ็กเกจโอเพนซอร์สที่ผู้พัฒนาสร้างเอง",
   "hint_cron": "Cron expression · {min} {hour} {dom} {mon} {dow} · @daily · @every 30m",
   "hint_custom": "endpoint ใดก็ได้ที่รองรับ OpenAI",

@@ -78,7 +78,7 @@
   "hint_compact": "drop older messages, keep the summary",
   "hint_computer_use_grant": "CuaDriver needs Accessibility and Screen Recording. If they are not on yet, run `%s` in a terminal and allow both.",
   "hint_computer_use_prefix": "uses ",
-  "hint_computer_use_suffix": " to control desktop apps · installs it when missing · not supported on WSL",
+  "hint_computer_use_suffix": " to control desktop apps · installs it when missing · temporarily not working properly on GNOME 50+ (Ubuntu 26.04+, Fedora 44+)",
   "hint_core_packages": "open-source packages built by the author",
   "hint_cron": "Cron expressions · {min} {hour} {dom} {mon} {dow} · @daily · @every 30m",
   "hint_custom": "Any OpenAI-compatible endpoint.",

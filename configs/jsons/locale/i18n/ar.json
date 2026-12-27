@@ -78,7 +78,7 @@
   "hint_compact": "حذف الرسائل الأقدم مع الاحتفاظ بالملخّص",
   "hint_computer_use_grant": "يحتاج CuaDriver إلى إذني تسهيلات الاستخدام وتسجيل الشاشة. إذا لم يكونا مفعّلين بعد، فشغّل `%s` في الطرفية واسمح بهما.",
   "hint_computer_use_prefix": "يتحكم في تطبيقات سطح المكتب عبر ",
-  "hint_computer_use_suffix": " · يثبّته إن لم يكن مثبتًا · غير مدعوم على WSL",
+  "hint_computer_use_suffix": " · يثبّته إن لم يكن مثبتًا · لا يعمل بشكل صحيح مؤقتًا على GNOME 50+ (Ubuntu 26.04+, Fedora 44+)",
   "hint_core_packages": "حزم مفتوحة المصدر طوّرها المؤلف",
   "hint_cron": "تعبيرات cron · {min} {hour} {dom} {mon} {dow} · @daily · @every 30m",
   "hint_custom": "أي نقطة نهاية متوافقة مع OpenAI.",

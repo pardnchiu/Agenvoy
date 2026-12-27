@@ -2,6 +2,7 @@ package mcp
 
 import (
 	"bytes"
+	"context"
 	"encoding/json"
 	"fmt"
 	"io"
@@ -10,6 +11,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	goruntime "runtime"
 	"strings"
 
 	mcpsdk "github.com/modelcontextprotocol/go-sdk/mcp"
@@ -21,6 +23,7 @@ import (
 	"github.com/pardnchiu/agenvoy/configs"
 	"github.com/pardnchiu/agenvoy/internal/filesystem"
 	"github.com/pardnchiu/agenvoy/internal/runtime"
+	"github.com/pardnchiu/agenvoy/internal/utils"
 )
 
 type ServerConfig struct {
@@ -151,6 +154,13 @@ func (c ServerConfig) toTransport(name string) (mcpsdk.Transport, error) {
 		// #nosec G204 -- launching the user-configured stdio MCP server is the feature; mcp.json is read-only inside the sandbox and write_mcp asks for confirmation in safe mode only (auto mode and allow this turn run it without asking)
 		cmd := exec.Command(c.Command, c.Args...)
 		cmd.Env = os.Environ()
+		if name == COMPUTER_USE_SERVER && goruntime.GOOS == "linux" {
+			ctx, cancel := context.WithTimeout(context.Background(), pollTimeout)
+			defer cancel()
+			if cmd.Env = utils.DisplayEnv(ctx); !utils.HasDisplay(cmd.Env) {
+				return nil, errNoDesktop
+			}
+		}
 		for key, value := range c.Env {
 			cmd.Env = append(cmd.Env, fmt.Sprintf("%s=%s", key, value))
 		}

@@ -78,7 +78,7 @@
   "hint_compact": "오래된 메시지를 삭제하고 요약은 유지",
   "hint_computer_use_grant": "CuaDriver에는 손쉬운 사용과 화면 기록 권한이 필요합니다. 아직 켜지 않았다면 터미널에서 `%s`를 실행하고 둘 다 허용하세요",
   "hint_computer_use_prefix": "데스크톱 앱을 ",
-  "hint_computer_use_suffix": "로 제어 · 설치되지 않았으면 자동 설치 · WSL은 지원하지 않음",
+  "hint_computer_use_suffix": "로 제어 · 설치되지 않았으면 자동 설치 · GNOME 50 이상(Ubuntu 26.04, Fedora 44 이상)에서는 일시적으로 정상 작동하지 않음",
   "hint_core_packages": "제작자가 직접 개발한 오픈 소스 패키지",
   "hint_cron": "Cron 표현식 · {min} {hour} {dom} {mon} {dow} · @daily · @every 30m",
   "hint_custom": "OpenAI 호환 엔드포인트라면 무엇이든 가능합니다.",

@@ -78,7 +78,7 @@
   "hint_compact": "descarta as mensagens antigas e mantém o resumo",
   "hint_computer_use_grant": "O CuaDriver precisa de Acessibilidade e Gravação de Tela. Se ainda não estiverem ativados, execute `%s` em um terminal e permita ambos.",
   "hint_computer_use_prefix": "controla apps de desktop pelo ",
-  "hint_computer_use_suffix": " · instala-o se faltar · sem suporte no WSL",
+  "hint_computer_use_suffix": " · instala-o se faltar · temporariamente não funciona corretamente no GNOME 50+ (Ubuntu 26.04+, Fedora 44+)",
   "hint_core_packages": "pacotes de código aberto criados pelo autor",
   "hint_cron": "Expressões cron · {min} {hour} {dom} {mon} {dow} · @daily · @every 30m",
   "hint_custom": "Qualquer endpoint compatível com OpenAI.",

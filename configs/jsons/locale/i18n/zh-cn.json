@@ -78,7 +78,7 @@
   "hint_compact": "移除较早的消息，保留摘要",
   "hint_computer_use_grant": "CuaDriver 需要“辅助功能”和“屏幕录制”权限。若尚未开启，请在终端执行 `%s` 并允许这两项",
   "hint_computer_use_prefix": "通过 ",
-  "hint_computer_use_suffix": " 操控桌面应用 · 未安装时自动安装 · 不支持 WSL",
+  "hint_computer_use_suffix": " 操控桌面应用 · 未安装时自动安装 · GNOME 50 及以上（Ubuntu 26.04、Fedora 44 起）暂时无法正常使用",
   "hint_core_packages": "作者自行开发的开源套件",
   "hint_cron": "Cron 表达式 · {min} {hour} {dom} {mon} {dow} · @daily · @every 30m",
   "hint_custom": "任何兼容 OpenAI 的端点。",

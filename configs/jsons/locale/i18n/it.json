@@ -78,7 +78,7 @@
   "hint_compact": "elimina i messaggi più vecchi e conserva il riepilogo",
   "hint_computer_use_grant": "CuaDriver richiede Accessibilità e Registrazione schermo. Se non sono ancora attivi, esegui `%s` in un terminale e consenti entrambi.",
   "hint_computer_use_prefix": "controlla le app desktop tramite ",
-  "hint_computer_use_suffix": " · lo installa se manca · non supportato su WSL",
+  "hint_computer_use_suffix": " · lo installa se manca · temporaneamente non funziona correttamente su GNOME 50+ (Ubuntu 26.04+, Fedora 44+)",
   "hint_core_packages": "pacchetti open source sviluppati dall'autore",
   "hint_cron": "Espressioni cron · {min} {hour} {dom} {mon} {dow} · @daily · @every 30m",
   "hint_custom": "Qualsiasi endpoint compatibile con OpenAI.",

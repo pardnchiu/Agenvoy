@@ -78,7 +78,7 @@
   "hint_compact": "loại bỏ tin nhắn cũ, giữ bản tóm tắt",
   "hint_computer_use_grant": "CuaDriver cần quyền Trợ năng và Ghi màn hình. Nếu chưa bật, hãy chạy `%s` trong terminal và cho phép cả hai.",
   "hint_computer_use_prefix": "điều khiển ứng dụng máy tính qua ",
-  "hint_computer_use_suffix": " · tự cài khi chưa có · không hỗ trợ WSL",
+  "hint_computer_use_suffix": " · tự cài khi chưa có · tạm thời không hoạt động bình thường trên GNOME 50+ (Ubuntu 26.04+, Fedora 44+)",
   "hint_core_packages": "các gói mã nguồn mở do tác giả phát triển",
   "hint_cron": "Biểu thức cron · {min} {hour} {dom} {mon} {dow} · @daily · @every 30m",
   "hint_custom": "Bất kỳ endpoint nào tương thích OpenAI.",

@@ -78,7 +78,7 @@
   "hint_compact": "ältere Nachrichten verwerfen, Zusammenfassung behalten",
   "hint_computer_use_grant": "CuaDriver benötigt Bedienungshilfen und Bildschirmaufnahme. Falls sie noch nicht aktiviert sind, führe `%s` im Terminal aus und erlaube beides.",
   "hint_computer_use_prefix": "steuert Desktop-Apps über ",
-  "hint_computer_use_suffix": " · installiert es bei Bedarf · nicht unter WSL verfügbar",
+  "hint_computer_use_suffix": " · installiert es bei Bedarf · funktioniert unter GNOME 50+ (Ubuntu 26.04+, Fedora 44+) vorübergehend nicht richtig",
   "hint_core_packages": "vom Autor entwickelte Open-Source-Pakete",
   "hint_cron": "Cron-Ausdrücke · {min} {hour} {dom} {mon} {dow} · @daily · @every 30m",
   "hint_custom": "Jeder OpenAI-kompatible Endpoint.",
