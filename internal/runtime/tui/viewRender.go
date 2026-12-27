@@ -23,16 +23,128 @@ var (
 	mdBoldRe       = regexp.MustCompile(`\*\*(.+?)\*\*`)
 	mdItalicRe     = regexp.MustCompile(`\*([^\s*](?:[^*]*[^\s*])?)\*`)
 	mdBlockquoteRe = regexp.MustCompile(`(?m)^>\s?(.*)`)
-	htmlTagRe      = regexp.MustCompile(`<[^>]*>`)
+	htmlTagRe      = regexp.MustCompile("`[^`\n]*`|" + `\\[<>]|<(https?://[^\s<>\x00-\x1f\x7f]+)>|<[^>]*>`)
+	mdLinkRe       = regexp.MustCompile("`[^`\n]*`|" + `\x1b\]8;;[^\x07]+\x07.*?\x1b\]8;;\x07|!?\[((?:[^\[\]\n]|\[[^\[\]\n]*\])+)\]\((https?://(?:[^\s()\x00-\x1f\x7f]|\([^\s()\x00-\x1f\x7f]*\))+)(?:[ \t]+"[^"\n]*")?\)|(https?://[A-Za-z0-9\-._~:/?#\[\]@!$&'()*+,;=%]+)`)
+	linkMarkRe     = regexp.MustCompile(`\x1b\[24m\x1b\]8;;\x07|\x1b\]8;;[^\x07]+\x07\x1b\[4m`)
+	linkSlotRe     = regexp.MustCompile(`\x1b\[(\d+)y`)
 )
+
+const (
+	linkClose    = "\x1b[24m\x1b]8;;\x07"
+	escapedLeft  = "\ue000"
+	escapedRight = "\ue001"
+)
+
+var unescapeAngles = strings.NewReplacer(escapedLeft, "<", escapedRight, ">")
+
+func stripTags(s string, autolink func(string) string) string {
+	return htmlTagRe.ReplaceAllStringFunc(s, func(match string) string {
+		switch {
+		case match[0] == '`':
+			return match
+		case match == `\<`:
+			return escapedLeft
+		case match == `\>`:
+			return escapedRight
+		}
+		if url := htmlTagRe.FindStringSubmatch(match)[1]; url != "" {
+			return autolink(url)
+		}
+		return ""
+	})
+}
 
 const defaultWrapWidth = 80
 
+func renderLinks(s string) string {
+	return mdLinkRe.ReplaceAllStringFunc(s, func(match string) string {
+		m := mdLinkRe.FindStringSubmatch(match)
+		tail := ""
+		if bare := m[3]; bare != "" && linksSupported {
+			link := trimBareURL(bare)
+			m[1], m[2], tail = link, link, bare[len(link):]
+		}
+		if m[2] == "" {
+			return match
+		}
+		if !linksSupported {
+			if m[1] == m[2] {
+				return m[1]
+			}
+			return m[1] + " (" + strings.ReplaceAll(m[2], "*", "%2A") + ")"
+		}
+		return hyperlink(m[1], m[2]) + tail
+	})
+}
+
+func hyperlink(label, target string) string {
+	var url strings.Builder
+	for _, c := range []byte(target) {
+		if c == '*' || c > '~' {
+			fmt.Fprintf(&url, "%%%02X", c)
+		} else {
+			url.WriteByte(c)
+		}
+	}
+	return ansi.SetHyperlink(url.String()) + "\x1b[4m" + label + linkClose
+}
+
+func trimBareURL(url string) string {
+	for {
+		trimmed := strings.TrimRight(url, ".,;:!?'*")
+		if strings.HasSuffix(trimmed, ")") && strings.Count(trimmed, ")") > strings.Count(trimmed, "(") {
+			trimmed = strings.TrimSuffix(trimmed, ")")
+		}
+		if strings.HasSuffix(trimmed, "]") && strings.Count(trimmed, "]") > strings.Count(trimmed, "[") {
+			trimmed = strings.TrimSuffix(trimmed, "]")
+		}
+		if trimmed == url {
+			return url
+		}
+		url = trimmed
+	}
+}
+
+func wrapKeepingLinks(s string, wrapFn func(string) string) string {
+	marks := []string{linkClose}
+	s = linkMarkRe.ReplaceAllStringFunc(s, func(mark string) string {
+		if mark == linkClose {
+			return "\x1b[0y"
+		}
+		marks = append(marks, mark)
+		return "\x1b[" + strconv.Itoa(len(marks)-1) + "y"
+	})
+	s = wrapFn(s)
+	if len(marks) == 1 {
+		return s
+	}
+
+	lines := strings.Split(s, "\n")
+	current := 0
+	for i, line := range lines {
+		prefix := ""
+		if current > 0 {
+			prefix = marks[current]
+		}
+		line = linkSlotRe.ReplaceAllStringFunc(line, func(slot string) string {
+			current, _ = strconv.Atoi(slot[2 : len(slot)-1])
+			return marks[current]
+		})
+		if current > 0 {
+			line += linkClose
+		}
+		lines[i] = prefix + line
+	}
+	return strings.Join(lines, "\n")
+}
+
 func wordWrap(s string, width int) string {
-	f := &wordwrap.WordWrap{Limit: width, Newline: []rune{'\n'}, KeepNewlines: true}
-	_, _ = f.Write([]byte(s))
-	_ = f.Close()
-	return f.String()
+	return wrapKeepingLinks(s, func(s string) string {
+		f := &wordwrap.WordWrap{Limit: width, Newline: []rune{'\n'}, KeepNewlines: true}
+		_, _ = f.Write([]byte(s))
+		_ = f.Close()
+		return f.String()
+	})
 }
 
 func wrapText(s string, width int) string {
@@ -47,7 +159,7 @@ func wrapLines(s string, width int) string {
 	lines := strings.Split(s, "\n")
 	for i, line := range lines {
 		if lipgloss.Width(line) > width {
-			lines[i] = wrap.String(line, width)
+			lines[i] = wrapKeepingLinks(line, func(s string) string { return wrap.String(s, width) })
 		}
 	}
 	return strings.Join(lines, "\n")
@@ -68,13 +180,19 @@ func wrapProse(s string, width int) string {
 
 func toPureText(s string) string {
 	s = mdBoldRe.ReplaceAllString(s, "$1")
-	s = htmlTagRe.ReplaceAllString(s, "")
-	return s
+	s = stripTags(s, func(url string) string { return url })
+	return unescapeAngles.Replace(s)
 }
 
 func renderMarkdown(s string, width int) string {
-	s = htmlTagRe.ReplaceAllString(s, "")
+	s = stripTags(s, func(url string) string {
+		if linksSupported {
+			return hyperlink(url, url)
+		}
+		return url
+	})
 	s = renderTables(s, width)
+	s = renderLinks(s)
 	s = mdBlockquoteRe.ReplaceAllStringFunc(s, func(match string) string {
 		m := mdBlockquoteRe.FindStringSubmatch(match)
 		content := mdBoldRe.ReplaceAllString(m[1], "$1")
@@ -89,7 +207,7 @@ func renderMarkdown(s string, width int) string {
 		m := mdHeadingRe.FindStringSubmatch(match)
 		return okayStyle.Bold(true).Render(m[2])
 	})
-	return s
+	return unescapeAngles.Replace(s)
 }
 
 func isTableSep(line string) bool {
@@ -142,6 +260,7 @@ func parseTableCells(line string) []string {
 }
 
 func cleanTableCell(s string) string {
+	s = renderLinks(s)
 	s = mdBoldRe.ReplaceAllString(s, "$1")
 	s = mdItalicRe.ReplaceAllString(s, "$1")
 	return s
