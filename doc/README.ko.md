@@ -312,7 +312,7 @@ OpenClaw, Hermes Agent, DeepSeek Harness, pi는 TypeScript 또는 Python 프로�
 | 멀티 모델 디스패치 | 하나의 인터페이스 뒤에 11개 제공자와 모든 OpenAI 호환 엔드포인트; 각 작업을 가장 적합한 모델로 라우팅 |
 | 스케줄러 | skill에 연결된 일회성 및 cron 작업을 한 문장으로 생성 |
 | 3계층 메모리 | 컨텍스트 윈도우, 시맨틱 벡터 검색, 전문(full-text) SQLite 아카이브; 도구 실패와 그 해결책이 세션을 넘어 유지 |
-| 샌드박스 실행 | 모든 명령과 스크립트를 OS 네이티브 샌드박스에서 실행 — Linux는 bubblewrap, macOS는 sandbox-exec |
+| 샌드박스 실행 | 모든 명령과 스크립트를 OS 네이티브 샌드박스에서 실행 — Linux는 bubblewrap, macOS는 sandbox-exec, 시작할 수 없으면 아무것도 실행하지 않음 |
 | Skills & sub-agents | 불러올 수 있는 markdown 지침 팩과 여러 단계 작업을 위한 멀티 에이전트 협업 |
 | 라이프사이클 hook | 작업의 일곱 지점(전송 전, 각 도구 호출 전후, `ask_user` 이후, 완료 / 취소 시)에서 Python 또는 JavaScript 스크립트를 실행해 호출을 막거나 작업을 중단; 에이전트가 직접 작성하고 테스트 |
 | 자기 개선 | 실패한 도구를 다시 작성하고 재시도; 도구가 건드린 모든 파일은 버전 관리되어 한 버전 또는 작업 전체를 복원 가능 |

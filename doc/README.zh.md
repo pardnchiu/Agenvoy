@@ -312,7 +312,7 @@ OpenClaw、Hermes Agent、DeepSeek Harness 與 pi 是 TypeScript 或 Python 專�
 | 多模型調度 | 11 家供應商共用統一介面，另可接任何 OpenAI 相容端點；每個任務路由到最適合的模型 |
 | 排程器 | 一句話建立綁定 skill 的一次性或 cron 任務 |
 | 三層記憶 | Context window、語意向量搜尋與全文 SQLite 封存；工具失敗與其解法跨 session 保留 |
-| 沙箱執行 | 每一條指令與腳本都在 OS 原生沙箱中執行 —— Linux 用 bubblewrap、macOS 用 sandbox-exec |
+| 沙箱執行 | 每一條指令與腳本都在 OS 原生沙箱中執行 —— Linux 用 bubblewrap、macOS 用 sandbox-exec；沙箱無法啟動時不執行 |
 | Skill 與子代理 | 可載入的 markdown 指令包與多 Agent 協作，完成多步驟工作 |
 | 生命週期 Hook | 在任務的七個時間點（送出前、每次工具呼叫前後、`ask_user` 之後、完成／取消）執行 Python 或 JavaScript 腳本，可擋下單次呼叫或中止任務；由 agent 撰寫並測試 |
 | 自我修正 | 工具失敗時重寫並重試；工具動過的每個檔案都有版本，可還原單一版本或整個任務 |
