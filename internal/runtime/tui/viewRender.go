@@ -7,6 +7,7 @@ import (
 	"strings"
 
 	"github.com/charmbracelet/lipgloss"
+	"github.com/charmbracelet/x/ansi"
 	"github.com/muesli/reflow/wordwrap"
 	"github.com/muesli/reflow/wrap"
 
@@ -319,14 +320,13 @@ var (
 				Padding(0, 1)
 )
 
-// * one row per line of headerBlock's body; top half reads as "A", bottom half as "V"
 var asciiMarkLines = []string{
-	"      .:::::.",
-	"    .::     ::.",
-	"  .::    :::::::.",
-	"  ::.         .::",
-	"    ::.     .::",
-	"      :::::::",
+	"",
+	"     ⣤⣿⣿⣿⣿⣿⣤",
+	"   ⣤⣿⣿ ⠶ ⠶ ⣿⣿⣤",
+	"  ⣿⣿⣿⣿  ⠶  ⣿⣿⣿⣿",
+	"  ⣿⣿⣿⠛⣿⣿⣿⣿⣿⠛⣿⣿⣿",
+	"  ⠛⠛  ⠛   ⠛  ⠛⠛",
 }
 
 const noticeMaxLines = 4
@@ -366,39 +366,47 @@ func noticeBlock(body string, offset, width int) string {
 		noticeFrameStyle, systemStyle)
 }
 
-func headerBlock(daemon, http, discord, telegram, sessionID string) string {
-	logo := whiteStyle.Bold(true).Render("Agenvoy ") + hintStyle.Render(runtime.CurrentVersion)
+func headerBlock(daemon, http, discord, telegram, sessionID string, width int) string {
+	const markCol = 18
+	width = max(width, 1)
+	session := hintStyle.Render("Session ID: ") + whiteStyle.Render(utils.ShortenSessionID(sessionID))
 
-	const markCol = 20
+	showMark := width >= markCol+max(lipgloss.Width(session), lipgloss.Width(daemon), lipgloss.Width(http), lipgloss.Width(discord), lipgloss.Width(telegram))
+	textCol := width
+	if showMark {
+		textCol -= markCol
+	}
+
+	lines := []string{whiteStyle.Bold(true).Render("Agenvoy ") + hintStyle.Render(runtime.CurrentVersion)}
+	for line := range strings.SplitSeq(ansi.Wrap("Your local agent that builds its own tools", textCol, ""), "\n") {
+		lines = append(lines, hintStyle.Render(line))
+	}
+	lines = append(lines, session, "")
+
 	const gap = "   "
-	padTo := func(s string, width int) string {
-		w := lipgloss.Width(s)
-		if w >= width {
-			return s
-		}
-		return s + strings.Repeat(" ", width-w)
+	first, second := daemon+gap+discord, http+gap+telegram
+	if max(lipgloss.Width(first), lipgloss.Width(second)) <= textCol {
+		lines = append(lines, first, second)
+	} else {
+		lines = append(lines, daemon, http, discord, telegram)
 	}
+	lines = append(lines, "")
 
-	textLines := []string{
-		logo,
-		hintStyle.Render("Make AI actually work for you"),
-		hintStyle.Render("Session ID: ") + whiteStyle.Render(utils.ShortenSessionID(sessionID)),
-		"",
-		daemon + gap + discord,
-		http + gap + telegram,
-		"",
+	rows := make([]string, len(lines))
+	if showMark {
+		rows = make([]string, max(len(asciiMarkLines), len(lines)))
 	}
-
-	rows := make([]string, max(len(asciiMarkLines), len(textLines)))
 	for i := range rows {
-		mark, text := "", ""
-		if i < len(asciiMarkLines) {
-			mark = asciiMarkLines[i]
+		if showMark {
+			mark := ""
+			if i < len(asciiMarkLines) {
+				mark = asciiMarkLines[i]
+			}
+			rows[i] = whiteStyle.Render(mark + strings.Repeat(" ", max(markCol-lipgloss.Width(mark), 0)))
 		}
-		if i < len(textLines) {
-			text = textLines[i]
+		if i < len(lines) {
+			rows[i] += ansi.Truncate(lines[i], textCol, "")
 		}
-		rows[i] = whiteStyle.Render(padTo(mark, markCol)) + text
 	}
 	return headerStyle.Render(strings.Join(rows, "\n"))
 }
@@ -414,7 +422,7 @@ func messageBlock(str string, width int) string {
 	for i, line := range lines {
 		prefix := markStyle.Bold(true).Background(bg).Render(mark)
 		if i > 0 {
-			prefix = lineStyle.Render("  ")
+			prefix = lipgloss.NewStyle().Background(bg).Render("  ")
 		}
 		lines[i] = lineStyle.Render(prefix + whiteStyle.Background(bg).Render(line))
 	}

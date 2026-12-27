@@ -199,7 +199,7 @@ func (t TUI) finishCompact(msg CompactDone) (TUI, tea.Cmd) {
 
 	seq := []tea.Cmd{
 		tea.ClearScreen,
-		tea.Println(headerBlock(t.daemonStatus, t.httpStatus, t.discordStatus, t.telegramStatus, t.currentSessionID)),
+		tea.Println(headerBlock(t.daemonStatus, t.httpStatus, t.discordStatus, t.telegramStatus, t.currentSessionID, t.width)),
 	}
 	tail := loadSessionTail(msg.id, t.width, false)
 	seq = append(seq, tail...)

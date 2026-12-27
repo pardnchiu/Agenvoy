@@ -14,6 +14,7 @@ import (
 	"github.com/charmbracelet/bubbles/textarea"
 	tea "github.com/charmbracelet/bubbletea"
 	"github.com/charmbracelet/lipgloss"
+	"github.com/charmbracelet/x/term"
 	"github.com/pardnchiu/go-pkg/utils/msg"
 
 	"github.com/pardnchiu/go-pkg/filesystem/keychain"
@@ -130,7 +131,7 @@ func (t TUI) Init() tea.Cmd {
 	sid := strings.TrimSpace(t.currentSessionID)
 	seq := []tea.Cmd{tea.ClearScreen}
 	if sid != "" {
-		seq = append(seq, tea.Println(headerBlock(t.daemonStatus, t.httpStatus, t.discordStatus, t.telegramStatus, t.currentSessionID)))
+		seq = append(seq, tea.Println(headerBlock(t.daemonStatus, t.httpStatus, t.discordStatus, t.telegramStatus, t.currentSessionID, t.width)))
 	}
 	seq = append(seq, func() tea.Msg { return initTailer{} })
 	if sid != "" {
@@ -233,6 +234,11 @@ func newModel(ctx context.Context) TUI {
 		agentMode = agentModeAuto
 	}
 
+	width := defaultWrapWidth
+	if w, _, err := term.GetSize(os.Stdout.Fd()); err == nil && w > 0 {
+		width = w
+	}
+
 	return TUI{
 		ctx:                ctx,
 		textarea:           textArea,
@@ -244,7 +250,7 @@ func newModel(ctx context.Context) TUI {
 		httpStatus:         getHttpStatus(),
 		discordStatus:      getDiscordStatus(),
 		telegramStatus:     getTelegramStatus(),
-		width:              80,
+		width:              width,
 		currentSessionID:   currentSID,
 		currentSessionName: currentName,
 		inputHistory:       loadInputHistory(currentSID),

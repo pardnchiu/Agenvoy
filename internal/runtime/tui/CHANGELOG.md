@@ -1,0 +1,2 @@
+- 開頭區塊沒有依終端機寬度排版，窄螢幕上文字超寬被終端機換行，logo 被切開 → `headerBlock` 傳入寬度，先折行文字、放不下才整個隱藏 logo｜`TestHeaderBlockFitsTerminalWidth`、`TestHeaderBlockSurvivesTinyWidth`
+- 多行輸入的第二行起，縮排 `"  "` 用了帶整行 `Width` 的樣式，再接文字就超寬換行，每行前面多一行空白且縮排消失 → 縮排只套背景色，不設 `Width`｜`TestMessageBlockKeepsOneRowPerInputLine`
