@@ -190,7 +190,7 @@ func (t TUI) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		t.renderedWidth = t.width
 		return t, tea.Sequence(
 			tea.ClearScreen,
-			tea.Println(headerBlock(t.daemonStatus, t.httpStatus, t.discordStatus, t.telegramStatus, t.lineStatus, t.currentSessionID)),
+			tea.Println(headerBlock(t.webuiStatus, t.discordStatus, t.telegramStatus, t.lineStatus, t.currentSessionID, t.width)),
 		)
 
 	case tea.KeyMsg:
@@ -692,7 +692,7 @@ func (t TUI) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	case ModelAddDone:
 		seq := []tea.Cmd{
 			tea.ClearScreen,
-			tea.Println(headerBlock(t.daemonStatus, t.httpStatus, t.discordStatus, t.telegramStatus, t.lineStatus, t.currentSessionID)),
+			tea.Println(headerBlock(t.webuiStatus, t.discordStatus, t.telegramStatus, t.lineStatus, t.currentSessionID, t.width)),
 		}
 		if msg.err != nil {
 			seq = append(seq, notice(msgError(fmt.Sprintf("add-model: %v", msg.err))+"\n"))
@@ -844,7 +844,7 @@ func (t TUI) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		t.discordStatus = getDiscordStatus()
 		seq := []tea.Cmd{
 			tea.ClearScreen,
-			tea.Println(headerBlock(t.daemonStatus, t.httpStatus, t.discordStatus, t.telegramStatus, t.lineStatus, t.currentSessionID)),
+			tea.Println(headerBlock(t.webuiStatus, t.discordStatus, t.telegramStatus, t.lineStatus, t.currentSessionID, t.width)),
 		}
 		if msg.err != nil {
 			seq = append(seq, notice(msgError(fmt.Sprintf("discord %s: %v", msg.action, msg.err))+"\n"))
@@ -857,7 +857,7 @@ func (t TUI) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		t.telegramStatus = getTelegramStatus()
 		seq := []tea.Cmd{
 			tea.ClearScreen,
-			tea.Println(headerBlock(t.daemonStatus, t.httpStatus, t.discordStatus, t.telegramStatus, t.lineStatus, t.currentSessionID)),
+			tea.Println(headerBlock(t.webuiStatus, t.discordStatus, t.telegramStatus, t.lineStatus, t.currentSessionID, t.width)),
 		}
 		if msg.err != nil {
 			seq = append(seq, notice(msgError(fmt.Sprintf("telegram %s: %v", msg.action, msg.err))+"\n"))
@@ -870,7 +870,7 @@ func (t TUI) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		t.lineStatus = getLineStatus()
 		seq := []tea.Cmd{
 			tea.ClearScreen,
-			tea.Println(headerBlock(t.daemonStatus, t.httpStatus, t.discordStatus, t.telegramStatus, t.lineStatus, t.currentSessionID)),
+			tea.Println(headerBlock(t.webuiStatus, t.discordStatus, t.telegramStatus, t.lineStatus, t.currentSessionID, t.width)),
 		}
 		if msg.err != nil {
 			seq = append(seq, notice(msgError(fmt.Sprintf("line %s: %v", msg.action, msg.err))+"\n"))
@@ -1028,7 +1028,7 @@ func (t TUI) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		}
 		popup := popupSwitch("")
 		if popup == nil {
-			return t, tea.Println(headerBlock(t.daemonStatus, t.httpStatus, t.discordStatus, t.telegramStatus, t.lineStatus, t.currentSessionID))
+			return t, tea.Println(headerBlock(t.webuiStatus, t.discordStatus, t.telegramStatus, t.lineStatus, t.currentSessionID, t.width))
 		}
 		popup.title = "Pick session to attach"
 		popup.subtitle = "Select the session this TUI will work in"
@@ -1042,7 +1042,7 @@ func (t TUI) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		return t, nil
 
 	case StartupSessionSkip:
-		return t, tea.Println(headerBlock(t.daemonStatus, t.httpStatus, t.discordStatus, t.telegramStatus, t.lineStatus, t.currentSessionID))
+		return t, tea.Println(headerBlock(t.webuiStatus, t.discordStatus, t.telegramStatus, t.lineStatus, t.currentSessionID, t.width))
 
 	case StartupSessionSelect:
 		t.currentSessionID = msg.id
@@ -1061,7 +1061,7 @@ func (t TUI) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 
 		return t, tea.Sequence(
 			tea.ClearScreen,
-			tea.Println(headerBlock(t.daemonStatus, t.httpStatus, t.discordStatus, t.telegramStatus, t.lineStatus, t.currentSessionID)),
+			tea.Println(headerBlock(t.webuiStatus, t.discordStatus, t.telegramStatus, t.lineStatus, t.currentSessionID, t.width)),
 		)
 
 	case tailLine:

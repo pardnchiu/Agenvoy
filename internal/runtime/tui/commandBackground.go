@@ -20,7 +20,7 @@ func backgroundCancelPopup(sessionID string) *Popup {
 	options := []string{"No"}
 	values := []string{""}
 	for i, leg := range legs {
-		options = append(options, leg.Description+"  "+leg.ID)
+		options = append(options, cleanText(leg.Description)+"  "+leg.ID)
 		values = append(values, strconv.Itoa(i))
 	}
 	if len(legs) > 1 {
@@ -56,7 +56,7 @@ func backgroundCancelPopup(sessionID string) *Popup {
 func (t TUI) openBackgroundCancelConfirm(pick BackgroundCancelPick) (TUI, tea.Cmd) {
 	subtitle := fmt.Sprintf("all %d running background tasks", len(pick.legs))
 	if len(pick.legs) == 1 {
-		subtitle = pick.legs[0].Description + "  " + pick.legs[0].ID
+		subtitle = cleanText(pick.legs[0].Description) + "  " + pick.legs[0].ID
 	}
 	t.popup = &Popup{
 		kind:     popupSingleSelect,
@@ -117,7 +117,7 @@ func (t TUI) commandBackground() (TUI, tea.Cmd, bool) {
 	options := make([]string, 0, len(legs))
 	values := make([]string, 0, len(legs))
 	for i, leg := range legs {
-		options = append(options, leg.Description+"  "+leg.ID)
+		options = append(options, cleanText(leg.Description)+"  "+leg.ID)
 		values = append(values, strconv.Itoa(i))
 	}
 	t.popup = &Popup{
@@ -138,6 +138,6 @@ func (t TUI) commandBackground() (TUI, tea.Cmd, bool) {
 }
 
 func (t TUI) openBackgroundLog(pick BackgroundLogPick) (TUI, tea.Cmd) {
-	title := "/background  " + pick.leg.Description
+	title := "/background  " + cleanText(pick.leg.Description)
 	return t.openLogPopup(title, filesystem.BackgroundLogPath(pick.session, pick.leg.ID), "no output yet  the task may have finished"), nil
 }

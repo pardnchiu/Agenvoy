@@ -30,15 +30,15 @@ func appendNotice(current, text string) string {
 }
 
 func msgError(text string) string {
-	return errorStyle.Render("[!] " + text)
+	return errorStyle.Render("[!] " + cleanText(text))
 }
 
 func msgWarn(text string) string {
-	return warnStyle.Render("[~] " + text)
+	return warnStyle.Render("[~] " + cleanText(text))
 }
 
 func msgLog(text string) string {
-	return hintStyle.Render("[*] " + text)
+	return hintStyle.Render("[*] " + cleanText(text))
 }
 
 func (t TUI) scrollNotice() TUI {

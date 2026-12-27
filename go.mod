@@ -14,7 +14,7 @@ require (
 	github.com/pardnchiu/go-bot v0.5.1
 	github.com/pardnchiu/go-browser v0.3.8
 	github.com/pardnchiu/go-llm-router v1.0.10
-	github.com/pardnchiu/go-pkg v0.14.3
+	github.com/pardnchiu/go-pkg v0.14.4
 	github.com/pardnchiu/go-scheduler v1.2.0
 	github.com/pardnchiu/go-sqlkit v0.1.2
 	golang.org/x/oauth2 v0.37.0
@@ -49,7 +49,7 @@ require (
 	github.com/charmbracelet/colorprofile v0.4.3 // indirect
 	github.com/charmbracelet/x/ansi v0.11.9
 	github.com/charmbracelet/x/cellbuf v0.0.15 // indirect
-	github.com/charmbracelet/x/term v0.2.2 // indirect
+	github.com/charmbracelet/x/term v0.2.2
 	github.com/clipperhouse/displaywidth v0.11.0 // indirect
 	github.com/clipperhouse/uax29/v2 v2.7.0 // indirect
 	github.com/cloudwego/base64x v0.1.7 // indirect

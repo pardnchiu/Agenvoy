@@ -1,0 +1,8 @@
+- 指令輸出、回覆、記錄檔裡的控制字元原樣送到終端機，外部文字可用 `\x1b]52;`（OSC 52）換掉剪貼簿或改動畫面 → 進入 TUI 的事件、確認視窗、歷史與記錄一律先經 `cleanText`／`cleanArgs`（工具參數的 `\u001b` 也移除），只留換行與 Tab｜`TestLiveOutputHasNoControlCharacters`、`TestRenderedEventsHaveNoControlCharacters`、`TestStoredAndLoggedTextHasNoControlCharacters`、`TestPopupHasNoControlCharacters`
+- 同一段文字含連結與 `\x1b[99y` 時 TUI 崩潰（`index out of range [99] with length 2`）→ `wrapKeepingLinks` 略過不存在的連結編號｜`TestWrapTextIgnoresUnknownLinkSlot`
+- Linux 的 `sudo` 會先等指紋再驗密碼，密碼頁只顯示 `verifying...`，使用者不知道要按指紋而逾時 → 驗證中提示可按指紋機｜`TestVerifyingHintAsksForFingerprintOnLinux`
+- 系統密碼送出前被 `TrimSpace` 去掉前後空白，開頭或結尾有空白的密碼驗證失敗、全空白的密碼被當成沒輸入 → 系統密碼用 `inputPassword`，只去掉結尾換行｜`TestSystemPasswordKeepsSpaces`、`TestExtensionPasswordOfSpacesIsVerified`
+- 啟用擴充功能的密碼頁空白按 Enter 會不出訊息直接跳回 `/config` → 留在密碼頁並提示需要密碼，開始輸入即清掉提示，Esc 才返回｜`TestExtensionEmptyPasswordStaysOnPrompt`
+- 啟用擴充功能輸入系統密碼後，還在驗證就切回前一個進度頁，且進度頁按 Esc 會回到密碼頁 → 驗證完才離開密碼頁，密碼頁不進返回路徑｜`TestExtensionPasswordStaysUntilVerified`、`TestExtensionInstallPageGoesBackToConfig`
+- 開頭區塊沒有依終端機寬度排版，窄螢幕上文字超寬被終端機換行，logo 被切開 → `headerBlock` 傳入寬度，先折行文字、放不下才整個隱藏 logo｜`TestHeaderBlockFitsTerminalWidth`、`TestHeaderBlockSurvivesTinyWidth`
+- 多行輸入的第二行起，縮排 `"  "` 用了帶整行 `Width` 的樣式，再接文字就超寬換行，每行前面多一行空白且縮排消失 → 縮排只套背景色，不設 `Width`｜`TestMessageBlockKeepsOneRowPerInputLine`

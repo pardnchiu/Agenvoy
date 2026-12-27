@@ -29,7 +29,7 @@
 </p>
 
 > [!NOTE]
-> WebUI（v1.5.0 から）と TUI（v1.6.4 から）は AI と協働で開発し、開発時間を harness のコアの最適化に充てています。v1.7.0 からは開発プロセス全体に AI との協働を取り入れました。[開発自動化の導入状況](#開発自動化の導入状況)をご覧ください。
+> WebUI（v1.5.0 から）と TUI（v1.6.4 から）は AI と協働で開発し、開発時間を harness のコアの最適化に充てています。v1.7.0 からは AgenvoyGuard を開発フローに正式導入し、AI との協働を全モジュールに広げて、不足しているテストの補完とすべての変更の検証に役立てています。[開発自動化の導入状況](#開発自動化の導入状況)をご覧ください。
 
 ## ベンチマーク
 
@@ -62,7 +62,7 @@
 
 ## クイックスタート
 
-1. **インストール**（macOS / Linux。Windows では WSL 内で、Android では内蔵の Terminal または Termux 上の Ubuntu 内で実行します。詳細は下記を参照）:
+1. **インストール**（macOS / Linux。Windows では下記の PowerShell コマンドを使い、Android では内蔵の Terminal または Termux 上の Ubuntu 内で実行します。詳細は下記を参照）:
 
    ```bash
    curl -fsSL https://agenvoy.com/scripts/install.sh | bash
@@ -87,14 +87,13 @@ sudo pmset -c sleep 0
 <details>
 <summary><strong>Windows（WSL 経由）</strong></summary>
 
-管理者として PowerShell を開き、Linux ディストリビューションを一覧表示してインストールします:
+PowerShell を開き（通常のウィンドウで、管理者としては開かない）、次を実行します:
 
 ```powershell
-wsl --online --list
-wsl --install <distribution-name>
+irm https://agenvoy.com/scripts/install.ps1 | iex
 ```
 
-インストール後にコンピューターを再起動し、WSL ターミナルを開いて上記のインストールコマンドを実行します。
+スクリプトは、WSL が無効なら有効にし、Ubuntu をインストールして、その中で上記のインストールコマンドを実行します。Windows の再起動が必要な場合は、再度サインインした後にセットアップが続きます。新規の WSL は `%USERPROFILE%\.wslconfig` で CPU 1 個、メモリ 1 GB に制限されます。以後は Windows にサインインするたびに Agenvoy がバックグラウンドで起動します。デスクトップの **Agenvoy CLI** ショートカットからターミナル画面を開けます。
 
 </details>
 
@@ -313,7 +312,7 @@ OpenClaw、Hermes Agent、DeepSeek Harness、pi は TypeScript または Python 
 | マルチモデルディスパッチ | 一つのインターフェースの背後に 11 のプロバイダーと任意の OpenAI 互換エンドポイント。各タスクを最適なモデルへルーティング |
 | スケジューラー | skill に結び付いた単発タスクと cron タスクを、一文から作成 |
 | 3 層の記憶 | コンテキストウィンドウ、セマンティックベクトル検索、全文検索可能な SQLite アーカイブ。ツールの失敗とその修正はセッションをまたいで保持 |
-| サンドボックス実行 | すべてのコマンドとスクリプトを OS ネイティブのサンドボックスで実行 — Linux では bubblewrap、macOS では sandbox-exec |
+| サンドボックス実行 | すべてのコマンドとスクリプトを OS ネイティブのサンドボックスで実行 — Linux では bubblewrap、macOS では sandbox-exec。起動できない場合は何も実行しない |
 | Skills & サブエージェント | 読み込み可能な markdown の指示パックと、複数ステップの作業のためのマルチエージェント協調 |
 | ライフサイクルフック | タスクの 7 つの時点（送信前、各ツール呼び出しの前後、`ask_user` の後、完了 / キャンセル時）で動く Python または JavaScript のスクリプトが、呼び出しをブロックしたりタスクを停止したりできる。エージェント自身が作成・テスト |
 | 自己改善 | 失敗したツールを書き直して再試行。ツールが触れたすべてのファイルはバージョン管理され、特定のバージョンやタスク全体を復元可能 |
@@ -323,6 +322,20 @@ OpenClaw、Hermes Agent、DeepSeek Harness、pi は TypeScript または Python 
 | 文字起こし & 画像 | 音声と動画をテキストに変換。設定したプロバイダーで画像を生成 |
 
 **41 個の内蔵ツール**: 関連する操作は一つの名前と `mode` 引数の背後にまとめられ、毎回の実行に同梱されるスキーマは 8 つだけです。残りは必要に応じて取得されるため、プロンプトキャッシュはセッション全体を通じて維持されます。[Built-in Tools](https://agenvoy.com/built-in-tools-overview) をご覧ください。
+
+### コアパッケージ
+
+Agenvoy の主要な処理は、同じ作者による 7 つの MIT ライセンスのパッケージが担っています。いずれも単独で利用できます。
+
+| パッケージ | Agenvoy での役割 |
+| :-- | :-- |
+| [go-llm-router](https://github.com/pardnchiu/go-llm-router) | OAuth サインインとストリーミングを含め、すべてのモデルプロバイダーに一つのインターフェースで接続 |
+| [ToriiDB](https://github.com/pardnchiu/ToriiDB) | ベクトル検索に対応した組み込みキーバリューストア。セマンティック記憶とキャッシュに使用 |
+| [go-scheduler](https://github.com/pardnchiu/go-scheduler) | cron タスクの実行 |
+| [go-browser](https://github.com/pardnchiu/go-browser) | Web ページの取得、JavaScript のレンダリング、HTML から Markdown への変換 |
+| [go-bot](https://github.com/pardnchiu/go-bot) | Telegram と Discord のアダプター |
+| [QuickUI](https://github.com/pardnchiu/QuickUI) | プレーンな HTML テンプレートから Web ダッシュボードを描画 |
+| [NanoMD](https://github.com/pardnchiu/NanoMD) | チャット内の Markdown、グラフ、Mermaid 図、数式を描画 |
 
 ## どこからでもエージェントと話す
 
@@ -390,7 +403,7 @@ Agenvoy は以下の設計方針をすでに実装しており、その後ほか
 | :-- | :-- | :-- |
 | v1.5.0 | WebUI を AI と協働で開発 | 導入済み |
 | v1.6.4 | TUI を AI と協働で開発 | 導入済み |
-| v1.7.0 | AgenvoyGuard フレームワークにより開発プロセス全体へ拡大。最初の適用対象は Ghidra 拡張機能と読み取り専用コマンドの許可リスト | 導入済み |
+| v1.7.0 | AgenvoyGuard を開発フローに正式導入。AI との協働を全モジュールに広げ、不足しているテストの補完とすべての変更の検証を支援。最初の適用対象は Ghidra 拡張機能と読み取り専用コマンドの許可リスト | 導入済み |
 | 今後のリリース | このフレームワークを標準で取り入れ、ユーザー自身のプロジェクト開発を支援する Coding Mode | 計画中 |
 
 ## ライセンス

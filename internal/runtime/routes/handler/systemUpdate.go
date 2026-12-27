@@ -9,7 +9,6 @@ import (
 	"os/exec"
 	"path/filepath"
 	goruntime "runtime"
-	"slices"
 	"strings"
 	"time"
 
@@ -29,8 +28,6 @@ const terminalScript = `"$@" || { printf '\n%s failed; press Enter to close' "$*
 `
 
 var errNoTerminal = errors.New("no terminal available")
-
-var displayEnvKeys = []string{"DISPLAY", "WAYLAND_DISPLAY", "XAUTHORITY", "XDG_RUNTIME_DIR", "DBUS_SESSION_BUS_ADDRESS"}
 
 var linuxTerminals = []struct {
 	bin  string
@@ -152,8 +149,8 @@ func writeTerminalScript() (string, error) {
 }
 
 func openLinuxTerminal(ctx context.Context, argv []string) error {
-	env := displayEnv(ctx)
-	if envValue(env, "DISPLAY") == "" && envValue(env, "WAYLAND_DISPLAY") == "" {
+	env := utils.DisplayEnv(ctx)
+	if !utils.HasDisplay(env) {
 		return msg.New(msg.Unavailable, "graphical session", "not found (DISPLAY and WAYLAND_DISPLAY unset): %w", errNoTerminal)
 	}
 
@@ -190,35 +187,4 @@ func openLinuxTerminal(ctx context.Context, argv []string) error {
 		return nil
 	}
 	return errNoTerminal
-}
-
-func displayEnv(ctx context.Context) []string {
-	env := os.Environ()
-	if envValue(env, "DISPLAY") != "" || envValue(env, "WAYLAND_DISPLAY") != "" {
-		return env
-	}
-
-	raw, err := exec.CommandContext(ctx, "systemctl", "--user", "show-environment").Output()
-	if err != nil {
-		return env
-	}
-	for line := range strings.SplitSeq(string(raw), "\n") {
-		key, value, ok := strings.Cut(strings.TrimSpace(line), "=")
-		if !ok || value == "" || strings.HasPrefix(value, "$'") {
-			continue
-		}
-		if slices.Contains(displayEnvKeys, key) && envValue(env, key) == "" {
-			env = append(env, key+"="+value)
-		}
-	}
-	return env
-}
-
-func envValue(env []string, key string) string {
-	for _, one := range slices.Backward(env) {
-		if value, ok := strings.CutPrefix(one, key+"="); ok {
-			return value
-		}
-	}
-	return ""
 }

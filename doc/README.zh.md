@@ -29,7 +29,7 @@
 </p>
 
 > [!NOTE]
-> WebUI（自 v1.5.0）與 TUI（自 v1.6.4）以 AI 協作開發，讓開發時間集中在 harness 核心優化；自 v1.7.0 起，AI 協作納入整體開發流程，見[自動化開發導入進度](#自動化開發導入進度)。
+> WebUI（自 v1.5.0）與 TUI（自 v1.6.4）以 AI 協作開發，讓開發時間集中在 harness 核心優化；自 v1.7.0 起，AgenvoyGuard 正式納入開發流程，AI 協作擴及所有模組，協助補齊測試與驗證每次改動，見[自動化開發導入進度](#自動化開發導入進度)。
 
 ## 基準測試
 
@@ -62,7 +62,7 @@
 
 ## 快速開始
 
-1. **安裝**（macOS／Linux；Windows 請在 WSL 裡執行；Android 請在內建 Terminal 或 Termux 的 Ubuntu 裡執行，見下方）：
+1. **安裝**（macOS／Linux；Windows 請用下方的 PowerShell 指令；Android 請在內建 Terminal 或 Termux 的 Ubuntu 裡執行，見下方）：
 
    ```bash
    curl -fsSL https://agenvoy.com/scripts/install.sh | bash
@@ -87,14 +87,13 @@ sudo pmset -c sleep 0
 <details>
 <summary><strong>Windows（透過 WSL）</strong></summary>
 
-請先以系統管理員身分開啟 PowerShell，查看並安裝一個 Linux 發行版：
+開啟 PowerShell（一般視窗，不要用系統管理員身分），執行：
 
 ```powershell
-wsl --online --list
-wsl --install <發行版名稱>
+irm https://agenvoy.com/scripts/install.ps1 | iex
 ```
 
-完成安裝、重新開機並進入 WSL 終端機後，執行上方的安裝指令。
+腳本會在 WSL 未啟用時將它開啟、安裝 Ubuntu，並在裡面執行上方的安裝指令。需要重新開機時，重新登入後會接續安裝。全新安裝的 WSL 會在 `%USERPROFILE%\.wslconfig` 限制為 1 顆 CPU 與 1 GB 記憶體。之後每次登入 Windows，Agenvoy 都會在背景啟動，桌面上的 **Agenvoy CLI** 捷徑可開啟終端機介面。
 
 </details>
 
@@ -313,7 +312,7 @@ OpenClaw、Hermes Agent、DeepSeek Harness 與 pi 是 TypeScript 或 Python 專�
 | 多模型調度 | 11 家供應商共用統一介面，另可接任何 OpenAI 相容端點；每個任務路由到最適合的模型 |
 | 排程器 | 一句話建立綁定 skill 的一次性或 cron 任務 |
 | 三層記憶 | Context window、語意向量搜尋與全文 SQLite 封存；工具失敗與其解法跨 session 保留 |
-| 沙箱執行 | 每一條指令與腳本都在 OS 原生沙箱中執行 —— Linux 用 bubblewrap、macOS 用 sandbox-exec |
+| 沙箱執行 | 每一條指令與腳本都在 OS 原生沙箱中執行 —— Linux 用 bubblewrap、macOS 用 sandbox-exec；沙箱無法啟動時不執行 |
 | Skill 與子代理 | 可載入的 markdown 指令包與多 Agent 協作，完成多步驟工作 |
 | 生命週期 Hook | 在任務的七個時間點（送出前、每次工具呼叫前後、`ask_user` 之後、完成／取消）執行 Python 或 JavaScript 腳本，可擋下單次呼叫或中止任務；由 agent 撰寫並測試 |
 | 自我修正 | 工具失敗時重寫並重試；工具動過的每個檔案都有版本，可還原單一版本或整個任務 |
@@ -323,6 +322,20 @@ OpenClaw、Hermes Agent、DeepSeek Harness 與 pi 是 TypeScript 或 Python 專�
 | 語音轉錄與圖片 | 音訊與影片轉文字；透過已設定的 provider 生成圖片 |
 
 **41 個內建工具**：相關動作收斂成單一名稱加 `mode` 參數，每次執行只帶八個 schema，其餘按需取得，prompt cache 在整個 session 內得以保留。見[內建工具](https://agenvoy.com/zh/built-in-tools-overview)。
+
+### 核心套件
+
+Agenvoy 內部的主要功能由同一位作者開發的七個 MIT 授權套件支撐，每個都能單獨使用。
+
+| 套件 | 在 Agenvoy 中的用途 |
+| :-- | :-- |
+| [go-llm-router](https://github.com/pardnchiu/go-llm-router) | 以單一介面連接所有模型供應商，包含 OAuth 登入與串流 |
+| [ToriiDB](https://github.com/pardnchiu/ToriiDB) | 內嵌鍵值資料庫，支援向量搜尋，用於語意記憶與快取 |
+| [go-scheduler](https://github.com/pardnchiu/go-scheduler) | 執行 cron 任務 |
+| [go-browser](https://github.com/pardnchiu/go-browser) | 抓取網頁、渲染 JavaScript，並將 HTML 轉成 Markdown |
+| [go-bot](https://github.com/pardnchiu/go-bot) | Telegram 與 Discord 串接 |
+| [QuickUI](https://github.com/pardnchiu/QuickUI) | 以純 HTML 模板渲染 Web 儀表板 |
+| [NanoMD](https://github.com/pardnchiu/NanoMD) | 在對話中渲染 Markdown、圖表、Mermaid 圖與數學公式 |
 
 ## 隨處都能與你的 Agent 對話
 
@@ -390,7 +403,7 @@ OpenClaw、Hermes Agent、DeepSeek Harness 與 pi 是 TypeScript 或 Python 專�
 | :-- | :-- | :-- |
 | v1.5.0 | WebUI 以 AI 協作開發 | 已導入 |
 | v1.6.4 | TUI 以 AI 協作開發 | 已導入 |
-| v1.7.0 | 透過 AgenvoyGuard 框架納入整體開發流程，首批套用於 Ghidra 擴充與唯讀指令白名單 | 已導入 |
+| v1.7.0 | AgenvoyGuard 正式納入開發流程：AI 協作擴及所有模組，協助補齊測試與驗證每次改動；首批套用於 Ghidra 擴充與唯讀指令白名單 | 已導入 |
 | 後續版本 | Coding Mode，預設導入這套框架，協助使用者開發自己的專案 | 規劃中 |
 
 ## License

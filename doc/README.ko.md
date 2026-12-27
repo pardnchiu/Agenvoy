@@ -29,7 +29,7 @@
 </p>
 
 > [!NOTE]
-> WebUI(v1.5.0부터)와 TUI(v1.6.4부터)는 AI와 협업해 개발하며, 개발 시간은 harness 코어 최적화에 집중합니다. v1.7.0부터는 전체 개발 과정에 AI 협업을 도입했습니다. [개발 자동화 도입 현황](#개발-자동화-도입-현황)을 참고하세요.
+> WebUI(v1.5.0부터)와 TUI(v1.6.4부터)는 AI와 협업해 개발하며, 개발 시간은 harness 코어 최적화에 집중합니다. v1.7.0부터는 AgenvoyGuard를 개발 과정에 정식 도입해 AI 협업을 모든 모듈로 넓히고, 부족한 테스트 보완과 모든 변경의 검증에 활용합니다. [개발 자동화 도입 현황](#개발-자동화-도입-현황)을 참고하세요.
 
 ## 벤치마크
 
@@ -62,7 +62,7 @@
 
 ## 빠른 시작
 
-1. **설치** (macOS / Linux; Windows에서는 WSL 안에서, Android에서는 내장 Terminal 또는 Termux의 Ubuntu 안에서 실행합니다 — 아래 참고):
+1. **설치** (macOS / Linux; Windows에서는 아래의 PowerShell 명령을 사용하고, Android에서는 내장 Terminal 또는 Termux의 Ubuntu 안에서 실행합니다 — 아래 참고):
 
    ```bash
    curl -fsSL https://agenvoy.com/scripts/install.sh | bash
@@ -87,14 +87,13 @@ sudo pmset -c sleep 0
 <details>
 <summary><strong>Windows (WSL 사용)</strong></summary>
 
-관리자 권한으로 PowerShell을 연 뒤, Linux 배포판을 조회하고 설치합니다:
+PowerShell을 열고(관리자 권한이 아닌 일반 창) 다음을 실행합니다:
 
 ```powershell
-wsl --online --list
-wsl --install <distribution-name>
+irm https://agenvoy.com/scripts/install.ps1 | iex
 ```
 
-설치 후 컴퓨터를 재시작하고 WSL 터미널을 열어 위의 설치 명령을 실행합니다.
+스크립트는 WSL이 꺼져 있으면 켜고, Ubuntu를 설치한 뒤 그 안에서 위의 설치 명령을 실행합니다. Windows를 재시작해야 하면 다시 로그인한 후 설치가 이어집니다. 새로 설치한 WSL은 `%USERPROFILE%\.wslconfig`에서 CPU 1개와 메모리 1 GB로 제한됩니다. 이후 Windows에 로그인할 때마다 Agenvoy가 백그라운드에서 시작되며, 바탕 화면의 **Agenvoy CLI** 바로 가기로 터미널 화면을 열 수 있습니다.
 
 </details>
 
@@ -313,7 +312,7 @@ OpenClaw, Hermes Agent, DeepSeek Harness, pi는 TypeScript 또는 Python 프로�
 | 멀티 모델 디스패치 | 하나의 인터페이스 뒤에 11개 제공자와 모든 OpenAI 호환 엔드포인트; 각 작업을 가장 적합한 모델로 라우팅 |
 | 스케줄러 | skill에 연결된 일회성 및 cron 작업을 한 문장으로 생성 |
 | 3계층 메모리 | 컨텍스트 윈도우, 시맨틱 벡터 검색, 전문(full-text) SQLite 아카이브; 도구 실패와 그 해결책이 세션을 넘어 유지 |
-| 샌드박스 실행 | 모든 명령과 스크립트를 OS 네이티브 샌드박스에서 실행 — Linux는 bubblewrap, macOS는 sandbox-exec |
+| 샌드박스 실행 | 모든 명령과 스크립트를 OS 네이티브 샌드박스에서 실행 — Linux는 bubblewrap, macOS는 sandbox-exec, 시작할 수 없으면 아무것도 실행하지 않음 |
 | Skills & sub-agents | 불러올 수 있는 markdown 지침 팩과 여러 단계 작업을 위한 멀티 에이전트 협업 |
 | 라이프사이클 hook | 작업의 일곱 지점(전송 전, 각 도구 호출 전후, `ask_user` 이후, 완료 / 취소 시)에서 Python 또는 JavaScript 스크립트를 실행해 호출을 막거나 작업을 중단; 에이전트가 직접 작성하고 테스트 |
 | 자기 개선 | 실패한 도구를 다시 작성하고 재시도; 도구가 건드린 모든 파일은 버전 관리되어 한 버전 또는 작업 전체를 복원 가능 |
@@ -323,6 +322,20 @@ OpenClaw, Hermes Agent, DeepSeek Harness, pi는 TypeScript 또는 Python 프로�
 | 전사 & 이미지 | 오디오와 비디오를 텍스트로; 설정된 제공자를 통한 이미지 생성 |
 
 **41개 내장 도구**: 관련 동작은 하나의 이름과 `mode` 인자 뒤에 묶여 있고, 매 실행마다 여덟 개의 schema만 함께 전달되며 나머지는 필요할 때 가져오므로 prompt cache가 세션 전체에서 유지됩니다. [Built-in Tools](https://agenvoy.com/built-in-tools-overview)를 참고하세요.
+
+### 핵심 패키지
+
+Agenvoy 내부의 주요 기능은 같은 제작자가 만든 MIT 라이선스 패키지 7개가 담당하며, 각각 단독으로도 사용할 수 있습니다.
+
+| 패키지 | Agenvoy에서의 역할 |
+| :-- | :-- |
+| [go-llm-router](https://github.com/pardnchiu/go-llm-router) | OAuth 로그인과 스트리밍을 포함해 모든 모델 제공자를 하나의 인터페이스로 연결 |
+| [ToriiDB](https://github.com/pardnchiu/ToriiDB) | 벡터 검색을 지원하는 내장 키-값 저장소. 시맨틱 메모리와 캐시에 사용 |
+| [go-scheduler](https://github.com/pardnchiu/go-scheduler) | cron 작업 실행 |
+| [go-browser](https://github.com/pardnchiu/go-browser) | 웹 페이지 가져오기, JavaScript 렌더링, HTML을 Markdown으로 변환 |
+| [go-bot](https://github.com/pardnchiu/go-bot) | Telegram과 Discord 어댑터 |
+| [QuickUI](https://github.com/pardnchiu/QuickUI) | 순수 HTML 템플릿으로 Web 대시보드 렌더링 |
+| [NanoMD](https://github.com/pardnchiu/NanoMD) | 채팅의 Markdown, 차트, Mermaid 다이어그램, 수식 렌더링 |
 
 ## 어디서나 에이전트와 대화
 
@@ -390,7 +403,7 @@ Agenvoy는 아래의 설계 방향을 이미 구현했으며, 이후 다른 팀�
 | :-- | :-- | :-- |
 | v1.5.0 | WebUI를 AI와 협업해 개발 | 도입 완료 |
 | v1.6.4 | TUI를 AI와 협업해 개발 | 도입 완료 |
-| v1.7.0 | AgenvoyGuard 프레임워크로 전체 개발 과정에 도입, Ghidra 확장과 읽기 전용 명령 허용 목록에 먼저 적용 | 도입 완료 |
+| v1.7.0 | AgenvoyGuard를 개발 과정에 정식 도입: AI 협업을 모든 모듈로 넓혀 부족한 테스트 보완과 모든 변경의 검증을 지원. Ghidra 확장과 읽기 전용 명령 허용 목록에 먼저 적용 | 도입 완료 |
 | 향후 릴리스 | 이 프레임워크를 기본으로 적용해 사용자의 프로젝트 개발을 돕는 Coding Mode | 계획 중 |
 
 ## 라이선스

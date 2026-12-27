@@ -382,7 +382,7 @@ func readLogChunk(path string, offset int64) (lines []string, next int64, reset 
 	}
 	for line := range strings.SplitSeq(string(chunk), "\n") {
 		if strings.TrimSpace(line) != "" {
-			lines = append(lines, line)
+			lines = append(lines, cleanText(line))
 		}
 	}
 	return lines, start + int64(end) + 1, reset

@@ -7,6 +7,7 @@ import (
 	"log/slog"
 	"os"
 	"os/exec"
+	"path"
 	"path/filepath"
 	goruntime "runtime"
 	"strings"
@@ -26,25 +27,20 @@ const (
 )
 
 type cuaDriverAsset struct {
-	File   string `json:"file"`
-	SHA256 string `json:"sha256"`
-	Target string `json:"target"`
-}
-
-type cuaDriverRelease struct {
-	Version string                    `json:"version"`
-	URL     string                    `json:"url"`
-	Assets  map[string]cuaDriverAsset `json:"assets"`
+	Version string `json:"version"`
+	URL     string `json:"url"`
+	SHA256  string `json:"sha256"`
+	Target  string `json:"target"`
 }
 
 var cuaDriver = loadCuaDriver()
 
-func loadCuaDriver() cuaDriverRelease {
-	var release cuaDriverRelease
-	if err := json.Unmarshal(configs.CuaDriver, &release); err != nil {
+func loadCuaDriver() map[string]cuaDriverAsset {
+	var assets map[string]cuaDriverAsset
+	if err := json.Unmarshal(configs.CuaDriver, &assets); err != nil {
 		panic(msg.Wrap(msg.Internal, "json: Unmarshal", "cua_driver.json", err))
 	}
-	return release
+	return assets
 }
 
 func cuaDriverPath() string {
@@ -65,37 +61,37 @@ func cuaDriverPath() string {
 	return ""
 }
 
-func installCuaDriver(ctx context.Context) error {
+func installCuaDriver(ctx context.Context) (string, error) {
 	platform := goruntime.GOOS + "/" + goruntime.GOARCH
-	asset, ok := cuaDriver.Assets[platform]
+	asset, ok := cuaDriver[platform]
 	if !ok {
-		return msg.New(msg.Invalid, "cua-driver", "no pinned release for %s", platform)
+		return "", msg.New(msg.Invalid, "cua-driver", "no pinned release for %s", platform)
 	}
 	home, err := os.UserHomeDir()
 	if err != nil {
-		return msg.Wrap(msg.Internal, "os: UserHomeDir", "", err)
+		return "", msg.Wrap(msg.Internal, "os: UserHomeDir", "", err)
 	}
 
-	archive, err := downloadVerified(ctx, cuaDriver.URL+asset.File, asset.SHA256)
+	archive, err := downloadVerified(ctx, asset.URL, asset.SHA256)
 	if err != nil {
-		return err
+		return "", err
 	}
 	computerUse.SetStep(install.STEP_INSTALL, "")
 	tmp, err := os.MkdirTemp("", "cua-driver-*")
 	if err != nil {
-		return msg.Wrap(msg.Internal, "os: MkdirTemp", "", err)
+		return "", msg.Wrap(msg.Internal, "os: MkdirTemp", "", err)
 	}
 	defer os.RemoveAll(tmp)
-	file := filepath.Join(tmp, asset.File)
+	file := filepath.Join(tmp, path.Base(asset.URL))
 	if err := os.WriteFile(file, []byte(archive), 0600); err != nil {
-		return msg.Wrap(msg.Internal, "os: WriteFile", file, err)
+		return "", msg.Wrap(msg.Internal, "os: WriteFile", file, err)
 	}
 
 	link := filepath.Join(home, ".local", "bin", "cua-driver")
 	if goruntime.GOOS == "darwin" {
-		return installCuaDriverApp(ctx, file, tmp, strings.TrimSuffix(asset.File, ".tar.gz"), link)
+		return link, installCuaDriverApp(ctx, file, tmp, strings.TrimSuffix(filepath.Base(file), ".tar.gz"), link)
 	}
-	return installCuaDriverPackage(ctx, file, filepath.Join(home, ".cua-driver", "packages"), cuaDriver.Version+"-"+asset.Target, link)
+	return link, installCuaDriverPackage(ctx, file, filepath.Join(home, ".cua-driver", "packages"), asset.Version+"-"+asset.Target, link)
 }
 
 func downloadVerified(ctx context.Context, url, want string) (string, error) {
@@ -181,8 +177,14 @@ func replaceLink(target, link string) error {
 }
 
 func runInstall(ctx context.Context, name string, args ...string) error {
+	return runInstallEnv(ctx, nil, name, args...)
+}
+
+func runInstallEnv(ctx context.Context, env []string, name string, args ...string) error {
 	computerUse.Add("$ " + filepath.Base(name) + " " + strings.Join(args, " "))
-	out, err := exec.CommandContext(ctx, name, args...).CombinedOutput()
+	cmd := exec.CommandContext(ctx, name, args...)
+	cmd.Env = env
+	out, err := cmd.CombinedOutput()
 	computerUse.Add(string(out))
 	if err != nil {
 		return msg.New(msg.Internal, "cua-driver install", "%s: %v: %s", filepath.Base(name), err, strings.TrimSpace(string(out)))

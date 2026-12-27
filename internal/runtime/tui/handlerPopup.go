@@ -82,6 +82,7 @@ type Popup struct {
 	confirmLabels  locale.Confirm
 	status         string
 	verifying      bool
+	extension      string
 
 	questions   []runtime.Question
 	questionIdx int
@@ -782,6 +783,9 @@ func newPopupInput(value string, multiline bool) textarea.Model {
 func (t TUI) updateTextInputPopup(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 	p := t.popup
 	submit := func() (tea.Model, tea.Cmd) {
+		if p.verifying {
+			return t, nil
+		}
 		value := p.input.Value()
 		if p.pendingId == "" {
 			cb := p.onConfirm
@@ -792,11 +796,8 @@ func (t TUI) updateTextInputPopup(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 			return t, popupNext(p, func() any { return cb(value) })
 		}
 		if p.passwordPrompt {
-			if p.verifying {
-				return t, nil
-			}
 			p.verifying = true
-			p.status = hintStyle.Render("verifying...")
+			p.status = hintStyle.Render(verifyingHint(goruntime.GOOS))
 			resolvePendingWithPassword(p.pendingId, runtime.Reply{Approve: true}, value)
 			return t, nil
 		}
@@ -845,13 +846,16 @@ func (t TUI) updateTextInputPopup(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 		}
 	}
 
+	if p.extension != "" && !p.verifying {
+		p.status = ""
+	}
 	var cmd tea.Cmd
 	p.input, cmd = p.input.Update(msg)
 	return t, cmd
 }
 
 func newPopup(pending Pending) *Popup {
-	id, req := pending.id, pending.request
+	id, req := pending.id, cleanRequest(pending.request)
 	switch req.Kind {
 	case runtime.KindToolConfirm:
 		msg := utils.FormatConfirm(req.ToolName, req.ToolArgs, req.Restricted, !pending.needPassword)

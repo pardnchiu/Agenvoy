@@ -1,13 +1,13 @@
 # Agenvoy 本機 AI 助理設定指南：Ollama、工作排程與 MCP 伺服器
 
-最後更新：2026-12-27
+最後更新：2026-12-28
 
 > 返回 [README](./README.zh.md)
 
 ## 前置需求
 
 - Go 1.26.12 或更新版本
-- macOS 或 Linux；Windows 請先安裝 WSL Linux 發行版，並在 WSL 終端機內執行 Agenvoy；Android 請在內建 Terminal（Android 15 QPR2／16 以上）或 Termux 以 `proot-distro` 安裝的 Ubuntu 內執行 Agenvoy
+- macOS 或 Linux；Windows 由 [PowerShell 安裝腳本](#windows透過-wsl)設定 WSL，並在其中執行 Agenvoy；Android 請在內建 Terminal（Android 15 QPR2／16 以上）或 Termux 以 `proot-distro` 安裝的 Ubuntu 內執行 Agenvoy
 - 至少一組模型供應商憑證；Telegram 與 Discord 需要各自的 bot token。語音轉文字、文字轉語音與圖片生成各需選定對應模型／provider 及其憑證
 
 ## 安裝
@@ -21,14 +21,13 @@ agen
 
 ### Windows（透過 WSL）
 
-請先以系統管理員身分開啟 PowerShell，查看並安裝一個 Linux 發行版：
+開啟 PowerShell（一般視窗，不要用系統管理員身分），執行：
 
 ```powershell
-wsl --online --list
-wsl --install <發行版名稱>
+irm https://agenvoy.com/scripts/install.ps1 | iex
 ```
 
-完成安裝、重新開機並進入 WSL 終端機後，再執行[官方安裝程式](#官方安裝程式)。
+腳本會在 WSL 未啟用時將它開啟、安裝 Ubuntu，並在裡面執行[官方安裝程式](#官方安裝程式)。需要重新開機時，重新登入後會接續安裝。之後每次登入 Windows，Agenvoy 都會在背景啟動，桌面上的 **Agenvoy CLI** 捷徑可開啟終端機介面。
 
 ### Android
 
@@ -281,7 +280,7 @@ auto 欄的「確認」來自寫死的安全規則（工作目錄外的目標、
 
 ### 受限路徑與受限指令
 
-`$HOME` 以外的路徑與敏感清單內的路徑（go-pkg `filesystem/jsons/sensitive_path.json`，可由 `config.json` 的 `sensitive_path` 擴充；涵蓋金鑰與憑證檔、`.git`、`.claude`、shell 啟動檔與 `.mcp.json`）不會直接被拒絕：`boundary.Restricted` 會收集它們並發出確認。`$HOME` 以外的路徑另要求作業系統密碼（TUI 與 Web 確認框皆為密碼欄，由 daemon 驗證），`$HOME` 內的敏感路徑只需確認；`run_command`（前景或背景）以 argv `['sudo', ...]` 或 `sandbox: false` 執行時也走同一道關卡，任何權限模式都一樣；驗證通過後 `sudo` 以 `sudo -n` 沿用驗證留下的授權執行。TUI 的 `!` shell 指令含 `sudo` 且沒有有效授權時，會先跳出密碼框。核准綁定該 session 與該路徑，於 daemon 存續期間有效；密碼欄是否出現依 sudo 自己的 timestamp（`sudo -n -v`），該 ticket 仍有效時彈窗不會再出現密碼欄。密碼錯誤時彈窗保留並顯示錯誤，可重新輸入，驗證成功才關閉。需要密碼的確認不提供 **Yes, don't ask again** 與 **Yes, allow this turn**。`config.json` 的 `denied_path` 與 `denied_command` 為硬拒，任何核准都解不開；另有內建清單（`configs/jsons/denied_path.json`）固定併入 `denied_path`：Agenvoy 的歷史儲存與頻道授權（`~/.config/agenvoy/.store`、`.telegram`、`.discord`）、瀏覽器設定檔與 cookie、Mail 與 Messages、密碼管理器，以及其他 CLI 的憑證檔；不在 `denied_command` 的指令一律可執行，但仍會經過 `run_command` 的一般確認。Linux 上不存在或為 symlink 的 denied path 不會套進沙箱。
+`$HOME` 以外的路徑與敏感清單內的路徑（go-pkg `filesystem/jsons/sensitive_path.json`，可由 `config.json` 的 `sensitive_path` 擴充；涵蓋金鑰與憑證檔、`.git`、`.claude`、shell 啟動檔與 `.mcp.json`）不會直接被拒絕：`boundary.Restricted` 會收集它們並發出確認。`$HOME` 以外的路徑另要求作業系統密碼（TUI 與 Web 確認框皆為密碼欄，由 daemon 驗證），`$HOME` 內的敏感路徑只需確認；`run_command`（前景或背景）以 argv `['sudo', ...]` 或 `sandbox: false` 執行時也走同一道關卡，任何權限模式都一樣；驗證通過後 `sudo` 以 `sudo -n` 沿用驗證留下的授權執行。TUI 的 `!` shell 指令含 `sudo` 且沒有有效授權時，會先跳出密碼框。核准綁定該 session 與該路徑，於 daemon 存續期間有效；密碼欄是否出現依 sudo 自己的 timestamp（`sudo -n -v`），該 ticket 仍有效時彈窗不會再出現密碼欄。密碼錯誤時彈窗保留並顯示錯誤，可重新輸入，驗證成功才關閉。需要密碼的確認不提供 **Yes, don't ask again** 與 **Yes, allow this turn**。`config.json` 的 `denied_path` 與 `denied_command` 為硬拒，任何核准都解不開；另有內建清單（`configs/jsons/denied_path.json`）固定併入 `denied_path`：Agenvoy 的歷史儲存與頻道授權（`~/.config/agenvoy/.store`、`.telegram`、`.discord`）、瀏覽器設定檔與 cookie、Mail 與 Messages、密碼管理器，以及其他 CLI 的憑證檔；不在 `denied_command` 的指令一律可執行，但仍會經過 `run_command` 的一般確認。Linux 上不存在或為 symlink 的 denied path 不會套進沙箱。沙箱無法啟動時（缺少 `bwrap`，或像 Ubuntu 24.04 那樣被 AppArmor 擋下），指令與 script tool 會以 `[Unavailable] sandbox:` 附上原因拒絕執行，不會改成沒有沙箱直接執行；被 AppArmor 擋下時，錯誤會附上在終端機執行一次即可的設定指令。hook 因此無法執行時只記錄，任務繼續。
 
 `~/.config/agenvoy` 其餘部分對 agent 唯讀：檔案工具可讀，但 `write_file`（含 `mode=remove`）、`download_file`、`generate_image`、`generate_audio`、`rm`、`write_paths` 與 `run_command` 沙箱（macOS `deny file-write*`、Linux 唯讀 bind）都拒絕在其中寫入、搬移或刪除，任何核准都解不開。只有 `~/.config/agenvoy/download` 維持可寫；skill 只能經 `write_skill` 修改，`write_hook`、`write_tool`、`write_skill` 在程序內寫入，不經這些檢查。此規則為內建、不開放設定，避免沙箱內的指令改寫 `mcp.json`、`config.json`、hook 或權限清單來放寬自己的閘門。執行中的 `agen` 執行檔同樣唯讀，避免沙箱內的指令換掉下次啟動時在沙箱外執行的 binary。
 
@@ -315,9 +314,13 @@ MCP client 與 server 位於 `internal/runtime/mcp`，並使用官方 [`modelcon
 
 預設 connector 一步設定託管 server：`/mcp` 的 `connector` 分頁（或 `/connector`）列出 12 個託管服務並可搜尋：GitHub、Cloudflare、Postman、Hugging Face、Notion、Linear、Sentry、Vercel、Supabase、Neon、PlanetScale 與 Stripe（`configs/jsons/mcp_connectors.json`）。Web UI 的 **Config › Connector** 依序列出自訂 MCP 來源、已加入的 connector、其餘 connector，每張卡片附一行用途說明。加入後以名稱存在 `mcp.json` 的 `connectors` 底下並開始 OAuth 登入——GitHub 使用內建的 OAuth client，其餘以 client ID metadata document 取代動態註冊；移除時一併清除其 OAuth 憑證。agent 也能以 `write_mcp`（`mode=add|patch|remove|reconnect`）自行管理 server；它新增的 stdio server 會以你的身分在沙箱外執行，因此 `write_mcp` 在 `⏸ safe` 下需確認。
 
-**Computer use** 讓 agent 透過 [CuaDriver](https://cua.ai/cua-driver) 操控桌面 App。在 `/config` → **Computer use** 或 Web UI 的 **Config › System › 第三方擴展** 開啟；只支援 macOS 與 Linux，不支援 WSL。`PATH` 與 `~/.local/bin` 都找不到 `cua-driver` 時，Agenvoy 先以 `--no-connect --no-test --no-modify-path` 執行官方安裝腳本（上限 10 分鐘），再把 stdio server `cua-driver` 以 `<絕對路徑> mcp` 寫入 `mcp.json` 並連線；關閉時移除該 server 並中斷連線，CuaDriver 本身保留不解除安裝。安裝與連線在 daemon 背景進行，兩個介面都會顯示進度。macOS 上 CuaDriver 需要「輔助使用」與「螢幕錄製」權限，執行 `cua-driver permissions grant` 即可允許這兩項。agent 第一次呼叫 `mcp__cua-driver__*` 前會讀取 `computer_use` guide：能用檔案、CLI、API 完成就不碰 GUI，預設在背景操作，只有該動作在背景確認失敗（或視窗是 Stage Manager 縮圖）才改用前景，且除非你要求操作該 App，否則先以 `ask_user` 取得同意。
+> **內建的 GitHub OAuth client secret 可從執行檔讀出，這是刻意的設計。** 發給使用者的桌面程式本來就藏不住 client secret，GitHub 官方的 `gh` 也是[直接內嵌](https://github.com/cli/cli/blob/trunk/internal/authflow/flow.go)。單靠它讀不到任何使用者的 GitHub 資料，還需要該使用者的授權碼或 token，因此 Agenvoy 不特別隱藏它。
 
-**App decompiler** 讓 agent 以 [Ghidra](https://github.com/NationalSecurityAgency/ghidra) 逆向分析本機執行檔（ELF、Mach-O、PE 或韌體）。在 `/config` → **App decompiler** 或 Web UI 的同一區塊開啟；支援 macOS 與 Linux，需要 `python3`。找不到可用的 Ghidra 時，Agenvoy 在背景執行 `brew install --formula ghidra`（上限 30 分鐘），因此需先安裝 Homebrew；要使用自己安裝的版本，請設定 `GHIDRA_INSTALL_DIR` 與 `JAVA_HOME`。完成後加入內建工具 `script_ghidra_analyze`，產出 Markdown 報告：檔案資訊與雜湊、區段、匯入、匯出、字串、函式清單與主要函式的反編譯 C 程式碼。未指定 `output` 時，報告寫到工作目錄的 `<執行檔名稱>.ghidra.md`；會覆蓋執行檔本身的路徑一律拒絕。關閉時移除該工具，Ghidra 本身保留不解除安裝。
+**Computer use** 讓 agent 透過 [CuaDriver](https://cua.ai/cua-driver) 操控桌面 App。在 `/config` → **Computer use** 或 Web UI 的 **Config › System › 第三方擴展** 開啟；只支援 macOS 與 Linux，不支援 WSL。GNOME 50 以上（Ubuntu 26.04、Fedora 44 起）暫時無法正常使用（[GitHub issue #3985](https://github.com/trycua/cua/issues/3985)）。`PATH`、`~/.local/bin` 與 `/Applications/CuaDriver.app` 都找不到 `cua-driver` 時，Agenvoy 先下載 `configs/jsons/cua_driver.json` 為該平台固定的版本，核對 SHA-256 後安裝（上限 10 分鐘）；Linux 上已安裝的版本比固定版本舊時也會升級。接著把 stdio server `cua-driver` 以 `<絕對路徑> mcp` 寫入 `mcp.json` 並連線；關閉時移除該 server 並中斷連線，CuaDriver 本身保留不解除安裝。安裝與連線在 daemon 背景進行，兩個介面都會顯示進度。macOS 上 CuaDriver 需要「輔助使用」與「螢幕錄製」權限，執行 `cua-driver permissions grant` 即可允許這兩項。agent 第一次呼叫 `mcp__cua-driver__*` 前會讀取 `computer_use` guide：能用檔案、CLI、API 完成就不碰 GUI，預設在背景操作，只有該動作在背景確認失敗（或視窗是 Stage Manager 縮圖）才改用前景，且除非你要求操作該 App，否則先以 `ask_user` 取得同意。
+
+Linux 上的 Computer use 需要圖形桌面：daemon 沒有 `DISPLAY`／`WAYLAND_DISPLAY` 時會從 systemd 使用者環境取得，仍沒有就無法啟用，並回報 `[Unavailable] graphical session`。server 以 `<絕對路徑> mcp --legacy-mcp` 加上 `CUA_DRIVER_RS_ENABLE_WAYLAND=1` 註冊，才列得出 Wayland 原生視窗。啟用時也會設定 Wayland 的視窗擷取：KDE 執行 `cua-driver kwin-capture on`；GNOME 45–49 安裝並啟用內附的 `winrects@cua` 擴充，可能要登出再登入後 GNOME 才會載入。關閉時還原 KDE 設定或停用該擴充。GNOME 50 以上不安裝該擴充，因為用它擷取視窗會讓 GNOME Shell 當掉。
+
+**App decompiler** 讓 agent 以 [Ghidra](https://github.com/NationalSecurityAgency/ghidra) 逆向分析本機執行檔（ELF、Mach-O、PE 或韌體）。在 `/config` → **App decompiler** 或 Web UI 的同一區塊開啟；支援 macOS 與 Linux，需要 `python3`。找不到可用的 Ghidra 時，Agenvoy 在背景執行 `brew install --formula ghidra`（上限 60 分鐘）。Linux 上缺少 Homebrew 時會先自動安裝，安裝腳本固定 commit 並核對 SHA-256；需要建立 `/home/linuxbrew/.linuxbrew` 或補裝 `git` 時會要求系統密碼。Homebrew 不能以 root 執行，請以一般使用者執行 Agenvoy。macOS 需先自行安裝 Homebrew。要使用自己安裝的版本，請設定 `GHIDRA_INSTALL_DIR` 與 `JAVA_HOME`。完成後加入內建工具 `script_ghidra_analyze`，產出 Markdown 報告：檔案資訊與雜湊、區段、匯入、匯出、字串、函式清單與主要函式的反編譯 C 程式碼。未指定 `output` 時，報告寫到工作目錄的 `<執行檔名稱>.ghidra.md`；會覆蓋執行檔本身的路徑一律拒絕。關閉時移除該工具，Ghidra 本身保留不解除安裝。
 
 Agenvoy 本身也是 MCP server，走 stdio：`agen` 的 stdin 不是 TTY（有管線輸入）時就啟動 MCP server 而非 TUI。要掛進其他 agent 請自行寫入該 agent 的設定檔——Claude Code 用 `~/.claude.json`、OpenCode 用 `~/.config/opencode/opencode.jsonc`、Codex 用 `~/.codex/config.toml`：
 
@@ -385,6 +388,8 @@ agen
 ```
 
 尚無任何 session 時，TUI 啟動會直接建立一個隨機 id 的 session，不再詢問。直接輸入文字即在當前 session 執行；配色依終端的亮／暗背景調整，啟動時偵測一次，每次按 Enter 送出時再檢查。其餘皆為斜線指令，只打 `/` 會開啟選單，其中也包含已安裝的 skill 與排程項目。
+
+開頭區塊顯示 Web UI 網址，Telegram 與 Discord 只在啟用時顯示。回覆中的 `[文字](https://...)`、`<https://...>` 與純網址，在支援的終端機（VS Code、Zed、iTerm2、WezTerm、Ghostty、Warp、kitty、Alacritty、Windows Terminal 與 VTE 系列）可以點擊；其他終端機以及 tmux、screen 內，連結顯示為「文字 (網址)」。指令輸出、回覆、確認視窗與記錄中的控制字元在顯示前會移除，外部文字無法改寫畫面或剪貼簿；`!` 指令輸出的顏色也一併去除。系統密碼依輸入內容原樣驗證，包含空白；Linux 的 `sudo` 可能先等待指紋，密碼頁會提示。
 
 | 指令                       | 用途                                                                                                                                                                                                                                                                                                |
 | -------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -643,7 +648,7 @@ LAN access 只編進 LAN build（build tag `lan`），包括 `make app ENABLE_LA
 | `GET` `POST` | `/v1/config/skill_source` | **local** — 讀取／設定外部 skill 來源。`GET` 回 `{sources, disabled}`；`POST` `{disabled:[...]}`，未知來源回 400，儲存後重新掃描 skill |
 | `GET` `POST` | `/v1/config/security` | **local** — 讀取／設定 Security 開關。`GET` 回 `{command_network, hook_network, lan_access, lan_available, lan_allowlist}`（`true` 表示允許網路／開啟 LAN；`lan_available` 表示此 build 是否編進 LAN access，未編進時 `lan_access` 恆為 `false`）。`POST` 可帶三個布林值與 `lan_allowlist`（IP 或 CIDR 陣列）中的任意幾個，寫入 `config.json` 的 `command_network_disabled`、`hook_network_disabled`、`lan_access_enabled`、`lan_allowlist`，回 `{ok}`；皆未帶或清單有無效項目時回 400，未編進 LAN access 的 build 帶 `lan_access` 或 `lan_allowlist` 回 403 |
 | `GET` `POST` | `/v1/config/computer_use` | **local** — `GET` 回 `{supported, enabled, busy, step?, detail?, lines, elapsed, error?, grant_command?}`：`step` 為 `download`、`install` 或 `connect`，`lines` 為最後 8 行輸出，`elapsed` 為秒數。`POST` `{enable:true}` 啟動背景工作（上限 10 分鐘）：缺少時安裝 CuaDriver，再註冊並連線 `cua-driver` server，且立即回傳相同物件，結果以 `GET` 輪詢；`{enable:false}` 將其移除並中斷連線。不支援的平台回 400，另一個開關仍在進行時回 409 |
-| `GET` `POST` | `/v1/config/ghidra` | **local** — App decompiler，請求與回應格式同 `computer_use`。`POST` `{enable:true}` 缺少時以 Homebrew 安裝 Ghidra（背景執行，上限 30 分鐘）並加入 `script_ghidra_analyze`；`{enable:false}` 移除該工具，保留 Ghidra |
+| `GET` `POST` | `/v1/config/ghidra` | **local** — App decompiler，請求與回應格式同 `computer_use`。`POST` `{enable:true}` 缺少時以 Homebrew 安裝 Ghidra（背景執行，上限 60 分鐘）並加入 `script_ghidra_analyze`；Linux 上安裝 Homebrew 需要 root 權限時，body 須另帶 `password`，缺少或錯誤時回 401 與 `need_password: true`；`{enable:false}` 移除該工具，保留 Ghidra |
 | `GET`        | `/v1/system/update`     | **local** — 回 `{version, latest, update_available}`，`latest` 為 GitHub latest release 轉址指向的 tag，兩者不同即 `update_available` 為 true；取不到 release 時回 502 `{version, error}` |
 | `POST`       | `/v1/cmd/update`        | **local** — 開啟終端機執行 `agen update`，回 202 `{status:"opened"}`（v1.5.1 起由 `POST /v1/system/update` 移至此）：macOS 透過 `osascript` 開 Terminal.app，WSL 以 `cmd.exe start wsl.exe` 進入目前的 distro，Linux 使用第一個可用的終端機模擬器（需要 `DISPLAY` 或 `WAYLAND_DISPLAY`，daemon 環境缺少時從 systemd user environment 取得）。更新失敗時視窗保持開啟直到按 Enter。無法開啟終端機時回 501 `[Unavailable] terminal`，請手動執行 `agen update` |
 
@@ -699,7 +704,7 @@ LAN access 只編進 LAN build（build tag `lan`），包括 `make app ENABLE_LA
 |            | `find_chatbots`、`send_to_chatbot` | 跨頻道推送——daemon 啟動時有啟用 Telegram 或 Discord 才註冊 |
 |            | `invoke_subagent` (`background`)  | 在背景啟動 subagent，完成時回報存好的報告路徑，用於很可能超過 5 分鐘、或使用者要求晚點再通知的子任務；回報方式見[背景任務](#背景任務)；與 `run_command` 的 `background: true` 共用每個 session 的背景任務上限——非 TUI 請求與 auto mode 下拒絕 |
 
-工具依名稱排序，tool payload 只帶 `find_tools`、`run_tool`、`run_command`、`read_guides`、`write_todo`、`ask_user`、`read_files`、`write_file` 八個完整 schema，其餘工具只以名稱列在每輪注入的 TurnContext；模型先以 `find_tools` 取得 schema（以工具回傳內容交付，不寫回 tool payload），再經 `run_tool(name, args)` 呼叫。`find_tools` 會把通用的備援工具（`search_web`、`fetch_page`、`download_file`、`http_request`、`generate_image`、`generate_audio`）排在其他命中結果之後並標記 `system_default`，有合適的 MCP 或 script 工具時優先選它。未先取 schema 就呼叫時，執行器會自動回傳該 schema 並要求重新呼叫；直接以名稱呼叫這八個以外的工具會被拒絕。相同工具呼叫改回傳衝突錯誤而非快取內容，近似的 `run_command` 呼叫會依正規化 token 相似度與檔案內容摘要攔截，`run_command` 失敗時改回傳結構化 `msg.Upstream`／`msg.Timeout` 錯誤；重複命中會逐步拉升採樣溫度並於 5 次後中斷迴圈。`write_file(mode=write)` 覆寫既有檔案時回報 `overwrite`，`mode=patch` 回報磁碟大小、總行數與合併後的改動行號區間及增減行數，`read_files` 快取清除改以 `AbsPath` 與 `RealPath` 正規化比對。工具失敗的結果末尾附 `next:` 提示：錯誤指向憑證缺漏或被拒時指向 `store_secret`，其他情況提示改用別的方法成功後以 `store_error` 記錄。因此整個 session 的工具序列化結果逐位元組不變，prompt 快取得以保留。`claude-code` 與 `agy` provider 不使用 `run_tool`：收到所有工具名稱與同一組預載工具（`configs.PRELOAD_TOOLS`，不含 `run_tool`）的完整 schema，預載工具直接呼叫，其他工具待 `find_tools` 回傳 schema 後以名稱呼叫。`find_tools` 不會回傳預載工具。`write_file` 的 patch 模式以 `patch_contents` 傳入多筆 `{old_string, new_string}`（另可帶 `replace_all`）；`new_string` 取代 `old_string`，插入則是在 `new_string` 開頭重複 `old_string`。每一筆都對寫入前的磁碟原始內容比對，因此列出順序不影響結果。任一筆 `old_string` 為空或在磁碟上找不到（彎引號與直引號視為相同），整批都會拒絕，因為只要一個錨點不符，就代表模型對檔案的認知已過時；`old_string` 在未帶 `replace_all` 時比對到多處、兩筆覆蓋同一段，或整批套用後會讓非空檔案變成空白，也同樣整批拒絕。以上情況都不寫入。`old_string` 與 `new_string` 相同的筆會直接略過、不另回報，全部都被略過時不寫檔。刪除文字（`new_string` 為空）時，每個命中處後面緊接的換行也會一併刪除。
+工具依名稱排序，tool payload 只帶 `find_tools`、`run_tool`、`run_command`、`read_guides`、`write_todo`、`ask_user`、`read_files`、`write_file` 八個完整 schema，其餘工具只以名稱列在每輪注入的 TurnContext；模型先以 `find_tools` 取得 schema（以工具回傳內容交付，不寫回 tool payload），再經 `run_tool(name, args)` 呼叫。`find_tools` 會把通用的備援工具（`search_web`、`fetch_page`、`download_file`、`http_request`、`generate_image`、`generate_audio`）排在其他命中結果之後並標記 `system_default`，有合適的 MCP 或 script 工具時優先選它。未先取 schema 就呼叫時，執行器會自動回傳該 schema 並要求重新呼叫；直接以名稱呼叫這八個以外的工具會被拒絕。相同工具呼叫改回傳衝突錯誤而非快取內容，近似的 `run_command` 呼叫會依正規化 token 相似度與檔案內容摘要攔截，`run_command` 失敗時改回傳結構化 `msg.Upstream`／`msg.Timeout` 錯誤；重複命中會逐步拉升採樣溫度並於 5 次後中斷迴圈。`write_file(mode=write)` 覆寫既有檔案時回報 `overwrite`，`mode=patch` 回報磁碟大小、總行數與合併後的改動行號區間及增減行數，`read_files` 快取清除改以 `AbsPath` 與 `RealPath` 正規化比對。工具失敗的結果末尾附 `next:` 提示：錯誤指向憑證缺漏或被拒時指向 `store_secret`，沙箱無法啟動時附上要交給使用者的設定指令，可修改的 script tool 失敗時指向 `write_tool(mode=patch)` 再 `test_script`，其他情況提示改用別的方法成功後以 `store_error` 記錄。因此整個 session 的工具序列化結果逐位元組不變，prompt 快取得以保留。`claude-code` 與 `agy` provider 不使用 `run_tool`：收到所有工具名稱與同一組預載工具（`configs.PRELOAD_TOOLS`，不含 `run_tool`）的完整 schema，預載工具直接呼叫，其他工具待 `find_tools` 回傳 schema 後以名稱呼叫。`find_tools` 不會回傳預載工具。`write_file` 的 patch 模式以 `patch_contents` 傳入多筆 `{old_string, new_string}`（另可帶 `replace_all`）；`new_string` 取代 `old_string`，插入則是在 `new_string` 開頭重複 `old_string`。每一筆都對寫入前的磁碟原始內容比對，因此列出順序不影響結果。任一筆 `old_string` 為空或在磁碟上找不到（彎引號與直引號視為相同），整批都會拒絕，因為只要一個錨點不符，就代表模型對檔案的認知已過時；`old_string` 在未帶 `replace_all` 時比對到多處、兩筆覆蓋同一段，或整批套用後會讓非空檔案變成空白，也同樣整批拒絕。以上情況都不寫入。`old_string` 與 `new_string` 相同的筆會直接略過、不另回報，全部都被略過時不寫檔。刪除文字（`new_string` 為空）時，每個命中處後面緊接的換行也會一併刪除。
 
 ### 背景任務
 
