@@ -29,7 +29,7 @@
 </p>
 
 > [!NOTE]
-> WebUI（自 v1.5.0）與 TUI（自 v1.6.4）以 AI 協作開發，讓開發時間集中在 harness 核心優化；自 v1.7.0 起，AI 協作納入整體開發流程，見[自動化開發導入進度](#自動化開發導入進度)。
+> WebUI（自 v1.5.0）與 TUI（自 v1.6.4）以 AI 協作開發，讓開發時間集中在 harness 核心優化；自 v1.7.0 起，AgenvoyGuard 正式納入開發流程，AI 協作擴及所有模組，協助補齊測試與驗證每次改動，見[自動化開發導入進度](#自動化開發導入進度)。
 
 ## 基準測試
 
@@ -62,7 +62,7 @@
 
 ## 快速開始
 
-1. **安裝**（macOS／Linux；Windows 請在 WSL 裡執行；Android 請在內建 Terminal 或 Termux 的 Ubuntu 裡執行，見下方）：
+1. **安裝**（macOS／Linux；Windows 請用下方的 PowerShell 指令；Android 請在內建 Terminal 或 Termux 的 Ubuntu 裡執行，見下方）：
 
    ```bash
    curl -fsSL https://agenvoy.com/scripts/install.sh | bash
@@ -87,14 +87,13 @@ sudo pmset -c sleep 0
 <details>
 <summary><strong>Windows（透過 WSL）</strong></summary>
 
-請先以系統管理員身分開啟 PowerShell，查看並安裝一個 Linux 發行版：
+開啟 PowerShell（一般視窗，不要用系統管理員身分），執行：
 
 ```powershell
-wsl --online --list
-wsl --install <發行版名稱>
+irm https://agenvoy.com/scripts/install.ps1 | iex
 ```
 
-完成安裝、重新開機並進入 WSL 終端機後，執行上方的安裝指令。
+腳本會在 WSL 未啟用時將它開啟、安裝 Ubuntu，並在裡面執行上方的安裝指令。需要重新開機時，重新登入後會接續安裝。全新安裝的 WSL 會在 `%USERPROFILE%\.wslconfig` 限制為 1 顆 CPU 與 1 GB 記憶體。之後每次登入 Windows，Agenvoy 都會在背景啟動，桌面上的 **Agenvoy CLI** 捷徑可開啟終端機介面。
 
 </details>
 
@@ -390,7 +389,7 @@ OpenClaw、Hermes Agent、DeepSeek Harness 與 pi 是 TypeScript 或 Python 專�
 | :-- | :-- | :-- |
 | v1.5.0 | WebUI 以 AI 協作開發 | 已導入 |
 | v1.6.4 | TUI 以 AI 協作開發 | 已導入 |
-| v1.7.0 | 透過 AgenvoyGuard 框架納入整體開發流程，首批套用於 Ghidra 擴充與唯讀指令白名單 | 已導入 |
+| v1.7.0 | AgenvoyGuard 正式納入開發流程：AI 協作擴及所有模組，協助補齊測試與驗證每次改動；首批套用於 Ghidra 擴充與唯讀指令白名單 | 已導入 |
 | 後續版本 | Coding Mode，預設導入這套框架，協助使用者開發自己的專案 | 規劃中 |
 
 ## License

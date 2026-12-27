@@ -29,7 +29,7 @@
 </p>
 
 > [!NOTE]
-> WebUI（v1.5.0 から）と TUI（v1.6.4 から）は AI と協働で開発し、開発時間を harness のコアの最適化に充てています。v1.7.0 からは開発プロセス全体に AI との協働を取り入れました。[開発自動化の導入状況](#開発自動化の導入状況)をご覧ください。
+> WebUI（v1.5.0 から）と TUI（v1.6.4 から）は AI と協働で開発し、開発時間を harness のコアの最適化に充てています。v1.7.0 からは AgenvoyGuard を開発フローに正式導入し、AI との協働を全モジュールに広げて、不足しているテストの補完とすべての変更の検証に役立てています。[開発自動化の導入状況](#開発自動化の導入状況)をご覧ください。
 
 ## ベンチマーク
 
@@ -62,7 +62,7 @@
 
 ## クイックスタート
 
-1. **インストール**（macOS / Linux。Windows では WSL 内で、Android では内蔵の Terminal または Termux 上の Ubuntu 内で実行します。詳細は下記を参照）:
+1. **インストール**（macOS / Linux。Windows では下記の PowerShell コマンドを使い、Android では内蔵の Terminal または Termux 上の Ubuntu 内で実行します。詳細は下記を参照）:
 
    ```bash
    curl -fsSL https://agenvoy.com/scripts/install.sh | bash
@@ -87,14 +87,13 @@ sudo pmset -c sleep 0
 <details>
 <summary><strong>Windows（WSL 経由）</strong></summary>
 
-管理者として PowerShell を開き、Linux ディストリビューションを一覧表示してインストールします:
+PowerShell を開き（通常のウィンドウで、管理者としては開かない）、次を実行します:
 
 ```powershell
-wsl --online --list
-wsl --install <distribution-name>
+irm https://agenvoy.com/scripts/install.ps1 | iex
 ```
 
-インストール後にコンピューターを再起動し、WSL ターミナルを開いて上記のインストールコマンドを実行します。
+スクリプトは、WSL が無効なら有効にし、Ubuntu をインストールして、その中で上記のインストールコマンドを実行します。Windows の再起動が必要な場合は、再度サインインした後にセットアップが続きます。新規の WSL は `%USERPROFILE%\.wslconfig` で CPU 1 個、メモリ 1 GB に制限されます。以後は Windows にサインインするたびに Agenvoy がバックグラウンドで起動します。デスクトップの **Agenvoy CLI** ショートカットからターミナル画面を開けます。
 
 </details>
 
@@ -390,7 +389,7 @@ Agenvoy は以下の設計方針をすでに実装しており、その後ほか
 | :-- | :-- | :-- |
 | v1.5.0 | WebUI を AI と協働で開発 | 導入済み |
 | v1.6.4 | TUI を AI と協働で開発 | 導入済み |
-| v1.7.0 | AgenvoyGuard フレームワークにより開発プロセス全体へ拡大。最初の適用対象は Ghidra 拡張機能と読み取り専用コマンドの許可リスト | 導入済み |
+| v1.7.0 | AgenvoyGuard を開発フローに正式導入。AI との協働を全モジュールに広げ、不足しているテストの補完とすべての変更の検証を支援。最初の適用対象は Ghidra 拡張機能と読み取り専用コマンドの許可リスト | 導入済み |
 | 今後のリリース | このフレームワークを標準で取り入れ、ユーザー自身のプロジェクト開発を支援する Coding Mode | 計画中 |
 
 ## ライセンス

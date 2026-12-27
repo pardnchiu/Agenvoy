@@ -29,7 +29,7 @@
 </p>
 
 > [!NOTE]
-> WebUI(v1.5.0부터)와 TUI(v1.6.4부터)는 AI와 협업해 개발하며, 개발 시간은 harness 코어 최적화에 집중합니다. v1.7.0부터는 전체 개발 과정에 AI 협업을 도입했습니다. [개발 자동화 도입 현황](#개발-자동화-도입-현황)을 참고하세요.
+> WebUI(v1.5.0부터)와 TUI(v1.6.4부터)는 AI와 협업해 개발하며, 개발 시간은 harness 코어 최적화에 집중합니다. v1.7.0부터는 AgenvoyGuard를 개발 과정에 정식 도입해 AI 협업을 모든 모듈로 넓히고, 부족한 테스트 보완과 모든 변경의 검증에 활용합니다. [개발 자동화 도입 현황](#개발-자동화-도입-현황)을 참고하세요.
 
 ## 벤치마크
 
@@ -62,7 +62,7 @@
 
 ## 빠른 시작
 
-1. **설치** (macOS / Linux; Windows에서는 WSL 안에서, Android에서는 내장 Terminal 또는 Termux의 Ubuntu 안에서 실행합니다 — 아래 참고):
+1. **설치** (macOS / Linux; Windows에서는 아래의 PowerShell 명령을 사용하고, Android에서는 내장 Terminal 또는 Termux의 Ubuntu 안에서 실행합니다 — 아래 참고):
 
    ```bash
    curl -fsSL https://agenvoy.com/scripts/install.sh | bash
@@ -87,14 +87,13 @@ sudo pmset -c sleep 0
 <details>
 <summary><strong>Windows (WSL 사용)</strong></summary>
 
-관리자 권한으로 PowerShell을 연 뒤, Linux 배포판을 조회하고 설치합니다:
+PowerShell을 열고(관리자 권한이 아닌 일반 창) 다음을 실행합니다:
 
 ```powershell
-wsl --online --list
-wsl --install <distribution-name>
+irm https://agenvoy.com/scripts/install.ps1 | iex
 ```
 
-설치 후 컴퓨터를 재시작하고 WSL 터미널을 열어 위의 설치 명령을 실행합니다.
+스크립트는 WSL이 꺼져 있으면 켜고, Ubuntu를 설치한 뒤 그 안에서 위의 설치 명령을 실행합니다. Windows를 재시작해야 하면 다시 로그인한 후 설치가 이어집니다. 새로 설치한 WSL은 `%USERPROFILE%\.wslconfig`에서 CPU 1개와 메모리 1 GB로 제한됩니다. 이후 Windows에 로그인할 때마다 Agenvoy가 백그라운드에서 시작되며, 바탕 화면의 **Agenvoy CLI** 바로 가기로 터미널 화면을 열 수 있습니다.
 
 </details>
 
@@ -390,7 +389,7 @@ Agenvoy는 아래의 설계 방향을 이미 구현했으며, 이후 다른 팀�
 | :-- | :-- | :-- |
 | v1.5.0 | WebUI를 AI와 협업해 개발 | 도입 완료 |
 | v1.6.4 | TUI를 AI와 협업해 개발 | 도입 완료 |
-| v1.7.0 | AgenvoyGuard 프레임워크로 전체 개발 과정에 도입, Ghidra 확장과 읽기 전용 명령 허용 목록에 먼저 적용 | 도입 완료 |
+| v1.7.0 | AgenvoyGuard를 개발 과정에 정식 도입: AI 협업을 모든 모듈로 넓혀 부족한 테스트 보완과 모든 변경의 검증을 지원. Ghidra 확장과 읽기 전용 명령 허용 목록에 먼저 적용 | 도입 완료 |
 | 향후 릴리스 | 이 프레임워크를 기본으로 적용해 사용자의 프로젝트 개발을 돕는 Coding Mode | 계획 중 |
 
 ## 라이선스
