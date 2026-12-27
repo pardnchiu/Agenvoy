@@ -323,6 +323,20 @@ OpenClaw, Hermes Agent, DeepSeek Harness, pi는 TypeScript 또는 Python 프로�
 
 **41개 내장 도구**: 관련 동작은 하나의 이름과 `mode` 인자 뒤에 묶여 있고, 매 실행마다 여덟 개의 schema만 함께 전달되며 나머지는 필요할 때 가져오므로 prompt cache가 세션 전체에서 유지됩니다. [Built-in Tools](https://agenvoy.com/built-in-tools-overview)를 참고하세요.
 
+### 핵심 패키지
+
+Agenvoy 내부의 주요 기능은 같은 제작자가 만든 MIT 라이선스 패키지 7개가 담당하며, 각각 단독으로도 사용할 수 있습니다.
+
+| 패키지 | Agenvoy에서의 역할 |
+| :-- | :-- |
+| [go-llm-router](https://github.com/pardnchiu/go-llm-router) | OAuth 로그인과 스트리밍을 포함해 모든 모델 제공자를 하나의 인터페이스로 연결 |
+| [ToriiDB](https://github.com/pardnchiu/ToriiDB) | 벡터 검색을 지원하는 내장 키-값 저장소. 시맨틱 메모리와 캐시에 사용 |
+| [go-scheduler](https://github.com/pardnchiu/go-scheduler) | cron 작업 실행 |
+| [go-browser](https://github.com/pardnchiu/go-browser) | 웹 페이지 가져오기, JavaScript 렌더링, HTML을 Markdown으로 변환 |
+| [go-bot](https://github.com/pardnchiu/go-bot) | Telegram과 Discord 어댑터 |
+| [QuickUI](https://github.com/pardnchiu/QuickUI) | 순수 HTML 템플릿으로 Web 대시보드 렌더링 |
+| [NanoMD](https://github.com/pardnchiu/NanoMD) | 채팅의 Markdown, 차트, Mermaid 다이어그램, 수식 렌더링 |
+
 ## 어디서나 에이전트와 대화
 
 같은 에이전트, 같은 도구, 같은 메모리 — 터미널, 채팅 앱, HTTP 또는 다른 AI 에이전트에서 사용할 수 있습니다.

@@ -323,6 +323,20 @@ OpenClaw, Hermes Agent, DeepSeek Harness and pi are TypeScript or Python project
 
 **41 built-in tools**: related actions sit behind one name and a `mode` argument, and only eight schemas ride along with every run — the rest are fetched on demand, so the prompt cache survives the whole session. See [Built-in Tools](https://agenvoy.com/built-in-tools-overview).
 
+### Core packages
+
+Seven MIT-licensed packages by the same author carry most of the work inside Agenvoy; each can be used on its own.
+
+| Package | Role in Agenvoy |
+| :-- | :-- |
+| [go-llm-router](https://github.com/pardnchiu/go-llm-router) | Talks to every model provider through one interface, including OAuth sign-in and streaming |
+| [ToriiDB](https://github.com/pardnchiu/ToriiDB) | Embedded key-value store with vector search, for semantic memory and caches |
+| [go-scheduler](https://github.com/pardnchiu/go-scheduler) | Runs cron tasks |
+| [go-browser](https://github.com/pardnchiu/go-browser) | Fetches web pages, renders JavaScript and turns HTML into Markdown |
+| [go-bot](https://github.com/pardnchiu/go-bot) | Telegram and Discord adapters |
+| [QuickUI](https://github.com/pardnchiu/QuickUI) | Renders the Web dashboard from plain HTML templates |
+| [NanoMD](https://github.com/pardnchiu/NanoMD) | Renders Markdown, charts, Mermaid diagrams and math in chat |
+
 ## Talk to your agent anywhere
 
 Same agent, same tools, same memory — from the terminal, chat apps, HTTP or other AI agents.

@@ -323,6 +323,20 @@ OpenClaw、Hermes Agent、DeepSeek Harness 與 pi 是 TypeScript 或 Python 專�
 
 **41 個內建工具**：相關動作收斂成單一名稱加 `mode` 參數，每次執行只帶八個 schema，其餘按需取得，prompt cache 在整個 session 內得以保留。見[內建工具](https://agenvoy.com/zh/built-in-tools-overview)。
 
+### 核心套件
+
+Agenvoy 內部的主要功能由同一位作者開發的七個 MIT 授權套件支撐，每個都能單獨使用。
+
+| 套件 | 在 Agenvoy 中的用途 |
+| :-- | :-- |
+| [go-llm-router](https://github.com/pardnchiu/go-llm-router) | 以單一介面連接所有模型供應商，包含 OAuth 登入與串流 |
+| [ToriiDB](https://github.com/pardnchiu/ToriiDB) | 內嵌鍵值資料庫，支援向量搜尋，用於語意記憶與快取 |
+| [go-scheduler](https://github.com/pardnchiu/go-scheduler) | 執行 cron 任務 |
+| [go-browser](https://github.com/pardnchiu/go-browser) | 抓取網頁、渲染 JavaScript，並將 HTML 轉成 Markdown |
+| [go-bot](https://github.com/pardnchiu/go-bot) | Telegram 與 Discord 串接 |
+| [QuickUI](https://github.com/pardnchiu/QuickUI) | 以純 HTML 模板渲染 Web 儀表板 |
+| [NanoMD](https://github.com/pardnchiu/NanoMD) | 在對話中渲染 Markdown、圖表、Mermaid 圖與數學公式 |
+
 ## 隨處都能與你的 Agent 對話
 
 同一個 agent、同一批工具、同一份記憶 —— 可從終端機、聊天軟體、HTTP 或其他 AI agent 存取。
