@@ -1,3 +1,4 @@
+- 恢復 session 時，歷史回覆與輸入的換行全部消失、表格不成形：記錄檔以 `\x1F` 代表換行，`cleanText` 在還原前就把它當控制字元刪掉 → `parseActionLine` 先還原換行再過濾｜`TestResumedReplyKeepsLineBreaks`、`TestResumedUserInputKeepsLineBreaks`
 - 指令輸出、回覆、記錄檔裡的控制字元原樣送到終端機，外部文字可用 `\x1b]52;`（OSC 52）換掉剪貼簿或改動畫面 → 進入 TUI 的事件、確認視窗、歷史與記錄一律先經 `cleanText`／`cleanArgs`（工具參數的 `\u001b` 也移除），只留換行與 Tab｜`TestLiveOutputHasNoControlCharacters`、`TestRenderedEventsHaveNoControlCharacters`、`TestStoredAndLoggedTextHasNoControlCharacters`、`TestPopupHasNoControlCharacters`
 - 同一段文字含連結與 `\x1b[99y` 時 TUI 崩潰（`index out of range [99] with length 2`）→ `wrapKeepingLinks` 略過不存在的連結編號｜`TestWrapTextIgnoresUnknownLinkSlot`
 - Linux 的 `sudo` 會先等指紋再驗密碼，密碼頁只顯示 `verifying...`，使用者不知道要按指紋而逾時 → 驗證中提示可按指紋機｜`TestVerifyingHintAsksForFingerprintOnLinux`

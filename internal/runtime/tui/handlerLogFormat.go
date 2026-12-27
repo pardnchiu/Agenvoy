@@ -57,12 +57,12 @@ func parseActionLine(raw string) (parsedAction, bool) {
 		timestamp: ts,
 		hash:      hash,
 		kind:      kind,
-		body:      strings.TrimSpace(cleanText(rest)),
+		body:      strings.TrimSpace(cleanText(strings.ReplaceAll(rest, sessionlog.ActionNewlineMarker, "\n"))),
 	}, true
 }
 
 func renderActionLine(p parsedAction, width int) string {
-	body := strings.ReplaceAll(p.body, sessionlog.ActionNewlineMarker, "\n")
+	body := p.body
 
 	switch p.kind {
 	case "user", "steer":
