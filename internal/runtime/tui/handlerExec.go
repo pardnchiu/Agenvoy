@@ -224,6 +224,7 @@ func runExec(f ipc.Frame) {
 }
 
 func (t TUI) handleAgentEvent(ev agenttypes.Event) (tea.Model, tea.Cmd) {
+	ev = cleanEvent(ev)
 	switch ev.Type {
 	case agenttypes.EventAgentSelect:
 		if ev.Source != "" {

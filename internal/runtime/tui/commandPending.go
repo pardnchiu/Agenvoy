@@ -54,7 +54,7 @@ func pendingPopup(sid string) *Popup {
 		}
 		label := go_pkg_utils.TruncateString(h, 8)
 		if info.Objective != "" {
-			label = go_pkg_utils.TruncateString(info.Objective, 64)
+			label = go_pkg_utils.TruncateString(cleanText(info.Objective), 64)
 		}
 		if !info.UpdatedAt.IsZero() {
 			label = info.UpdatedAt.Local().Format("01-02 15:04") + "  " + label

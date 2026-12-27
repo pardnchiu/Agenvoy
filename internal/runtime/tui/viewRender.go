@@ -127,7 +127,11 @@ func wrapKeepingLinks(s string, wrapFn func(string) string) string {
 			prefix = marks[current]
 		}
 		line = linkSlotRe.ReplaceAllStringFunc(line, func(slot string) string {
-			current, _ = strconv.Atoi(slot[2 : len(slot)-1])
+			index, err := strconv.Atoi(slot[2 : len(slot)-1])
+			if err != nil || index >= len(marks) {
+				return ""
+			}
+			current = index
 			return marks[current]
 		})
 		if current > 0 {
@@ -612,6 +616,7 @@ func renderQuotaBadge(quota string) string {
 }
 
 func renderAgentEvent(ev agenttypes.Event, sessionLabel, cwd string, width int, finishedAt string) (string, bool) {
+	ev = cleanEvent(ev)
 	src := strings.TrimSpace(ev.Source)
 	srcPrefix := ""
 	if src != "" {

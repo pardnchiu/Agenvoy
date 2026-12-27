@@ -128,7 +128,7 @@ func (t TUI) handleShellDone(msg shellDone) (tea.Model, tea.Cmd) {
 		exitStyle = errorStyle
 	}
 	lineStyle := lipgloss.NewStyle().Background(colShellBg).PaddingLeft(2).Width(max(t.width, 3))
-	lines := append([]string{exitStyle.Background(colShellBg).Render(fmt.Sprintf("exit %d", msg.exitCode))}, strings.Split(output, "\n")...)
+	lines := append([]string{exitStyle.Background(colShellBg).Render(fmt.Sprintf("exit %d", msg.exitCode))}, strings.Split(cleanText(output), "\n")...)
 	for i, line := range lines[1:] {
 		lines[i+1] = whiteStyle.Background(colShellBg).Render(line)
 	}

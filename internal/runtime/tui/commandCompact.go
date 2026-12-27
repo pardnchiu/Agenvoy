@@ -113,7 +113,7 @@ func summaryLines(sid string, width int) []string {
 	var lines []string
 	add := func(indent int, first, text string) {
 		pad := strings.Repeat(" ", indent)
-		for i, line := range strings.Split(wrapText(text, width-indent-len(first)), "\n") {
+		for i, line := range strings.Split(wrapText(cleanText(text), width-indent-len(first)), "\n") {
 			if i == 0 {
 				lines = append(lines, pad+whiteStyle.Render(first+line))
 				continue

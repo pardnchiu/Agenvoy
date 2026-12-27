@@ -57,7 +57,7 @@ func parseActionLine(raw string) (parsedAction, bool) {
 		timestamp: ts,
 		hash:      hash,
 		kind:      kind,
-		body:      strings.TrimSpace(rest),
+		body:      strings.TrimSpace(cleanText(rest)),
 	}, true
 }
 

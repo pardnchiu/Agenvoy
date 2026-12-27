@@ -855,7 +855,7 @@ func (t TUI) updateTextInputPopup(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 }
 
 func newPopup(pending Pending) *Popup {
-	id, req := pending.id, pending.request
+	id, req := pending.id, cleanRequest(pending.request)
 	switch req.Kind {
 	case runtime.KindToolConfirm:
 		msg := utils.FormatConfirm(req.ToolName, req.ToolArgs, req.Restricted, !pending.needPassword)
