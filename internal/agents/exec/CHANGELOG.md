@@ -1,0 +1,1 @@
+- Ubuntu 24.04 的 AppArmor 擋下 `bwrap`（`bwrap: setting up uid map: Permission denied`），指令、script tool、hook 靜默在沒有沙箱的情況下執行，確認畫面仍寫「in sandbox」 → `go-pkg/sandbox` 改回 `[Unavailable] sandbox:` 並附上設定指令，不再直接執行；`next:` 要求 agent 把指令交給使用者，不改腳本也不改用 `sandbox: false`｜`TestFailureNextSandboxUnavailable`、`go-pkg/sandbox` 的 `TestWrapRefusesToRunUnsandboxed`

@@ -3,6 +3,7 @@ package exec
 
 import (
 	"context"
+	"strings"
 	"testing"
 
 	agenttypes "github.com/pardnchiu/agenvoy/internal/agents/types"
@@ -29,5 +30,18 @@ func TestWindowClosed(t *testing.T) {
 				t.Fatalf("windowClosed = %v, want %v", got, tc.closed)
 			}
 		})
+	}
+}
+
+func TestFailureNextSandboxUnavailable(t *testing.T) {
+	const reason = "[Denied] go_pkg_sandbox: Wrap: [Unavailable] sandbox: bwrap: setting up uid map: Permission denied; allow bwrap in AppArmor"
+	for _, name := range []string{"run_command", "script_fetch_weather", "test_script"} {
+		next := failureNext(name, reason)
+		if !strings.Contains(next, "tell the user") || strings.Contains(next, "write_tool") || strings.Contains(next, "store_error") {
+			t.Errorf("%s: next = %q", name, next)
+		}
+	}
+	if next := failureNext("script_fetch_weather", "[Upstream] script: exit 1"); !strings.Contains(next, "write_tool") {
+		t.Errorf("broken script: next = %q", next)
 	}
 }

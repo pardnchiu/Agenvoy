@@ -1190,6 +1190,8 @@ var commandDigits = regexp.MustCompile(`\d+`)
 
 var credentialFailure = regexp.MustCompile(`(?i)\b40[13]\b|unauthori[sz]ed|forbidden|api[ _-]?key|(access|auth|bearer|expired|missing) token|invalid_token|token (expired|missing|revoked)`)
 
+const sandboxUnavailable = "[Unavailable] sandbox:"
+
 const (
 	repeatCallErr = "tool=%s failed: [Conflict] %s: identical call already made in this task, so it was not run; its result is already above"
 	repeatLimit   = 5
@@ -1314,6 +1316,9 @@ func isCommandSeparator(r rune) bool {
 }
 
 func failureNext(name, execErr string) string {
+	if strings.Contains(execErr, sandboxUnavailable) {
+		return "\nnext: the sandbox cannot start on this machine, so nothing ran → tell the user the cause and give the setup command from this error to run in a terminal, then call the same tool again once they confirm; do not edit the script or switch to sandbox: false"
+	}
 	if credentialFailure.MatchString(execErr) {
 		return "\nnext: credential missing or rejected → store_secret with the key name from this error, then call the failed tool again"
 	}
