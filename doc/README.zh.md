@@ -346,14 +346,8 @@ Agenvoy 內部的主要功能由同一位作者開發的七個 MIT 授權套件�
 | TUI | 互動式終端機，支援斜線指令與 session 切換 |
 | Web 儀表板 | 內建於執行檔，位於 `http://127.0.0.1:17989`；管理 session、工具、排程與記憶，介面支援 16 種語言並跟隨回覆語言切換 |
 | Telegram／Discord | 本機 daemon 以 bot token 主動向外連線，不必開放入站連接埠或架反向代理。任務執行中的新訊息會 steer 該任務；`/new <訊息>` 另開任務 |
-| REST API | 相容 OpenAI 的 chat completions 端點；`agen -p` 在終端機單次執行 |
+| REST API | `POST /v1/send` 以 HTTP 執行 agent，可用 SSE 串流回覆；`agen -p` 在終端機單次執行 |
 | MCP 伺服器 | 把工具開放給 Claude Code、Codex、OpenCode 與 Cursor |
-
-<p align="center">
-  <a href="https://youtu.be/oaXxrTNvLaU">
-    <img src="https://img.youtube.com/vi/oaXxrTNvLaU/maxresdefault.jpg" alt="Agenvoy Web 儀表板示範" width="640">
-  </a>
-</p>
 
 ## 建議的模型設定
 

@@ -346,14 +346,8 @@ Agenvoy 내부의 주요 기능은 같은 제작자가 만든 MIT 라이선스 �
 | TUI | 슬래시 명령과 세션 전환을 지원하는 대화형 터미널 |
 | Web 대시보드 | 바이너리에 포함되어 `http://127.0.0.1:17989`에서 제공; 세션, 도구, 스케줄, 메모리를 관리하며, 인터페이스는 16개 언어를 지원하고 응답 언어를 따름 |
 | Telegram / Discord | 로컬 daemon이 bot token으로 바깥 방향 연결 — 인바운드 포트도, 리버스 프록시도 불필요. 새 메시지는 실행 중인 작업의 방향을 조정하고, `/new <message>`는 별도 작업을 시작 |
-| REST API | OpenAI 호환 chat completions 엔드포인트; `agen -p`로 셸에서 일회성 프롬프트 실행 |
+| REST API | `POST /v1/send`로 HTTP를 통해 에이전트를 실행하며 응답을 SSE로 스트리밍 가능; `agen -p`로 셸에서 일회성 프롬프트 실행 |
 | MCP server | Claude Code, Codex, OpenCode, Cursor에 도구를 노출 |
-
-<p align="center">
-  <a href="https://youtu.be/oaXxrTNvLaU">
-    <img src="https://img.youtube.com/vi/oaXxrTNvLaU/maxresdefault.jpg" alt="Agenvoy Web 대시보드 데모" width="640">
-  </a>
-</p>
 
 ## 권장 설정
 
