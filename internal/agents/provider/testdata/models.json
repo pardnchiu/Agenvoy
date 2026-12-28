@@ -1,0 +1,46 @@
+{
+  "object": "list",
+  "data": [
+    {
+      "id": "bigcode/starcoder2-15b",
+      "object": "model",
+      "created": 735790403,
+      "owned_by": "bigcode"
+    },
+    {
+      "id": "fastino/gliner2-pii",
+      "object": "model",
+      "created": 735790403,
+      "owned_by": "fastino"
+    },
+    {
+      "id": "google/gemma-3-12b-it",
+      "object": "model",
+      "created": 735790403,
+      "owned_by": "google"
+    },
+    {
+      "id": "google/gemma-3-4b-it",
+      "object": "model",
+      "created": 735790403,
+      "owned_by": "google"
+    },
+    {
+      "id": "minimaxai/minimax-m3.1-flash",
+      "object": "model",
+      "created": 735790403,
+      "owned_by": "minimaxai"
+    },
+    {
+      "id": "moonshotai/kimi-k3.1-pro",
+      "object": "model",
+      "created": 735790403,
+      "owned_by": "moonshotai",
+      "context_window": 1048576,
+      "model_type": "vlm",
+      "supports_structured_output": true,
+      "supports_thinking": true,
+      "supports_tools": true
+    }
+  ]
+}
