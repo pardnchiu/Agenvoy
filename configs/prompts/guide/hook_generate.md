@@ -62,9 +62,9 @@ console.log(JSON.stringify(result));
 
 The last stdout line must be `{"success": 1|0, "debug": "...", "error": "..."}` with all three fields:
 
-- Pass: `success: 1`; a non-empty `debug` is shown to the user as the hook's result.
-- Block: `success: 0` with the reason in `error`. `before_tool_call` skips that call and returns the tool name and reason to the agent as its result; `after_tool_call` keeps the result and sends the agent a steer message with the tool name and reason; in both the task carries on. `before_user_send`, `after_tool_error` and `after_ask_user` stop the task and show `Cancel: <State>: <error>`. `before_task_done` gives the agent the reason and lets it continue, then runs again on its next answer; after 3 retries in one task the task ends anyway and the reason is shown to the user. `after_task_done` / `after_task_cancel` run after the task has ended, so blocking there has no effect.
+- Pass: `success: 1`; a non-empty `debug` is shown to the user as the hook's result (`after_task_done`: written to the daemon log).
+- Block: `success: 0` with the reason in `error`. `before_tool_call` skips that call and returns the tool name and reason to the agent as its result; `after_tool_call` keeps the result and sends the agent a steer message with the tool name and reason; in both the task carries on. `before_user_send`, `after_tool_error` and `after_ask_user` stop the task and show `Cancel: <State>: <error>`. `before_task_done` gives the agent the reason and lets it continue, then runs again on its next answer; after 3 retries in one task the task ends anyway and the reason is shown to the user. `after_task_done` / `after_task_cancel` run after the task has ended, so blocking there has no effect. `after_task_done` runs in the background: the task does not wait for it, and its start, end and errors go to the daemon log only.
 - Earlier stdout lines and stderr go to the debug log only; use them for tracing.
-- A crash, a non-JSON last line, or running past 30 seconds skips the hook: the task goes on as if it passed and a `skipped` line is shown to the user.
+- A crash, a non-JSON last line, or running past the time limit (5 minutes for `before_task_done` and `after_task_done`, 30 seconds for every other state) skips the hook: the task goes on as if it passed and a `skipped` line is shown to the user (`after_task_done`: written to the daemon log).
 
 The script runs sandboxed in the task's work directory and may only write under the home directory; keep it to the standard library of Python or Node.js.

@@ -11,6 +11,7 @@ import (
 	"time"
 
 	agentsexechook "github.com/pardnchiu/agenvoy/internal/agents/exec/hook"
+	agenttypes "github.com/pardnchiu/agenvoy/internal/agents/types"
 	"github.com/pardnchiu/agenvoy/internal/filesystem"
 )
 
@@ -31,6 +32,8 @@ func setup(t *testing.T, name, script string) string {
 	if home, err = filepath.EvalSymlinks(home); err != nil {
 		t.Fatal(err)
 	}
+	agentsexechook.ResetBackground()
+	t.Cleanup(agentsexechook.ResetBackground)
 	oldHome, oldHooks := filesystem.HomeDir, filesystem.HooksDir
 	filesystem.HomeDir, filesystem.HooksDir = home, filepath.Join(home, "hooks")
 	t.Setenv("HOME", home)
@@ -91,5 +94,39 @@ func TestMisnamedHookIsNotLoaded(t *testing.T) {
 	setup(t, "before-task-done.py", "raise SystemExit(1)\n")
 	if hooks := agentsexechook.Load(""); len(hooks) != 0 {
 		t.Fatalf("hooks = %v", hooks)
+	}
+}
+
+func TestEveryHookReportsItsStartAndEnd(t *testing.T) {
+	for i, name := range agentsexechook.Names() {
+		for outcome, script := range map[string]string{
+			"pass":  "print('{\"success\": 1, \"debug\": \"\", \"error\": \"\"}')\n",
+			"block": "print('{\"success\": 0, \"debug\": \"\", \"error\": \"red\"}')\n",
+			"crash": "raise SystemExit(1)\n",
+		} {
+			t.Run(name+"/"+outcome, func(t *testing.T) {
+				home := setup(t, name+".py", script)
+				events := make(chan agenttypes.Event, 8)
+				state := agentsexechook.State(i)
+				agentsexechook.Run(context.Background(), agentsexechook.Load(home), state, agentsexechook.Meta{Events: events})
+				close(events)
+				var got []agenttypes.Event
+				for ev := range events {
+					got = append(got, ev)
+				}
+				if len(got) < 2 || got[0].Type != agenttypes.EventHookStart || got[1].Type != agenttypes.EventHookEnd || got[0].Text != state.String() || got[1].Text != state.String() || got[1].Duration <= 0 {
+					t.Fatalf("events = %+v", got)
+				}
+			})
+		}
+	}
+}
+
+func TestStateWithoutAHookReportsNothing(t *testing.T) {
+	home := setup(t, "before_task_done.py", "")
+	events := make(chan agenttypes.Event, 8)
+	agentsexechook.Run(context.Background(), agentsexechook.Load(home), agentsexechook.BeforeToolCall, agentsexechook.Meta{Events: events})
+	if len(events) != 0 {
+		t.Fatalf("events = %d", len(events))
 	}
 }

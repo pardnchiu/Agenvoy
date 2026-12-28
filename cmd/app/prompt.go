@@ -12,6 +12,7 @@ import (
 	"strings"
 	"syscall"
 
+	agentsexechook "github.com/pardnchiu/agenvoy/internal/agents/exec/hook"
 	agentstypes "github.com/pardnchiu/agenvoy/internal/agents/types"
 	"github.com/pardnchiu/agenvoy/internal/app"
 	"github.com/pardnchiu/agenvoy/internal/filesystem"
@@ -88,6 +89,11 @@ func runPrompt(args []string) int {
 		fmt.Fprintf(os.Stderr, "%v\n", err)
 		return 1
 	}
+	defer func() {
+		for range events {
+		}
+		agentsexechook.Wait(ctx)
+	}()
 
 	if !*stream {
 		var sb strings.Builder

@@ -59,7 +59,14 @@ func Run(ctx context.Context, scriptDic map[string]Script, state State, meta Met
 		return true, ""
 	}
 
+	if meta.Events != nil {
+		meta.Events <- agenttypes.Event{Type: agenttypes.EventHookStart, Text: state.String()}
+	}
+	start := time.Now()
 	isPass, debug, err := hookFnDic[state](ctx, script, meta)
+	if meta.Events != nil {
+		meta.Events <- agenttypes.Event{Type: agenttypes.EventHookEnd, Text: state.String(), Duration: time.Since(start)}
+	}
 	details := []any{
 		"session", meta.SessionID,
 		"task_hash", meta.TaskHash,

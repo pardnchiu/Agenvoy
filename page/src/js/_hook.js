@@ -22,6 +22,13 @@ function renderHookEvent(event, sessionId) {
   appendHook(target, text, sessionId);
 }
 
+function renderHookStatus(event, sessionId) {
+  const view = event.source ? null : streamOf(sessionId);
+  if (view && (!event.task_hash || view.task === event.task_hash)) {
+    renderReasoning(view, event.trace);
+  }
+}
+
 function appendHook(target, text, sessionId) {
   const body = target ? target.querySelector(":scope > section") : null;
   if (!body || !text) {

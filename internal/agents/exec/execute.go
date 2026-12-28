@@ -469,7 +469,7 @@ func Execute(ctx context.Context, data ExecuteMeta, session *agenttypes.Session,
 			cancelMeta.OutputTotals = usage.Output
 			agentsexechook.Run(execCtx, hooks, agentsexechook.AfterTaskCancel, cancelMeta)
 		case execErr == nil:
-			agentsexechook.Run(execCtx, hooks, agentsexechook.AfterTaskDone, doneMeta())
+			agentsexechook.RunBackground(execCtx, hooks, agentsexechook.AfterTaskDone, doneMeta())
 		}
 	}()
 
@@ -880,7 +880,9 @@ func Execute(ctx context.Context, data ExecuteMeta, session *agenttypes.Session,
 				continue
 			}
 
-			if pass, reason := agentsexechook.Run(execCtx, hooks, agentsexechook.BeforeTaskDone, doneMeta()); !pass {
+			if pass, reason := agentsexechook.Run(execCtx, hooks, agentsexechook.BeforeTaskDone, doneMeta()); execCtx.Err() != nil {
+				continue
+			} else if !pass {
 				if taskDoneBlocks < configs.MAX_RETRY_TIMES {
 					taskDoneBlocks++
 					session.ToolHistories = append(session.ToolHistories, go_llm_router.Message{Role: "user", Content: strings.ReplaceAll(strings.TrimSpace(configs.InjectTaskDoneBlocked), "{{.Reason}}", reason)})

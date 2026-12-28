@@ -13,6 +13,7 @@ type Script struct {
 	Path    string
 	WorkDir string
 	Runtime string
+	State   State
 }
 
 var (
@@ -60,6 +61,7 @@ func Load(workDir string) map[string]Script {
 			Path:    filepath.Join(filesystem.HooksDir, name),
 			WorkDir: workDir,
 			Runtime: runtime,
+			State:   State(slices.Index(hookStateKey[:], key)),
 		}
 	}
 	return dic

@@ -4,6 +4,7 @@ package exec
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -13,8 +14,10 @@ import (
 
 	go_llm_router "github.com/pardnchiu/go-llm-router/core"
 
+	agentsexechook "github.com/pardnchiu/agenvoy/internal/agents/exec/hook"
 	agenttypes "github.com/pardnchiu/agenvoy/internal/agents/types"
 	"github.com/pardnchiu/agenvoy/internal/filesystem"
+	"github.com/pardnchiu/agenvoy/internal/runtime"
 	sessionhistory "github.com/pardnchiu/agenvoy/internal/session/history"
 )
 
@@ -86,9 +89,17 @@ func hookCalls(t *testing.T) string {
 	return string(raw)
 }
 
-func runTask(t *testing.T, agent *scriptedAgent) (events []agenttypes.Event, sessionID string) {
+func newSessionID(t *testing.T) string {
 	t.Helper()
-	sessionID = "test-" + strings.ToLower(t.Name())
+	dir, err := os.MkdirTemp(filesystem.HomeDir, "session-")
+	if err != nil {
+		t.Fatal(err)
+	}
+	return "test-" + filepath.Base(dir)
+}
+
+func runTask(t *testing.T, agent *scriptedAgent, sessionID string) (events []agenttypes.Event) {
+	t.Helper()
 	ch := make(chan agenttypes.Event, 256)
 	done := make(chan struct{})
 	go func() {
@@ -108,7 +119,7 @@ func runTask(t *testing.T, agent *scriptedAgent) (events []agenttypes.Event, ses
 	if err != nil {
 		t.Fatal(err)
 	}
-	return events, sessionID
+	return events
 }
 
 func count(events []agenttypes.Event, eventType agenttypes.EventType, text string) int {
@@ -125,7 +136,8 @@ func TestBeforeTaskDoneSendsReasonBackUntilItPasses(t *testing.T) {
 	installHook(t, "before_task_done", `print(json.dumps({"success": 1, "debug": "verified", "error": ""} if count == 2 else {"success": 0, "debug": "", "error": "npm test failed"}))`)
 	installHook(t, "after_task_done", `print(json.dumps({"success": 1, "debug": "", "error": ""}))`)
 	agent := &scriptedAgent{}
-	events, _ := runTask(t, agent)
+	events := runTask(t, agent, newSessionID(t))
+	agentsexechook.Wait(context.Background())
 
 	if len(agent.seen) != 2 || !strings.Contains(agent.lastMessage(2), "npm test failed") {
 		t.Fatalf("model calls = %d, last = %q", len(agent.seen), agent.lastMessage(len(agent.seen)))
@@ -141,7 +153,7 @@ func TestBeforeTaskDoneSendsReasonBackUntilItPasses(t *testing.T) {
 func TestBeforeTaskDoneThatNeverPassesStopsAfterThreeRetries(t *testing.T) {
 	installHook(t, "before_task_done", `print(json.dumps({"success": 0, "debug": "", "error": "still red"}))`)
 	agent := &scriptedAgent{}
-	events, _ := runTask(t, agent)
+	events := runTask(t, agent, newSessionID(t))
 
 	if len(agent.seen) != 4 {
 		t.Fatalf("model calls = %d, want 1 answer and 3 retries", len(agent.seen))
@@ -159,7 +171,7 @@ func TestBeforeTaskDoneBrokenScriptDoesNotHoldTheTask(t *testing.T) {
 		t.Run(name, func(t *testing.T) {
 			installHook(t, "before_task_done", tc.body)
 			agent := &scriptedAgent{}
-			events, _ := runTask(t, agent)
+			events := runTask(t, agent, newSessionID(t))
 			if len(agent.seen) != 1 || count(events, agenttypes.EventHookLog, "BeforeTaskDone: skipped") != 1 || count(events, agenttypes.EventHookLog, tc.reason) != 1 {
 				t.Fatalf("model calls = %d, events = %+v", len(agent.seen), events)
 			}
@@ -169,21 +181,22 @@ func TestBeforeTaskDoneBrokenScriptDoesNotHoldTheTask(t *testing.T) {
 
 func TestNoHookFinishesAfterOneAnswer(t *testing.T) {
 	agent := &scriptedAgent{}
-	events, _ := runTask(t, agent)
+	events := runTask(t, agent, newSessionID(t))
 	if len(agent.seen) != 1 || count(events, agenttypes.EventDone, "") != 1 {
 		t.Fatalf("model calls = %d, events = %+v", len(agent.seen), events)
 	}
 }
 
 func TestBeforeTaskDoneWaitsForMessagesTheUserSentMeanwhile(t *testing.T) {
+	sessionID := newSessionID(t)
 	installHook(t, "before_task_done", `print(json.dumps({"success": 1, "debug": "", "error": ""}))`)
 	agent := &scriptedAgent{}
 	agent.send = func(call int) {
 		if call == 1 {
-			AppendSteer("test-"+strings.ToLower(t.Name()), "", "also update the docs")
+			AppendSteer(sessionID, "", "also update the docs")
 		}
 	}
-	runTask(t, agent)
+	runTask(t, agent, sessionID)
 	if len(agent.seen) != 2 || !strings.Contains(agent.lastMessage(2), "also update the docs") {
 		t.Fatalf("model calls = %d", len(agent.seen))
 	}
@@ -193,6 +206,7 @@ func TestBeforeTaskDoneWaitsForMessagesTheUserSentMeanwhile(t *testing.T) {
 }
 
 func TestMessageSentWhileBeforeTaskDoneRunsKeepsTheTaskGoing(t *testing.T) {
+	sessionID := newSessionID(t)
 	installHook(t, "before_task_done", `import time
 folder = os.path.dirname(log)
 if count == 1:
@@ -206,7 +220,7 @@ print(json.dumps({"success": 1, "debug": "", "error": ""}))`)
 	go func() {
 		for deadline := time.Now().Add(10 * time.Second); time.Now().Before(deadline); time.Sleep(5 * time.Millisecond) {
 			if _, err := os.Stat(started); err == nil {
-				AppendSteer("test-"+strings.ToLower(t.Name()), "", "also update the docs")
+				AppendSteer(sessionID, "", "also update the docs")
 				sender <- os.WriteFile(sent, nil, 0644)
 				return
 			}
@@ -214,7 +228,7 @@ print(json.dumps({"success": 1, "debug": "", "error": ""}))`)
 		sender <- fmt.Errorf("hook never started")
 	}()
 	agent := &scriptedAgent{}
-	events, _ := runTask(t, agent)
+	events := runTask(t, agent, sessionID)
 	if err := <-sender; err != nil {
 		t.Fatal(err)
 	}
@@ -229,9 +243,66 @@ print(json.dumps({"success": 1, "debug": "", "error": ""}))`)
 	}
 }
 
+func TestTaskEndsWithoutWaitingForAfterTaskDone(t *testing.T) {
+	installHook(t, "after_task_done", `import time
+while not os.path.exists(os.path.join(os.path.dirname(log), "release")):
+    time.sleep(0.01)
+open(os.path.join(os.path.dirname(log), "finished"), "w").close()
+print(json.dumps({"success": 1, "debug": "sent", "error": ""}))`)
+	finished := filepath.Join(filesystem.HooksDir, "finished")
+	events := runTask(t, &scriptedAgent{}, newSessionID(t))
+	if _, err := os.Stat(finished); err == nil {
+		t.Fatal("the task waited for the hook")
+	}
+	if err := os.WriteFile(filepath.Join(filesystem.HooksDir, "release"), nil, 0644); err != nil {
+		t.Fatal(err)
+	}
+	agentsexechook.Wait(context.Background())
+	if _, err := os.Stat(finished); err != nil {
+		t.Fatalf("the hook did not finish: %v", err)
+	}
+	for _, ev := range events {
+		if strings.HasPrefix(ev.Text, "AfterTaskDone") {
+			t.Fatalf("event = %+v", ev)
+		}
+	}
+}
+
+func TestCancelWhileBeforeTaskDoneRunsStopsTheHookAndTheTask(t *testing.T) {
+	installHook(t, "before_task_done", `import subprocess
+subprocess.run(["sleep", "20"])
+print(json.dumps({"success": 1, "debug": "", "error": ""}))`)
+	sessionID := newSessionID(t)
+	ctx, cancel := context.WithCancelCause(context.Background())
+	ch := make(chan agenttypes.Event, 256)
+	var events []agenttypes.Event
+	done := make(chan struct{})
+	go func() {
+		defer close(done)
+		for ev := range ch {
+			events = append(events, ev)
+			if ev.Type == agenttypes.EventHookStart && ev.Text == "BeforeTaskDone" {
+				time.AfterFunc(200*time.Millisecond, func() { cancel(runtime.ErrUserCanceled) })
+			}
+		}
+	}()
+	session := &agenttypes.Session{ID: sessionID, RawHistories: []go_llm_router.Message{{Role: "user", Content: "fix it"}}, UserMessage: go_llm_router.Message{Role: "user", Content: "fix it"}}
+	start := time.Now()
+	err := Execute(ctx, ExecuteMeta{Agent: &scriptedAgent{}, WorkDir: filesystem.HomeDir, SessionID: sessionID, Input: "fix it"}, session, ch, true)
+	close(ch)
+	<-done
+	if took := time.Since(start); !errors.Is(err, context.Canceled) || took > 10*time.Second {
+		t.Fatalf("err = %v after %s", err, took)
+	}
+	if count(events, agenttypes.EventCanceled, "") != 1 || count(events, agenttypes.EventDone, "") != 0 {
+		t.Fatalf("events = %+v", events)
+	}
+}
+
 func TestBlockedTaskSavesEachMessageOnce(t *testing.T) {
 	installHook(t, "before_task_done", `print(json.dumps({"success": int(count == 3), "debug": "", "error": "" if count == 3 else "red"}))`)
-	_, sessionID := runTask(t, &scriptedAgent{})
+	sessionID := newSessionID(t)
+	runTask(t, &scriptedAgent{}, sessionID)
 	var saved []string
 	for _, record := range readHistory(t, sessionID) {
 		saved = append(saved, fmt.Sprint(record.Content))
@@ -242,13 +313,14 @@ func TestBlockedTaskSavesEachMessageOnce(t *testing.T) {
 }
 
 func TestUserMessageDuringTaskSavesEachMessageOnce(t *testing.T) {
+	sessionID := newSessionID(t)
 	agent := &scriptedAgent{}
 	agent.send = func(call int) {
 		if call == 1 {
-			AppendSteer("test-"+strings.ToLower(t.Name()), "", "one more thing")
+			AppendSteer(sessionID, "", "one more thing")
 		}
 	}
-	_, sessionID := runTask(t, agent)
+	runTask(t, agent, sessionID)
 	if got := len(readHistory(t, sessionID)); got != 3 {
 		t.Fatalf("history records = %d, want 3", got)
 	}

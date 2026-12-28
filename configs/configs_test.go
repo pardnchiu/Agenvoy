@@ -4,6 +4,7 @@ package configs_test
 import (
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/pardnchiu/agenvoy/configs"
 )
@@ -16,5 +17,18 @@ func TestInjectedMessagesKeepTheirPlaceholder(t *testing.T) {
 		if strings.Count(tc.text, tc.placeholder) != 1 || strings.Count(tc.text, "{{") != 1 {
 			t.Errorf("%s.md must contain %s once and no other placeholder: %q", name, tc.placeholder, tc.text)
 		}
+	}
+}
+
+func TestHookTimeLimits(t *testing.T) {
+	if configs.HOOK_TIMEOUT != 30*time.Second || configs.HOOK_TASK_DONE_TIMEOUT != 5*time.Minute {
+		t.Errorf("limits = %s, %s", configs.HOOK_TIMEOUT, configs.HOOK_TASK_DONE_TIMEOUT)
+	}
+}
+
+func TestHookExamplesComeInBothLanguages(t *testing.T) {
+	entries, err := configs.HookDemoFS.ReadDir("hooks/demo")
+	if err != nil || len(entries) != 16 {
+		t.Fatalf("examples = %d, %v", len(entries), err)
 	}
 }

@@ -49,6 +49,8 @@ var eventTypeByName = map[string]EventType{
 	"EventFileChanged":     EventFileChanged,
 	"EventAskPrompt":       EventAskPrompt,
 	"EventHookLog":         EventHookLog,
+	"EventHookStart":       EventHookStart,
+	"EventHookEnd":         EventHookEnd,
 }
 
 func (e *EventType) UnmarshalJSON(data []byte) error {
@@ -97,6 +99,8 @@ const (
 	EventPendingEnd
 	EventAskPrompt
 	EventHookLog
+	EventHookStart
+	EventHookEnd
 )
 
 func (e EventType) String() string {
@@ -167,6 +171,10 @@ func (e EventType) String() string {
 		return "EventPendingEnd"
 	case EventHookLog:
 		return "EventHookLog"
+	case EventHookStart:
+		return "EventHookStart"
+	case EventHookEnd:
+		return "EventHookEnd"
 	default:
 		return "EventUnknown"
 	}

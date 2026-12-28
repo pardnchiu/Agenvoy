@@ -51,12 +51,12 @@ const (
 	RATE_LIMIT_COOLDOWN         = 30 * time.Minute
 
 	// * Tool
-	CONFIRM_TIMEOUT         = 5 * time.Minute
-	CONFIRM_EXPLAIN_TIMEOUT = 10 * time.Second
-	CONFIRM_EXPLAIN_RUNES   = 240
-	DEFAULT_TOOL_TIMEOUT    = 15 * time.Minute
-	// NOTE: not for heave task design, so use 30s for test
+	CONFIRM_TIMEOUT          = 5 * time.Minute
+	CONFIRM_EXPLAIN_TIMEOUT  = 10 * time.Second
+	CONFIRM_EXPLAIN_RUNES    = 240
+	DEFAULT_TOOL_TIMEOUT     = 15 * time.Minute
 	HOOK_TIMEOUT             = 30 * time.Second
+	HOOK_TASK_DONE_TIMEOUT   = 5 * time.Minute
 	HTTP_READ_HEADER_TIMEOUT = 10 * time.Second
 	RUN_COMMAND_TIMEOUT      = 30 * time.Minute
 	MAX_WATCH_SCRIPT_DEPTH   = 4
@@ -357,6 +357,9 @@ var ConfirmChatbotNotice []byte
 
 //go:embed jsons/locale/i18n/*.json
 var I18nFS embed.FS
+
+//go:embed hooks/demo/*
+var HookDemoFS embed.FS
 
 // * Official Guide
 
