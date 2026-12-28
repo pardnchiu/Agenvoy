@@ -48,6 +48,7 @@ func saveNewHistory(ctx context.Context, choice go_llm_router.OutputChoices, ses
 	if err := sessionhistory.Append(session.ID, delta); err != nil {
 		return msg.Trace("session/history: Append", "", err)
 	}
+	session.RawHistories = nil
 
 	writeSessionHistEntry(ctx, session.ID, choice.Message)
 	return nil

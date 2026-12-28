@@ -26,3 +26,4 @@ page/package-lock.json
 .gocache/
 .wrangler/
 .scan/
+doc/changelog/*.html

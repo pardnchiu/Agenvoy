@@ -6,6 +6,7 @@ The state name is also the file name; write_hook only accepts these names.
 
 - Block a phrase, cap a token budget → `before_user_send` / `before_tool_call`.
 - Log or alert on tool results, failures or answers → `after_tool_call` / `after_tool_error` / `after_ask_user`.
+- Check the finished work and send the agent back to fix it, such as "run the tests before you finish" → `before_task_done`.
 - Notify or record when a task ends → `after_task_done` / `after_task_cancel`.
 
 ### Fields on stdin
@@ -17,7 +18,7 @@ Every state receives `session`, `task_hash` and `time` (RFC 3339), plus the fiel
 - `after_tool_call` → `tool_name`, `tool_args`, `tool_result`, `input_tokens`, `output_tokens`, `hit`, `input_totals`, `output_totals`, `hit_totals`, `during_ms`
 - `after_tool_error` → `tool_name`, `tool_args`, `error`
 - `after_ask_user` → `answers`, a list of `{"question", "answer"}`
-- `after_task_done` → `input`, `result`, `input_totals`, `output_totals`, `hit_totals`, `during_ms`
+- `before_task_done` / `after_task_done` → `input`, `result`, `input_totals`, `output_totals`, `hit_totals`, `during_ms`
 - `after_task_cancel` → `input`, `error`, `input_totals`, `output_totals`, `hit_totals`
 
 ### Template
@@ -62,8 +63,8 @@ console.log(JSON.stringify(result));
 The last stdout line must be `{"success": 1|0, "debug": "...", "error": "..."}` with all three fields:
 
 - Pass: `success: 1`; a non-empty `debug` is shown to the user as the hook's result.
-- Block: `success: 0` with the reason in `error`. `before_tool_call` skips that call and returns the tool name and reason to the agent as its result; `after_tool_call` keeps the result and sends the agent a steer message with the tool name and reason; in both the task carries on. `before_user_send`, `after_tool_error` and `after_ask_user` stop the task and show `Cancel: <State>: <error>`. `after_task_done` / `after_task_cancel` run after the task has ended, so blocking there has no effect.
+- Block: `success: 0` with the reason in `error`. `before_tool_call` skips that call and returns the tool name and reason to the agent as its result; `after_tool_call` keeps the result and sends the agent a steer message with the tool name and reason; in both the task carries on. `before_user_send`, `after_tool_error` and `after_ask_user` stop the task and show `Cancel: <State>: <error>`. `before_task_done` gives the agent the reason and lets it continue, then runs again on its next answer; after 3 retries in one task the task ends anyway and the reason is shown to the user. `after_task_done` / `after_task_cancel` run after the task has ended, so blocking there has no effect.
 - Earlier stdout lines and stderr go to the debug log only; use them for tracing.
-- A crash, a non-JSON last line, or running past 30 seconds counts as a block.
+- A crash, a non-JSON last line, or running past 30 seconds skips the hook: the task goes on as if it passed and a `skipped` line is shown to the user.
 
 The script runs sandboxed in the task's work directory and may only write under the home directory; keep it to the standard library of Python or Node.js.

@@ -26,6 +26,7 @@ var (
 		AfterToolCall:   "after_tool_call",
 		AfterToolError:  "after_tool_error",
 		AfterAskUser:    "after_ask_user",
+		BeforeTaskDone:  "before_task_done",
 		AfterTaskDone:   "after_task_done",
 		AfterTaskCancel: "after_task_cancel",
 	}

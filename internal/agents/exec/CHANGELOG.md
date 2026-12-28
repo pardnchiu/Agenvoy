@@ -1,2 +1,3 @@
+- 任務中途插話（或其他讓任務在回覆後繼續的情況）時，`saveNewHistory` 每次都把先前的使用者訊息與回覆再寫一遍，歷史紀錄重複 → 寫入成功後清空 `RawHistories`｜`TestUserMessageDuringTaskSavesEachMessageOnce`、`TestBlockedTaskSavesEachMessageOnce`
 - 指令或 script tool 的輸出含 `[Unavailable] sandbox:` 時，`next:` 誤要求 agent 把輸出裡的指令當成設定指令交給使用者執行 → 只認開頭為 `go_pkg_sandbox: Wrap: [Unavailable] sandbox:` 的錯誤，不搜尋整段輸出｜`TestFailureNextIgnoresSandboxTextInOutput`、`TestFailureNextRecognisesEveryWrapLabel`
 - Ubuntu 24.04 的 AppArmor 擋下 `bwrap`（`bwrap: setting up uid map: Permission denied`），指令、script tool、hook 靜默在沒有沙箱的情況下執行，確認畫面仍寫「in sandbox」 → `go-pkg/sandbox` 改回 `[Unavailable] sandbox:` 並附上設定指令，不再直接執行；`next:` 要求 agent 把指令交給使用者，不改腳本也不改用 `sandbox: false`｜`TestFailureNextSandboxUnavailable`、`go-pkg/sandbox` 的 `TestWrapRefusesToRunUnsandboxed`

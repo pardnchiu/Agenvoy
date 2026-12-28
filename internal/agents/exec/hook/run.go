@@ -18,6 +18,7 @@ const (
 	AfterToolCall
 	AfterToolError
 	AfterAskUser
+	BeforeTaskDone
 	AfterTaskDone
 	AfterTaskCancel
 )
@@ -47,7 +48,8 @@ var hookFnDic = map[State]func(context.Context, Script, Meta) (bool, string, err
 	AfterToolCall:   afterToolCall,
 	AfterToolError:  afterToolError,
 	AfterAskUser:    afterAskUser,
-	AfterTaskDone:   afterTaskDone,
+	BeforeTaskDone:  taskDone,
+	AfterTaskDone:   taskDone,
 	AfterTaskCancel: afterTaskCancel,
 }
 
@@ -170,7 +172,7 @@ func afterAskUser(ctx context.Context, script Script, meta Meta) (bool, string, 
 	})
 }
 
-func afterTaskDone(ctx context.Context, script Script, meta Meta) (bool, string, error) {
+func taskDone(ctx context.Context, script Script, meta Meta) (bool, string, error) {
 	return call(ctx, script, map[string]any{
 		"session":       meta.SessionID,
 		"task_hash":     meta.TaskHash,

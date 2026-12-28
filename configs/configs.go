@@ -217,6 +217,9 @@ var DiscordSystemPrompt string
 //go:embed prompts/system_prompt/inject/steer.md
 var InjectSteer string
 
+//go:embed prompts/system_prompt/inject/task_done_blocked.md
+var InjectTaskDoneBlocked string
+
 //go:embed prompts/system_prompt/inject/tool_summary.md
 var InjectToolSummary string
 

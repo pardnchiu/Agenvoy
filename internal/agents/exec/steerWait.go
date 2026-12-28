@@ -94,6 +94,16 @@ func formatSteerInjection(pending []string) string {
 	return strings.ReplaceAll(strings.TrimSpace(configs.InjectSteer), "{{.Messages}}", strings.Join(pending, "\n"))
 }
 
+func injectSteer(session *agenttypes.Session, events chan<- agenttypes.Event) bool {
+	pending := getSteer(session.ID)
+	if len(pending) == 0 {
+		return false
+	}
+	session.ToolHistories = append(session.ToolHistories, go_llm_router.Message{Role: "user", Content: formatSteerInjection(pending)})
+	events <- agenttypes.Event{Type: agenttypes.EventUserInjected, Text: strings.Join(pending, "\n")}
+	return true
+}
+
 func injectBackgroundReport(session *agenttypes.Session, parentTask string, events chan<- agenttypes.Event) bool {
 	report, summary := interactive.TakeBackgroundReport(session.ID, parentTask)
 	if report == "" {

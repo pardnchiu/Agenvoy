@@ -446,6 +446,15 @@ func Execute(ctx context.Context, data ExecuteMeta, session *agenttypes.Session,
 		return nil
 	}
 
+	doneMeta := func() agentsexechook.Meta {
+		meta := hookMeta
+		meta.InputTotals, meta.HitTotals = agenttypes.InputTotals(&usage)
+		meta.OutputTotals = usage.Output
+		meta.Duration = time.Since(execStart)
+		return meta
+	}
+
+	taskDoneBlocks := 0
 	askInterrupted := false
 	hookStopped := false
 	defer func() {
@@ -460,11 +469,7 @@ func Execute(ctx context.Context, data ExecuteMeta, session *agenttypes.Session,
 			cancelMeta.OutputTotals = usage.Output
 			agentsexechook.Run(execCtx, hooks, agentsexechook.AfterTaskCancel, cancelMeta)
 		case execErr == nil:
-			doneMeta := hookMeta
-			doneMeta.InputTotals, doneMeta.HitTotals = agenttypes.InputTotals(&usage)
-			doneMeta.OutputTotals = usage.Output
-			doneMeta.Duration = time.Since(execStart)
-			agentsexechook.Run(execCtx, hooks, agentsexechook.AfterTaskDone, doneMeta)
+			agentsexechook.Run(execCtx, hooks, agentsexechook.AfterTaskDone, doneMeta())
 		}
 	}()
 
@@ -495,11 +500,7 @@ func Execute(ctx context.Context, data ExecuteMeta, session *agenttypes.Session,
 			}
 			return execCtx.Err()
 		}
-		if pending := getSteer(session.ID); len(pending) > 0 {
-			raw := strings.Join(pending, "\n")
-			session.ToolHistories = append(session.ToolHistories, go_llm_router.Message{Role: "user", Content: formatSteerInjection(pending)})
-			events <- agenttypes.Event{Type: agenttypes.EventUserInjected, Text: raw}
-		}
+		injectSteer(session, events)
 		injectBackgroundReport(session, exec.PendingTask, events)
 		if firstAttempt {
 			firstAttempt = false
@@ -875,12 +876,20 @@ func Execute(ctx context.Context, data ExecuteMeta, session *agenttypes.Session,
 			hookMeta.Result = responseText
 			interactive.FinalizePending(session.ID, exec.PendingTask, responseText)
 
-			if pending := getSteer(session.ID); len(pending) > 0 {
-				session.ToolHistories = append(session.ToolHistories, go_llm_router.Message{Role: "user", Content: formatSteerInjection(pending)})
-				events <- agenttypes.Event{Type: agenttypes.EventUserInjected, Text: strings.Join(pending, "\n")}
+			if injectSteer(session, events) || injectBackgroundReport(session, exec.PendingTask, events) {
 				continue
 			}
-			if injectBackgroundReport(session, exec.PendingTask, events) {
+
+			if pass, reason := agentsexechook.Run(execCtx, hooks, agentsexechook.BeforeTaskDone, doneMeta()); !pass {
+				if taskDoneBlocks < configs.MAX_RETRY_TIMES {
+					taskDoneBlocks++
+					session.ToolHistories = append(session.ToolHistories, go_llm_router.Message{Role: "user", Content: strings.ReplaceAll(strings.TrimSpace(configs.InjectTaskDoneBlocked), "{{.Reason}}", reason)})
+					events <- agenttypes.Event{Type: agenttypes.EventHookLog, Text: fmt.Sprintf("%s: retry %d/%d: %s", agentsexechook.BeforeTaskDone, taskDoneBlocks, configs.MAX_RETRY_TIMES, reason)}
+					continue
+				}
+				events <- agenttypes.Event{Type: agenttypes.EventHookLog, Text: fmt.Sprintf("%s: task ended without passing after %d retries: %s", agentsexechook.BeforeTaskDone, taskDoneBlocks, reason)}
+			}
+			if injectSteer(session, events) || injectBackgroundReport(session, exec.PendingTask, events) {
 				continue
 			}
 
