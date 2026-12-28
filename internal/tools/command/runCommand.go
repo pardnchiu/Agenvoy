@@ -1,6 +1,7 @@
 package command
 
 import (
+	"cmp"
 	"context"
 	"encoding/json"
 	"errors"
@@ -232,9 +233,7 @@ func lastLine(chunk string) string {
 	return strings.TrimSpace(go_pkg_utils.TruncateString(chunk, 200))
 }
 
-const sandboxWriteAdvice = `
-
-[agenvoy] the sandbox only allows writes under %s, which is why these read as unwritable: %s. They are writable outside the sandbox, so ownership is not the problem — do not run chown or chmod and do not ask the user to. Re-run this exact command with write_paths: [%s] and the user gets one prompt to approve those paths.`
+const sandboxWriteNext = "\n\nnext: the sandbox only allows writes under %s, so these were refused: %s; ownership is not the problem, so do not run chown or chmod and do not ask the user to → call run_command again now with this exact command and write_paths: [%s]. The call itself asks the user for approval, so do not answer or end the task before it returns"
 
 const networkRetryAdvice = `
 
@@ -248,9 +247,26 @@ const sandboxRetryAdvice = `
 
 [agenvoy] if the sandbox caused this, re-run this exact command with sandbox: false; that call asks the user for the system password. Do not answer or end the task before that retry.`
 
+const setuidNext = "\n\nnext: %s did not run, because it is a setuid program and the sandbox never runs those; its output is missing above → call run_command again now with sandbox: false for that program only. The call itself asks the user for approval, so do not answer, skip it or report it as unavailable before it returns"
+
+const permissionNext = "\n\nnext: a permission was refused. File without the execute bit, or a login rejected by a remote host → fix that. Anything else was refused by the sandbox → call run_command again now with sandbox: false for the refused part only; root-owned target → argv ['sudo', ...] instead. The call itself asks the user for approval, so do not answer, skip it or report it as unavailable before it returns"
+
+var blockedBinaryPattern = regexp.MustCompile(`(?m)(?:^|[\s'])(/[^\s':]+)(?:: |' failed: )Operation not permitted`)
+
+func blockedSetuid(output string) []string {
+	var list []string
+	for _, match := range blockedBinaryPattern.FindAllStringSubmatch(output, -1) {
+		info, err := os.Stat(match[1])
+		if err != nil || !info.Mode().IsRegular() || info.Mode()&os.ModeSetuid == 0 || slices.Contains(list, match[1]) {
+			continue
+		}
+		list = append(list, match[1])
+	}
+	return list
+}
+
 func outputHint(output string, bound []string, unsandboxed, network bool) string {
-	lower := strings.ToLower(output)
-	if !utils.IsNetworkError(output) && !slices.ContainsFunc(permissionMarkers, func(m string) bool { return strings.Contains(lower, m) }) {
+	if !utils.IsNetworkError(output) && !isPermissionError(output) {
 		return ""
 	}
 	return failureHint(output, bound, unsandboxed, network)
@@ -260,6 +276,12 @@ func failureHint(output string, bound []string, unsandboxed, network bool) strin
 	if unsandboxed {
 		return ""
 	}
+	if blocked := blockedSetuid(output); len(blocked) > 0 {
+		return fmt.Sprintf(setuidNext, strings.Join(blocked, ", "))
+	}
+	if isPermissionError(output) && (network || !utils.IsNetworkError(output)) {
+		return cmp.Or(sandboxWriteHint(output, bound), permissionNext)
+	}
 	hint := ""
 	if !network {
 		if cfg, err := config.Load(); err == nil && cfg.CommandNetOff {
@@ -268,7 +290,7 @@ func failureHint(output string, bound []string, unsandboxed, network bool) strin
 			hint = networkRetryAdvice
 		}
 	}
-	return hint + sandboxWriteHint(output, bound) + sandboxRetryAdvice
+	return hint + sandboxRetryAdvice
 }
 
 var permissionMarkers = []string{
@@ -278,12 +300,25 @@ var permissionMarkers = []string{
 
 var absPathPattern = regexp.MustCompile(`(^|[\s"'(])(/[A-Za-z0-9._@+\-/]{2,})`)
 
-func sandboxWriteHint(output string, bound []string) string {
+func isPermissionError(output string) bool {
 	lower := strings.ToLower(output)
-	if !slices.ContainsFunc(permissionMarkers, func(m string) bool { return strings.Contains(lower, m) }) {
-		return ""
-	}
+	return slices.ContainsFunc(permissionMarkers, func(m string) bool { return strings.Contains(lower, m) })
+}
 
+func refusedPaths(output string) [][]string {
+	var list [][]string
+	for line := range strings.SplitSeq(output, "\n") {
+		if isPermissionError(line) {
+			list = append(list, absPathPattern.FindAllStringSubmatch(line, -1)...)
+		}
+	}
+	if len(list) == 0 {
+		return absPathPattern.FindAllStringSubmatch(output, -1)
+	}
+	return list
+}
+
+func sandboxWriteHint(output string, bound []string) string {
 	home, err := os.UserHomeDir()
 	if err != nil {
 		return ""
@@ -291,7 +326,7 @@ func sandboxWriteHint(output string, bound []string) string {
 
 	seen := map[string]bool{}
 	var list []string
-	for _, match := range absPathPattern.FindAllStringSubmatch(output, -1) {
+	for _, match := range refusedPaths(output) {
 		one := strings.TrimRight(match[2], ".,:;)")
 		if one == "" || seen[one] || strings.HasPrefix(one, home) {
 			continue
@@ -315,7 +350,7 @@ func sandboxWriteHint(output string, bound []string) string {
 	for _, one := range list {
 		quoted = append(quoted, strconv.Quote(one))
 	}
-	return fmt.Sprintf(sandboxWriteAdvice, home, strings.Join(list, ", "), strings.Join(quoted, ", "))
+	return fmt.Sprintf(sandboxWriteNext, home, strings.Join(list, ", "), strings.Join(quoted, ", "))
 }
 
 var systemBinDirs = []string{"/usr/bin/", "/bin/", "/usr/sbin/", "/sbin/", "/usr/libexec/"}
