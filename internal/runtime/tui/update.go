@@ -388,8 +388,7 @@ func (t TUI) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 					t.running = false
 					return t, notice(msgWarn("empty command after !") + "\n")
 				}
-				go runShell(command, t.cwd, "")
-				return t, tea.Batch(tea.Println(messageBlock(raw, t.width)+"\n"), t.spinner.Tick)
+				return t.startShell(raw, command)
 			}
 
 			payload := &ipc.Payload{Input: raw, WorkDir: t.cwd, AllowAll: t.agentMode >= agentModeAuto, Trust: t.agentMode == agentModeTrust}
