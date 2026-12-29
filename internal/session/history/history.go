@@ -80,9 +80,10 @@ func Get(sessionID string) (old, max []Record) {
 
 func GetByPath(sessionID, path string) []Record {
 	history, _ := Get(sessionID)
+	hash := filesystem.PathHash(path)
 	list := make([]Record, 0, len(history))
 	for _, r := range history {
-		if r.Path == "" || r.Path == path {
+		if r.Path == "" || filesystem.PathHash(r.Path) == hash {
 			list = append(list, r)
 		}
 	}

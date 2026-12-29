@@ -92,9 +92,9 @@ func session(ctx context.Context, meta ExecuteMeta) (*agentstypes.Session, error
 
 func projectPath(meta ExecuteMeta) string {
 	if workDir := interactive.LoadPendingWorkDir(meta.SessionID, meta.PendingTask); workDir != "" {
-		return filesystem.PathHash(workDir)
+		return workDir
 	}
-	return filesystem.PathHash(meta.WorkDir)
+	return meta.WorkDir
 }
 
 func GetOldestMessageTime(histories []sessionhistory.Record) time.Time {

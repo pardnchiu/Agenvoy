@@ -3,11 +3,14 @@ package actionHistory
 
 import (
 	"maps"
+	"os"
 	"slices"
 	"strings"
 	"testing"
 
+	"github.com/pardnchiu/agenvoy/internal/filesystem"
 	sessionhistory "github.com/pardnchiu/agenvoy/internal/session/history"
+	tooltypes "github.com/pardnchiu/agenvoy/internal/tools/types"
 )
 
 func TestSearchSkipsOnlyWhatIsAlreadyInContext(t *testing.T) {
@@ -30,5 +33,21 @@ func TestSearchSkipsOnlyWhatIsAlreadyInContext(t *testing.T) {
 				t.Fatalf("excluded = %s, want %s", got, tt.want)
 			}
 		})
+	}
+}
+
+func TestSearchLooksUpTheProjectByWorkDir(t *testing.T) {
+	previous := filesystem.SessionsDir
+	filesystem.SessionsDir = t.TempDir()
+	t.Cleanup(func() { filesystem.SessionsDir = previous })
+	if err := os.MkdirAll(filesystem.SessionDir("s"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filesystem.HistoryPath("s"), []byte(`[{"content":"a","path":"/work/a"},{"content":"b","path":"/work/b"}]`), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	got := projectRecords(&tooltypes.Executor{SessionID: "s", WorkDir: "/work/a"})
+	if len(got) != 1 || got[0].Path != "/work/a" {
+		t.Fatalf("records = %v", got)
 	}
 }

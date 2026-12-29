@@ -13,7 +13,6 @@ import (
 	"github.com/pardnchiu/go-pkg/utils/msg"
 
 	"github.com/pardnchiu/agenvoy/configs"
-	"github.com/pardnchiu/agenvoy/internal/filesystem"
 	historystore "github.com/pardnchiu/agenvoy/internal/runtime/store"
 	"github.com/pardnchiu/agenvoy/internal/runtime/torii"
 	sessionhistory "github.com/pardnchiu/agenvoy/internal/session/history"
@@ -66,7 +65,7 @@ func searchMessages(ctx context.Context, e *tooltypes.Executor, keyword, match, 
 	if match == "keyword" {
 		return keywordHandler(ctx, e.SessionID, keyword, timeRange, limit)
 	}
-	return semanticHandler(ctx, e.SessionID, filesystem.PathHash(e.WorkDir), keyword, timeRange, limit)
+	return semanticHandler(ctx, e, keyword, timeRange, limit)
 }
 
 func keywordHandler(ctx context.Context, sessionID, keyword, timeRange string, limit int) (string, error) {
@@ -114,7 +113,12 @@ func keywordHandler(ctx context.Context, sessionID, keyword, timeRange string, l
 	return sb.String(), nil
 }
 
-func semanticHandler(ctx context.Context, sessionID, path, keyword, timeRange string, limit int) (string, error) {
+func projectRecords(e *tooltypes.Executor) []sessionhistory.Record {
+	return sessionhistory.GetByPath(e.SessionID, e.WorkDir)
+}
+
+func semanticHandler(ctx context.Context, e *tooltypes.Executor, keyword, timeRange string, limit int) (string, error) {
+	sessionID := e.SessionID
 	db := torii.DB(torii.DBSessionHist)
 	allKeys := db.Keys(ctx, sessionID+":*")
 	if len(allKeys) == 0 {
@@ -126,7 +130,7 @@ func semanticHandler(ctx context.Context, sessionID, path, keyword, timeRange st
 		keyIdx[one] = i
 	}
 
-	excludeKeys := contextKeys(allKeys, sessionhistory.GetByPath(sessionID, path))
+	excludeKeys := contextKeys(allKeys, projectRecords(e))
 
 	hits := semanticHits(ctx, db, sessionID, keyword, excludeKeys, limit)
 	if len(hits) == 0 {

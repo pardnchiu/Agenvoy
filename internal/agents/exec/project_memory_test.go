@@ -63,6 +63,9 @@ func TestProjectsShareTheSummaryButNotTheHistory(t *testing.T) {
 		t.Fatal("a resumed task must keep its original project")
 	}
 	records := readHistory(t, sessionID)
+	if first != filepath.Join(root, "a") {
+		t.Fatalf("path = %q, want the readable work dir", first)
+	}
 	for _, record := range records[len(records)-2:] {
 		if record.Path != first {
 			t.Fatalf("%s record path = %q", record.Role, record.Path)
