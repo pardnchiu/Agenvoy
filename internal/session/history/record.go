@@ -15,6 +15,7 @@ type Record struct {
 	Content any    `json:"content"`
 	SendAt  int64  `json:"sendAt,omitempty"`
 	Sender  string `json:"sender,omitempty"`
+	Path    string `json:"path,omitempty"`
 }
 
 func (r Record) Prefix() string {
@@ -101,6 +102,7 @@ func rows(list []Record) []historystore.Message {
 			Role:    r.Role,
 			Content: content,
 			Sender:  r.Sender,
+			Path:    r.Path,
 		})
 	}
 	return out

@@ -141,11 +141,12 @@ func preFilter(messages []sessionhistory.Record, exchanges []compactExchange) ma
 
 	for i, one := range slices.Backward(exchanges) {
 		content := strings.TrimSpace(messages[one.start].Text())
-		if content == "" || seen[content] {
+		key := messages[one.start].Path + "\n" + content
+		if content == "" || seen[key] {
 			removeSet[i] = true
 			continue
 		}
-		seen[content] = true
+		seen[key] = true
 	}
 
 	return removeSet

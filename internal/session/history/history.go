@@ -75,9 +75,25 @@ func Get(sessionID string) (old, max []Record) {
 	}
 	oldHistory = normalize(oldHistory)
 
-	maxHistory := oldHistory
-	if len(oldHistory) > configs.MAX_HISTORY_MESSAGES {
-		maxHistory = oldHistory[len(oldHistory)-configs.MAX_HISTORY_MESSAGES:]
+	return oldHistory, latest(oldHistory)
+}
+
+func GetByPath(sessionID, path string) []Record {
+	history, _ := Get(sessionID)
+	return FilterPath(history, path)
+}
+
+func FilterPath(history []Record, path string) []Record {
+	hash := filesystem.PathHash(path)
+	list := make([]Record, 0, len(history))
+	for _, r := range history {
+		if r.Path == "" || filesystem.PathHash(r.Path) == hash {
+			list = append(list, r)
+		}
 	}
-	return oldHistory, maxHistory
+	return latest(list)
+}
+
+func latest(list []Record) []Record {
+	return list[max(len(list)-configs.MAX_HISTORY_MESSAGES, 0):]
 }

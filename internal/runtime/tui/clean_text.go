@@ -57,6 +57,7 @@ func cleanEvent(ev agenttypes.Event) agenttypes.Event {
 	ev.ToolName = cleanText(ev.ToolName)
 	ev.ToolArgs = cleanArgs(ev.ToolArgs)
 	ev.Reasoning = cleanText(ev.Reasoning)
+	ev.WorkDir = oneLine(cleanText(ev.WorkDir))
 	if ev.Err != nil {
 		if text := cleanText(ev.Err.Error()); text != ev.Err.Error() {
 			ev.Err = errors.New(text)

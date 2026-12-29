@@ -23,6 +23,7 @@ type tailLine struct {
 	kind    string
 	body    string
 	line    string
+	action  parsedAction
 	foreign bool
 }
 
@@ -153,7 +154,7 @@ func drainNew(path string, lastSize int64, prevKind *string) int64 {
 		if !foreign && execActive() {
 			continue
 		}
-		line := renderActionLine(parsed, defaultWrapWidth)
+		line := renderActionLine(parsed, defaultWrapWidth, "")
 		if line != "" && foreign {
 			line = foreignWrap(line)
 		}
@@ -171,6 +172,7 @@ func drainNew(path string, lastSize int64, prevKind *string) int64 {
 			kind:    parsed.kind,
 			body:    strings.TrimSpace(parsed.body),
 			line:    line,
+			action:  parsed,
 			foreign: foreign,
 		})
 	}
@@ -194,14 +196,14 @@ type sessionTailLine struct {
 	line string
 }
 
-func readAllLines(path string, width int) []sessionTailLine {
+func readAllLines(path string, width int, cwd string) []sessionTailLine {
 	text, err := go_pkg_filesystem.ReadText(path)
 	if err != nil {
 		return nil
 	}
 	var out []sessionTailLine
 	for raw := range strings.SplitSeq(text, "\n") {
-		kind, line := formatLog(raw, width)
+		kind, line := formatLog(raw, width, cwd)
 		if line == "" {
 			continue
 		}

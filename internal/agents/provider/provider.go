@@ -1,8 +1,7 @@
-package probe
+package provider
 
 import (
 	"context"
-	"net/http"
 	"strings"
 	"time"
 
@@ -21,7 +20,6 @@ import (
 	"github.com/pardnchiu/go-llm-router/core/oauth/binary/claudecode"
 	"github.com/pardnchiu/go-llm-router/core/oauth/codex"
 	"github.com/pardnchiu/go-llm-router/core/oauth/copilot"
-	go_pkg_http "github.com/pardnchiu/go-pkg/http"
 	"github.com/pardnchiu/go-pkg/utils/msg"
 
 	"github.com/pardnchiu/agenvoy/configs"
@@ -100,7 +98,7 @@ func Supports(prov string) bool {
 }
 
 func Models(ctx context.Context, name string) ([]string, error) {
-	prov := Provider(name)
+	prov := Name(name)
 	fn := lookup(prov)
 	if fn == nil {
 		if _, ok := agentkeychain.CompatInstance(name); !ok {
@@ -119,42 +117,7 @@ func Models(ctx context.Context, name string) ([]string, error) {
 	})
 }
 
-func CompatModels(ctx context.Context, baseURL, apiKey string) ([]string, error) {
-	baseURL = strings.TrimRight(baseURL, "/")
-	if baseURL == "" {
-		return nil, msg.New(msg.Invalid, "compat base url", "not configured")
-	}
-
-	headers := map[string]string{"User-Agent": configs.APP_NAME}
-	if apiKey != "" {
-		headers["Authorization"] = "Bearer " + apiKey
-	}
-
-	client := &http.Client{Timeout: 10 * time.Second}
-	data, status, err := go_pkg_http.GET[compatModelList](ctx, client, baseURL+"/models", headers)
-	if err != nil {
-		return nil, msg.Wrap(msg.Upstream, "go_pkg_http: GET", baseURL+"/models", err)
-	}
-	if status != http.StatusOK {
-		return nil, msg.New(msg.Upstream, baseURL+"/models", "http %d", status)
-	}
-
-	ids := make([]string, 0, len(data.Data))
-	for _, one := range data.Data {
-		if id := strings.TrimSpace(one.ID); id != "" {
-			ids = append(ids, id)
-		}
-	}
-	return ids, nil
-}
-
-type compatModelList struct {
-	Data []struct {
-		ID string `json:"id"`
-	} `json:"data"`
-}
-
-func Provider(name string) string {
+func Name(name string) string {
 	providerFull, _, _ := strings.Cut(name, "@")
 	prov, _, _ := strings.Cut(providerFull, "[")
 	return prov

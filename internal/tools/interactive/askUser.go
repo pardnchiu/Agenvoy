@@ -83,6 +83,7 @@ type pendingMeta struct {
 	AllowAll     bool                  `json:"allow_all,omitempty"`
 	AllowTurn    bool                  `json:"allow_turn,omitempty"`
 	WindowHash   string                `json:"window_hash,omitempty"`
+	WorkDir      string                `json:"work_dir,omitempty"`
 }
 
 var pendingMu sync.Mutex
@@ -420,7 +421,7 @@ func CleanupPending(sessionID, taskHash string) {
 
 var pendingSkipTool = map[string]bool{"write_todo": true}
 
-func CreateExecPending(sessionID, taskHash, objective, messageID, model, reasoning string, allowAll bool) string {
+func CreateExecPending(sessionID, taskHash, objective, messageID, model, reasoning, workDir string, allowAll bool) string {
 	if taskHash == "" {
 		taskHash = go_pkg_utils.UUID()
 	}
@@ -434,7 +435,7 @@ func CreateExecPending(sessionID, taskHash, objective, messageID, model, reasoni
 	if strings.TrimSpace(reasoning) == "" {
 		reasoning = sessionReasoning
 	}
-	if err := writePending(sessionID, taskHash, &pendingMeta{Objective: objective, MessageID: messageID, Model: model, Reasoning: reasoning, AllowAll: allowAll}); err != nil {
+	if err := writePending(sessionID, taskHash, &pendingMeta{Objective: objective, MessageID: messageID, Model: model, Reasoning: reasoning, AllowAll: allowAll, WorkDir: workDir}); err != nil {
 		slog.Warn("CreateExecPending", slog.String("session", sessionID), slog.String("error", err.Error()))
 	}
 	return taskHash
@@ -449,6 +450,17 @@ func LoadPendingModel(sessionID, taskHash string) (model, reasoning string) {
 		return "", ""
 	}
 	return meta.Model, meta.Reasoning
+}
+
+func LoadPendingWorkDir(sessionID, taskHash string) string {
+	if taskHash == "" {
+		return ""
+	}
+	meta, err := readPending(filesystem.PendingMetaPath(sessionID, taskHash))
+	if err != nil {
+		return ""
+	}
+	return meta.WorkDir
 }
 
 func LoadPendingAllowAll(sessionID, taskHash string) bool {
@@ -845,13 +857,14 @@ func SaveAndEnqueueAskUser(sessionID, origin, deliverTo string, questions []runt
 	var allResults []ToolResult
 	var messageID, model, reasoning string
 	var allowAll, allowTurn bool
-	var windowHash string
+	var windowHash, workDir string
 	taskObjective := objective
 	allFiles := files
 	if existing, err := readPending(filesystem.PendingMetaPath(sessionID, taskHash)); err == nil {
 		allowAll = existing.AllowAll
 		allowTurn = existing.AllowTurn
 		windowHash = existing.WindowHash
+		workDir = existing.WorkDir
 		if strings.TrimSpace(existing.Objective) != "" {
 			taskObjective = existing.Objective
 		}
@@ -890,6 +903,7 @@ func SaveAndEnqueueAskUser(sessionID, origin, deliverTo string, questions []runt
 		AllowAll:     allowAll,
 		AllowTurn:    allowTurn,
 		WindowHash:   windowHash,
+		WorkDir:      workDir,
 	}); err != nil {
 		slog.Warn("SaveAndEnqueueAskUser: writePending", slog.String("error", err.Error()))
 	}

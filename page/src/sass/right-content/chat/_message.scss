@@ -148,6 +148,38 @@
         gap: 0.25rem;
         width: calc(100% - 2.5rem);
 
+        > button.message-dir {
+          display: flex;
+          align-items: center;
+          gap: 0.25rem;
+          max-width: 100%;
+          padding: 0.125rem 0.5rem;
+          font-size: 0.6875rem;
+          line-height: 1rem;
+          text-align: left;
+          overflow-wrap: anywhere;
+          color: var(--warn);
+          background-color: var(--warn-bg);
+          border-radius: 0.25rem;
+          transition: 0.15s var(--ease);
+
+          > span {
+            flex-shrink: 0;
+            font-size: 1rem;
+          }
+
+          @media (hover: hover) {
+            &:hover {
+              color: var(--on-black);
+              background-color: var(--warn);
+            }
+          }
+
+          &[hidden] {
+            display: none;
+          }
+        }
+
         details {
           max-width: 100%;
 

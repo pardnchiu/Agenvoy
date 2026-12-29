@@ -17,6 +17,7 @@ import (
 	"github.com/pardnchiu/agenvoy/configs"
 	"github.com/pardnchiu/agenvoy/internal/agents"
 	"github.com/pardnchiu/agenvoy/internal/agents/audio"
+	agentsexechook "github.com/pardnchiu/agenvoy/internal/agents/exec/hook"
 	agenttypes "github.com/pardnchiu/agenvoy/internal/agents/types"
 	"github.com/pardnchiu/agenvoy/internal/app"
 	"github.com/pardnchiu/agenvoy/internal/filesystem"
@@ -273,6 +274,7 @@ func Daemon() {
 		}
 	}
 	slog.Debug("daemon shutting down")
+	agentsexechook.StopBackground()
 
 	app.CloseDiscord()
 	app.CloseTelegram()

@@ -498,6 +498,20 @@ func (t TUI) handleAgentEvent(ev agenttypes.Event) (tea.Model, tea.Cmd) {
 		}
 		return t, cancelNotice(reasons...)
 
+	case agenttypes.EventHookStart:
+		if ev.Source != "" {
+			t.trackSubagent(ev.Source, "hook: "+ev.Text)
+			return t, nil
+		}
+		t.activity = "hook: " + ev.Text
+		return t, nil
+
+	case agenttypes.EventHookEnd:
+		if ev.Source == "" {
+			t.activity = ""
+		}
+		return t, nil
+
 	case agenttypes.EventHookLog:
 		if ev.Source == "" {
 			line, ok := renderAgentEvent(ev, t.runTarget, t.cwd, t.width, "")

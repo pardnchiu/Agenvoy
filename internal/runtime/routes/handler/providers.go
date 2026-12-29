@@ -21,7 +21,7 @@ import (
 	"github.com/pardnchiu/agenvoy/internal/agents/exec/compact"
 	agentimage "github.com/pardnchiu/agenvoy/internal/agents/image"
 	agentkeychain "github.com/pardnchiu/agenvoy/internal/agents/keychain"
-	"github.com/pardnchiu/agenvoy/internal/agents/probe"
+	agentsprovider "github.com/pardnchiu/agenvoy/internal/agents/provider"
 	agenttypes "github.com/pardnchiu/agenvoy/internal/agents/types"
 	"github.com/pardnchiu/agenvoy/internal/runtime/torii"
 	"github.com/pardnchiu/agenvoy/internal/session/config"
@@ -366,11 +366,11 @@ func modelWindows(c *gin.Context, prefix string, ids []string) map[string]gin.H 
 }
 
 func listModelsFor(c *gin.Context, credentialName string) {
-	if !probe.Supports(probe.Provider(credentialName)) {
+	if !agentsprovider.Supports(agentsprovider.Name(credentialName)) {
 		c.JSON(http.StatusBadRequest, gin.H{"error": "provider does not support model listing"})
 		return
 	}
-	ids, err := probe.Models(c.Request.Context(), credentialName)
+	ids, err := agentsprovider.Models(c.Request.Context(), credentialName)
 	if err != nil {
 		c.JSON(http.StatusBadGateway, gin.H{"error": err.Error()})
 		return
@@ -382,7 +382,7 @@ func ListProviderModels() gin.HandlerFunc {
 	return func(c *gin.Context) {
 		prov := c.Param("provider")
 		if _, ok := agentkeychain.CompatInstance(prov + "@"); ok {
-			ids, err := probe.Models(c.Request.Context(), prov+"@")
+			ids, err := agentsprovider.Models(c.Request.Context(), prov+"@")
 			if err != nil {
 				c.JSON(http.StatusBadGateway, gin.H{"error": err.Error()})
 				return

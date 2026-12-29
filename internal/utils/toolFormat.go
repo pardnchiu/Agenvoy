@@ -117,6 +117,9 @@ func FormatTraceLine(ev agenttypes.Event) string {
 	case agenttypes.EventToolSkipped:
 		return "⏵ skipped `" + ev.ToolName + "`"
 
+	case agenttypes.EventHookStart:
+		return "⏵ running hook `" + ev.Text + "`"
+
 	case agenttypes.EventCompact:
 		return "⏵ compacted history"
 

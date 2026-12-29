@@ -65,7 +65,7 @@ func searchMessages(ctx context.Context, e *tooltypes.Executor, keyword, match, 
 	if match == "keyword" {
 		return keywordHandler(ctx, e.SessionID, keyword, timeRange, limit)
 	}
-	return semanticHandler(ctx, e.SessionID, keyword, timeRange, limit)
+	return semanticHandler(ctx, e, keyword, timeRange, limit)
 }
 
 func keywordHandler(ctx context.Context, sessionID, keyword, timeRange string, limit int) (string, error) {
@@ -113,7 +113,12 @@ func keywordHandler(ctx context.Context, sessionID, keyword, timeRange string, l
 	return sb.String(), nil
 }
 
-func semanticHandler(ctx context.Context, sessionID, keyword, timeRange string, limit int) (string, error) {
+func projectRecords(e *tooltypes.Executor) []sessionhistory.Record {
+	return sessionhistory.GetByPath(e.SessionID, e.WorkDir)
+}
+
+func semanticHandler(ctx context.Context, e *tooltypes.Executor, keyword, timeRange string, limit int) (string, error) {
+	sessionID := e.SessionID
 	db := torii.DB(torii.DBSessionHist)
 	allKeys := db.Keys(ctx, sessionID+":*")
 	if len(allKeys) == 0 {
@@ -125,14 +130,7 @@ func semanticHandler(ctx context.Context, sessionID, keyword, timeRange string, 
 		keyIdx[one] = i
 	}
 
-	_, maxHistory := sessionhistory.Get(sessionID)
-	skip := min(len(maxHistory)+1, len(allKeys))
-	excludeKeys := make(map[string]struct{}, skip)
-	if skip > 0 {
-		for _, k := range allKeys[len(allKeys)-skip:] {
-			excludeKeys[k] = struct{}{}
-		}
-	}
+	excludeKeys := contextKeys(allKeys, projectRecords(e))
 
 	hits := semanticHits(ctx, db, sessionID, keyword, excludeKeys, limit)
 	if len(hits) == 0 {
@@ -145,6 +143,27 @@ func semanticHandler(ctx context.Context, sessionID, keyword, timeRange string, 
 	}
 
 	return formatSegments(ctx, db, allKeys, expanded), nil
+}
+
+func contextKeys(allKeys []string, records []sessionhistory.Record) map[string]struct{} {
+	keys := make(map[string]struct{}, len(records)+1)
+	if len(allKeys) == 0 {
+		return keys
+	}
+	keys[allKeys[len(allKeys)-1]] = struct{}{}
+	for _, r := range records {
+		if r.SendAt <= 0 {
+			continue
+		}
+		i := sort.Search(len(allKeys), func(i int) bool {
+			ts, _ := parseKeyTS(allKeys[i])
+			return ts >= r.SendAt
+		})
+		if i < len(allKeys) {
+			keys[allKeys[i]] = struct{}{}
+		}
+	}
+	return keys
 }
 
 func keywordHits(entries []torii.Entry, keyword string, afterNano int64, cap int) []historyHit {

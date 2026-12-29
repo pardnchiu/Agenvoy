@@ -13,12 +13,17 @@ import (
 	tooltypes "github.com/pardnchiu/agenvoy/internal/tools/types"
 )
 
-func writeSchedule(e *tooltypes.Executor, target, when, skill string) (string, error) {
+func writeSchedule(e *tooltypes.Executor, target, when, path, skill string) (string, error) {
 	if err := filesystem.CheckDirName("skill", skill); err != nil {
 		return "", err
 	}
 	if !go_pkg_filesystem_reader.Exists(filesystem.ScheduleSkillPath(skill)) {
 		return "", msg.New(msg.NotFound, "skill", "%q not found under %s. mode=write only binds a skill created by the cron_generate flow; call read_guides(topics=['cron_generate', 'skill_generate']) and follow it. Do not call mode=write with a hand-made name", skill, filesystem.ScheduleSkillPath(skill))
+	}
+
+	dir, err := newSchedulePath(e, path, skill)
+	if err != nil {
+		return "", err
 	}
 
 	switch target {
@@ -38,8 +43,8 @@ func writeSchedule(e *tooltypes.Executor, target, when, skill string) (string, e
 		if err := runtime.AppendTask(entry); err != nil {
 			return "", err
 		}
-		return fmt.Sprintf("task scheduled: %s fires at %s",
-			skill, at.Local().Format("2006-01-02 15:04:05")), nil
+		return bindPath(fmt.Sprintf("task scheduled: %s fires at %s",
+			skill, at.Local().Format("2006-01-02 15:04:05")), skill, dir)
 
 	case "cron":
 		expression := strings.TrimSpace(when)
@@ -54,7 +59,7 @@ func writeSchedule(e *tooltypes.Executor, target, when, skill string) (string, e
 		if err := runtime.AppendCron(entry); err != nil {
 			return "", err
 		}
-		return fmt.Sprintf("cron scheduled: %s for %s", expression, skill), nil
+		return bindPath(fmt.Sprintf("cron scheduled: %s for %s", expression, skill), skill, dir)
 	}
 	return "", msg.New(msg.Invalid, "target", "must be 'task' or 'cron' (got %q)", target)
 }

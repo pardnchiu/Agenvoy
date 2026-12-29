@@ -13,6 +13,7 @@ type Script struct {
 	Path    string
 	WorkDir string
 	Runtime string
+	State   State
 }
 
 var (
@@ -26,6 +27,7 @@ var (
 		AfterToolCall:   "after_tool_call",
 		AfterToolError:  "after_tool_error",
 		AfterAskUser:    "after_ask_user",
+		BeforeTaskDone:  "before_task_done",
 		AfterTaskDone:   "after_task_done",
 		AfterTaskCancel: "after_task_cancel",
 	}
@@ -59,6 +61,7 @@ func Load(workDir string) map[string]Script {
 			Path:    filepath.Join(filesystem.HooksDir, name),
 			WorkDir: workDir,
 			Runtime: runtime,
+			State:   State(slices.Index(hookStateKey[:], key)),
 		}
 	}
 	return dic

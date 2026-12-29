@@ -344,12 +344,13 @@ async function send(content, target) {
   const chat = readChatConfig(sessionId);
 
   const picked = primary ? skill : "";
+  const shown = picked ? `/${picked} ${content}` : content;
   if (primary) {
     clearSkill();
   }
 
   if (primary) {
-    HISTORY.push({ role: "user", content: content });
+    HISTORY.push({ role: "user", content: shown });
   }
 
   const dom = chatMessages(sessionId);
@@ -357,18 +358,18 @@ async function send(content, target) {
   const running = taskStream(sessionId, inputTasks.get(sessionId) || "");
   const waiting = waitingTasks.get(sessionId) || "";
   if (running && !running.paused) {
-    appendUserText(dom, content);
-  } else if (waiting && appendTaskSteer(dom, waiting, content, sessionId)) {
+    appendUserText(dom, shown);
+  } else if (waiting && appendTaskSteer(dom, waiting, shown, sessionId)) {
     const view = taskStream(sessionId, waiting);
     if (view) {
       setStream(sessionId, view);
     }
   } else {
-    dom.appendChild(newUserItem({ content: content, meta: { send_at: sendAt() } }));
+    dom.appendChild(newUserItem({ content: shown, meta: { send_at: sendAt() } }));
     setStream(sessionId, newStreamItem({}, sessionId));
   }
   taskAwait.add(sessionId);
-  pushEcho(sessionId, content);
+  pushEcho(sessionId, shown);
   scrollToBottom(true, sessionId);
 
   try {
@@ -572,7 +573,8 @@ function newStreamItem(init, sessionId) {
   const files = fileBox([]);
   const footer = _("footer");
   const todo = _("section.todo");
-  const body = _("section", [think, answer, source, files, footer, todo]);
+  const workDir = workDirTag("");
+  const body = _("section", [workDir, think, answer, source, files, footer, todo]);
   const dom = _("div.assistant", [_("img", "public/logo-min.svg"), body]);
   dom.dataset.streaming = "1";
   if (init.task) {
@@ -586,6 +588,7 @@ function newStreamItem(init, sessionId) {
     task: init.task || "",
     dom: dom,
     body: body,
+    workDir: workDir,
     model: init.model || "",
     shownModel: init.trace ? init.model || "" : "",
     think: think,

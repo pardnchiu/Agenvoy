@@ -18,6 +18,7 @@ const (
 	AfterToolCall
 	AfterToolError
 	AfterAskUser
+	BeforeTaskDone
 	AfterTaskDone
 	AfterTaskCancel
 )
@@ -47,7 +48,8 @@ var hookFnDic = map[State]func(context.Context, Script, Meta) (bool, string, err
 	AfterToolCall:   afterToolCall,
 	AfterToolError:  afterToolError,
 	AfterAskUser:    afterAskUser,
-	AfterTaskDone:   afterTaskDone,
+	BeforeTaskDone:  taskDone,
+	AfterTaskDone:   taskDone,
 	AfterTaskCancel: afterTaskCancel,
 }
 
@@ -57,7 +59,14 @@ func Run(ctx context.Context, scriptDic map[string]Script, state State, meta Met
 		return true, ""
 	}
 
+	if meta.Events != nil {
+		meta.Events <- agenttypes.Event{Type: agenttypes.EventHookStart, Text: state.String()}
+	}
+	start := time.Now()
 	isPass, debug, err := hookFnDic[state](ctx, script, meta)
+	if meta.Events != nil {
+		meta.Events <- agenttypes.Event{Type: agenttypes.EventHookEnd, Text: state.String(), Duration: time.Since(start)}
+	}
 	details := []any{
 		"session", meta.SessionID,
 		"task_hash", meta.TaskHash,
@@ -170,7 +179,7 @@ func afterAskUser(ctx context.Context, script Script, meta Meta) (bool, string, 
 	})
 }
 
-func afterTaskDone(ctx context.Context, script Script, meta Meta) (bool, string, error) {
+func taskDone(ctx context.Context, script Script, meta Meta) (bool, string, error) {
 	return call(ctx, script, map[string]any{
 		"session":       meta.SessionID,
 		"task_hash":     meta.TaskHash,

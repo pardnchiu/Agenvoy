@@ -16,6 +16,7 @@ import (
 
 const (
 	ActionNewlineMarker = "\x1F"
+	WORK_DIR_FIELD      = "dir="
 )
 
 var (

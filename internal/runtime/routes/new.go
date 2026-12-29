@@ -14,6 +14,7 @@ import (
 
 	"github.com/gin-gonic/gin"
 
+	"github.com/pardnchiu/agenvoy/internal/filesystem"
 	"github.com/pardnchiu/agenvoy/internal/locale"
 	"github.com/pardnchiu/agenvoy/internal/runtime/routes/handler"
 	runtimerouteshandlerhook "github.com/pardnchiu/agenvoy/internal/runtime/routes/handler/hook"
@@ -91,6 +92,7 @@ func New() *gin.Engine {
 	r.Use(lanAllowed())
 	r.Use(hostOnly())
 	r.Use(cors())
+	r.Use(sessionNames())
 
 	pageIndex := registPage(r)
 
@@ -144,6 +146,7 @@ func New() *gin.Engine {
 	r.GET("/v1/file/open", loopbackOnly(), sameOriginOnly(), handler.OpenFile())
 	r.GET("/v1/file/locate", localhostOnly(), handler.LocateFile())
 	r.GET("/v1/workdir", localhostOnly(), handler.CheckWorkDir())
+	r.GET("/v1/workdir/list", localhostOnly(), handler.ListWorkDir())
 
 	r.DELETE("/v1/key", localhostOnly(), handler.DeleteKey())
 	r.GET("/v1/keys", localhostOnly(), handler.ListKeys())
@@ -286,6 +289,22 @@ func cors() gin.HandlerFunc {
 		if c.Request.Method == http.MethodOptions {
 			c.AbortWithStatus(http.StatusNoContent)
 			return
+		}
+		c.Next()
+	}
+}
+
+func sessionNames() gin.HandlerFunc {
+	return func(c *gin.Context) {
+		for _, field := range []string{"session_id", "task_hash"} {
+			value, ok := c.Params.Get(field)
+			if !ok {
+				continue
+			}
+			if err := filesystem.CheckDirName(field, strings.TrimSpace(value)); err != nil {
+				c.AbortWithStatusJSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+				return
+			}
 		}
 		c.Next()
 	}

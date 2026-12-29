@@ -25,6 +25,9 @@ func New() error {
 	if err := addSessionRole(c); err != nil {
 		return err
 	}
+	if _, err := addColumn(c, "messages", "path"); err != nil {
+		return err
+	}
 	if _, err := c.Exec(migrateSQL); err != nil {
 		return msg.Wrap(msg.Internal, "sql: DB.Exec", "[migrate]", err)
 	}
@@ -34,9 +37,21 @@ func New() error {
 }
 
 func addSessionRole(c *go_sqlkit_core.Connector) error {
-	rows, err := c.Query(`PRAGMA table_info(session)`)
+	added, err := addColumn(c, "session", "role")
+	if err != nil || !added {
+		return err
+	}
+	if _, err := c.Exec(`UPDATE session SET role = rule WHERE role = '' AND rule <> ''`); err != nil {
+		return msg.Wrap(msg.Internal, "sql: DB.Exec", "[UPDATE session SET role]", err)
+	}
+	return nil
+}
+
+func addColumn(c *go_sqlkit_core.Connector, table, column string) (bool, error) {
+	pragma := "[PRAGMA table_info " + table + "]"
+	rows, err := c.Query(`PRAGMA table_info(` + table + `)`)
 	if err != nil {
-		return msg.Wrap(msg.Internal, "sql: DB.Query", "[PRAGMA table_info session]", err)
+		return false, msg.Wrap(msg.Internal, "sql: DB.Query", pragma, err)
 	}
 	defer rows.Close()
 
@@ -48,27 +63,24 @@ func addSessionRole(c *go_sqlkit_core.Connector) error {
 			defaultValue     any
 		)
 		if err := rows.Scan(&cid, &name, &dataType, &notNull, &defaultValue, &pk); err != nil {
-			return msg.Wrap(msg.Internal, "sql: Rows.Scan", "[PRAGMA table_info session]", err)
+			return false, msg.Wrap(msg.Internal, "sql: Rows.Scan", pragma, err)
 		}
 		columns++
-		if name == "role" {
+		if name == column {
 			found++
 		}
 	}
 	if err := rows.Err(); err != nil {
-		return msg.Wrap(msg.Internal, "sql: Rows.Err", "[PRAGMA table_info session]", err)
+		return false, msg.Wrap(msg.Internal, "sql: Rows.Err", pragma, err)
 	}
 	if columns == 0 || found > 0 {
-		return nil
+		return false, nil
 	}
 
-	if _, err := c.Exec(`ALTER TABLE session ADD COLUMN role TEXT NOT NULL DEFAULT ''`); err != nil {
-		return msg.Wrap(msg.Internal, "sql: DB.Exec", "[ALTER TABLE session ADD COLUMN role]", err)
+	if _, err := c.Exec(`ALTER TABLE ` + table + ` ADD COLUMN ` + column + ` TEXT NOT NULL DEFAULT ''`); err != nil {
+		return false, msg.Wrap(msg.Internal, "sql: DB.Exec", "[ALTER TABLE "+table+" ADD COLUMN "+column+"]", err)
 	}
-	if _, err := c.Exec(`UPDATE session SET role = rule WHERE role = '' AND rule <> ''`); err != nil {
-		return msg.Wrap(msg.Internal, "sql: DB.Exec", "[UPDATE session SET role]", err)
-	}
-	return nil
+	return true, nil
 }
 
 func Close() {
