@@ -17,6 +17,7 @@ import (
 	"github.com/charmbracelet/x/term"
 	"github.com/pardnchiu/go-pkg/utils/msg"
 
+	go_pkg_filesystem "github.com/pardnchiu/go-pkg/filesystem"
 	"github.com/pardnchiu/go-pkg/filesystem/keychain"
 	go_pkg_filesystem_reader "github.com/pardnchiu/go-pkg/filesystem/reader"
 
@@ -213,6 +214,8 @@ func newModel(ctx context.Context) TUI {
 	cwd, err := os.Getwd()
 	if err != nil {
 		cwd = "?"
+	} else if realPath, err := go_pkg_filesystem.RealPath(cwd); err == nil {
+		cwd = realPath
 	}
 
 	refreshBotNames()

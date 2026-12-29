@@ -3,11 +3,10 @@ package tui
 import (
 	"fmt"
 	"log/slog"
-	"path/filepath"
-	"strings"
 
 	tea "github.com/charmbracelet/bubbletea"
 
+	go_pkg_filesystem "github.com/pardnchiu/go-pkg/filesystem"
 	go_pkg_filesystem_reader "github.com/pardnchiu/go-pkg/filesystem/reader"
 	go_pkg_utils "github.com/pardnchiu/go-pkg/utils"
 )
@@ -27,28 +26,10 @@ func (t TUI) runWorkDirSubmit(value string) (TUI, tea.Cmd) {
 	if !go_pkg_filesystem_reader.IsDir(abs) {
 		return t, notice(msgError(fmt.Sprintf("[Not found] work directory: %s", abs)) + "\n")
 	}
-	abs = actualCase(abs)
+	if realPath, err := go_pkg_filesystem.RealPath(abs); err == nil {
+		abs = realPath
+	}
 	t.cwd = abs
 	slog.Debug("work directory updated", slog.String("dir", abs))
 	return t, nil
-}
-
-func actualCase(path string) string {
-	resolved := string(filepath.Separator)
-	for part := range strings.SplitSeq(strings.TrimPrefix(path, resolved), string(filepath.Separator)) {
-		name := part
-		if dirs, err := go_pkg_filesystem_reader.ListDirs(resolved); err == nil {
-			for _, d := range dirs {
-				if d.Name == part {
-					name = part
-					break
-				}
-				if strings.EqualFold(d.Name, part) {
-					name = d.Name
-				}
-			}
-		}
-		resolved = filepath.Join(resolved, name)
-	}
-	return resolved
 }
