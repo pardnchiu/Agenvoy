@@ -85,6 +85,18 @@ func runShell(command, workDir, password string) {
 	send(done)
 }
 
+func (t TUI) startShell(raw, command string) (tea.Model, tea.Cmd) {
+	t.activity = "shell"
+	workDir := t.cwd
+	return t, tea.Batch(
+		tea.Sequence(tea.Println(messageBlock(raw, t.width)+"\n"), func() tea.Msg {
+			go runShell(command, workDir, "")
+			return nil
+		}),
+		t.spinner.Tick,
+	)
+}
+
 func (t TUI) openShellPassword(msg shellPassword) (tea.Model, tea.Cmd) {
 	t.running = false
 	t.cancelExec = nil
@@ -98,6 +110,7 @@ func (t TUI) startShellSudo(command, workDir, password string) (tea.Model, tea.C
 		return t, notice(msgWarn("[Canceled] sudo: no password entered") + "\n")
 	}
 	t.running = true
+	t.activity = "shell"
 	t.runStartedAt = time.Now()
 	go runShell(command, workDir, password)
 	return t, t.spinner.Tick
@@ -121,19 +134,27 @@ func (t TUI) handleShellDone(msg shellDone) (tea.Model, tea.Cmd) {
 		"{{.Output}}", output,
 	).Replace(strings.TrimSpace(configs.InjectShellRun))
 
-	go runExec(ipc.Frame{Type: ipc.FrameRun, SessionID: t.currentSessionID, Rayload: &ipc.Payload{Input: input, WorkDir: msg.workDir, AllowAll: t.agentMode >= agentModeAuto, Trust: t.agentMode == agentModeTrust}})
+	t.activity = ""
+	t.runStartedAt = time.Now()
+	frame := ipc.Frame{Type: ipc.FrameRun, SessionID: t.currentSessionID, Rayload: &ipc.Payload{Input: input, WorkDir: msg.workDir, AllowAll: t.agentMode >= agentModeAuto, Trust: t.agentMode == agentModeTrust}}
 
-	exitStyle := okayStyle
-	if msg.exitCode != 0 {
-		exitStyle = errorStyle
+	return t, tea.Sequence(tea.Println(shellBlock(msg.exitCode, output, t.width)+"\n"), func() tea.Msg {
+		go runExec(frame)
+		return nil
+	})
+}
+
+func shellBlock(exitCode int, output string, width int) string {
+	lineStyle := lipgloss.NewStyle().Background(colShellBg).PaddingLeft(2).Width(max(width, 3))
+	var lines []string
+	if exitCode != 0 {
+		lines = append(lines, errorStyle.Background(colShellBg).Render(fmt.Sprintf("exit %d", exitCode)))
 	}
-	lineStyle := lipgloss.NewStyle().Background(colShellBg).PaddingLeft(2).Width(max(t.width, 3))
-	lines := append([]string{exitStyle.Background(colShellBg).Render(fmt.Sprintf("exit %d", msg.exitCode))}, strings.Split(cleanText(output), "\n")...)
-	for i, line := range lines[1:] {
-		lines[i+1] = whiteStyle.Background(colShellBg).Render(line)
+	for line := range strings.SplitSeq(cleanText(output), "\n") {
+		lines = append(lines, whiteStyle.Background(colShellBg).Render(line))
 	}
 	for i, line := range lines {
 		lines[i] = lineStyle.Render(line)
 	}
-	return t, tea.Println(strings.Join(lines, "\n") + "\n")
+	return strings.Join(lines, "\n")
 }

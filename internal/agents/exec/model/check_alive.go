@@ -11,7 +11,7 @@ import (
 
 	"github.com/pardnchiu/agenvoy/configs"
 	agentkeychain "github.com/pardnchiu/agenvoy/internal/agents/keychain"
-	"github.com/pardnchiu/agenvoy/internal/agents/probe"
+	agentsprovider "github.com/pardnchiu/agenvoy/internal/agents/provider"
 	agenttypes "github.com/pardnchiu/agenvoy/internal/agents/types"
 	"github.com/pardnchiu/agenvoy/internal/session/config"
 	"github.com/pardnchiu/agenvoy/internal/utils"
@@ -27,8 +27,8 @@ func CheckAlive(ctx context.Context, agent agenttypes.Agent, timeout time.Durati
 	if url == "" {
 		// * not compat provider
 		// * check if agent supports probe
-		if probe.Supports(probe.Provider(name)) {
-			return probe.Alive(ctx, name, timeout)
+		if agentsprovider.Supports(agentsprovider.Name(name)) {
+			return agentsprovider.Alive(ctx, name, timeout)
 		}
 		// * check if agent has a health endpoint
 		return utils.CheckAgentEndpointAlive(ctx, agent, timeout)

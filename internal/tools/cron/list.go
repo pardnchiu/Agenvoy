@@ -16,9 +16,17 @@ func listSchedule(e *tooltypes.Executor, target string) (string, error) {
 		sid = strings.TrimSpace(e.SessionID)
 	}
 
+	type taskItem struct {
+		runtime.TaskEntry
+		Path string `json:"path"`
+	}
+	type cronItem struct {
+		runtime.CronEntry
+		Path string `json:"path"`
+	}
 	type result struct {
-		Tasks []runtime.TaskEntry `json:"tasks,omitempty"`
-		Crons []runtime.CronEntry `json:"crons,omitempty"`
+		Tasks []taskItem `json:"tasks,omitempty"`
+		Crons []cronItem `json:"crons,omitempty"`
 	}
 	var r result
 
@@ -29,7 +37,7 @@ func listSchedule(e *tooltypes.Executor, target string) (string, error) {
 		}
 		for _, t := range tasks {
 			if strings.TrimSpace(t.SessionID) == sid {
-				r.Tasks = append(r.Tasks, t)
+				r.Tasks = append(r.Tasks, taskItem{t, shownPath(t.Skill)})
 			}
 		}
 	}
@@ -41,7 +49,7 @@ func listSchedule(e *tooltypes.Executor, target string) (string, error) {
 		}
 		for _, c := range crons {
 			if strings.TrimSpace(c.SessionID) == sid {
-				r.Crons = append(r.Crons, c)
+				r.Crons = append(r.Crons, cronItem{c, shownPath(c.Skill)})
 			}
 		}
 	}

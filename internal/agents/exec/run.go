@@ -35,12 +35,14 @@ func Prepare(data ExecuteMeta) ExecuteMeta {
 	if scanner != nil {
 		scanner.Scan()
 		if data.Skill == nil && data.SkillName == "" {
-			if matched, effective := runtime.MatchSkill(scanner, data.InputNoRecord, data.ExcludeSkills...); matched != nil {
+			if matched, _ := runtime.MatchSkill(scanner, data.InputNoRecord, data.ExcludeSkills...); matched != nil {
 				data.Skill = matched
-				data.InputNoRecord = strings.TrimSpace(effective)
-				data.Input = data.InputNoRecord
 			}
 		}
+	}
+	if data.SkillName != "" {
+		data.Input = "/" + data.SkillName + " " + strings.TrimSpace(data.Input)
+		data.InputNoRecord = data.Input
 	}
 	return data
 }
@@ -191,6 +193,7 @@ func Run(ctx context.Context, data ExecuteMeta, events chan<- agentstypes.Event,
 
 	data.Agent = agent
 	data.FallbackAgents = fallbacks
+	data.Path = projectPath(data)
 	session, err := session(ctx, data)
 	if err != nil {
 		return msg.Trace("GetSession", "", err)

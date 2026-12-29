@@ -10,6 +10,7 @@ import (
 
 	"github.com/charmbracelet/bubbles/spinner"
 	tea "github.com/charmbracelet/bubbletea"
+	go_pkg_filesystem_reader "github.com/pardnchiu/go-pkg/filesystem/reader"
 	"github.com/pardnchiu/go-pkg/utils/msg"
 
 	"github.com/pardnchiu/agenvoy/internal/agents"
@@ -21,6 +22,7 @@ import (
 	"github.com/pardnchiu/agenvoy/internal/session/config"
 	configbot "github.com/pardnchiu/agenvoy/internal/session/config/bot"
 	sessiontui "github.com/pardnchiu/agenvoy/internal/session/tui"
+	"github.com/pardnchiu/agenvoy/internal/tools/interactive"
 )
 
 type popupScreenReady struct{}
@@ -388,8 +390,7 @@ func (t TUI) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 					t.running = false
 					return t, notice(msgWarn("empty command after !") + "\n")
 				}
-				go runShell(command, t.cwd, "")
-				return t, tea.Batch(tea.Println(messageBlock(raw, t.width)+"\n"), t.spinner.Tick)
+				return t.startShell(raw, command)
 			}
 
 			payload := &ipc.Payload{Input: raw, WorkDir: t.cwd, AllowAll: t.agentMode >= agentModeAuto, Trust: t.agentMode == agentModeTrust}
@@ -1040,6 +1041,12 @@ func (t TUI) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		if msg.line == "" {
 			return t, nil
 		}
+		if msg.kind == "done" {
+			msg.line = renderActionLine(msg.action, defaultWrapWidth, t.cwd)
+			if msg.foreign {
+				msg.line = foreignWrap(msg.line)
+			}
+		}
 		return t, tea.Println(msg.line)
 
 	case Log:
@@ -1088,6 +1095,9 @@ func (t TUI) startPending(sessionID, taskHash string) (tea.Model, tea.Cmd) {
 	t.currentModel = ""
 	t.lastIn, t.lastOut, t.lastCacheRead, t.lastCacheCreate, t.lastContext = 0, 0, 0, 0, 0
 	t.runTarget = ""
+	if workDir := interactive.LoadPendingWorkDir(sessionID, taskHash); go_pkg_filesystem_reader.IsDir(workDir) {
+		t.cwd = workDir
+	}
 	go runExec(ipc.Frame{Type: ipc.FramePending, SessionID: sessionID, Rayload: &ipc.Payload{PendingTask: taskHash, WorkDir: t.cwd, AllowAll: t.agentMode >= agentModeAuto, Trust: t.agentMode == agentModeTrust}})
 	return t, t.spinner.Tick
 }

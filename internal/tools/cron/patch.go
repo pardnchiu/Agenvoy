@@ -7,10 +7,35 @@ import (
 
 	"github.com/pardnchiu/go-pkg/utils/msg"
 
+	"github.com/pardnchiu/agenvoy/internal/filesystem/skill"
 	"github.com/pardnchiu/agenvoy/internal/runtime"
 )
 
-func patchSchedule(target, when, skill string) (string, error) {
+func patchSchedule(target, when, path, name string) (string, error) {
+	if strings.TrimSpace(path) == "" {
+		return patchTime(target, when, name)
+	}
+	count, err := countEntries(target, name)
+	if err != nil {
+		return "", err
+	}
+	if count == 0 {
+		return fmt.Sprintf("no %s found for skill %q", target, name), nil
+	}
+	dir, err := skill.ResolveSchedulePath(path)
+	if err != nil {
+		return "", err
+	}
+	done := fmt.Sprintf("patched %s for skill %q", target, name)
+	if strings.TrimSpace(when) != "" {
+		if done, err = patchTime(target, when, name); err != nil {
+			return "", err
+		}
+	}
+	return bindPath(done, name, dir)
+}
+
+func patchTime(target, when, skill string) (string, error) {
 	switch target {
 	case "task":
 		at, err := ParseTime(when)

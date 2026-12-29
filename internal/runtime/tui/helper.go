@@ -19,6 +19,12 @@ func activityVerb(activity string) string {
 	case activity == "summarizing...":
 		return "Summarizing"
 
+	case activity == "shell":
+		return "Running"
+
+	case strings.HasPrefix(activity, "hook: "):
+		return "Running hook " + strings.TrimPrefix(activity, "hook: ")
+
 	case strings.HasPrefix(activity, "tool: "):
 		tool := strings.TrimPrefix(activity, "tool: ")
 		switch tool {

@@ -70,3 +70,13 @@ func TestFailureNextRecognisesEveryWrapLabel(t *testing.T) {
 		}
 	}
 }
+
+func TestFailureNextKeepsTheStepOfRunCommand(t *testing.T) {
+	const reason = "[Upstream] run_command: exit status 126: sh: /usr/bin/top: Operation not permitted\n\nnext: /usr/bin/top did not run"
+	if next := failureNext("run_command", reason); next != "" {
+		t.Errorf("a second next step is added: %q", next)
+	}
+	if next := failureNext("script_fetch_weather", reason); !strings.Contains(next, "write_tool") {
+		t.Errorf("script tool: next = %q", next)
+	}
+}

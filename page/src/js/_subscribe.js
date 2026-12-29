@@ -112,6 +112,10 @@ function parseEvent(event) {
     renderHookEvent(event, sessionId);
     return;
   }
+  if (event.type === "EventHookStart" || event.type === "EventHookEnd") {
+    renderHookStatus(event, sessionId);
+    return;
+  }
 
   if (event.task_hash) {
     setTask(sessionId, event.task_hash);

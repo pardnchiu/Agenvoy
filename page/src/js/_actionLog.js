@@ -210,6 +210,7 @@ function parseActionLog(content) {
         item.meta.input = meta.input;
         item.meta.output = meta.output;
         item.meta.tps = meta.tps;
+        item.meta.work_dir = meta.work_dir;
         item.meta.send_at = sendAt;
         item.Reasoning = dropModelLines(item.Reasoning);
         item.finished = true;
@@ -319,7 +320,8 @@ function formatTool(body) {
   return label ? `⏵ \`${label}\`` : "";
 }
 
-function formatDone(body) {
+function formatDone(line) {
+  const [body, ...dirs] = line.split(" dir=");
   const model = (body.split(/\s+/)[0] || "").includes("=") ? "" : body.split(/\s+/)[0] || "";
   const duration = /\bdur=(\S+)/.exec(body);
   const input = /\bin=(\d+)(?:\s*\((\d+)%\))?/.exec(body);
@@ -333,6 +335,7 @@ function formatDone(body) {
     input: input ? compactToken(input[1]) + (input[2] ? `(${input[2]}%)` : "") : "",
     output: output ? compactToken(output[1]) : "",
     tps: output && outputDuration ? formatTPS(output[1], outputDuration[1]) : "",
+    work_dir: dirs.join(" dir="),
   };
 }
 

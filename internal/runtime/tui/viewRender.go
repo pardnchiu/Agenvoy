@@ -724,7 +724,11 @@ func renderAgentEvent(ev agenttypes.Event, sessionLabel, cwd string, width int, 
 		if footer == "" {
 			return "", false
 		}
-		return hintStyle.Render("  ⎿ "+footer) + "\n", true
+		line := hintStyle.Render("  ⎿ "+footer) + "\n"
+		if ev.WorkDir != "" && cwd != "" && ev.WorkDir != cwd {
+			line += hintStyle.Render("  ⎿ "+ev.WorkDir) + "\n"
+		}
+		return line, true
 	}
 
 	return "", false

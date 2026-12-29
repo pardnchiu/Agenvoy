@@ -51,12 +51,12 @@ const (
 	RATE_LIMIT_COOLDOWN         = 30 * time.Minute
 
 	// * Tool
-	CONFIRM_TIMEOUT         = 5 * time.Minute
-	CONFIRM_EXPLAIN_TIMEOUT = 10 * time.Second
-	CONFIRM_EXPLAIN_RUNES   = 240
-	DEFAULT_TOOL_TIMEOUT    = 15 * time.Minute
-	// NOTE: not for heave task design, so use 30s for test
+	CONFIRM_TIMEOUT          = 5 * time.Minute
+	CONFIRM_EXPLAIN_TIMEOUT  = 10 * time.Second
+	CONFIRM_EXPLAIN_RUNES    = 240
+	DEFAULT_TOOL_TIMEOUT     = 15 * time.Minute
 	HOOK_TIMEOUT             = 30 * time.Second
+	HOOK_TASK_DONE_TIMEOUT   = 5 * time.Minute
 	HTTP_READ_HEADER_TIMEOUT = 10 * time.Second
 	RUN_COMMAND_TIMEOUT      = 30 * time.Minute
 	MAX_WATCH_SCRIPT_DEPTH   = 4
@@ -217,6 +217,9 @@ var DiscordSystemPrompt string
 //go:embed prompts/system_prompt/inject/steer.md
 var InjectSteer string
 
+//go:embed prompts/system_prompt/inject/task_done_blocked.md
+var InjectTaskDoneBlocked string
+
 //go:embed prompts/system_prompt/inject/tool_summary.md
 var InjectToolSummary string
 
@@ -308,6 +311,9 @@ var DeniedPath []byte
 //go:embed jsons/writable_path.json
 var WritablePath []byte
 
+//go:embed jsons/hidden_home_folder.json
+var HiddenHomeFolder []byte
+
 //go:embed jsons/tui_tools.json
 var TUITools []byte
 
@@ -354,6 +360,9 @@ var ConfirmChatbotNotice []byte
 
 //go:embed jsons/locale/i18n/*.json
 var I18nFS embed.FS
+
+//go:embed hooks/demo/*
+var HookDemoFS embed.FS
 
 // * Official Guide
 

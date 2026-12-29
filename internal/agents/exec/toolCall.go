@@ -1056,10 +1056,15 @@ func unwrapRunTool(exec *tooltypes.Executor, args string) (string, string, error
 		_ = json.Unmarshal([]byte(args), &fields)
 		delete(fields, "name")
 		delete(fields, "args")
+		if raw, ok := fields["parameters"]; ok && len(fields) == 1 && json.Unmarshal(raw, &params.Args) == nil && params.Args != nil {
+			delete(fields, "parameters")
+		}
 		if len(fields) > 0 {
 			return "", "", msg.New(msg.Invalid, "run_tool args", "missing; received keys %v instead. Put the tool's arguments inside the \"args\" object: run_tool(name=%q, args={...})", slices.Sorted(maps.Keys(fields)), name)
 		}
-		params.Args = map[string]any{}
+		if params.Args == nil {
+			params.Args = map[string]any{}
+		}
 	}
 	raw, err := json.Marshal(params.Args)
 	if err != nil {
@@ -1318,6 +1323,9 @@ func isCommandSeparator(r rune) bool {
 func failureNext(name, execErr string) string {
 	if sandboxUnavailable.MatchString(execErr) {
 		return "\nnext: the sandbox cannot start on this machine, so nothing ran → tell the user the cause and give the setup command from this error to run in a terminal, then call the same tool again once they confirm; do not edit the script or switch to sandbox: false"
+	}
+	if name == "run_command" && strings.Contains(execErr, "\n\nnext: ") {
+		return ""
 	}
 	if credentialFailure.MatchString(execErr) {
 		return "\nnext: credential missing or rejected → store_secret with the key name from this error, then call the failed tool again"

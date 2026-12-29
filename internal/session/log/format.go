@@ -107,6 +107,9 @@ func formatActionEvent(event agenttypes.Event) string {
 		if event.OutputElapsed > 0 {
 			parts = append(parts, fmt.Sprintf("outdur=%s", event.OutputElapsed.Round(time.Millisecond)))
 		}
+		if event.WorkDir != "" {
+			parts = append(parts, WORK_DIR_FIELD+flatten(event.WorkDir))
+		}
 		return withTimestamp(hash, "done", event.TaskHash, strings.Join(parts, " "))
 
 	case agenttypes.EventCanceled:

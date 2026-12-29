@@ -41,7 +41,7 @@ import (
 	"github.com/pardnchiu/agenvoy/internal/agents"
 	"github.com/pardnchiu/agenvoy/internal/agents/exec/compact"
 	agentkeychain "github.com/pardnchiu/agenvoy/internal/agents/keychain"
-	"github.com/pardnchiu/agenvoy/internal/agents/probe"
+	agentsprovider "github.com/pardnchiu/agenvoy/internal/agents/provider"
 	agenttypes "github.com/pardnchiu/agenvoy/internal/agents/types"
 	"github.com/pardnchiu/agenvoy/internal/runtime/daemon"
 	"github.com/pardnchiu/agenvoy/internal/runtime/torii"
@@ -963,7 +963,7 @@ func (t TUI) runRemoteModelsResult(msg RemoteModelsResult) (TUI, tea.Cmd) {
 }
 
 func fetchModelIDs(ctx context.Context, baseURL, provider string) []string {
-	ids, err := probe.CompatModels(ctx, baseURL, keychain.Get("COMPAT_"+strings.ToUpper(provider)+"_API_KEY"))
+	ids, err := agentsprovider.CompatModels(ctx, baseURL, keychain.Get("COMPAT_"+strings.ToUpper(provider)+"_API_KEY"))
 	if err != nil {
 		return nil
 	}

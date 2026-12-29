@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"log/slog"
 	"strings"
+	"time"
 
 	go_pkg_filesystem_reader "github.com/pardnchiu/go-pkg/filesystem/reader"
 	go_pkg_sandbox "github.com/pardnchiu/go-pkg/sandbox"
@@ -15,6 +16,20 @@ import (
 	"github.com/pardnchiu/agenvoy/internal/session/config"
 	"github.com/pardnchiu/agenvoy/internal/utils"
 )
+
+func timeoutOf(state State) time.Duration {
+	if state == BeforeTaskDone || state == AfterTaskDone {
+		return configs.HOOK_TASK_DONE_TIMEOUT
+	}
+	return configs.HOOK_TIMEOUT
+}
+
+func withLimit(ctx context.Context, state State) (context.Context, context.CancelFunc) {
+	if state != BeforeTaskDone && state != AfterTaskDone {
+		ctx = context.WithoutCancel(ctx)
+	}
+	return context.WithTimeout(ctx, timeoutOf(state))
+}
 
 func call(ctx context.Context, script Script, meta any) (bool, string, error) {
 	if !go_pkg_filesystem_reader.IsFile(script.Path) {
@@ -31,7 +46,7 @@ func call(ctx context.Context, script Script, meta any) (bool, string, error) {
 		stdin = raw
 	}
 
-	hookCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), configs.HOOK_TIMEOUT)
+	hookCtx, cancel := withLimit(ctx, script.State)
 	defer cancel()
 
 	var sandboxOpt *go_pkg_sandbox.Option
@@ -67,7 +82,10 @@ func call(ctx context.Context, script Script, meta any) (bool, string, error) {
 
 	if err := runErr; err != nil {
 		if hookCtx.Err() == context.DeadlineExceeded {
-			return false, "", msg.New(msg.Timeout, "hook "+script.Path, "exceeded %s", configs.HOOK_TIMEOUT)
+			return false, "", msg.New(msg.Timeout, "hook "+script.Path, "exceeded %s", timeoutOf(script.State))
+		}
+		if hookCtx.Err() != nil {
+			return false, "", msg.New(msg.Canceled, "hook "+script.Path, "task was canceled")
 		}
 
 		reason := strings.TrimSpace(stderr.String())

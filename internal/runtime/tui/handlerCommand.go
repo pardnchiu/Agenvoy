@@ -111,7 +111,7 @@ func (t TUI) commandHistory() (TUI, tea.Cmd, bool) {
 		tea.ClearScreen,
 		tea.Println(headerBlock(t.webuiStatus, t.discordStatus, t.telegramStatus, t.currentSessionID, t.width)),
 	}
-	tail := loadSessionTail(sid, t.width, true)
+	tail := loadSessionTail(sid, t.width, t.cwd, true)
 	if len(tail) == 0 {
 		slog.Debug("tui: no history yet", slog.String("session", sid))
 	}

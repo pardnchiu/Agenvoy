@@ -12,6 +12,7 @@ import (
 	go_pkg_filesystem "github.com/pardnchiu/go-pkg/filesystem"
 	go_pkg_filesystem_reader "github.com/pardnchiu/go-pkg/filesystem/reader"
 
+	"github.com/pardnchiu/agenvoy/configs"
 	agentsexechook "github.com/pardnchiu/agenvoy/internal/agents/exec/hook"
 	"github.com/pardnchiu/agenvoy/internal/filesystem"
 )
@@ -59,7 +60,11 @@ func files(name string, withContent bool) []file {
 			one.Primary = true
 		}
 		if withContent {
-			if text, err := go_pkg_filesystem.ReadText(path); one.Exists && err == nil {
+			if !one.Exists {
+				if demo, err := configs.HookDemoFS.ReadFile("hooks/demo/" + name + "." + ext); err == nil {
+					one.Content = string(demo)
+				}
+			} else if text, err := go_pkg_filesystem.ReadText(path); err == nil {
 				one.Content = text
 			}
 		}

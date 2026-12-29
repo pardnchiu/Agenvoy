@@ -17,7 +17,7 @@ import (
 	sessionhistory "github.com/pardnchiu/agenvoy/internal/session/history"
 )
 
-func saveNewHistory(ctx context.Context, choice go_llm_router.OutputChoices, session *agenttypes.Session) error {
+func saveNewHistory(ctx context.Context, choice go_llm_router.OutputChoices, session *agenttypes.Session, path string) error {
 	session.RawHistories = append(session.RawHistories, choice.Message)
 
 	now := time.Now().UnixNano()
@@ -32,7 +32,7 @@ func saveNewHistory(ctx context.Context, choice go_llm_router.OutputChoices, ses
 			continue
 		}
 
-		record := sessionhistory.Record{Role: message.Role, Content: message.Content, SendAt: now}
+		record := sessionhistory.Record{Role: message.Role, Content: message.Content, SendAt: now, Path: path}
 		if content, ok := message.Content.(string); ok {
 			record.Content = configs.MESSAGE_PREFIX_REGEX.ReplaceAllString(content, "")
 		}
@@ -48,6 +48,7 @@ func saveNewHistory(ctx context.Context, choice go_llm_router.OutputChoices, ses
 	if err := sessionhistory.Append(session.ID, delta); err != nil {
 		return msg.Trace("session/history: Append", "", err)
 	}
+	session.RawHistories = nil
 
 	writeSessionHistEntry(ctx, session.ID, choice.Message)
 	return nil
