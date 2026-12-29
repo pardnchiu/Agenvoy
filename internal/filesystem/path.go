@@ -183,6 +183,10 @@ func ScheduleSkillPath(name string) string {
 	return filepath.Join(ScheduleSkillDir(name), "SKILL.md")
 }
 
+func ScheduleWorkDirPath(name string) string {
+	return filepath.Join(ScheduleSkillDir(name), ".path")
+}
+
 func CopyToStoreTemp(src string) (string, error) {
 	dst, err := storeTempPath(src)
 	if err != nil {

@@ -3,7 +3,6 @@ package app
 import (
 	"context"
 	"log/slog"
-	"os"
 	"strings"
 
 	go_pkg_filesystem "github.com/pardnchiu/go-pkg/filesystem"
@@ -36,6 +35,14 @@ func RunSkill(ctx context.Context, sessionID, skillName string) error {
 	if err != nil {
 		return msg.Trace("filesystem/skill: GetSchedule", skillName, err)
 	}
+	path, err := skill.ReadSchedulePath(skillName)
+	if err != nil {
+		return err
+	}
+	workDir, err := skill.ResolveSchedulePath(path)
+	if err != nil {
+		return msg.Trace("filesystem/skill: ResolveSchedulePath", skillName, err)
+	}
 	sessionDir := filesystem.SessionDir(sessionID)
 	if err := go_pkg_filesystem.CheckDir(sessionDir, true); err != nil {
 		return err
@@ -44,13 +51,6 @@ func RunSkill(ctx context.Context, sessionID, skillName string) error {
 		slog.Debug("sessionBot Save",
 			slog.String("session", sessionID),
 			slog.String("error", err.Error()))
-	}
-
-	workDir, err := os.Getwd()
-	if err != nil {
-		if workDir, err = os.UserHomeDir(); err != nil {
-			return msg.New(msg.Internal, "work directory", "cwd and home are both unreadable")
-		}
 	}
 
 	execCtx := exec.WithSchedule(exec.WithBotPushPrefix(ctx, skillName))

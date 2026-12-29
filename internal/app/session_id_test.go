@@ -33,6 +33,12 @@ func TestSendRejectsSessionIDOutsideTheSessionsFolder(t *testing.T) {
 	if err := RunSkill(context.Background(), "..", "job"); err == nil || !strings.Contains(err.Error(), "[Invalid] session_id") {
 		t.Errorf("RunSkill(..) = %v", err)
 	}
+	if err := os.WriteFile(filesystem.ScheduleWorkDirPath("job"), []byte("~/agenvoy-missing-folder\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if err := RunSkill(context.Background(), "chat-a", "job"); err == nil || !strings.Contains(err.Error(), "[Not found] path") {
+		t.Errorf("RunSkill with a missing path = %v", err)
+	}
 	if _, err := os.Stat(filesystem.SessionsDir); !os.IsNotExist(err) {
 		t.Errorf("a rejected send created files: %v", err)
 	}
