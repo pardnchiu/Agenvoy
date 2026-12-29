@@ -8,7 +8,9 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 
+	"github.com/pardnchiu/agenvoy/configs"
 	agenttypes "github.com/pardnchiu/agenvoy/internal/agents/types"
 	"github.com/pardnchiu/agenvoy/internal/filesystem"
 	sessionhistory "github.com/pardnchiu/agenvoy/internal/session/history"
@@ -70,5 +72,35 @@ func TestProjectsShareTheSummaryButNotTheHistory(t *testing.T) {
 		if record.Path != first {
 			t.Fatalf("%s record path = %q", record.Role, record.Path)
 		}
+	}
+}
+
+func TestSummaryRangeFollowsTheWholeSessionNotOneProject(t *testing.T) {
+	sessionID := newSessionID(t)
+	if err := os.MkdirAll(filesystem.SessionDir(sessionID), 0755); err != nil {
+		t.Fatal(err)
+	}
+	day := func(n int) time.Time { return time.Date(2026, 1, n, 12, 0, 0, 0, time.Local) }
+	records := []sessionhistory.Record{{Role: "user", Content: "a-old", Path: "a", SendAt: day(1).UnixNano()}}
+	for range configs.MAX_HISTORY_MESSAGES {
+		records = append(records, sessionhistory.Record{Role: "user", Content: "b-new", Path: "b", SendAt: day(3).UnixNano()})
+	}
+	if err := sessionhistory.Append(sessionID, records); err != nil {
+		t.Fatal(err)
+	}
+	sessionsummary.Save(sessionID, map[string]any{"discussion_log": []any{
+		map[string]any{"topic": "before", "time": day(2).Format("2006-01-02 15:04")},
+		map[string]any{"topic": "after", "time": day(4).Format("2006-01-02 15:04")},
+	}})
+
+	one, err := session(context.Background(), ExecuteMeta{Agent: &scriptedAgent{}, WorkDir: t.TempDir(), SessionID: sessionID, Input: "x", Path: "a"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := fmt.Sprint(one.ContextHistories); !strings.Contains(got, "a-old") || strings.Contains(got, "b-new") {
+		t.Errorf("history = %s", got)
+	}
+	if got := fmt.Sprint(one.SummaryData); strings.Contains(got, "before") || !strings.Contains(got, "after") {
+		t.Errorf("summary = %s", got)
 	}
 }

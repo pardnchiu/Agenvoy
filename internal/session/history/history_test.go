@@ -47,6 +47,10 @@ func TestGetByPathKeepsUntaggedAndMatching(t *testing.T) {
 			t.Errorf("path %q = %s, want %s", path, got, want)
 		}
 	}
+	all, _ := Get(sessionID)
+	if got := texts(FilterPath(all, "b")); got != "old|b1" || texts(all) != "old|a1|b1|a2" {
+		t.Errorf("filtered = %s, source = %s", got, texts(all))
+	}
 	if got := len(GetByPath("missing", "a")); got != 0 {
 		t.Errorf("missing session returned %d records", got)
 	}
