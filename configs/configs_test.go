@@ -2,6 +2,8 @@
 package configs_test
 
 import (
+	"encoding/json"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -30,5 +32,20 @@ func TestHookExamplesComeInBothLanguages(t *testing.T) {
 	entries, err := configs.HookDemoFS.ReadDir("hooks/demo")
 	if err != nil || len(entries) != 16 {
 		t.Fatalf("examples = %d, %v", len(entries), err)
+	}
+}
+
+func TestHiddenHomeFoldersAreBareNames(t *testing.T) {
+	var list []string
+	if err := json.Unmarshal(configs.HiddenHomeFolder, &list); err != nil {
+		t.Fatal(err)
+	}
+	if !slices.Contains(list, "Applications") {
+		t.Errorf("list = %v, want Applications", list)
+	}
+	for _, name := range list {
+		if name == "" || strings.ContainsAny(name, "/~") {
+			t.Errorf("%q must be a folder name directly under $HOME", name)
+		}
 	}
 }

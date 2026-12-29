@@ -311,6 +311,9 @@ var DeniedPath []byte
 //go:embed jsons/writable_path.json
 var WritablePath []byte
 
+//go:embed jsons/hidden_home_folder.json
+var HiddenHomeFolder []byte
+
 //go:embed jsons/tui_tools.json
 var TUITools []byte
 

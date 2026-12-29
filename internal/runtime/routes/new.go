@@ -146,6 +146,7 @@ func New() *gin.Engine {
 	r.GET("/v1/file/open", loopbackOnly(), sameOriginOnly(), handler.OpenFile())
 	r.GET("/v1/file/locate", localhostOnly(), handler.LocateFile())
 	r.GET("/v1/workdir", localhostOnly(), handler.CheckWorkDir())
+	r.GET("/v1/workdir/list", localhostOnly(), handler.ListWorkDir())
 
 	r.DELETE("/v1/key", localhostOnly(), handler.DeleteKey())
 	r.GET("/v1/keys", localhostOnly(), handler.ListKeys())
