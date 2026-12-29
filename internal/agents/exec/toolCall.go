@@ -1056,10 +1056,15 @@ func unwrapRunTool(exec *tooltypes.Executor, args string) (string, string, error
 		_ = json.Unmarshal([]byte(args), &fields)
 		delete(fields, "name")
 		delete(fields, "args")
+		if raw, ok := fields["parameters"]; ok && len(fields) == 1 && json.Unmarshal(raw, &params.Args) == nil && params.Args != nil {
+			delete(fields, "parameters")
+		}
 		if len(fields) > 0 {
 			return "", "", msg.New(msg.Invalid, "run_tool args", "missing; received keys %v instead. Put the tool's arguments inside the \"args\" object: run_tool(name=%q, args={...})", slices.Sorted(maps.Keys(fields)), name)
 		}
-		params.Args = map[string]any{}
+		if params.Args == nil {
+			params.Args = map[string]any{}
+		}
 	}
 	raw, err := json.Marshal(params.Args)
 	if err != nil {

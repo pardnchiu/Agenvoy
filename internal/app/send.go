@@ -93,7 +93,7 @@ func Send(ctx context.Context, in SendInput) (string, <-chan agentstypes.Event, 
 	})
 
 	if isRunning {
-		exec.AppendSteer(sessionID, "", in.Content)
+		exec.AppendSteer(sessionID, "", data.Input)
 		return sessionID, nil, nil
 	}
 
