@@ -24,3 +24,16 @@ func TestHookEventsKeepTheirTypeOverJSON(t *testing.T) {
 		}
 	}
 }
+
+func TestWorkDirSurvivesJSONAndIsOmittedWhenEmpty(t *testing.T) {
+	for dir, want := range map[string]string{"": `{"type":"EventDone"}`, "/work/a": `{"type":"EventDone","work_dir":"/work/a"}`} {
+		raw, err := json.Marshal(agenttypes.Event{Type: agenttypes.EventDone, WorkDir: dir})
+		if err != nil || string(raw) != want {
+			t.Fatalf("marshal = %s, %v", raw, err)
+		}
+		var got agenttypes.Event
+		if err := json.Unmarshal(raw, &got); err != nil || got.WorkDir != dir {
+			t.Errorf("unmarshal = %q, %v", got.WorkDir, err)
+		}
+	}
+}

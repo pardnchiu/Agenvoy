@@ -61,7 +61,7 @@ func parseActionLine(raw string) (parsedAction, bool) {
 	}, true
 }
 
-func renderActionLine(p parsedAction, width int) string {
+func renderActionLine(p parsedAction, width int, cwd string) string {
 	body := p.body
 
 	switch p.kind {
@@ -104,7 +104,8 @@ func renderActionLine(p parsedAction, width int) string {
 		}, width)
 
 	case "done":
-		return renderEvent(formatDone(body), width, formatLogTimestamp(p.timestamp))
+		line, _ := renderAgentEvent(formatDone(body), "", cwd, width, formatLogTimestamp(p.timestamp))
+		return line
 
 	case "canceled":
 		return ""
@@ -140,20 +141,16 @@ func formatFinishedAt(t time.Time) string {
 	return t.Format("2006-01-02 15:04")
 }
 
-func formatLog(raw string, width int) (kind, line string) {
+func formatLog(raw string, width int, cwd string) (kind, line string) {
 	p, ok := parseActionLine(raw)
 	if !ok {
 		return "", ""
 	}
-	return p.kind, renderActionLine(p, width)
+	return p.kind, renderActionLine(p, width, cwd)
 }
 
-func renderEvent(ev agenttypes.Event, width int, finishedAt ...string) string {
-	ts := ""
-	if len(finishedAt) > 0 {
-		ts = finishedAt[0]
-	}
-	line, ok := renderAgentEvent(ev, "", "", width, ts)
+func renderEvent(ev agenttypes.Event, width int) string {
+	line, ok := renderAgentEvent(ev, "", "", width, "")
 	if !ok {
 		return ""
 	}
@@ -161,7 +158,8 @@ func renderEvent(ev agenttypes.Event, width int, finishedAt ...string) string {
 }
 
 func formatDone(body string) agenttypes.Event {
-	event := agenttypes.Event{Type: agenttypes.EventDone}
+	body, workDir, _ := strings.Cut(body, " "+sessionlog.WORK_DIR_FIELD)
+	event := agenttypes.Event{Type: agenttypes.EventDone, WorkDir: workDir}
 	fields := strings.Fields(body)
 	if len(fields) == 0 {
 		return event

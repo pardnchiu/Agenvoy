@@ -167,6 +167,7 @@ func Execute(ctx context.Context, data ExecuteMeta, session *agenttypes.Session,
 					if r := reasoningRef.Load(); r != nil {
 						ev.Reasoning = *r
 					}
+					ev.WorkDir = data.Path
 				}
 				if scheduleName != "" && ev.Source == "" && ev.Model != "" {
 					ev.Model = scheduleName

@@ -129,7 +129,7 @@ func TestRenderedEventsHaveNoControlCharacters(t *testing.T) {
 func TestStoredAndLoggedTextHasNoControlCharacters(t *testing.T) {
 	setLinksSupported(t, true)
 	for _, kind := range []string{"user", "assistant", "hook", "error"} {
-		_, line := formatLog("[2026-12-28 10:00:00.000][aaaaaaaa]["+kind+"] run "+attackText, 200)
+		_, line := formatLog("[2026-12-28 10:00:00.000][aaaaaaaa]["+kind+"] run "+attackText, 200, "")
 		checkClean(t, kind, line)
 	}
 	checkClean(t, "log", renderLogLine(Log{Msg: attackText, Time: time.Now()}))
@@ -175,7 +175,7 @@ func TestWrapTextIgnoresUnknownLinkSlot(t *testing.T) {
 func TestResumedReplyKeepsLineBreaks(t *testing.T) {
 	reply := "目前系統資源如下：\n\n| 資源 | 狀態 |\n|---|---|\n| CPU | 4 核心 |\n\n結尾 " + clipboardEscape
 	raw := "[2026-12-27 05:18:00.000][hash][assistant] " + strings.ReplaceAll(reply, "\n", sessionlog.ActionNewlineMarker)
-	_, got := formatLog(raw, 80)
+	_, got := formatLog(raw, 80, "")
 	want := renderEvent(agenttypes.Event{Type: agenttypes.EventText, Text: reply}, 80)
 	if got != want {
 		t.Errorf("resumed reply differs from the live one:\ngot  %q\nwant %q", got, want)
@@ -187,7 +187,7 @@ func TestResumedReplyKeepsLineBreaks(t *testing.T) {
 
 func TestResumedUserInputKeepsLineBreaks(t *testing.T) {
 	raw := "[2026-12-27 05:18:00.000][hash][user] " + strings.ReplaceAll("first\nsecond", "\n", sessionlog.ActionNewlineMarker)
-	if _, got := formatLog(raw, 80); got != messageBlock("first\nsecond", 80) {
+	if _, got := formatLog(raw, 80, ""); got != messageBlock("first\nsecond", 80) {
 		t.Errorf("line break is lost: %q", got)
 	}
 }

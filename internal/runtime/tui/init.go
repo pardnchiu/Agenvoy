@@ -323,11 +323,11 @@ func refreshBotName(sid string) {
 	}
 }
 
-func loadSessionTail(sid string, width int, all bool) []tea.Cmd {
+func loadSessionTail(sid string, width int, cwd string, all bool) []tea.Cmd {
 	if strings.TrimSpace(sid) == "" {
 		return nil
 	}
-	lines := readAllLines(filesystem.ActionLogPath(sid), width)
+	lines := readAllLines(filesystem.ActionLogPath(sid), width, cwd)
 	if len(lines) == 0 {
 		return nil
 	}

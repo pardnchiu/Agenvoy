@@ -118,7 +118,8 @@ func ParseLine(line string) (agenttypes.Event, bool) {
 }
 
 func parseDone(body string) agenttypes.Event {
-	event := agenttypes.Event{Type: agenttypes.EventDone}
+	body, workDir, _ := strings.Cut(body, " "+WORK_DIR_FIELD)
+	event := agenttypes.Event{Type: agenttypes.EventDone, WorkDir: workDir}
 	fields := strings.Fields(body)
 	if len(fields) == 0 {
 		return event

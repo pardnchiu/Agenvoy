@@ -1041,6 +1041,12 @@ func (t TUI) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		if msg.line == "" {
 			return t, nil
 		}
+		if msg.kind == "done" {
+			msg.line = renderActionLine(msg.action, defaultWrapWidth, t.cwd)
+			if msg.foreign {
+				msg.line = foreignWrap(msg.line)
+			}
+		}
 		return t, tea.Println(msg.line)
 
 	case Log:

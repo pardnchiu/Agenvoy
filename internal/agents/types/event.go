@@ -199,6 +199,7 @@ type Event struct {
 	ContextTokens  int                  `json:"context_tokens,omitempty"`
 	Duration       time.Duration        `json:"duration,omitempty"`
 	OutputElapsed  time.Duration        `json:"output_elapsed,omitempty"`
+	WorkDir        string               `json:"work_dir,omitempty"`
 	Todos          []TodoItem           `json:"todos,omitempty"`
 	Suggests       []string             `json:"suggests,omitempty"`
 	Files          []string             `json:"files,omitempty"`
