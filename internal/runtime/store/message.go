@@ -13,6 +13,7 @@ type Message struct {
 	Role    string
 	Content string
 	Sender  string
+	Path    string
 }
 
 func Write(sessionID string, list []Message) error {
@@ -27,8 +28,8 @@ func Write(sessionID string, list []Message) error {
 	defer tx.Rollback()
 
 	stmt, err := tx.Prepare(`
-	INSERT INTO messages (session_id, send_at, role, content, sender)
-	VALUES (?, ?, ?, ?, ?)`)
+	INSERT INTO messages (session_id, send_at, role, content, sender, path)
+	VALUES (?, ?, ?, ?, ?, ?)`)
 	if err != nil {
 		return msg.Wrap(msg.Internal, "sql: Tx.Prepare", "[INSERT messages]", err)
 	}
@@ -48,7 +49,7 @@ func Write(sessionID string, list []Message) error {
 			lastTS = ts
 		}
 
-		if _, err := stmt.Exec(sessionID, ts, row.Role, row.Content, row.Sender); err != nil {
+		if _, err := stmt.Exec(sessionID, ts, row.Role, row.Content, row.Sender, row.Path); err != nil {
 			return msg.Wrap(msg.Internal, "sql: Stmt.Exec", "", err)
 		}
 	}

@@ -48,6 +48,7 @@ type ExecuteMeta struct {
 	FallbackAgents    []agenttypes.Agent
 	Model             string
 	WorkDir           string
+	Path              string
 	Skill             *skill.Skill
 	SkillName         string
 	SkillScanner      *runtime.SkillScanner
@@ -275,7 +276,7 @@ func Execute(ctx context.Context, data ExecuteMeta, session *agenttypes.Session,
 					objective = s
 				}
 			}
-			exec.PendingTask = interactive.CreateExecPending(session.ID, data.TaskHash, objective, data.ReplyMessageID, data.Agent.Name(), data.Reasoning, allowAll)
+			exec.PendingTask = interactive.CreateExecPending(session.ID, data.TaskHash, objective, data.ReplyMessageID, data.Agent.Name(), data.Reasoning, data.WorkDir, allowAll)
 		}
 		defer func() {
 			if keepPending || data.KeepPending {
@@ -865,7 +866,7 @@ func Execute(ctx context.Context, data ExecuteMeta, session *agenttypes.Session,
 			)
 			session.ToolHistories = append(session.ToolHistories, choice.Message)
 
-			if err := saveNewHistory(execCtx, choice, session); err != nil {
+			if err := saveNewHistory(execCtx, choice, session, data.Path); err != nil {
 				slog.Warn("writeHistory",
 					slog.String("session", session.ID),
 					slog.String("error", err.Error()))

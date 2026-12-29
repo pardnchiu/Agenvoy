@@ -191,6 +191,7 @@ func Run(ctx context.Context, data ExecuteMeta, events chan<- agentstypes.Event,
 
 	data.Agent = agent
 	data.FallbackAgents = fallbacks
+	data.Path = projectPath(data)
 	session, err := session(ctx, data)
 	if err != nil {
 		return msg.Trace("GetSession", "", err)

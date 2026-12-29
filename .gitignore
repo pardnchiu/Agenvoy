@@ -27,3 +27,4 @@ page/package-lock.json
 .wrangler/
 .scan/
 doc/changelog/*.html
+doc/changelog/*.md

@@ -26,6 +26,7 @@ import (
 	"github.com/pardnchiu/agenvoy/internal/filesystem"
 	sessionhistory "github.com/pardnchiu/agenvoy/internal/session/history"
 	sessionsummary "github.com/pardnchiu/agenvoy/internal/session/summary"
+	"github.com/pardnchiu/agenvoy/internal/tools/interactive"
 )
 
 func session(ctx context.Context, meta ExecuteMeta) (*agentstypes.Session, error) {
@@ -40,17 +41,18 @@ func session(ctx context.Context, meta ExecuteMeta) (*agentstypes.Session, error
 		return nil, msg.New(msg.NotFound, "session", "%q", sessionID)
 	}
 
-	var maxHistory []sessionhistory.Record
+	var pathHistory []sessionhistory.Record
 	if !meta.IgnoreHistory {
-		_, maxHistory = sessionhistory.Get(sessionID)
+		pathHistory = sessionhistory.GetByPath(sessionID, meta.Path)
 	}
 	session := agentstypes.Session{
 		SystemPrompts:    BuildSystemPrompts(meta.WorkDir, meta.ExtraSystemPrompt, sessionID, meta.Agent.Name()),
 		ToolResults:      []go_llm_router.Message{},
-		ContextHistories: sessionhistory.Messages(maxHistory),
+		ContextHistories: sessionhistory.Messages(pathHistory),
 		ToolHistories:    []go_llm_router.Message{},
 	}
 	if !meta.IgnoreHistory {
+		_, maxHistory := sessionhistory.Get(sessionID)
 		session.SummaryData = sessionsummary.Load(sessionID, GetOldestMessageTime(maxHistory))
 	}
 
@@ -86,6 +88,13 @@ func session(ctx context.Context, meta ExecuteMeta) (*agentstypes.Session, error
 
 	session.ID = sessionID
 	return &session, nil
+}
+
+func projectPath(meta ExecuteMeta) string {
+	if workDir := interactive.LoadPendingWorkDir(meta.SessionID, meta.PendingTask); workDir != "" {
+		return filesystem.PathHash(workDir)
+	}
+	return filesystem.PathHash(meta.WorkDir)
 }
 
 func GetOldestMessageTime(histories []sessionhistory.Record) time.Time {
