@@ -100,6 +100,8 @@ function renderEvent(view, event) {
     );
     view.footer.replaceWith(footer);
     view.footer = footer;
+    setWorkDirTag(view.workDir, event.work_dir);
+    markMessageDirs(view.session);
     return;
   }
 

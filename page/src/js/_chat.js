@@ -114,6 +114,7 @@ async function renderChat(sessionId) {
   }
   dom.appendChild(frame);
   scrollToBottom(true, sessionId);
+  markMessageDirs(sessionId);
 }
 
 function assistantFooter(meta, sessionId, task) {
@@ -205,7 +206,7 @@ function pendingMarkdownSection(markdown) {
 }
 
 function newAssisatantItem(item, sessionId) {
-  const body = [];
+  const body = [workDirTag(item.meta.work_dir)];
 
   if (item.Reasoning) {
     body.push(

@@ -545,6 +545,10 @@ div.popup {
           }
         }
 
+        &.home {
+          margin-right: auto;
+        }
+
         &.remove {
           color: var(--error);
 

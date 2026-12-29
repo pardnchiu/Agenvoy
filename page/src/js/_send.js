@@ -572,7 +572,8 @@ function newStreamItem(init, sessionId) {
   const files = fileBox([]);
   const footer = _("footer");
   const todo = _("section.todo");
-  const body = _("section", [think, answer, source, files, footer, todo]);
+  const workDir = workDirTag("");
+  const body = _("section", [workDir, think, answer, source, files, footer, todo]);
   const dom = _("div.assistant", [_("img", "public/logo-min.svg"), body]);
   dom.dataset.streaming = "1";
   if (init.task) {
@@ -586,6 +587,7 @@ function newStreamItem(init, sessionId) {
     task: init.task || "",
     dom: dom,
     body: body,
+    workDir: workDir,
     model: init.model || "",
     shownModel: init.trace ? init.model || "" : "",
     think: think,

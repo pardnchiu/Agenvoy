@@ -289,6 +289,7 @@
   "text_files": "files",
   "text_headers": "headers",
   "text_history": "history",
+  "text_home": "HOME",
   "text_hook": "hook",
   "text_hooks": "hooks",
   "text_image": "image",

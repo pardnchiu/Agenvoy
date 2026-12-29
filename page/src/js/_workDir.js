@@ -9,13 +9,17 @@ async function openWorkDirPrompt() {
   if (path === "") {
     writeChatConfig(currentSessionId, { work_dir: "" });
     markWorkDir("");
+    markMessageDirs(currentSessionId);
     return;
   }
   if (!path.startsWith("/") && !path.startsWith("~/")) {
     alert(i18n("error_absolute_only"));
     return;
   }
+  await switchWorkDir(currentSessionId, path);
+}
 
+async function switchWorkDir(sessionId, path) {
   let error = "";
   try {
     const response = await fetch(`${API}/v1/workdir?path=${encodeURIComponent(path)}`);
@@ -30,8 +34,57 @@ async function openWorkDirPrompt() {
     return;
   }
 
-  writeChatConfig(currentSessionId, { work_dir: path });
-  markWorkDir(path);
+  writeChatConfig(sessionId, { work_dir: path });
+  renderWorkDirMark();
+  markMessageDirs(sessionId);
+}
+
+const resolvedDirs = new Map();
+
+async function resolveWorkDir(path) {
+  if (resolvedDirs.has(path)) {
+    return resolvedDirs.get(path);
+  }
+  try {
+    const response = await fetch(`${API}/v1/workdir?path=${encodeURIComponent(path)}`);
+    if (!response.ok) {
+      return path;
+    }
+    const resolved = (await response.json()).path || path;
+    resolvedDirs.set(path, resolved);
+    return resolved;
+  } catch (err) {
+    console.error("resolveWorkDir", err);
+    return path;
+  }
+}
+
+function workDirTag(path) {
+  const dom = _("button.message-dir", { type: "button" }, [_("span.material-symbols-outlined", "folder"), _("p")]);
+  dom.hidden = true;
+  dom.addEventListener("click", () => switchWorkDir(panelSession(dom) || currentSessionId, dom.dataset.path));
+  setWorkDirTag(dom, path);
+  return dom;
+}
+
+function setWorkDirTag(dom, path) {
+  dom.dataset.path = path || "";
+  dom.querySelector("p").textContent = path || "";
+}
+
+async function markMessageDirs(sessionId) {
+  const current = await resolveWorkDir(readChatConfig(sessionId).work_dir);
+  const dom = chatMessages(sessionId);
+  if (!dom) {
+    return;
+  }
+  const stick = atBottom(sessionId);
+  for (const tag of dom.querySelectorAll("button.message-dir")) {
+    tag.hidden = !current || !tag.dataset.path || tag.dataset.path === current;
+  }
+  if (stick) {
+    scrollToBottom(true, sessionId);
+  }
 }
 
 function workDirPopup(value) {
@@ -42,6 +95,7 @@ function workDirPopup(value) {
     const mirror = _("pre");
     mirror.textContent = box.value + "\n";
 
+    const home = _("button", { type: "button", class: "home" }, i18n("text_home"));
     const cancel = _("button", { type: "button" }, i18n("text_cancel"));
     const save = _("button", { type: "button", class: "submit" }, i18n("text_save"));
 
@@ -50,7 +104,7 @@ function workDirPopup(value) {
         _("strong", i18n("tooltip_working_directory")),
         _("p", i18n("error_absolute_only")),
         _("label.input", [box, mirror]),
-        _("footer", [cancel, save]),
+        _("footer", [home, cancel, save]),
       ]),
     ]);
     root.id = "workdir-popup";
@@ -80,6 +134,9 @@ function workDirPopup(value) {
       }
       e.preventDefault();
       close(box.value);
+    });
+    home.addEventListener("click", function () {
+      close("");
     });
     cancel.addEventListener("click", function () {
       close(null);
