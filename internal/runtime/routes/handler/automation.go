@@ -151,7 +151,7 @@ func scheduleExpressions(list []string) error {
 }
 
 func scheduleSession(name, given string) (string, error) {
-	if given = strings.TrimSpace(given); given != "" {
+	if given != "" {
 		return given, nil
 	}
 	list, err := loadSchedules("")
@@ -212,6 +212,14 @@ func readScheduleBody(c *gin.Context) (scheduleBody, []string, bool) {
 	if strings.TrimSpace(body.Content) == "" {
 		c.JSON(http.StatusBadRequest, gin.H{"error": "content is required"})
 		return body, nil, false
+	}
+
+	body.SessionID = strings.TrimSpace(body.SessionID)
+	if body.SessionID != "" {
+		if err := filesystem.CheckDirName("session_id", body.SessionID); err != nil {
+			c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+			return body, nil, false
+		}
 	}
 
 	list := body.values()
@@ -380,6 +388,10 @@ func RunSchedule() gin.HandlerFunc {
 		name := strings.TrimSpace(body.Skill)
 		if sessionID == "" || name == "" {
 			c.JSON(http.StatusBadRequest, gin.H{"error": "session_id and skill are required"})
+			return
+		}
+		if err := filesystem.CheckDirName("session_id", sessionID); err != nil {
+			c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
 			return
 		}
 		go runtime.Fire(sessionID, name)

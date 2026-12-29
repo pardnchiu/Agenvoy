@@ -13,6 +13,7 @@ import (
 
 	"github.com/pardnchiu/agenvoy/configs"
 	agenttypes "github.com/pardnchiu/agenvoy/internal/agents/types"
+	"github.com/pardnchiu/agenvoy/internal/filesystem"
 	"github.com/pardnchiu/agenvoy/internal/locale"
 	"github.com/pardnchiu/agenvoy/internal/runtime/pubsub"
 	configstatus "github.com/pardnchiu/agenvoy/internal/session/config/status"
@@ -121,9 +122,14 @@ func StreamMultiLog() gin.HandlerFunc {
 		var sids []string
 		for s := range strings.SplitSeq(strings.TrimSpace(c.Query("sessions")), ",") {
 			s = strings.TrimSpace(s)
-			if s != "" {
-				sids = append(sids, s)
+			if s == "" {
+				continue
 			}
+			if err := filesystem.CheckDirName("session_id", s); err != nil {
+				c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+				return
+			}
+			sids = append(sids, s)
 		}
 
 		local := internalutils.IsLoopback(c.Request.RemoteAddr)

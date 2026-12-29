@@ -14,6 +14,7 @@ import (
 	"github.com/pardnchiu/agenvoy/configs"
 	"github.com/pardnchiu/agenvoy/internal/agents/exec"
 	agentstypes "github.com/pardnchiu/agenvoy/internal/agents/types"
+	"github.com/pardnchiu/agenvoy/internal/filesystem"
 	"github.com/pardnchiu/agenvoy/internal/runtime"
 	sessionconfigbot "github.com/pardnchiu/agenvoy/internal/session/config/bot"
 	"github.com/pardnchiu/agenvoy/internal/tools/file/boundary"
@@ -57,6 +58,8 @@ func Send(ctx context.Context, in SendInput) (string, <-chan agentstypes.Event, 
 			prefix = "chat-"
 		}
 		sessionID = prefix + go_pkg_utils.UUID()
+	} else if err := filesystem.CheckDirName("session_id", sessionID); err != nil {
+		return "", nil, err
 	}
 	if err := sessionconfigbot.Save(sessionID, "", "", false); err != nil {
 		slog.Debug("/internal/session/config/bot: Save",
