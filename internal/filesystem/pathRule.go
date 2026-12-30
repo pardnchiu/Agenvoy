@@ -145,6 +145,14 @@ func CheckDirName(field, name string) error {
 	return nil
 }
 
+func ResolveSessionID(raw string) (string, error) {
+	sessionID := strings.TrimSpace(raw)
+	if err := CheckDirName("session_id", sessionID); err != nil {
+		return "", err
+	}
+	return DiskName(SessionsDir, sessionID), nil
+}
+
 func DiskName(dir, name string) string {
 	target, err := os.Lstat(filepath.Join(dir, name))
 	if err != nil {

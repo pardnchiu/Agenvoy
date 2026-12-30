@@ -296,12 +296,15 @@ func cors() gin.HandlerFunc {
 
 func sessionNames() gin.HandlerFunc {
 	return func(c *gin.Context) {
-		for _, field := range []string{"session_id", "task_hash"} {
-			value, ok := c.Params.Get(field)
-			if !ok {
-				continue
+		for i, param := range c.Params {
+			var err error
+			switch param.Key {
+			case "session_id":
+				c.Params[i].Value, err = filesystem.ResolveSessionID(param.Value)
+			case "task_hash":
+				err = filesystem.CheckDirName(param.Key, strings.TrimSpace(param.Value))
 			}
-			if err := filesystem.CheckDirName(field, strings.TrimSpace(value)); err != nil {
+			if err != nil {
 				c.AbortWithStatusJSON(http.StatusBadRequest, gin.H{"error": err.Error()})
 				return
 			}

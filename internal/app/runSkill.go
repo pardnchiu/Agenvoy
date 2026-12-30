@@ -28,7 +28,8 @@ var scheduleExcludeTools = []string{
 }
 
 func RunSkill(ctx context.Context, sessionID, skillName string) error {
-	if err := filesystem.CheckDirName("session_id", sessionID); err != nil {
+	sessionID, err := filesystem.ResolveSessionID(sessionID)
+	if err != nil {
 		return err
 	}
 	body, err := skill.GetSchedule(skillName)
