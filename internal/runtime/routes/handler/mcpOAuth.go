@@ -6,15 +6,13 @@ import (
 	"fmt"
 	"net/http"
 	"strings"
-	"time"
 
 	"github.com/gin-gonic/gin"
 	"github.com/pardnchiu/go-pkg/utils/msg"
 
+	"github.com/pardnchiu/agenvoy/configs"
 	"github.com/pardnchiu/agenvoy/internal/runtime/mcp"
 )
-
-const mcpOAuthTimeout = 10 * time.Minute
 
 func mcpOAuthServer(name string) (mcp.ServerConfig, error) {
 	cfg, err := mcp.Load()
@@ -62,7 +60,7 @@ func McpOAuthLogin() gin.HandlerFunc {
 
 		urls := make(chan string, 1)
 		done := make(chan error, 1)
-		ctx, cancel := context.WithTimeout(c.Request.Context(), mcpOAuthTimeout)
+		ctx, cancel := context.WithTimeout(c.Request.Context(), configs.OAUTH_LOGIN_TIMEOUT)
 		defer cancel()
 
 		go func() {
@@ -84,7 +82,7 @@ func McpOAuthLogin() gin.HandlerFunc {
 					return
 				}
 				result := gin.H{"done": true, "ok": true}
-				reconnectCtx, reconnectCancel := context.WithTimeout(context.Background(), 30*time.Second)
+				reconnectCtx, reconnectCancel := context.WithTimeout(context.Background(), configs.MCP_CONNECT_TIMEOUT)
 				if rerr := mcp.Manager().ReconnectServer(reconnectCtx, name); rerr != nil {
 					result["reconnect_error"] = rerr.Error()
 				}

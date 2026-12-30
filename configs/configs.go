@@ -59,6 +59,8 @@ const (
 	HOOK_TASK_DONE_TIMEOUT   = 5 * time.Minute
 	HTTP_READ_HEADER_TIMEOUT = 10 * time.Second
 	RUN_COMMAND_TIMEOUT      = 30 * time.Minute
+	MCP_CONNECT_TIMEOUT      = 30 * time.Second
+	OAUTH_LOGIN_TIMEOUT      = 10 * time.Minute
 	MAX_WATCH_SCRIPT_DEPTH   = 4
 
 	// * Followup

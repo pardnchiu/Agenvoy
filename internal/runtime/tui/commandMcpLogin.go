@@ -6,10 +6,10 @@ import (
 	"fmt"
 	"log/slog"
 	"strings"
-	"time"
 
 	tea "github.com/charmbracelet/bubbletea"
 
+	"github.com/pardnchiu/agenvoy/configs"
 	"github.com/pardnchiu/agenvoy/internal/runtime/mcp"
 )
 
@@ -75,7 +75,7 @@ func (t TUI) runMcpClientSave(redirectURI string) (TUI, tea.Cmd) {
 }
 
 func (t TUI) startMcpLogin(name string) (TUI, tea.Cmd) {
-	ctx, cancel := context.WithTimeout(t.ctx, 10*time.Minute)
+	ctx, cancel := context.WithTimeout(t.ctx, configs.OAUTH_LOGIN_TIMEOUT)
 
 	t.mcpOAuth = &oauthState{
 		provider:  name,
