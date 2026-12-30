@@ -15,7 +15,9 @@ const SKIP_EVENTS = [
 let HISTORY = [];
 const MODE_COOKIE = "agenvoy_mode";
 const AGENT_MODES = ["safe", "auto", "trust"];
-let draftMode = 0;
+let draftMode = null;
+let voiceTrust = false;
+let voiceObserver = null;
 
 function readModeCookie() {
   try {
@@ -27,11 +29,18 @@ function readModeCookie() {
 }
 
 function agentModeOf(sessionId) {
-  if (!sessionId) {
-    return draftMode;
+  if (voiceTrust && voice.armed && (sessionId || "") === (currentSessionId || "")) {
+    return AGENT_MODES.indexOf("trust");
   }
-  const mode = Number(readModeCookie()[sessionId]);
-  return AGENT_MODES[mode] ? mode : 0;
+  const mode = savedAgentMode(sessionId);
+  if (AGENT_MODES[mode]) {
+    return mode;
+  }
+  return AGENT_MODES.indexOf(readChatConfig(sessionId).work_dir ? "auto" : "safe");
+}
+
+function savedAgentMode(sessionId) {
+  return sessionId ? readModeCookie()[sessionId] : draftMode;
 }
 
 function saveAgentMode(sessionId, mode) {
@@ -40,10 +49,10 @@ function saveAgentMode(sessionId, mode) {
     return;
   }
   const dic = readModeCookie();
-  if (mode) {
-    dic[sessionId] = mode;
-  } else {
+  if (mode === null) {
     delete dic[sessionId];
+  } else {
+    dic[sessionId] = mode;
   }
   writeCookie(MODE_COOKIE, JSON.stringify(dic));
 }
@@ -60,8 +69,21 @@ function markAgentMode(input, mode) {
 function cycleAgentMode(button) {
   const sessionId = panelSession(button) || currentSessionId;
   const mode = (agentModeOf(sessionId) + 1) % AGENT_MODES.length;
+  voiceTrust = false;
   saveAgentMode(sessionId, mode);
   markAgentMode(button.closest("div.input"), mode);
+}
+
+function trustAgentMode() {
+  voiceTrust = true;
+  renderSendMode(currentSessionId);
+  if (voiceObserver) {
+    return;
+  }
+  voiceObserver = new MutationObserver(function () {
+    renderSendMode(currentSessionId);
+  });
+  voiceObserver.observe($("section.chat"), { subtree: true, attributeFilter: ["data-voice"] });
 }
 
 const TASK = {};
@@ -329,14 +351,15 @@ async function send(content, target) {
 
     const fresh = currentSessionId !== sessionId;
     if (fresh) {
-      saveAgentMode(sessionId, agentModeOf(currentSessionId));
-      draftMode = 0;
+      saveAgentMode(sessionId, savedAgentMode(currentSessionId) ?? null);
+      draftMode = null;
     }
     setSession(sessionId);
     subscribe(sessionId);
     if (fresh) {
       prependChat(sessionId, content);
       adoptChatConfig(sessionId);
+      renderSendMode(sessionId);
     }
   }
 

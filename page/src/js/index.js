@@ -113,14 +113,17 @@ document.addEventListener("DOMContentLoaded", async function () {
           } else {
             delete dom.dataset.selected;
           }
-          config.harness_enable = state;
-          writeConfig(config);
+          writeConfig(Object.assign(readConfig(), { harness_enable: state }));
         };
 
         mark(on);
-        toggleVoice(on).catch(function () {
-          mark(false);
-        });
+        toggleVoice(on)
+          .then(function () {
+            if (on) trustAgentMode();
+          })
+          .catch(function () {
+            mark(false);
+          });
       },
       chat_wheel: function (e) {
         const dom = chatMessages();
@@ -227,12 +230,12 @@ document.addEventListener("DOMContentLoaded", async function () {
             if (harness) {
               harness.dataset.selected = "1";
             }
-            initVoice().catch(function (err) {
+            initVoice().then(trustAgentMode).catch(function (err) {
               console.error("voice: start deferred to the first gesture", err?.message || err);
               document.addEventListener(
                 "pointerdown",
                 function () {
-                  initVoice().catch(function (retry) {
+                  initVoice().then(trustAgentMode).catch(function (retry) {
                     console.error("voice", retry?.message || retry);
                   });
                 },

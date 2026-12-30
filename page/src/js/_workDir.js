@@ -8,7 +8,7 @@ async function openWorkDirPrompt() {
   const path = input.trim();
   if (path === "" || path === "/") {
     writeChatConfig(currentSessionId, { work_dir: "" });
-    markWorkDir("");
+    renderWorkDirMark();
     markMessageDirs(currentSessionId);
     return;
   }
@@ -221,4 +221,5 @@ function markWorkDir(path) {
 
 function renderWorkDirMark() {
   markWorkDir(readChatConfig(currentSessionId).work_dir);
+  renderSendMode(currentSessionId);
 }
