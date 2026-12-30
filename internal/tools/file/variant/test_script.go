@@ -3,14 +3,15 @@ package variant
 import (
 	"context"
 	"encoding/json"
+	"fmt"
 	"path/filepath"
 	"strings"
-	"time"
 
 	go_pkg_filesystem_reader "github.com/pardnchiu/go-pkg/filesystem/reader"
 	go_pkg_sandbox "github.com/pardnchiu/go-pkg/sandbox"
 	"github.com/pardnchiu/go-pkg/utils/msg"
 
+	"github.com/pardnchiu/agenvoy/configs"
 	"github.com/pardnchiu/agenvoy/internal/tools/file/boundary"
 	toolregister "github.com/pardnchiu/agenvoy/internal/tools/register"
 	tooltypes "github.com/pardnchiu/agenvoy/internal/tools/types"
@@ -25,9 +26,9 @@ func registTestScript() {
 	toolregister.Regist(toolregister.Def{
 		Name:       "test_script",
 		Concurrent: true,
-		Description: `Runs one .py or .js script in the sandbox (60s limit) with JSON on stdin and returns its stdout, or its stderr as the error; a script tool's tool.json is not checked.
+		Description: fmt.Sprintf(`Runs one .py or .js script in the sandbox (%d min limit) with JSON on stdin and returns its stdout, or its stderr as the error; a script tool's tool.json is not checked.
 Use for "test this script", "check the script works", and after every write_tool or write_hook write or patch before the tool or hook is used for real.
-It fails → fix it with write_tool(mode=patch) or write_hook(mode=patch), then test again.`,
+It fails → fix it with write_tool(mode=patch) or write_hook(mode=patch), then test again.`, int(configs.TEST_SCRIPT_TIMEOUT.Minutes())),
 		Parameters: map[string]any{
 			"type": "object",
 			"properties": map[string]any{
@@ -86,7 +87,7 @@ func testScript(ctx context.Context, sessionID, workDir, path, input string) (st
 		return "", msg.New(msg.NotFound, "script", "%s", absPath)
 	}
 
-	execCtx, cancel := context.WithTimeout(ctx, 60*time.Second)
+	execCtx, cancel := context.WithTimeout(ctx, configs.TEST_SCRIPT_TIMEOUT)
 	defer cancel()
 
 	cmd, err := go_pkg_sandbox.Wrap(execCtx, runtime, []string{absPath}, baseDir, nil)

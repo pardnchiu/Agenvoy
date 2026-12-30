@@ -107,7 +107,7 @@ func registReasoningGuide() {
 					guide = strings.ReplaceAll(guide, "{{.ModelSelection}}", selection)
 				}
 				guide = strings.NewReplacer(
-					"{{.MaxLegs}}", strconv.Itoa(min(configs.MAX_CONCURRENT_TOOLS, configs.MAX_CONCURRENT_SUBAGENTS)),
+					"{{.MaxLegs}}", strconv.Itoa(configs.MAX_CONCURRENT_TOOLS),
 					"{{.MaxBackground}}", strconv.Itoa(configs.MAX_BACKGROUND_TASKS),
 					"{{.BackgroundMin}}", strconv.Itoa(configs.BACKGROUND_THRESHOLD_MIN),
 				).Replace(guide)

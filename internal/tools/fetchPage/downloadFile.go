@@ -106,7 +106,7 @@ Reading a page without saving → fetch_page; JSON or an API response → http_r
 				}
 				var wait time.Duration
 				if e.ChallengeEnabled() {
-					wait = challengeWait
+					wait = configs.CONFIRM_TIMEOUT
 				}
 				previous := capturePrevious(outputFile)
 				result, err := handler(ctx, link, false, true, true, outType, defaultScroll, &outputFile, false, wait)
@@ -120,7 +120,7 @@ Reading a page without saving → fetch_page; JSON or an API response → http_r
 					if !enabled {
 						return "", challengeDeclined(link)
 					}
-					result, err = handler(ctx, link, false, true, true, outType, defaultScroll, &outputFile, true, challengeWait)
+					result, err = handler(ctx, link, false, true, true, outType, defaultScroll, &outputFile, true, configs.CONFIRM_TIMEOUT)
 				}
 				if errors.Is(err, go_browser.ErrChallengeClosed) {
 					e.ResetChallenge()

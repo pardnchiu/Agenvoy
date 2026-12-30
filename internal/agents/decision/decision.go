@@ -119,7 +119,7 @@ func Request(objective string) (string, bool) {
 }
 
 func Decide(ctx context.Context, agent go_llm_router.DecisionAgent, state any, questions map[string]go_llm_router.DecisionQuestion) (map[string]go_llm_router.DecisionAnswer, error) {
-	callCtx, cancel := context.WithTimeout(ctx, configs.TIMEOUT_DECISION_CALL)
+	callCtx, cancel := context.WithTimeout(ctx, configs.DECISION_TIMEOUT)
 	defer cancel()
 	result, err := agent.Decide(callCtx, state, questions)
 	if err != nil {

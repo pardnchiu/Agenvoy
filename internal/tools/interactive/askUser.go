@@ -248,7 +248,7 @@ func writePending(sessionID, taskHash string, meta *pendingMeta) error {
 	meta.SessionID = sessionID
 	for i := range meta.ToolResults {
 		meta.ToolResults[i].Args = clampPendingText(meta.ToolResults[i].Args, configs.MAX_PENDING_ARGS_BYTES)
-		meta.ToolResults[i].Result = clampPendingText(meta.ToolResults[i].Result, configs.MAX_PENDING_RESULT_BYTES)
+		meta.ToolResults[i].Result = clampPendingText(meta.ToolResults[i].Result, configs.MAX_TOOL_RESULT_BYTES)
 	}
 
 	if err := go_pkg_filesystem.WriteJSON(filesystem.PendingMetaPath(sessionID, taskHash), meta, false); err != nil {
