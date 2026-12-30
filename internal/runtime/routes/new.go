@@ -186,6 +186,7 @@ func New() *gin.Engine {
 	r.GET("/v1/tools", localhostOnly(), runtimerouteshandlertool.List())
 	r.GET("/v1/tool/*name", localhostOnly(), runtimerouteshandlertool.Get())
 	r.POST("/v1/tool/allow", localhostOnly(), runtimerouteshandlertool.Toggle())
+	r.POST("/v1/tool/:tool_name", loopbackOnly(), jsonOnly(), runtimerouteshandlertool.Call())
 
 	r.GET("/v1/skills", localhostOnly(), handler.ListSkills())
 	r.GET("/v1/skill/*name", localhostOnly(), handler.GetSkill())
