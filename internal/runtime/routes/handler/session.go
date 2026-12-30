@@ -7,6 +7,7 @@ import (
 	"net/http"
 	"os"
 	"slices"
+	"strconv"
 	"strings"
 	"time"
 
@@ -14,6 +15,7 @@ import (
 
 	go_llm_router "github.com/pardnchiu/go-llm-router/core"
 	go_pkg_filesystem_reader "github.com/pardnchiu/go-pkg/filesystem/reader"
+	"github.com/pardnchiu/go-pkg/utils/msg"
 
 	"github.com/pardnchiu/agenvoy/internal/agents/exec"
 	"github.com/pardnchiu/agenvoy/internal/filesystem"
@@ -24,6 +26,7 @@ import (
 	configbot "github.com/pardnchiu/agenvoy/internal/session/config/bot"
 	configstatus "github.com/pardnchiu/agenvoy/internal/session/config/status"
 	sessionhistory "github.com/pardnchiu/agenvoy/internal/session/history"
+	sessionlog "github.com/pardnchiu/agenvoy/internal/session/log"
 	"github.com/pardnchiu/agenvoy/internal/tools/interactive"
 )
 
@@ -176,10 +179,20 @@ func GetSession() gin.HandlerFunc {
 		}
 		out := sessionDetail(sid)
 		if c.Query("chat") == "1" {
+			limit, err := strconv.Atoi(c.DefaultQuery("limit", "0"))
+			if err != nil || limit < 0 {
+				c.JSON(http.StatusBadRequest, gin.H{"error": msg.New(msg.Invalid, "limit", "must be a non-negative integer").Error()})
+				return
+			}
 			content, err := sessionChatLog(sid)
 			if err != nil {
 				c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
 				return
+			}
+			if limit > 0 {
+				content, out["chat_before"] = sessionlog.Page(content, c.Query("before"), limit, func(task string) bool {
+					return go_pkg_filesystem_reader.Exists(filesystem.PendingMetaPath(sid, task))
+				})
 			}
 			out["chat"] = content
 		}

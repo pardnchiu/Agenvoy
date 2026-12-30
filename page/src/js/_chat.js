@@ -15,23 +15,83 @@ function renameChat(sessionId, title) {
   filterChatList();
 }
 
+const chatPages = new WeakMap();
+
+async function fetchChatPage(sessionId, before) {
+  const query = new URLSearchParams({ chat: "1", limit: String(PAGE_SIZE) });
+  if (before) {
+    query.set("before", before);
+  }
+  try {
+    const response = await fetch(`${API}/v1/session/${encodeURIComponent(sessionId)}?${query}`);
+    if (response.ok) {
+      return await response.json();
+    }
+  } catch (err) {
+    console.error("fetchChatPage", err);
+  }
+  return null;
+}
+
+function watchChatTop(dom, sessionId, before) {
+  chatPages.set(dom, { before: before || "", loading: false });
+  dom.onscroll = function () {
+    loadOlderChat(dom, sessionId);
+  };
+  loadOlderChat(dom, sessionId);
+}
+
+async function loadOlderChat(dom, sessionId) {
+  const state = chatPages.get(dom);
+  if (!state || !state.before || state.loading || !dom.clientHeight || dom.scrollTop > AUTO_SCROLL_SLACK) {
+    return;
+  }
+  state.loading = true;
+  const page = await fetchChatPage(sessionId, state.before);
+  state.loading = false;
+  if (!page || chatPages.get(dom) !== state) {
+    return;
+  }
+  state.before = page.chat_before || "";
+
+  const frame = _("temp");
+  for (const item of parseActionLog(page.chat || "")) {
+    if (item.role === "user" || item.content || item.turns.length || item.Reasoning) {
+      frame.appendChild(chatItem(item, sessionId));
+    }
+  }
+  const keep = dom.scrollHeight - dom.scrollTop;
+  dom.insertBefore(frame, dom.querySelector(":scope > div.user, :scope > div.assistant"));
+  dom.scrollTop = dom.scrollHeight - keep;
+  markMessageDirs(sessionId);
+  loadOlderChat(dom, sessionId);
+}
+
+function chatItem(item, sessionId) {
+  if (item.role === "user") {
+    return newUserItem(item);
+  }
+  if (item.turns && item.turns.length) {
+    item.content = composeTurns(item.turns, item.prompts, item.content, item.paused || !item.finished, !item.pending);
+  }
+  const node = newAssisatantItem(item, sessionId);
+  if (item.pending) {
+    assistantItems.set(node, item);
+  }
+  return node;
+}
+
 async function renderChat(sessionId) {
   const dom = chatMessages(sessionId);
   if (!dom || !sessionId) {
     return;
   }
 
-  let content = "";
-  try {
-    const response = await fetch(`${API}/v1/session/${encodeURIComponent(sessionId)}?chat=1`);
-    if (!response.ok) {
-      return;
-    }
-    content = (await response.json()).chat || "";
-  } catch (err) {
-    console.error("loadChat", err);
+  const page = await fetchChatPage(sessionId);
+  if (!page) {
     return;
   }
+  const content = page.chat || "";
 
   for (const bubble of dom.querySelectorAll(":scope > div.user, :scope > div.assistant")) {
     bubble.remove();
@@ -99,22 +159,12 @@ async function renderChat(sessionId) {
       continue;
     }
 
-    if (item.role === "user") {
-      frame.appendChild(newUserItem(item));
-      continue;
-    }
-    if (item.turns && item.turns.length) {
-      item.content = composeTurns(item.turns, item.prompts, item.content, item.paused || !item.finished, !item.pending);
-    }
-    const node = newAssisatantItem(item, sessionId);
-    if (item.pending) {
-      assistantItems.set(node, item);
-    }
-    frame.appendChild(node);
+    frame.appendChild(chatItem(item, sessionId));
   }
   dom.appendChild(frame);
   scrollToBottom(true, sessionId);
   markMessageDirs(sessionId);
+  watchChatTop(dom, sessionId, page.chat_before);
 }
 
 function assistantFooter(meta, sessionId, task) {

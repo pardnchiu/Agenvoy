@@ -1,5 +1,3 @@
-const HISTORY_PAGE_SIZE = 20;
-
 function historyMatch(task, from, to) {
   if (!from && !to) {
     return true;
@@ -45,7 +43,7 @@ function historyInitData(params) {
     sessions: [],
     entries: [],
     empty: false,
-    pager: pagerData(0, HISTORY_PAGE_SIZE, 0, (at) => historyLink(sessionId, at)),
+    pager: pagerData(0, PAGE_SIZE, 0, (at) => historyLink(sessionId, at)),
   };
 }
 
@@ -73,10 +71,10 @@ async function historyContent(params, sessionsLoading) {
 
   const tasks = all.filter((task) => historyMatch(task, params.from || "", params.to || ""));
   const offset = Number(params.offset) || 0;
-  const start = tasks.length > 0 ? Math.min(Math.max(offset, 0), Math.floor((tasks.length - 1) / HISTORY_PAGE_SIZE) * HISTORY_PAGE_SIZE) : 0;
+  const start = tasks.length > 0 ? Math.min(Math.max(offset, 0), Math.floor((tasks.length - 1) / PAGE_SIZE) * PAGE_SIZE) : 0;
 
   return {
-    entries: tasks.slice(start, start + HISTORY_PAGE_SIZE).map((task) => {
+    entries: tasks.slice(start, start + PAGE_SIZE).map((task) => {
       const when = historyClock(task.end_at);
       return {
         key: `${task.session}/${task.task_hash}`,
@@ -86,6 +84,6 @@ async function historyContent(params, sessionsLoading) {
       };
     }),
     empty: tasks.length === 0,
-    pager: pagerData(tasks.length, HISTORY_PAGE_SIZE, start, (at) => historyLink(sessionId, at)),
+    pager: pagerData(tasks.length, PAGE_SIZE, start, (at) => historyLink(sessionId, at)),
   };
 }
