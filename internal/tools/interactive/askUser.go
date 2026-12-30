@@ -80,7 +80,7 @@ type pendingMeta struct {
 	Todos        []agenttypes.TodoItem `json:"todos,omitempty"`
 	Files        []string              `json:"files,omitempty"`
 	Reply        string                `json:"reply,omitempty"`
-	AllowAll     bool                  `json:"allow_all,omitempty"`
+	Mode         int                   `json:"mode,omitempty"`
 	AllowTurn    bool                  `json:"allow_turn,omitempty"`
 	WindowHash   string                `json:"window_hash,omitempty"`
 	WorkDir      string                `json:"work_dir,omitempty"`
@@ -421,7 +421,7 @@ func CleanupPending(sessionID, taskHash string) {
 
 var pendingSkipTool = map[string]bool{"write_todo": true}
 
-func CreateExecPending(sessionID, taskHash, objective, messageID, model, reasoning, workDir string, allowAll bool) string {
+func CreateExecPending(sessionID, taskHash, objective, messageID, model, reasoning, workDir string, mode int) string {
 	if taskHash == "" {
 		taskHash = go_pkg_utils.UUID()
 	}
@@ -435,7 +435,7 @@ func CreateExecPending(sessionID, taskHash, objective, messageID, model, reasoni
 	if strings.TrimSpace(reasoning) == "" {
 		reasoning = sessionReasoning
 	}
-	if err := writePending(sessionID, taskHash, &pendingMeta{Objective: objective, MessageID: messageID, Model: model, Reasoning: reasoning, AllowAll: allowAll, WorkDir: workDir}); err != nil {
+	if err := writePending(sessionID, taskHash, &pendingMeta{Objective: objective, MessageID: messageID, Model: model, Reasoning: reasoning, Mode: mode, WorkDir: workDir}); err != nil {
 		slog.Warn("CreateExecPending", slog.String("session", sessionID), slog.String("error", err.Error()))
 	}
 	return taskHash
@@ -463,15 +463,15 @@ func LoadPendingWorkDir(sessionID, taskHash string) string {
 	return meta.WorkDir
 }
 
-func LoadPendingAllowAll(sessionID, taskHash string) bool {
+func LoadPendingMode(sessionID, taskHash string) int {
 	if taskHash == "" {
-		return false
+		return agenttypes.MODE_SAFE
 	}
 	meta, err := readPending(filesystem.PendingMetaPath(sessionID, taskHash))
 	if err != nil {
-		return false
+		return agenttypes.MODE_SAFE
 	}
-	return meta.AllowAll
+	return meta.Mode
 }
 
 func LoadPendingAllowTurn(sessionID, taskHash string) bool {
@@ -498,6 +498,22 @@ func SetPendingAllowTurn(sessionID, taskHash string) {
 	meta.AllowTurn = true
 	if err := writePending(sessionID, taskHash, &meta); err != nil {
 		slog.Warn("SetPendingAllowTurn", slog.String("session", sessionID), slog.String("error", err.Error()))
+	}
+}
+
+func RaisePendingMode(sessionID, taskHash string, mode int) {
+	if sessionID == "" || taskHash == "" {
+		return
+	}
+	pendingMu.Lock()
+	defer pendingMu.Unlock()
+	meta, err := readPending(filesystem.PendingMetaPath(sessionID, taskHash))
+	if err != nil || mode <= meta.Mode {
+		return
+	}
+	meta.Mode = mode
+	if err := writePending(sessionID, taskHash, &meta); err != nil {
+		slog.Warn("RaisePendingMode", slog.String("session", sessionID), slog.String("error", err.Error()))
 	}
 }
 
@@ -856,12 +872,13 @@ func SaveAndEnqueueAskUser(sessionID, origin, deliverTo string, questions []runt
 	pendingMu.Lock()
 	var allResults []ToolResult
 	var messageID, model, reasoning string
-	var allowAll, allowTurn bool
+	var mode int
+	var allowTurn bool
 	var windowHash, workDir string
 	taskObjective := objective
 	allFiles := files
 	if existing, err := readPending(filesystem.PendingMetaPath(sessionID, taskHash)); err == nil {
-		allowAll = existing.AllowAll
+		mode = existing.Mode
 		allowTurn = existing.AllowTurn
 		windowHash = existing.WindowHash
 		workDir = existing.WorkDir
@@ -900,7 +917,7 @@ func SaveAndEnqueueAskUser(sessionID, origin, deliverTo string, questions []runt
 		Questions:    questions,
 		Files:        allFiles,
 		ToolResults:  allResults,
-		AllowAll:     allowAll,
+		Mode:         mode,
 		AllowTurn:    allowTurn,
 		WindowHash:   windowHash,
 		WorkDir:      workDir,

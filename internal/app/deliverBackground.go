@@ -70,7 +70,7 @@ func RunBackgroundJob(job interactive.BackgroundJob) {
 			InputNoRecord: input,
 			Input:         input,
 			SessionID:     job.SessionID,
-			AllowAll:      job.AllowAll,
+			Mode:          job.Mode,
 			TUI:           job.Origin == "cli-",
 		})
 		events, wait := exec.Stream(ctx, job.SessionID, 64, func(stream chan<- agentstypes.Event) error {

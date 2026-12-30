@@ -21,7 +21,7 @@ func TestResumeSwitchesToTheTaskWorkDir(t *testing.T) {
 		{"task from an older version", "", here},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
-			task := interactive.CreateExecPending("s", "", "goal", "", "m", "low", tt.workDir, false)
+			task := interactive.CreateExecPending("s", "", "goal", "", "m", "low", tt.workDir, 0)
 			next, _ := TUI{cwd: here}.resumePending(PendingSelect{id: "s", taskHash: task})
 			if got := next.(TUI).cwd; got != tt.want {
 				t.Fatalf("cwd = %s, want %s", got, tt.want)

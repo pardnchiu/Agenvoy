@@ -198,5 +198,5 @@ func Run(ctx context.Context, data ExecuteMeta, events chan<- agentstypes.Event,
 	if err != nil {
 		return msg.Trace("GetSession", "", err)
 	}
-	return Execute(ctx, data, session, events, data.AllowAll)
+	return Execute(ctx, data, session, events)
 }

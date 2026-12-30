@@ -41,7 +41,7 @@ func (t TUI) dispatchAgent(content string) (TUI, tea.Cmd) {
 	t.currentModel = ""
 	t.runTarget = ""
 
-	go runExec(ipc.Frame{Type: ipc.FrameRun, SessionID: t.currentSessionID, Rayload: &ipc.Payload{Input: content, WorkDir: t.cwd}})
+	go runExec(ipc.Frame{Type: ipc.FrameRun, SessionID: t.currentSessionID, Rayload: &ipc.Payload{Input: content, WorkDir: t.cwd, Mode: t.mode}})
 
 	return t, tea.Batch(
 		tea.Println(messageBlock(content, t.width)),

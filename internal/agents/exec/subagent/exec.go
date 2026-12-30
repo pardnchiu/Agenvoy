@@ -97,10 +97,9 @@ func Exec(ctx context.Context, task, sessionID, modelName, reasoning, systemProm
 		}
 	}
 
-	// * step 5: allowAll flag
-	allowAll, ok := ctx.Value(exec.AllowAllCtxKey{}).(bool)
+	mode, ok := exec.ModeFrom(ctx)
 	if !ok {
-		allowAll = true
+		mode = agentstypes.MODE_AUTO
 	}
 
 	// * step 6: excluded tools
@@ -147,7 +146,7 @@ func Exec(ctx context.Context, task, sessionID, modelName, reasoning, systemProm
 		ExcludeSkills:     tools.TUIOnlySkills,
 		ExtraSystemPrompt: charter,
 		Reasoning:         reasoning,
-		AllowAll:          allowAll,
+		Mode:              mode,
 	}
 
 	// * step 8: execute with timeout

@@ -74,7 +74,7 @@ func TestSteerKeepsThePickedSkillCommand(t *testing.T) {
 	message := go_llm_router.Message{Role: "user", Content: "first"}
 	session := &agentstypes.Session{ID: sessionID, RawHistories: []go_llm_router.Message{message}, UserMessage: message}
 	events := make(chan agentstypes.Event, 256)
-	if err := exec.Execute(context.Background(), exec.ExecuteMeta{Agent: agent, WorkDir: t.TempDir(), SessionID: sessionID, Input: "first"}, session, events, true); err != nil {
+	if err := exec.Execute(context.Background(), exec.ExecuteMeta{Mode: agentstypes.MODE_AUTO, Agent: agent, WorkDir: t.TempDir(), SessionID: sessionID, Input: "first"}, session, events); err != nil {
 		t.Fatal(err)
 	}
 	if len(agent.seen) != 2 || !strings.Contains(agent.seen[1], "/commit-generate focus on naming") {

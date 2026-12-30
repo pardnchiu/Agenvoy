@@ -113,7 +113,7 @@ func runTask(t *testing.T, agent *scriptedAgent, sessionID string) (events []age
 		t.Fatal(err)
 	}
 	session := &agenttypes.Session{ID: sessionID, RawHistories: []go_llm_router.Message{{Role: "user", Content: "fix it"}}, UserMessage: go_llm_router.Message{Role: "user", Content: "fix it"}}
-	err = Execute(context.Background(), ExecuteMeta{Agent: agent, WorkDir: workDir, SessionID: sessionID, Input: "fix it"}, session, ch, true)
+	err = Execute(context.Background(), ExecuteMeta{Mode: agenttypes.MODE_AUTO, Agent: agent, WorkDir: workDir, SessionID: sessionID, Input: "fix it"}, session, ch)
 	close(ch)
 	<-done
 	if err != nil {
@@ -288,7 +288,7 @@ print(json.dumps({"success": 1, "debug": "", "error": ""}))`)
 	}()
 	session := &agenttypes.Session{ID: sessionID, RawHistories: []go_llm_router.Message{{Role: "user", Content: "fix it"}}, UserMessage: go_llm_router.Message{Role: "user", Content: "fix it"}}
 	start := time.Now()
-	err := Execute(ctx, ExecuteMeta{Agent: &scriptedAgent{}, WorkDir: filesystem.HomeDir, SessionID: sessionID, Input: "fix it"}, session, ch, true)
+	err := Execute(ctx, ExecuteMeta{Mode: agenttypes.MODE_AUTO, Agent: &scriptedAgent{}, WorkDir: filesystem.HomeDir, SessionID: sessionID, Input: "fix it"}, session, ch)
 	close(ch)
 	<-done
 	if took := time.Since(start); !errors.Is(err, context.Canceled) || took > 10*time.Second {

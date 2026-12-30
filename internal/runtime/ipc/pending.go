@@ -62,7 +62,6 @@ func (c *conn) pending(ctx context.Context, f Frame) {
 func (c *conn) resume(ctx context.Context, f Frame, answers []any) {
 	sessionID := strings.TrimSpace(f.SessionID)
 	taskHash := f.Rayload.PendingTask
-	allowAll := interactive.LoadPendingAllowAll(sessionID, taskHash)
 	full, history, err := interactive.LoadResumeMessage(sessionID, taskHash, answers)
 	if err != nil {
 		if answers == nil {
@@ -75,6 +74,5 @@ func (c *conn) resume(ctx context.Context, f Frame, answers []any) {
 	payload := *f.Rayload
 	payload.Input = full
 	payload.HistoryContent = history
-	payload.AllowAll = payload.AllowAll || allowAll
 	c.run(ctx, Frame{Type: FrameRun, UUID: f.UUID, SessionID: sessionID, Rayload: &payload})
 }

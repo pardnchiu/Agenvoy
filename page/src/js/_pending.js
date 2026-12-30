@@ -211,7 +211,7 @@ async function resumePending(task, answers) {
     const response = await fetch(url, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ answers: answers }),
+      body: JSON.stringify({ answers: answers, mode: agentModeOf(task.sessionId) }),
     });
     if (!response.ok) {
       console.error("resumePending", response.status);

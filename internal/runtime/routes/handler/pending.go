@@ -124,6 +124,7 @@ func ResumeSessionPending() gin.HandlerFunc {
 
 		var body struct {
 			Answers []any `json:"answers"`
+			Mode    int   `json:"mode,omitempty"`
 		}
 		if err := c.ShouldBindJSON(&body); err != nil {
 			c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
@@ -169,7 +170,7 @@ func ResumeSessionPending() gin.HandlerFunc {
 				InputNoRecord:  trimContent,
 				Input:          trimContent,
 				SessionID:      sid,
-				AllowAll:       interactive.LoadPendingAllowAll(sid, taskHash),
+				Mode:           body.Mode,
 				PendingTask:    taskHash,
 				HistoryContent: historyContent,
 			})

@@ -362,7 +362,7 @@ func isGet(argsJSON string) bool {
 	return p.Method == "" || strings.EqualFold(p.Method, "GET")
 }
 
-func toolCall(ctx context.Context, exec *tooltypes.Executor, hooks map[string]agentsexechook.Script, choice go_llm_router.OutputChoices, sessionData *agenttypes.Session, events chan<- agenttypes.Event, usage, totals go_llm_router.Usage, allowAll bool, alreadyCall map[string]string, turnAllowAll *bool) (*agenttypes.Session, map[string]string, error) {
+func toolCall(ctx context.Context, exec *tooltypes.Executor, hooks map[string]agentsexechook.Script, choice go_llm_router.OutputChoices, sessionData *agenttypes.Session, events chan<- agenttypes.Event, usage, totals go_llm_router.Usage, alreadyCall map[string]string, turnAllowAll *bool) (*agenttypes.Session, map[string]string, error) {
 	sessionData.ToolHistories = append(sessionData.ToolHistories, choice.Message)
 	exec.BackgroundGroup = go_pkg_utils.UUID()
 
@@ -534,7 +534,8 @@ func toolCall(ctx context.Context, exec *tooltypes.Executor, hooks map[string]ag
 		restrictedPaths := boundary.Restricted(exec.SessionID, exec.WorkDir, toolName, toolArg)
 		unsandboxed := command.RestrictedRunCommand(toolName, toolArg)
 		restrictedList := append(outsideHome(restrictedPaths), unsandboxed...)
-		trust, _ := ctx.Value(TrustCtxKey{}).(bool)
+		mode, _ := ModeFrom(ctx)
+		trust := mode >= agenttypes.MODE_TRUST
 		if trust {
 			unsandboxed = slices.DeleteFunc(slices.Clone(unsandboxed), func(one string) bool {
 				return !strings.HasPrefix(one, "sudo: ")
@@ -542,8 +543,7 @@ func toolCall(ctx context.Context, exec *tooltypes.Executor, hooks map[string]ag
 			restrictedList = unsandboxed
 		}
 		unscoped := agenttypes.SubagentFrom(ctx) || IsSchedule(ctx)
-		scoped := allowAll && !unscoped
-		autoAllow := allowAll && (!scoped || filesystem.WorkDirAllowsAll(exec.WorkDir))
+		autoAllow := mode >= agenttypes.MODE_AUTO && (unscoped || filesystem.WorkDirAllowsAll(exec.WorkDir))
 		allowTurn := trust || *turnAllowAll || autoAllow
 		allowRead := allowTurn && (toolName == "read_files" || toolName == "find_files")
 		restricted := len(restrictedList) > 0 || len(restrictedPaths) > 0 && !allowTurn && !allowRead

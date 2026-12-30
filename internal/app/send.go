@@ -88,11 +88,11 @@ func Send(ctx context.Context, in SendInput) (string, <-chan agentstypes.Event, 
 		SessionID:         sessionID,
 		ExcludeTools:      in.ExcludeTools,
 		ExtraSystemPrompt: rule,
-		AllowAll:          in.Mode >= 1,
-		Trust:             in.Mode == 2,
+		Mode:              in.Mode,
 	})
 
 	if isRunning {
+		exec.RaiseMode(sessionID, in.Mode)
 		exec.AppendSteer(sessionID, "", data.Input)
 		return sessionID, nil, nil
 	}

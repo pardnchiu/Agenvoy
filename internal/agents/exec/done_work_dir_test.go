@@ -22,7 +22,7 @@ func TestDoneCarriesTheProjectPath(t *testing.T) {
 	user := go_llm_router.Message{Role: "user", Content: "hi"}
 	one := &agenttypes.Session{ID: sessionID, RawHistories: []go_llm_router.Message{user}, UserMessage: user}
 	events := make(chan agenttypes.Event, 256)
-	if err := Execute(context.Background(), ExecuteMeta{Agent: &scriptedAgent{}, WorkDir: t.TempDir(), Path: "/work/a", SessionID: sessionID, Input: "hi"}, one, events, true); err != nil {
+	if err := Execute(context.Background(), ExecuteMeta{Mode: agenttypes.MODE_AUTO, Agent: &scriptedAgent{}, WorkDir: t.TempDir(), Path: "/work/a", SessionID: sessionID, Input: "hi"}, one, events); err != nil {
 		t.Fatal(err)
 	}
 	close(events)

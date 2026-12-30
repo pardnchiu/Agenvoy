@@ -55,6 +55,10 @@ func RunSkill(ctx context.Context, sessionID, skillName string) error {
 	}
 
 	execCtx := exec.WithSchedule(exec.WithBotPushPrefix(ctx, skillName))
+	mode := agentstypes.MODE_AUTO
+	if agentsexecallowskill.Match(agentsexecallowskill.ScheduleName(skillName)) {
+		mode = agentstypes.MODE_TRUST
+	}
 	data := exec.ExecuteMeta{
 		WorkDir:       workDir,
 		SessionID:     sessionID,
@@ -63,8 +67,7 @@ func RunSkill(ctx context.Context, sessionID, skillName string) error {
 		Input:         body,
 		ExcludeTools:  append(append([]string{}, scheduleExcludeTools...), tools.TUIOnlyTools...),
 		ExcludeSkills: tools.TUIOnlySkills,
-		AllowAll:      true,
-		Trust:         agentsexecallowskill.Match(agentsexecallowskill.ScheduleName(skillName)),
+		Mode:          mode,
 	}
 	events, wait := exec.Stream(execCtx, sessionID, 64, func(stream chan<- agentstypes.Event) (err error) {
 		defer func() {

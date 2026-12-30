@@ -13,7 +13,7 @@ func TestPendingKeepsItsWorkDirAfterAskingTheUser(t *testing.T) {
 	filesystem.SessionsDir = t.TempDir()
 	t.Cleanup(func() { filesystem.SessionsDir = previous })
 
-	task := CreateExecPending("s", "", "goal", "", "m", "low", "/project", false)
+	task := CreateExecPending("s", "", "goal", "", "m", "low", "/project", 0)
 	SaveAndEnqueueAskUser("s", "", "", []runtime.Question{{Question: "ok?"}}, "goal", nil, nil, nil, task, nil)
 	if got := LoadPendingWorkDir("s", task); got != "/project" {
 		t.Fatalf("work dir = %q", got)
