@@ -6,23 +6,30 @@ import (
 	"slices"
 	"sort"
 	"strings"
+	"time"
 
 	tea "github.com/charmbracelet/bubbletea"
+	"github.com/charmbracelet/x/ansi"
 
 	go_pkg_filesystem_reader "github.com/pardnchiu/go-pkg/filesystem/reader"
 
 	"github.com/pardnchiu/agenvoy/internal/filesystem"
 	sessionmanager "github.com/pardnchiu/agenvoy/internal/session"
 	configbot "github.com/pardnchiu/agenvoy/internal/session/config/bot"
+	sessionlog "github.com/pardnchiu/agenvoy/internal/session/log"
 	"github.com/pardnchiu/agenvoy/internal/utils"
 )
 
 type Session struct {
-	id   string
-	name string
+	id       string
+	name     string
+	activeAt time.Time
 }
 
-const sessionBotPrefix = "bot:"
+const (
+	sessionBotPrefix = "bot:"
+	sessionNameWidth = 24
+)
 
 func (t TUI) commandSessions(parts []string) (TUI, tea.Cmd, bool) {
 	sid := strings.TrimSpace(t.currentSessionID)
@@ -139,11 +146,15 @@ func listSessions() []Session {
 		refreshBotName(sid)
 		name, _ := configbot.Get(sid)
 		results = append(results, Session{
-			id:   sid,
-			name: name,
+			id:       sid,
+			name:     name,
+			activeAt: sessionlog.LastActiveAt(sid),
 		})
 	}
 	sort.Slice(results, func(i, j int) bool {
+		if cmp := results[j].activeAt.Compare(results[i].activeAt); cmp != 0 {
+			return cmp < 0
+		}
 		if a, b := sessionRank(results[i].id), sessionRank(results[j].id); a != b {
 			return a < b
 		}
@@ -228,6 +239,15 @@ func popupSwitch(sid string) *Popup {
 	return popup
 }
 
+func sessionNameCell(e Session) string {
+	name := strings.Join(strings.Fields(e.name), " ")
+	if name == "" || e.name == e.id {
+		name = "-"
+	}
+	name = ansi.Truncate(name, sessionNameWidth, "...")
+	return name + strings.Repeat(" ", max(sessionNameWidth-ansi.StringWidth(name), 0))
+}
+
 func fillSwitchOptions(p *Popup, sessions []Session, sid string) {
 	tab := ""
 	if p.tabIdx > 0 && p.tabIdx < len(p.tabs) {
@@ -241,27 +261,11 @@ func fillSwitchOptions(p *Popup, sessions []Session, sid string) {
 		}
 	}
 
-	shorts := make([]string, len(list))
-	sidMax := 0
-	for i, e := range list {
-		shorts[i] = utils.ShortenSessionID(e.id)
-		if n := len(shorts[i]); n > sidMax {
-			sidMax = n
-		}
-	}
-
 	names := make([]string, 0, len(list)+1)
 	sids := make([]string, 0, len(list)+1)
 	cursor := 0
 	for i, e := range list {
-		padded := shorts[i]
-		if len(padded) < sidMax {
-			padded += strings.Repeat(" ", sidMax-len(padded))
-		}
-		label := padded
-		if e.name != "" && e.name != e.id {
-			label += "  (" + e.name + ")"
-		}
+		label := sessionNameCell(e) + "  " + utils.ShortenSessionID(e.id)
 		if e.id == sid {
 			label += " " + systemStyle.Render("[current]")
 			cursor = i

@@ -100,7 +100,7 @@ func ListSessions() gin.HandlerFunc {
 					Model:  model,
 					Count:  status.Count,
 				},
-				activeAt: lastActiveAt(sid),
+				activeAt: sessionlog.LastActiveAt(sid),
 			})
 		}
 
@@ -115,16 +115,6 @@ func ListSessions() gin.HandlerFunc {
 
 		c.JSON(http.StatusOK, gin.H{"sessions": list})
 	}
-}
-
-func lastActiveAt(sessionID string) time.Time {
-	if info, err := os.Stat(filesystem.ActionLogPath(sessionID)); err == nil {
-		return info.ModTime()
-	}
-	if info, err := os.Stat(filesystem.SessionDir(sessionID)); err == nil {
-		return info.ModTime()
-	}
-	return time.Time{}
 }
 
 func CreateSession() gin.HandlerFunc {
