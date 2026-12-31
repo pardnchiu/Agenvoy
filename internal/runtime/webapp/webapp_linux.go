@@ -12,10 +12,10 @@ import (
 	go_pkg_filesystem_reader "github.com/pardnchiu/go-pkg/filesystem/reader"
 	"github.com/pardnchiu/go-pkg/utils/msg"
 
+	agenvoy_webui "github.com/pardnchiu/agenvoy-webui"
 	"github.com/pardnchiu/agenvoy/configs"
 	"github.com/pardnchiu/agenvoy/internal/filesystem"
 	"github.com/pardnchiu/agenvoy/internal/utils"
-	"github.com/pardnchiu/agenvoy/page"
 )
 
 func Install(ctx context.Context) (string, error) {
@@ -44,9 +44,9 @@ func Install(ctx context.Context) (string, error) {
 		return "", msg.New(msg.NotFound, "chrome binary", "none in PATH")
 	}
 
-	raw, err := page.FS.ReadFile("public/icon-512.png")
+	raw, err := agenvoy_webui.FS.ReadFile("public/icon-512.png")
 	if err != nil {
-		return "", msg.Wrap(msg.Internal, "page: FS.ReadFile", "", err)
+		return "", msg.Wrap(msg.Internal, "agenvoy_webui: FS.ReadFile", "", err)
 	}
 
 	iconDir := filepath.Join(home, ".local", "share", "icons", "hicolor", "512x512", "apps")
@@ -123,9 +123,9 @@ func installWindows(ctx context.Context) (string, error) {
 		return "", msg.Wrap(msg.Internal, "go_pkg_filesystem: CheckDir", "", err)
 	}
 
-	raw, err := page.FS.ReadFile("public/icon.ico")
+	raw, err := agenvoy_webui.FS.ReadFile("public/icon.ico")
 	if err != nil {
-		return "", msg.Wrap(msg.Internal, "page: FS.ReadFile", "", err)
+		return "", msg.Wrap(msg.Internal, "agenvoy_webui: FS.ReadFile", "", err)
 	}
 	if err := go_pkg_filesystem.WriteFile(filepath.Join(iconDir, "icon.ico"), string(raw), 0644); err != nil {
 		return "", msg.Wrap(msg.Internal, "go_pkg_filesystem: WriteFile", "", err)

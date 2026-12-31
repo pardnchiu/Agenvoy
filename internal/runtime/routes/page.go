@@ -9,8 +9,8 @@ import (
 
 	"github.com/gin-gonic/gin"
 
+	agenvoy_webui "github.com/pardnchiu/agenvoy-webui"
 	"github.com/pardnchiu/agenvoy/internal/filesystem"
-	"github.com/pardnchiu/agenvoy/page"
 )
 
 func registPage(r *gin.Engine) gin.HandlerFunc {
@@ -37,14 +37,14 @@ func registPage(r *gin.Engine) gin.HandlerFunc {
 		return index
 	}
 
-	public, err := fs.Sub(page.FS, "public")
+	public, err := fs.Sub(agenvoy_webui.FS, "public")
 	if err != nil {
 		panic(err)
 	}
 	r.StaticFS("/public", http.FS(public))
 	r.Static("/vendor", filesystem.VendorDir)
 
-	raw, err := page.FS.ReadFile("index.html")
+	raw, err := agenvoy_webui.FS.ReadFile("index.html")
 	if err != nil {
 		panic(err)
 	}
@@ -56,7 +56,7 @@ func registPage(r *gin.Engine) gin.HandlerFunc {
 	for group, tabs := range PAGE_GROUPS {
 		pageRaw := make(map[string][]byte, len(tabs))
 		for _, tab := range tabs {
-			content, err := page.FS.ReadFile(group + "/" + tab + ".html")
+			content, err := agenvoy_webui.FS.ReadFile(group + "/" + tab + ".html")
 			if err != nil {
 				panic(err)
 			}

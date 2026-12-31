@@ -33,6 +33,7 @@ require (
 )
 
 require (
+	github.com/pardnchiu/agenvoy-webui v1.0.0
 	github.com/tdewolff/parse/v2 v2.8.20
 	mvdan.cc/sh/v3 v3.14.1
 )
