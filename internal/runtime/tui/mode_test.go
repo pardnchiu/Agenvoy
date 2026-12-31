@@ -35,6 +35,7 @@ func TestEveryFrameCarriesTheCurrentMode(t *testing.T) {
 	t.Cleanup(func() {
 		cancel()
 		_ = listener.Close()
+		waitForBackgroundRuns(t)
 		ipcClient.Store(previousClient)
 		filesystem.DaemonSocketPath, filesystem.SessionsDir = previousSocket, previousSessions
 		agents.Set(nil, nil, agenttypes.ModelSet{}, nil)

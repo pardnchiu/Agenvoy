@@ -1,3 +1,4 @@
+- 測試：前面的測試沒等背景 `runExec` 結束，干擾 shell 順序測試 → 以 `waitForBackgroundRuns` 等待｜`TestAgentStartsOnlyAfterTheShellResultIsShown`
 - 恢復 session 時換行全部消失：`cleanText` 先刪掉代表換行的 `\x1F` → `parseActionLine` 先還原換行再過濾｜`TestResumedReplyKeepsLineBreaks`、`TestResumedUserInputKeepsLineBreaks`
 - 外部文字的控制字元原樣送到終端機，可用 OSC 52 換掉剪貼簿 → 進入 TUI 的文字一律先經 `cleanText`／`cleanArgs`｜`TestLiveOutputHasNoControlCharacters`、`TestRenderedEventsHaveNoControlCharacters`、`TestStoredAndLoggedTextHasNoControlCharacters`、`TestPopupHasNoControlCharacters`
 - 文字含連結與 `\x1b[99y` 時 TUI 崩潰 → `wrapKeepingLinks` 略過不存在的連結編號｜`TestWrapTextIgnoresUnknownLinkSlot`

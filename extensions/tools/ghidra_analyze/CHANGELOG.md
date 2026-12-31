@@ -1,1 +1,2 @@
+- 測試：Linux 組譯器不接受惡意函式名稱，測試編不過 → 編譯後以 `objcopy` 改名｜`TestGhidraReportHostileBinaryStaysContained`
 - `output` 與 `path` 是同一檔（含符號連結、硬連結），報告蓋掉被分析的執行檔 → 先以 `samefile` 比對並拒絕｜`TestScriptOutputCannotOverwriteAnalyzedBinary`

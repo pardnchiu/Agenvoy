@@ -14,6 +14,7 @@ func TestResumeSwitchesToTheTaskWorkDir(t *testing.T) {
 	filesystem.SessionsDir = t.TempDir()
 	t.Cleanup(func() { filesystem.SessionsDir = previous })
 	here, there := t.TempDir(), t.TempDir()
+	t.Cleanup(func() { waitForBackgroundRuns(t) })
 
 	for _, tt := range []struct{ name, workDir, want string }{
 		{"task folder", there, there},
