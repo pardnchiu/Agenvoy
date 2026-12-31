@@ -92,7 +92,17 @@ func skillFiles(skillPath string) []skillFile {
 		if err != nil {
 			return nil
 		}
-		if strings.HasPrefix(entry.Name(), ".") {
+		if path == dir {
+			return nil
+		}
+		rel, err := filepath.Rel(dir, path)
+		if err != nil {
+			return nil
+		}
+		if strings.HasPrefix(entry.Name(), ".") ||
+			entry.Type()&fs.ModeSymlink != 0 ||
+			filesystem.IsDeniedPath(path) ||
+			filesystem.IsSensitivePath(rel) {
 			if entry.IsDir() {
 				return fs.SkipDir
 			}
@@ -107,10 +117,6 @@ func skillFiles(skillPath string) []skillFile {
 		}
 		content, err := go_pkg_filesystem.ReadText(path)
 		if err != nil || !utf8.ValidString(content) {
-			return nil
-		}
-		rel, err := filepath.Rel(dir, path)
-		if err != nil {
 			return nil
 		}
 		rel = filepath.ToSlash(rel)

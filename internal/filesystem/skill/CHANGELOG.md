@@ -1,0 +1,1 @@
+- `SKILL.md` 是指向禁止或敏感路徑的 symlink 時照樣載入，內容進 API 與 prompt → `readSkill` 依真實路徑拒絕｜`TestSkillFileLinkedToABlockedPathIsNotRead`
