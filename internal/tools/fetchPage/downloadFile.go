@@ -87,14 +87,11 @@ Reading a page without saving → fetch_page; JSON or an API response → http_r
 				return "", msg.New(msg.Invalid, "link", "required")
 			}
 
-			outputFile := strings.TrimSpace(params.OutputFile)
-			if outputFile == "" {
+			if strings.TrimSpace(params.OutputFile) == "" {
 				return "", msg.New(msg.Invalid, "output_file", "required")
 			}
-			if !filepath.IsAbs(outputFile) {
-				outputFile = filepath.Join(filesystem.OutputDir(), outputFile)
-			}
-			if err := boundary.CheckWrite(outputFile); err != nil {
+			outputFile, err := boundary.ResolveOutput(e.SessionID, e.WorkDir, "download_file", params.OutputFile)
+			if err != nil {
 				return "", err
 			}
 

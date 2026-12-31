@@ -44,6 +44,8 @@ func TestCall(t *testing.T) {
 		{"outside the sandbox in other case", "run_command", `{"ARGV":["true"],"Sandbox":false}`, http.StatusForbidden, "[Denied] run_command"},
 		{"write outside home", "write_file", `{"mode":"write","filename":"` + outside + `","content":"x"}`, http.StatusForbidden, "[Denied] write_file"},
 		{"write a sensitive path", "write_file", `{"mode":"write","filename":"~/.ssh/config","content":"x"}`, http.StatusForbidden, "[Denied] write_file"},
+		{"download over a sensitive path", "download_file", `{"link":"http://127.0.0.1:1/a","output_file":"~/.ssh/config"}`, http.StatusForbidden, "[Denied] download_file"},
+		{"download outside home", "download_file", `{"link":"http://127.0.0.1:1/a","output_file":"` + outside + `"}`, http.StatusForbidden, "[Denied] download_file"},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {

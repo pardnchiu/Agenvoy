@@ -47,15 +47,16 @@ Transcribing an existing recording → read_files.`,
 				return "", msg.Wrap(msg.Invalid, "json: Unmarshal", "", err)
 			}
 
-			workDir := ""
+			workDir, sessionID := "", ""
 			if e != nil {
-				workDir = e.WorkDir
+				workDir, sessionID = e.WorkDir, e.SessionID
 			}
 			return agentaudio.Speak(ctx, agentaudio.TTSRequest{
 				Text:       params.Text,
 				Voice:      params.Voice,
 				OutputFile: params.OutputFile,
 				WorkDir:    workDir,
+				SessionID:  sessionID,
 			})
 		},
 	})
