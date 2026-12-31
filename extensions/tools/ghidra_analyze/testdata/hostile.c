@@ -3,7 +3,11 @@
 #define Z64 "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz"
 #define Z640 Z64 Z64 Z64 Z64 Z64 Z64 Z64 Z64 Z64 Z64
 
-int renamed(int a) __asm__("_evil|`name`");
+#ifndef SYMBOL
+#define SYMBOL "_evil|`name`"
+#endif
+
+int renamed(int a) __asm__(SYMBOL);
 
 int renamed(int a) { return a + 1; }
 

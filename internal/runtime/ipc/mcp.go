@@ -3,10 +3,10 @@ package ipc
 import (
 	"context"
 	"errors"
-	"time"
 
 	"github.com/pardnchiu/go-pkg/utils/msg"
 
+	"github.com/pardnchiu/agenvoy/configs"
 	"github.com/pardnchiu/agenvoy/internal/agents/sudo"
 	"github.com/pardnchiu/agenvoy/internal/runtime/extension"
 	"github.com/pardnchiu/agenvoy/internal/runtime/install"
@@ -22,7 +22,7 @@ func (c *conn) mcp(ctx context.Context, f Frame) {
 		return
 	}
 
-	opCtx, cancel := context.WithTimeout(ctx, 30*time.Second)
+	opCtx, cancel := context.WithTimeout(ctx, configs.MCP_CONNECT_TIMEOUT)
 	defer cancel()
 
 	var err error

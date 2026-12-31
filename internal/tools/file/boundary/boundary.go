@@ -166,7 +166,7 @@ func Restricted(sessionID, workDir, toolName, toolArgs string) []string {
 		return nil
 	}
 
-	base := BaseDir(workDir)
+	base := targetBase(toolName, workDir)
 	seen := map[string]bool{}
 	var out []string
 	for _, one := range list {
@@ -181,7 +181,7 @@ func Restricted(sessionID, workDir, toolName, toolArgs string) []string {
 		if _, homeErr := go_pkg_filesystem.AbsPath(base, one, go_pkg_filesystem.AbsPathOption{HomeOnly: true}); homeErr == nil && !filesystem.IsSensitivePath(abs) {
 			continue
 		}
-		if seen[abs] || filesystem.IsDeniedPath(abs) || isGranted(sessionID, abs) {
+		if seen[abs] || filesystem.IsDeniedPath(abs) || isGranted(sessionID, abs) || isInOutputDir(toolName, workDir, one, abs) {
 			continue
 		}
 		if (toolName == "read_files" || toolName == "find_files") && filesystem.IsReadablePath(abs) {
@@ -335,7 +335,7 @@ func rawPaths(toolName, toolArgs string) []string {
 		return out
 
 	}
-	return nil
+	return outputPaths(toolName, toolArgs)
 }
 
 func RemoveTargets(argv []string) []string {

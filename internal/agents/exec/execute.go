@@ -21,7 +21,6 @@ import (
 	"github.com/pardnchiu/agenvoy/configs"
 	"github.com/pardnchiu/agenvoy/internal/agents"
 	"github.com/pardnchiu/agenvoy/internal/agents/audio"
-	agentsexecallowskill "github.com/pardnchiu/agenvoy/internal/agents/exec/allow/skill"
 	"github.com/pardnchiu/agenvoy/internal/agents/exec/compact"
 	"github.com/pardnchiu/agenvoy/internal/agents/exec/fast"
 	agentsexechook "github.com/pardnchiu/agenvoy/internal/agents/exec/hook"
@@ -61,8 +60,7 @@ type ExecuteMeta struct {
 	ExcludeSkills     []string
 	ExtraSystemPrompt string
 	Reasoning         string
-	AllowAll          bool
-	Trust             bool
+	Mode              int
 	TUI               bool
 	PendingTask       string
 	TaskHash          string
@@ -80,22 +78,19 @@ const (
 )
 
 type (
-	AllowAllCtxKey   struct{}
-	TrustCtxKey      struct{}
 	ParentEventsKey  struct{}
 	ParentWorkDirKey struct{}
 )
 
-func Execute(ctx context.Context, data ExecuteMeta, session *agenttypes.Session, events chan<- agenttypes.Event, allowAll bool) (execErr error) {
+func Execute(ctx context.Context, data ExecuteMeta, session *agenttypes.Session, events chan<- agenttypes.Event) (execErr error) {
 	execCtx := go_llm_router.WithPreloadTools(go_llm_router.WithSessionID(agenttypes.WithSessionID(ctx, session.ID), session.ID), configs.PRELOAD_TOOLS)
 	execStart := time.Now()
 
-	if data.Trust || data.Skill != nil && strings.TrimSpace(data.Skill.Content) != "" && agentsexecallowskill.Match(data.Skill.Name) {
-		allowAll = true
-		execCtx = context.WithValue(execCtx, TrustCtxKey{}, true)
-	}
+	mode := startMode(data, session.ID)
+	execCtx, currentMode := withMode(execCtx, mode)
+	run, untrackMode := trackMode(session.ID, currentMode)
+	defer untrackMode()
 
-	execCtx = context.WithValue(execCtx, AllowAllCtxKey{}, allowAll)
 	hooks := agentsexechook.Load(data.WorkDir)
 
 	if events != nil {
@@ -277,7 +272,7 @@ func Execute(ctx context.Context, data ExecuteMeta, session *agenttypes.Session,
 					objective = s
 				}
 			}
-			exec.PendingTask = interactive.CreateExecPending(session.ID, data.TaskHash, objective, data.ReplyMessageID, data.Agent.Name(), data.Reasoning, data.WorkDir, allowAll)
+			exec.PendingTask = interactive.CreateExecPending(session.ID, data.TaskHash, objective, data.ReplyMessageID, data.Agent.Name(), data.Reasoning, data.WorkDir, mode)
 		}
 		defer func() {
 			if keepPending || data.KeepPending {
@@ -290,6 +285,7 @@ func Execute(ctx context.Context, data ExecuteMeta, session *agenttypes.Session,
 			}
 			interactive.CleanupPending(session.ID, exec.PendingTask)
 		}()
+		run.setTask(exec.PendingTask)
 		defer historystore.ClearTaskOrigin(exec.PendingTask)
 		defer interactive.KeepOnline(session.ID, exec.PendingTask)()
 		if owned, ok := ctx.Value(onlineOwnedKey{}).(*atomic.Bool); ok {
@@ -798,7 +794,7 @@ func Execute(ctx context.Context, data ExecuteMeta, session *agenttypes.Session,
 					}
 				}
 			}
-			session, alreadyCall, err = toolCall(execCtx, exec, hooks, choice, session, events, resp.Usage, usage, allowAll, alreadyCall, &turnAllowAll)
+			session, alreadyCall, err = toolCall(execCtx, exec, hooks, choice, session, events, resp.Usage, usage, alreadyCall, &turnAllowAll)
 			if err != nil {
 				if errors.Is(err, ErrAskUserInterrupted) {
 					askInterrupted = true

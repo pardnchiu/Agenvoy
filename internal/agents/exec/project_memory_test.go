@@ -41,7 +41,7 @@ func TestProjectsShareTheSummaryButNotTheHistory(t *testing.T) {
 			t.Fatal(err)
 		}
 		events := make(chan agenttypes.Event, 256)
-		if err := Execute(context.Background(), data, one, events, true); err != nil {
+		if err := Execute(context.Background(), data, one, events); err != nil {
 			t.Fatal(err)
 		}
 		return data.Path, fmt.Sprint(agent.seen[0])
@@ -60,7 +60,7 @@ func TestProjectsShareTheSummaryButNotTheHistory(t *testing.T) {
 		t.Fatal("project a must get its own history and the shared summary")
 	}
 
-	task := interactive.CreateExecPending(sessionID, "", "resume", "", "", "", filepath.Join(root, "a"), false)
+	task := interactive.CreateExecPending(sessionID, "", "resume", "", "", "", filepath.Join(root, "a"), agenttypes.MODE_SAFE)
 	if resumed, _ := send("b", "resumed", task); resumed != first {
 		t.Fatal("a resumed task must keep its original project")
 	}

@@ -1,12 +1,16 @@
 # Agenvoy のアーキテクチャ：Go 製 AI エージェントの実行基盤と MCPサーバー
 
-最終更新：2026-12-28
+最終更新：2027-01-01
 
 > [README](./README.ja.md) に戻る
 
 ## 概要
 
-Agenvoy は Go で書かれたローカルの Agent ランタイムです。1 つの実行エンジンが、対話型 TUI、ブラウザダッシュボード、Telegram と Discord を支えています。stdin MCP server はそれとは別の、より範囲の狭いインターフェースで、生成ツールと extension ツールのみを公開します。エンジンは各リクエストを設定済みのモデルへルーティングし、Skill とサンドボックス化されたツールを実行し、session 履歴・スケジュール・使用量をローカルに保存し、必要な機能がない場合はツールを作成できます。
+Agenvoy は個人のパソコンで動く Go 製の Agent ランタイムです。
+
+- **共通の実行エンジン**：TUI、Web ダッシュボード、HTTP API、Telegram / Discord、MCP client
+- **独立したインターフェース**：stdin MCP server は生成ツールと extension ツールのみを提供し、実行エンジンを経由しない
+- **データはローカルに保存**：session、スケジュール、履歴
 
 ```mermaid
 graph TB
@@ -28,11 +32,42 @@ graph TB
 
 ## モジュール：エントリーポイント
 
-`agen` バイナリはデフォルトで TUI を開きます。ローカル daemon はブラウザダッシュボードを `http://127.0.0.1:17989` で提供します（`[::1]:17989` でも待ち受けます）。Telegram と Discord はこの daemon から外向きに接続するため、受信ポートや公開ホストは不要です。stdin が端末でない場合、`agen` は TUI を開く代わりに、生成ツールと extension ツールを改行区切りの JSON-RPC MCP として提供します。`agen -p <prompt>` は HTTP を経由せず、自身のプロセス内で 1 件のリクエストを実行します。ローカルストアを開き、必要に応じて daemon を起動し、新しい `temp-` session で `app.Send`（`/v1/send` handler の実体となる関数）を `-m/--model`、`-r/--reasoning`、`--stream`、`--work-dir`、`--allow-edit`、`--skip-sandbox` とともに呼び出してから返信を出力します。ストリーミング時は model、ツール、thinking の行を stderr に出力します。それ以外のすべての Agent は daemon が実行します。TUI はそのクライアントです。実行、steer、キャンセル、確認と `ask_user` への回答、`/pending` の再開、`/mcp` のステータス・再接続・ツール一覧は、Unix socket `~/.config/agenvoy/daemon.sock`（モード 0600、改行区切り JSON）を経由して送られ、TUI はストリームで返されるイベントを描画します。TUI から開始した実行はその接続に紐づきます。TUI を閉じると実行は停止し、`/pending` から再開できる状態で保持されます。daemon に到達できない場合も TUI は開き、ステータス行に `Connecting` を表示しながら 5 秒ごとに再試行し、daemon を必要とする入力は接続されるまで保留されます。TUI 起動時に daemon が動作していなければ、`--daemon` で自動的に起動します。TUI 起動時に `config.json` を読み込めない場合は、リセットするかどうかを確認します。`y` ならファイルを `config.json.corrupt` に改名して初期 config を再作成し、それ以外の回答では終了します。
+| エントリーポイント | 動作 |
+| --- | --- |
+| `agen` | TUI を開く。daemon が動いていなければ `--daemon` で自動起動 |
+| `agen -p <prompt>` | 自身のプロセス内で 1 回実行し、HTTP を経由しない。`temp-` session で `app.Send`（`/v1/send` と共通）を呼び出す |
+| `agen stop` / `agen update` | daemon を停止 / アップデーターを実行 |
+| stdin が非 TTY | stdio JSON-RPC MCP server を起動 |
+| Web ダッシュボード | daemon が `http://127.0.0.1:17989` と `[::1]:17989` で提供 |
 
-session を使うすべての入口（TUI、ダッシュボードの `/send`、pending の再開、Telegram、Discord）は、同じ 2 段階を経て実行に入ります。`exec.Prepare` が Skill を再スキャンし、TUI 以外では TUI 専用のツールと Skill を除外し、先頭の `/<skill_name>` を解決します。続いて `exec.Run` が名前で渡された Skill を検索し、入力を記録し、`exec/model.Route` でモデルを解決し、session を構築して Agent を実行します。subagent とスケジュールは `isSub=true` で `exec.Run` を直接呼び出し、`Prepare` を経由しません。各エントリーポイントは自身のトランスポート、認可、描画のみを担当します。Telegram と Discord は、ステータス更新、分割送信、フッター、エラー通知、添付ファイルのための 1 つの返信パイプラインを共有します。TUI と daemon はどちらも `config.json` を監視し、変更時にモデルレジストリを再読み込みします（daemon はチャットボットの再接続も行います）。TUI は daemon log を購読し、Telegram と Discord の認証コードを TUI の notice ボックスに表示します。このボックスにはすべての log、警告、エラー行が集約されます（直近 4 行を表示、32 行を保持、`Tab` で上へスクロール、`Esc` でクリア）。
+**TUI と daemon**
 
-入力欄が空のとき、`Shift+F` で現在のプロセスに限った fast mode を切り替えます。executor、dispatcher、summary の呼び出しはこのモードを `go-llm-router` に渡します。
+- `agen -p` を除くすべての Agent は daemon で動く。TUI は `~/.config/agenvoy/daemon.sock`（モード 0600、newline-delimited JSON）経由で指示を送り、イベントを描画する
+- TUI から開始したタスクは接続に紐づく。TUI を閉じると停止し、`/pending` から再開できる
+- daemon に接続できない間は `Connecting` を表示し、5 秒ごとに再接続する。daemon が必要な入力は送信を保留する
+- `config.json` を読み込めない場合はリセットするか確認する。`y` で元のファイルを `config.json.corrupt` に改名して再作成し、それ以外の回答では終了する
+- log、警告、エラー、チャットチャンネルの認証コードはすべて notice ボックスに表示する（4 行を表示、32 行を保持。`Tab` で上へスクロール、`Esc` でクリア）
+
+**共通の実行フロー**
+
+1. `exec.Prepare`：Skill を再スキャンし、TUI 以外では TUI 専用の項目を除外し、`/<skill_name>` を解決する
+2. `exec.Run`：Skill を検索し、入力を記録し、`exec/model.Route` でモデルを選び、session を構築して実行する
+
+subagent は `isSub=true` で `exec.Run` を直接呼び出し、スケジュールはトップレベルタスクとして実行します。各エントリーポイントは転送、認可、表示のみを担当し、Telegram と Discord は返信フローを共有します。TUI と daemon はどちらも `config.json` を監視してモデルを再読み込みし、daemon はチャット bot の再接続も行います。
+
+**モデル選択**
+
+- モデルを固定した session は dispatcher を通らず、fallback もしない
+- `auto`：dispatcher が作業の種類（`code`、`chat`、`fetch`、`research`、`work`）と tier（`S` `A` `B` `C` `pass`）で順位を付ける。tier 未設定なら名前から推定し、判別できなければ A
+- `decision_model` を設定すると dispatcher モデルと並行して動き、先に有効な回答を得た方を採用する。3 秒以内に応答がなければ dispatcher の回答を使う
+- 直前のリクエストの続きであれば、前回のモデルと reasoning を引き継いでキャッシュを再利用する
+- 同じ tier では `claude-code`、`codex` の順。同じモデルに複数の provider がある場合は `claude-code`、`codex` / `grok` / `agy`、`copilot`、直接 API、`openrouter` の順。`research` では context の小さい `copilot` を最後に回す
+- reasoning が `auto` なら作業の種類で決まる。リクエストで指定したレベルが優先される
+- 失敗またはストリームが応答しない場合は、登録順に次を探す。`pass` と同じ provider のモデルは飛ばす。候補はまず 10 秒のヘルスチェックを受け、最大 4 ラウンド
+- subagent の各 leg は `model` が必須。`auto` は session の固定モデル、dispatcher の順に採用する
+- dispatcher、summary、画像、STT、TTS のモデルは個別に設定する。`Shift+F` の fast mode は現在のプロセスにのみ有効
+
+モデル設定と tier のルールは[ドキュメント](./doc.ja.md#モデルティア)を参照してください。
 
 ```mermaid
 graph LR
@@ -48,7 +83,36 @@ graph LR
 
 ## モジュール：Agent 実行とモデルルーティング
 
-ランタイムは該当する場合にリクエストを Skill と照合し、設定済みのプライマリモデルとフォールバックを選択します。先頭の `/<skill_name>` が唯一のインライン構文で、一致した Skill の description はルーティングのヒントとしてモデル選択に渡されます。名前付き session への委譲は、`self_id` を指定した `invoke_subagent` ツールを経由します。呼び出し側が明示的に指定したモデル（たとえば `/send` の `model` フィールド）は、そのリクエストにそのまま使われ、登録されていなければ失敗します。`auto` は dispatcher に渡され、モデルを省略した場合は session に紐づくモデルにフォールバックし、session が `auto` であるかそのモデルがもう存在しない場合は dispatcher に渡されます。リクエストがモデルや reasoning を session に書き戻すことはありません。完了イベントは実際に使われた reasoning レベルを持ち、`model/reasoning` として表示され、`action.log` の `done` 行に `reasoning=` として記録されます。イベントは provider のクォータを持ちません。TUI と Web チャットは、イベント到着後に回答したモデルの残りクォータをイベントをブロックせずに取得します。`claude-code`（API ではなく `claude -p /usage` から取得）、`agy`（`agy -p /usage` から取得し、Gemini とその他のモデルのグループに分割）、`codex`、`grok`、`copilot` はパーセンテージ、`openrouter` と `deepseek` は残高です。TUI はステータス行の右側に、Web チャットは返信上のバッジとして表示し、Telegram と Discord のフッターには表示されません。dispatcher、summary、画像生成、音声認識（STT）、音声合成（TTS）は、それぞれ独立した任意のロールです。登録済みモデルはユーザー定義の優先順位を持ち、これがフォールバックを決定します。選択されたモデルが失敗するかストリームが停止すると、この順に下へたどり、`pass` tier のモデルと失敗したモデルと同じ provider のモデルはスキップします。各候補はまず 10 秒のヘルスチェックを通過する必要があり、最大 4 ラウンドまでです。モデルを固定した session はフォールバックしません。各モデルは `model_tag` に tier（`S` `A` `B` `C` `pass`）を持てます。指定がない場合、tier はモデル名から推定され（たとえば opus→S、haiku→B、`-mini`→C）、認識できない名前のみデフォルトで A になります。dispatcher は作業の種類ごとに tier を並べ、同じ tier 内ではサブスクリプション型 provider の `claude-code`、次に `codex` を先頭に置きます。1 つのモデルが複数の provider に登録されている場合、最後に `config.OrderByRank` が `claude-code`、次に `codex` / `grok` / `agy`、次に `copilot`、次に直接 API、次に `openrouter` の順に並べ替えます（指定されたモデルや継続中のモデルは先頭のままです）。長 context とマークされた作業の種類（現在は `research`）ではこの 1 段階を逆にし、同じ tier 内で `copilot` を他より後ろに回します。この provider は同じモデルをより小さい context window で再販しているためです。decision model（`decision_model`、TypeSafe または OpenRouter の decision model）を設定すると、decision model が dispatcher モデルと並行して動作し、最初に得られた有効な回答が採用されます。decision model はリクエストを `code`、`chat`、`fetch`、`research`、`work` に分類し、明示的に指定されたモデルにフラグを立て、リクエストが直前のものの続きかどうかを判断します。続きであれば、キャッシュ再利用のために session の直前のモデルと reasoning を維持できます（直前のモデルは ToriiDB db_0 に `lastModel:<session>` として保存され、provider に応じて 5、30、60 分間保持されます）。その後、コードがその作業の種類の tier 順でモデルを並べます（`research` は S が先頭、`work` は A が先頭）。呼び出しが失敗するか 3 秒以内に回答がない場合は、dispatcher モデルの回答が残ります。どちらのセレクターが動作しても作業の種類を回答し、それが reasoning レベル（`xhigh`、`none`、`low`、`high`、`medium`）も決定します。このレベルは session の reasoning が `auto` の場合にのみ使われ（モデルを固定した session も含む）、リクエストで渡されたレベルが引き続き優先されます。各 subagent leg は必ず `model` を指定し、`reasoning`（デフォルト `auto`）を追加できます。名前付きモデルはそのまま使われ、`self_id` session に固定されたモデルを上書きします。`auto` の場合は代わりにその session の固定モデルを使い、session も `auto` の場合にのみ通常の dispatcher が動作します。reasoning が `auto` の場合は session の設定に従い、それも `auto` ならモデルセレクターが決定します。`read_guides` の `subagent_dispatch` トピックは、各作業の種類の tier 順を全体として 1 段階下げたもの（たとえば `code` は A > B > C > S、`work` は B > A > C > S）を親モデルに参考として提供しますが、コードはこれを強制しません。ローカルの OpenAI 互換エンドポイントは `<name>@<model>` として登録されます。カスタムエンドポイントの URL は `config.json` の `compats` に保存され、`/model add` が通常のポートで検出する Ollama と llama.cpp のデフォルトは組み込みです。履歴はモデルの入力ウィンドウの 80% に達した時点で compact されます。ウィンドウサイズは `llm-io.agenvoy.com` から取得し、実行前に最大で 1 時間に 1 回更新され、vendor とモデルをキーとします（`nvidia` と `openrouter` のモデルはモデル名に含まれる vendor で解決されます）。`copilot@` モデルはさらに GitHub Copilot models API から Copilot 専用のモデル制限キャッシュを非同期にウォームアップし、最大で 24 時間に 1 回更新し、利用可能であれば各チャットモデルが報告する `max_context_window_tokens` を使います。未知の Copilot モデルは一般的な 128K ウィンドウにフォールバックし、その他の未掲載モデルも 128K を使います。TUI は解決された入力ウィンドウに対する現在の context トークン数を表示し、compact はそのウィンドウの 80% で開始されます。プロンプト組み立て時には `official_guides/` の 3 層を注入します。すべてのモデルに `_base.md`、次にモデル名にその vendor が含まれる場合は `_vendor_<vendor>.md`（たとえば Anthropic のモデル横断ガイドから抽出した `_vendor_claude.md`）、次にファイル名がモデル名に含まれるモデルガイド（最長一致が優先）です。モデルガイドも vendor ガイドも一致しない場合は、後ろの 2 層の代わりに `_base_unlisted.md` が使われます。Claude のキーは `.` と `-` を相互に正規化して比較するため、`claude-opus-5.5.md` は `claude-opus-5.5` と Anthropic 自身の `claude-opus-5-5` の両方に一致します。3 層は連結ではなくマージされます。各 `## Section` は 1 回だけ現れ、後の層の項目がその下に追加され、完全に同一の重複は除かれます。最も低コストな推奨構成は GitHub Copilot（$10/月）です。Ollama Cloud の Free プランが 2026-11-09 に従量課金制になったため、`ollama-cloud` の `gemma4:31b` は無料で始める選択肢としては推奨されなくなりました。
+**リクエスト**
+
+- 先頭の `/<skill_name>` が唯一のインライン構文。特定の session への委譲は `invoke_subagent` の `self_id` を使う
+- リクエストで指定したモデルはその回にのみ使い、session には書き戻さない。未登録ならエラーを返す
+- 完了イベントは `model/reasoning` を持つ。TUI と Web は残りクォータを別途非同期で取得し、イベントをブロックしない。Telegram と Discord はクォータを表示しない
+
+**公式モデルガイド**（`official_guides/`、設定で有効化）は次の順にマージし、同名のセクションは 1 回だけ現れ、重複項目は除去します：
+
+1. `_base.md`
+2. `_vendor_<vendor>.md`：モデル名にその vendor 名が含まれる場合
+3. モデルガイド：ファイル名がモデル名に含まれるもの。最長一致を優先。`claude` では `.` と `-` を同一とみなす
+
+後ろの 2 層がどちらも一致しない場合は `_base_unlisted.md` を使います。
+
+**Context の上限**
+
+- `llm-io.agenvoy.com` から取得し、更新は最大で 1 時間に 1 回。未掲載のモデルは 128K
+- `copilot@` モデルは GitHub Copilot models API の `max_context_window_tokens` を使い、更新は最大で 24 時間に 1 回
+- 上限の 80% に達すると compact を開始する
+
+**Skill の読み込み元**（同名なら先に見つかったものが有効。作業ディレクトリは読まない）
+
+1. `~/.config/agenvoy/skills/.system`：`make app` / `make dev` のたびに `extensions/skills` から再構築
+2. `~/.config/agenvoy/skills/.system_design`：TUI の `/skill` で選択した公式 Skill。`github.com/agenvoy/skill-<name>` から clone
+3. `~/.config/agenvoy/skills`：Agent は `write_skill` 経由でのみ書き込める。trust 済みの Skill を変更すると trust を取り消す
+4. `~/.claude`、`~/.codex`、`~/.opencode`、`~/.copilot`、`~/.agents` の skills：`skill_source_disabled` で個別に無効化
+
+最初の 2 つは `system` と表示され、Web 画面では削除できません。
+
+`/<name>` で起動すると、SKILL.md は履歴に補った `run_skill` の tool result に入ります。system prompt は変わらないため、prompt cache は途切れません。compact やモデル変更でツール履歴が消えた後は、todo リストが以降の手順を引き継ぎます。
 
 ```mermaid
 graph TB
@@ -70,19 +134,22 @@ graph TB
 
 ## モジュール：Executor サブパッケージ
 
-`internal/agents/exec` は責務ごとにサブパッケージに分割されています。メインループはプロンプトの組み立て、モデルへの送信、ツールのディスパッチのみを行います。
+`internal/agents/exec` のメインループは prompt の組み立て、モデルへの送信、ツールのディスパッチのみを行い、残りはサブパッケージに分かれています：
 
-- **`exec/model`**：`Route` は明示モデル、session モデル、セレクター（`selectWithLLM` / `selectWithDecision`。decision dispatcher が有効な場合は並行して競わせます。`config.SelectionPrompt` が生成する選択プロンプトは、X に関するリクエストでは X を扱える `grok` / `xai` モデルを、Web 検索が必要なリクエストでは `agy` モデルを先頭に置きます）のいずれを使うかを決め、フォールバックリストを構築します。`Next` は失敗時に次の候補を選び、`CheckAlive` でヘルスチェックします（compat エンドポイントは `/models` を叩き、その他の provider は probe またはヘルスエンドポイントを経由します）。
-- **`exec/subagent`**：`Exec` は子 session を作成または再接続し（`temp-` session は履歴を読みません）、親の作業ディレクトリ、allow-all（作業ディレクトリに限定されない）、`DeliverTo` を継承し、ファイル書き込みツールと永続的な副作用を持つツールを除外したうえで `exec.Run(..., isSub=true)` で実行します。並列数は最大 `min(MAX_CONCURRENT_TOOLS, MAX_CONCURRENT_SUBAGENTS)`（CPU コア数の半分、最低 3）です。質問が発生した場合は `waitResume` が回答を待ちます。
-- **`exec/hook`**：`Load` は `exec.Run` ごとに 1 回、`~/.config/agenvoy/hooks` のみから `<state>.py` / `<state>.js` を収集します（`.js` より `.py` を優先し、作業ディレクトリは読みません）。`Run` は `go_pkg_sandbox.Wrap` を通して `HOOK_TIMEOUT` 付きで state の JSON を stdin に渡し、stdout の最終行 `{success, debug, error}` を解析します。ブロックとみなされるのは `success: 0` または空でない `error` のみです。失敗した、タイムアウトした、サンドボックス化できなかった、あるいは解析できない stdout を出力したスクリプトはスキップされて hook log として報告され、タスクは継続します。`before_user_send`（再開時は `after_ask_user`）はタスクをキャンセルし、`before_tool_call` はその呼び出しのみを失敗させ、`after_tool_call` はモデルをそのツールから遠ざけ、`after_tool_error` と `after_ask_user` は `StopError` でタスクを停止し、`after_task_done` / `after_task_cancel` は通知のみを行います。通過した hook の `debug` は、TUI、Web チャット、session log 向けに `EventHookLog` として送出されます
-- **`exec/chatbot`**：新しいチャットの認証コードは daemon log に書き込まれ、`config.json` で設定された管理者チャット（`tg@<id>` / `dc@<id>`。認可済みである必要があります）にも転送されます。
-- **`exec/summary` と `exec.Reset`**：daemon は 15 分ごとにローリングサマリーを構築します。summary モデルを優先し、クールダウン中や内容が大きすぎる場合はメインモデルにフォールバックします。decision model が設定されている場合、マージ前にノイズとなるやり取りと古くなった `key_decisions` / `past_discussions` を除去します。`Reset(withSummary)` はまずサマリーを再構築し、できなければ中止するため、context が失われることはありません。
-- **`exec/compact`**：最初のターン以降、前のターンの入力トークンがウィンドウの 80% に達すると、まず古い履歴を抽出し、次にツール履歴を compact します。context 長超過エラーは `TrimRatio` を経由します。まず decision model に、リクエストにもう不要なツールステップを削除させ（最新のステップと `write_todo` は保持）、その後 `TrimFallback` で古いものから順に削ります。モデル切り替え時は、ツール履歴をクリアする前に `RawToolFallback` を試します。
-- **ターン context と steer**：作業ディレクトリ、`run_tool` のツール一覧（MCP ツールは server プレフィックスでグループ化）、Skill 一覧、ローリングサマリー、同じタスクでまだ実行中のバックグラウンドタスク、`CLAUDE.md` / `AGENTS.md`（ガイド有効時）は、毎ターン 1 件の user メッセージとしてユーザー入力の前に注入されます（テンプレートは `configs/prompts/system_prompt/inject/`）。これにより system prompt は安定したまま保たれます。decision model が設定されている場合、Skill 一覧はリクエストに関連する Skill のみを残し、ローリングサマリーはリクエストに関連する `key_decisions` / `past_discussions` / `current_discussion` の項目のみを残します（decision model が未設定または判定に失敗した場合はすべての項目を残し、関連する項目がなければサマリーは含めません）。また、利用可能なツールがリクエストをカバーしない場合は、ツール構築ガイドを指す行が追加されます。実行中に送られた steer は IPC 経由でキューに入り、次のターンで `inject/steer.md` を通して注入され、session のリセット時にクリアされます。
-- **バックグラウンドジョブ**：同じターンで開始された `invoke_subagent` / `run_command` `background: true` の leg は、`sessions/<id>/background/` 内の 1 つのジョブを構成し、`objective` と `next` を持ちます。開始元のタスクがそのために pending のまま残ることはありません。開始元の pending エントリーが存在する間は、exec ループが毎ターン完了したレポートを受け取る（`TakeBackgroundReport`）か、再開時に `LoadResumeMessage` がそれらを持ち込みます。開始元のタスクが終了した後は、`SettleBackground` がジョブ全体の完了を待ち、終了処理中としてマークし、follow-up 出力を各 leg の log に追記し、`objective`、`next`、レポート、開始元のタスク id を持つ新しいタスクとして実行して、follow-up 完了後に log ファイルを削除します。TUI は `background_cancel` IPC フレームで単一の leg をキャンセルします。
-- **`agents/decision`**：`Ready` と `Request` は設定済みの decision model を解決してリクエストテキストを準備し、`Decide` は 3 秒のタイムアウトで 1 回呼び出し、`Batch` は大きな入力をサイズと質問数で分割し、`Confident` は 0.7 以上の回答を採用します。decision model が未設定または呼び出しが失敗した場合、各呼び出し元は従来の動作を維持します。`Unrelated` はある内容がリクエストに関係するかを判断し、`Withhold` は 16,384 文字の下限を加え、1 つの session で特定のタスクを保留するのは最大 1 回までとします。`fetch_page`、`read_files`（16,384 文字未満のファイル。それより長いファイルはブロックごとに判断）、`read_history(target=chat, mode=read)` はこれらを使い、リクエストに無関係な内容がメインモデルに届かないようにします。推奨モデルは `typesafe@jev-latest`（TypeSafe の Jev）です。
-- **重複ガード、適応温度調整、小型モデル向けプロンプト、接続切断リトライ**：同一のツール呼び出しにはキャッシュ内容ではなく競合エラーを返して重複回数を加算し、`repeatLimit = 5` でループを打ち切ります。類似の `run_command` 呼び出しは正規化トークンの Jaccard 類似度（`>= 0.75`）と参照ファイルのダイジェストで検出します。重複に応じてサンプリング温度を段階的に引き上げ（`isSmallModel` で判定される 100B 未満モデルには専用しきい値を適用）、100B 未満モデルには簡潔な `system_prompt_small.md` を使用します。接続切断（`ECONNRESET`、`EPIPE`、`io.ErrUnexpectedEOF`）はタイムアウトリトライ経路で同一モデルを再試行し、ターン内の `ReasoningContent` は必要な provider のために保持した上で `DBSessionHist` へのインデックス前に除去します。
-- **エラーメッセージ**：すべてのエラーは `internal/utils/msg` の `New` / `Wrap` / `Trace` を通して `[Label] target: reason` の形式で構築されます。ラベルは `Invalid`、`Not found`、`Denied`、`Conflict`、`Limit`、`Unavailable`、`Timeout`、`Upstream`、`Canceled`、`Internal` に限られ、ラップする層は最も内側のラベルを保持するため、Agent と log がカテゴリを直接判別できます。
+- **`exec/model`**：`Route` がモデルを選び fallback リストを作る。`Next` が失敗時に次の候補を選び、`CheckAlive` でヘルスチェックする
+- **`exec/subagent`**：`Exec` が子 session を作成または再接続し、作業ディレクトリ、allow-all、`DeliverTo` を継承し、ファイル書き込みと永続的な副作用を持つツールを除外する。並列数の上限は `min(MAX_CONCURRENT_TOOLS, MAX_CONCURRENT_SUBAGENTS)`
+- **`exec/hook`**：`Load` は `~/.config/agenvoy/hooks` の `<state>.py` / `<state>.js` のみを読む（`.py` を優先）。`Run` はサンドボックス内で実行する。止めるのは `success: 0` または空でない `error` のみで、スクリプト自体のエラーはスキップして記録する。各 state の効果は[ライフサイクルフック](./doc.ja.md#ライフサイクルフック)を参照
+- **`exec/chatbot`**：新しいチャットの認証コードを daemon log に書き込み、設定した admin チャットにも転送する
+- **`exec/summary`、`exec.Reset`**：15 分ごとにローリングサマリーを生成し、summary モデルを優先する。`Reset(withSummary)` はサマリーを生成できなければ中止し、context の喪失を防ぐ
+- **`exec/compact`**：80% に達すると、古い履歴を抽出してからツール履歴を圧縮する。context 超過時は decision model が不要なステップを先に除き、その後古い順に削る。モデル変更時はまず `RawToolFallback` を試し、だめならクリアする
+- **ターン context**：作業ディレクトリ、ツール一覧、Skill 一覧、サマリー、実行中のバックグラウンドタスク、`CLAUDE.md` / `AGENTS.md` を、毎ターン 1 件の user メッセージとしてユーザー入力の前に置く。system prompt は変わらない。decision model があれば、関連する Skill とサマリー項目のみを残す
+- **Steer**：実行中に送られたメッセージは IPC 経由でキューに入り、次のターンで注入される
+- **バックグラウンドジョブ**：同じターンで開始した leg は 1 つの job になり、`sessions/<id>/background/` に保存される。開始元のタスクがまだあればそこへ渡し、終了済みならグループ全体の完了後に `objective`、`next`、レポートで新しいターンを開始する
+- **`agents/decision`**：`Decide` は 3 秒でタイムアウトし、信頼度 0.7 以上の回答のみ採用する。未設定または失敗時は元の動作を維持する。用途は[判定モデル](./doc.ja.md#判定モデル)を参照
+- **重複ガード**：同一のツール呼び出しには競合エラーを返し、類似の `run_command`（類似度 `>= 0.75`）も止める。温度は重複回数に応じて上がり、`repeatLimit = 5` で打ち切る
+- **小型モデル**：`< 100B` のモデルは `system_prompt_small.md` と専用の昇温しきい値を使う
+- **切断時のリトライ**：接続切断はタイムアウトのリトライと同じ経路で、同じモデルを再試行する
+- **エラーメッセージ**：`utils/msg` で作り、形式は `[Label] target: reason`。ラベルは `Invalid`、`Not found`、`Denied`、`Conflict`、`Limit`、`Unavailable`、`Timeout`、`Upstream`、`Canceled`、`Internal` に限り、ラップ時は最も内側のラベルを保持する
 
 ```mermaid
 graph TB
@@ -105,11 +172,47 @@ graph TB
 
 ## モジュール：ツール、Skill、サンドボックス
 
-組み込みツール、生成された script ツール、インストール済みの extension、MCP ツールは 1 つのレジストリを共有します。すべてのツールは名前順に並べられます。ツールペイロードが完全なスキーマを持つのは `find_tools`、`run_tool`、`run_command`、`read_guides`、`write_todo`、`ask_user`、`read_files`、`write_file` のみで、その他のツールは毎ターン注入される TurnContext に名前だけが列挙されます。それらのスキーマはツールペイロードに書き戻されるのではなく `find_tools(mode=search)` のツール出力として渡され、呼び出しは `run_tool(name, args)` を経由します。これにより、シリアライズされたツールブロックは session 全体を通じてバイト単位で同一に保たれ、プロンプトキャッシュが維持されます。`claude-code` と `agy` provider には `run_tool` がありません。すべてのツール名と、同じ事前読み込みツール（`configs.PRELOAD_TOOLS`）の完全なスキーマを受け取ってそれらを直接呼び出し、その他のツールは `find_tools` がスキーマを返した後に名前で呼び出します。`find_tools` が事前読み込みツールを返すことはありません。実行前に、executor は denied path と機密パス、コマンドポリシー、確認要件、引数の検証、`run_command` に対するシェル AST 検証、OS サンドボックスをチェックします。コマンドはネットワークを拒否した状態で実行されます。ホストへの接続が必要な呼び出しは `network: true` を設定し、これにより確認が発生し、読み取り専用の allowlist はスキップされます。Command network をオフにしている場合（`command_network_disabled`、`/config` → Command network、デフォルトはオン）、`network: true` は確認前に拒否され、出力が `configs/jsons/network_error.json` に一致する `network: false` の失敗は、そのスイッチが原因であると報告されます。argv `['sudo', ...]` と `sandbox: false` はシステムパスワードによる確認の後にサンドボックス外で実行され、`rm` は代わりにファイルをゴミ箱へ移動します。ツールの確認は次の順で決まります。機密パスの読み取りは常に確認し、現在の実行に対する allow-all は確認をスキップし、`restore_file(mode=restore)` と破壊的なモード（`mode=remove`）は常に確認し、URL に対する `open_file` は常に確認し、読み取り専用のツールと読み取り専用のコマンドはスキップし（`write_skill`、`write_tool`、`write_hook` は免除されません）、最後にユーザーの allow-list を照合します（`~/.config/agenvoy/allow_tool` のみで作業ディレクトリは読まず、エントリーは `name` または `name(argGlob)` と記述します。TUI の `/tool` コマンドとダッシュボードの Feature → Tools タブで、その中の script ツールを切り替えられます。ただし `tool.json` で `always_allow` を設定したものは除きます）。通常のツール確認では、その特定のツール呼び出しを許可するかを尋ねます。制限パス、`sudo` コマンド、`sandbox: false` コマンドは、チャンネルが対応していればさらにシステム認証が必要で、これはどの権限モードでも同じです。`run_command` の確認（フォアグラウンドまたはバックグラウンド）には、session 履歴なしの 1 回の呼び出しで dispatcher モデルが生成した 1 文の説明が付きます。読み取り専用の `run_command` 呼び出しは確認をスキップし、並行して実行されます。拒否時の選択肢は 3 つです。その呼び出しをスキップする（Agent への理由を任意で付けられます）、タスクを中止して pending エントリーを保持する、またはキャンセルしてエントリーを削除する、のいずれかです。denied path と設定された denied command は即座に拒否されます。denylist に含まれないコマンドは allowlist の失敗ではありませんが、通常の確認フローに入ることはあります。
+**登録と読み込み**
 
-ファイルツールは共通の境界チェックを通してパスを解決します。`find_files` はディレクトリ一覧、ファイル名の glob、正規表現による内容検索に対応しています。glob の結果は更新日時の新しい順に並びます。検索はページングされます。`output=files` は一致した各パスとその一致数、最初の 5 件の一致の行番号を返すため、精度の高いクエリならそのまま `read_files` に進めます。`output=content` は一致した行を返し、任意で `context_lines` を付けられます。`multiline` は正規表現をファイル全体に対して照合し、`.` が改行をまたぐ一方で `^` と `$` は引き続き行にアンカーします。シリアライズされた結果の上限は 128 KiB です。`read_files` はテキストと対応するドキュメント、画像、音声／動画形式をバッチで処理し、テキストはデフォルトで 2048 行ずつページングして読み取ります。`write_file` はファイルの書き込みとパッチを行い、`mode=remove` では 1 つのファイルを退避させます。`restore_file` は記録されたバージョンを一覧表示するか最新のものをディスクと比較し（`mode=list|read`）、記録されたバージョン、またはあるタスクが触れたすべてのファイルを元に戻します（`mode=restore`）。削除と復元では常に確認が発生します。プレーンテキストファイルでは、`lines` が指定した行の前後それぞれ `context_lines` 行（デフォルト 64）を読み取り、重なるウィンドウをマージし、省略したテキストを `...` の行で示します。1 回の呼び出しで同じパスを複数回指定でき、その結果は順に連結されます。decision model が設定されている場合、16,384 文字未満のファイルは全体で判断されて無関係なら保留され、それより長いファイルはブロックごとにフィルタリングされて、無関係な連続部分は行範囲マーカーに置き換えられます。`full: true` でフィルタをスキップします。`write_file` はマーカーが残った内容を拒否するため、書き直しで Agent が見ていない行が失われることはありません。`write_file` は write、patch、remove のモードを提供し、必須の `mode` で選択します。既存ファイルの書き込みやパッチには、同じ実行の中で事前に `read_files` がその更新日時を記録しており、かつディスク上の更新日時が変わっていないことが必要です。書き込みに成功するとこの記録が更新されるため、連続したパッチで再読み込みは不要です。パッチのアンカーが完全に一致しない場合は、カーリークォートをストレートクォートとして扱って再試行し、置換内容はファイルのカーリークォートのスタイルを維持します。ファイルの変更は、利用可能な場合 SQLite の履歴に記録されます。履歴の記録に失敗しても完了したファイルシステムへの書き込みは取り消されず、呼び出し元に報告されます。長文の成果物は `write_result` を経由し（内容が `<!DOCTYPE html>` または `<html>` で始まる場合は HTML、それ以外は Markdown）、作業ディレクトリではなく設定された出力ディレクトリ（`output_dir`。デフォルトは `~/Downloads`、そのフォルダが存在しない場合は `~/.config/agenvoy/download`）に書き込みます。HTML はまず QuickUI のマウント、インラインスクリプトの構文、テンプレートバインディング（QuickUI が評価しない `{{ }}` と `:if` の式を含む）について検証され、失敗があれば書き込まずに問題の一覧を返します。ユーザー向けに作成されたその他のファイルも、リクエストで場所が指定されていなければここに置かれます。`run_command` はプロセスの終了を待つため、ファイルウォッチャーを起動するコマンド（`--watch`、`chokidar`、またはそれを起動する package script。`sh -c` と `package.json` を経由するものも追跡します）は実行前に拒否されます。それらや長時間かかるものは `background: true` で実行します。これは即座にタスク id を返し、出力とともにタスクを再開します。出力は常に監視されます。エラーキーワード（`keywords`。組み込みのデフォルトリストあり）に一致する行があると、コマンドの実行を続けたまま直近の出力とともにタスクを再開します。decision model が設定されている場合は、無害な一致と前回の報告の繰り返しが先に除外されます。実行中の出力は、コマンドが終了するまで `sessions/<id>/background/<task>.log` に書き込まれます。長時間の subagent leg も同様に `invoke_subagent` の `background: true` を経由します。どちらも TUI からのリクエストにのみ提供され、auto モードでは提供されません。decision model が設定されている場合、`search_web` はリクエストに無関係な結果を除外し、`fetch_page` はキャッシュ前に markdown からページの装飾部分を取り除き、配信時（新規取得でもキャッシュでも）には短いページを全体で判断し、長いページをブロックごとにフィルタリングし、リクエストに関係する部分がなければページを保留します。リアルタイムのデータに存在しないツールが必要な場合、Agent はまず `read_public_apis` でキー不要の公開 API を探し、`http_request` で呼び出します。script ツールを構築・テストして保持するのは、適合する API がない場合か、ユーザーが提供した API にキーが必要な場合のみです。Web Search とファイル検索はリアルタイムまたはローカルのデータを直接提供します。RAG には組み込みツールがなく、外部の MCP server から提供されます。
+- 組み込み、script / extension、外部 MCP のツールは 1 つのレジストリを共有し、名前順に並ぶ
+- tool payload が完全な schema を持つのは `configs.PRELOAD_TOOLS` のみ：`find_tools`、`run_tool`、`run_command`、`read_guides`、`write_todo`、`ask_user`、`read_files`、`write_file`
+- その他のツールは名前だけを列挙する。`find_tools(mode=search)` で schema を取得し、`run_tool(name, args)` で呼び出す。payload はバイト単位で変わらず、prompt キャッシュが維持される
+- `claude-code` と `agy` には `run_tool` がなく、schema 取得後に名前で直接呼び出す
 
-Skill は固定の順序でスキャンされ、同じ名前では最初に見つかった Skill が採用されます（作業ディレクトリからは何も読みません）。順序は `~/.config/agenvoy/skills/.system`、`~/.config/agenvoy/skills/.system_design`、`~/.config/agenvoy/skills`、その後 `~/.claude`、`~/.codex`、`~/.opencode`、`~/.copilot`、`~/.agents` の skills です。`config.json` の `skill_source_disabled` で個別のソースを無効にできます。スキャン対象ディレクトリ内のその他のドットフォルダはスキップされます。`.system` は `make app` または `make dev` のたびに `extensions/skills` から再構築されます。`.system_design` には、TUI の `/skill` コマンドが `github.com/agenvoy/skill-<name>` から clone（チェック時）または削除（チェック解除時）する公式 Skill が置かれるため、再構築で消えることはありません。どちらのフォルダの Skill もソースを `system` として報告し、ダッシュボードからは削除できません。Agent 内部では、`~/.config/agenvoy/skills` への書き込みは `write_skill`（write、patch、remove、またはバイナリファイルを含む skill ディレクトリ全体の copy）を通してのみ行われます。trust 済みの skill に触れる書き込みは、その skill を `trust_skill` から外し、`/skill` で再度 trust するようユーザーに伝えます。`/<name>` で Skill を起動すると、合成された `run_skill` 呼び出しが追加され、そのツール結果に実行ルールと解決済みの SKILL.md が含まれます。system prompt は Skill の有無にかかわらず同じであるため、Skill 実行と通常のチャットを切り替えてもプロンプトキャッシュは維持されます。compact とモデル切り替えはツール履歴をクリアするため、Skill の内容もそれとともに消えます。残りのステップは todo リストが引き継ぎます。
+**実行前のチェック**：denied path、機密パス、コマンドポリシー、確認、引数の検証、shell AST validation、OS サンドボックス。
+
+**確認の順序**
+
+1. 機密パスの読み取り：確認
+2. このターンをすべて許可済み：スキップ
+3. `restore_file(mode=restore)`、`mode=remove`、`open_file` で URL を開く：確認
+4. 読み取り専用のツールとコマンド：スキップ
+5. allow-list（`~/.config/agenvoy/allow_tool`、エントリーは `name` または `name(argGlob)`）：一致すればスキップ
+
+制限パス、`sudo`、`sandbox: false` にはさらにシステムパスワードが必要です。拒否時は、その呼び出しをスキップする、中止して pending を残す、キャンセルして pending を削除する、のいずれかを選べます。denied path と denied command は即座に拒否します。権限モードの違いは[セキュリティ境界](#セキュリティ境界)を参照してください。
+
+**コマンド**
+
+- デフォルトでネットワークを拒否する。`network: true` は確認が必要で、読み取り専用の許可リストとは照合しない。Command network がオフなら即座に拒否する
+- `sudo` と `sandbox: false` はパスワードで承認した後、サンドボックス外で実行する。`rm` はゴミ箱への移動に置き換える
+- 読み取り専用コマンドは確認なしで並行実行できる。確認画面には dispatcher model が生成した 1 文の説明が付く
+- file watcher は `background: true` でのみ実行できる。task id を即座に返し、終了時または出力がエラーキーワードに一致した時に報告する。バックグラウンド実行は TUI のリクエストにのみ提供する
+
+**ファイル**
+
+| ツール | 要点 |
+| --- | --- |
+| `find_files` | ディレクトリ一覧、glob（新しい順）、regex 検索（ページング）。結果の上限は 128 KiB。拒否パスは表示せず、search は機密ファイルを飛ばす |
+| `read_files` | テキスト、ドキュメント、画像、音声・動画。デフォルトは 2048 行。decision model があれば無関係な内容を省き、`full: true` でフィルタリングをスキップ |
+| `write_file` | write、patch、remove。既存ファイルは先に読み取り、その後変更されていないことが必要。省略マーカーが残る内容は拒否 |
+| `restore_file` | バージョンまたは task 全体を単位に復元。変更は SQLite に記録し、記録に失敗しても書き込みは取り消さない |
+| `write_result` | 長い成果物を `output_dir` に保存。HTML はまず QuickUI、inline script、テンプレートのバインディングを検証 |
+
+**ネットワークとリアルタイムデータ**
+
+- decision model があれば、`search_web` は無関係な結果を除き、`fetch_page` はページのノイズと無関係なブロックを除く
+- ツールがない場合は、まず `read_public_apis` でキー不要の API を探し、`http_request` で呼び出す。見つからないかキーが必要な場合にのみ script ツールを作る
+- RAG の組み込みツールはなく、外部 MCP server が提供する
 
 ```mermaid
 graph TB
@@ -125,7 +228,7 @@ graph TB
     Sandbox --> Result[ツール結果]
 ```
 
-Skill、script tool、フックは同じ流れで作成されます。エージェントは対応するガイド（`skill_generate`、`tool_generate`、`hook_generate`）を読み、`write_skill`、`write_tool`、`write_hook` で書き込みます。write、patch、`write_skill(mode=copy)` は書き込み直後にプロセス内で形式を確認し（`SKILL.md` は `skill.Validate`、ツールディレクトリは `toolAdapter.Validate`、フックスクリプトは `hook.Validate` で、後者はサンドボックス内で構文チェックも行う）、結果に `valid: <path>`、または `invalid: <path>` とすべての問題を付けます。独立した validate モードはなく、エージェントはユーザーに確認せず valid になるまで patch で修正します。`SKILL.md` 以外の skill ファイルは確認しません。その後コードを 1 回実行します。skill のスクリプトは `run_command`、ツールとフックは `test_script` で実行します。
+**Skill、script tool、hook の作成**：対応する guide を読んでから書き込みます。書き込みのたびに形式を自動でチェックしてすべての問題を列挙し、`valid` になるまで patch で修正し、最後に実際に 1 回実行します。
 
 ```mermaid
 graph TB
@@ -141,7 +244,18 @@ graph TB
 
 ## モジュール：Session、メモリ、タスクのライフサイクル
 
-すべてのリクエストは session に属します。session ID のプレフィックスはその起点を示し、`cli-`、`chat-`、`tg-`、`dc-`、`temp-` のいずれかです。session の設定、トークン使用量（`claude` と `claude-code` では、他の provider がキャッシュされていない入力を報告する方法に合わせ、入力にキャッシュ書き込みを含めます）、action history、ファイル履歴は SQLite（`history.db`）に保存されます。session ディレクトリにはメッセージ、サマリー、`action.log`、pending の質問が保存されます。アクティブなタスクは ToriiDB に短命の `action:<session>:<task>` マーカーを公開し、実行中はそれを更新し続けるため、pending 一覧には実際に再開できるタスクのみが表示されます。pending リクエストには 2 つのルーティングキーがあります。`Origin` はリスナー（CLI/TUI、Web、Telegram、Discord）を選び、`DeliverTo` はプロンプトと結果を受け取る session ウィンドウを選びます。TUI の接続は、自身が開始した実行で発生したプロンプトのみを受け取り（実行が持つウィンドウハッシュで照合）、複数の TUI を開いていても互いのプロンプトを見ることはありません。その他の起点からの実行（たとえば `cli-` session 上のスケジュール）にはリスナーがなく、タイムアウトして pending に移る経路をたどります。subagent は自身の session で実行されますが、親の origin を継承し、確認と `ask_user` のプロンプトを親 session に返します。TUI から発生した `ask_user` はインラインで尋ねられ、実行は継続します。その他のすべての起点では実行が停止し、その状態が pending エントリーに書き込まれます（ツール引数は 4 KiB、結果は 32 KiB に制限され、先頭 3/4 と末尾 1/4 を保持します）。後の回答でそこから再開します。タスクは session ごとの並行実行スロットを奪い合う前に登録されるため、待機中の作業も可視でキャンセル可能なままです。ユーザーによるキャンセル（TUI のキャンセルまたは `ctrl+c`、**Abort task**、キャンセル API）はタスクの pending エントリーを破棄します。一時停止やその他の中断は実行を止めますが、エントリーは再開可能なまま保持されます。スケジューラーは、定期実行または単発の scheduler Skill を `app.RunSkill` / `exec.Stream` 経由でトップレベルタスクとして直接実行します（`AllowAll` を有効にし、管理系および TUI 専用ツールを除外するため、subagent 制限や 30 分タイムアウトなしで `invoke_subagent` をディスパッチできます）。
+| データ | 場所 |
+| --- | --- |
+| Session 設定、token 使用量、action とファイルの履歴 | SQLite `history.db` |
+| メッセージ、サマリー、`action.log`、pending | session ディレクトリ |
+| 実行中マーカー `action:<session>:<task>` | ToriiDB（短命、定期的に更新） |
+
+- **起点**：session ID のプレフィックスは `cli-`、`chat-`、`tg-`、`dc-`、`temp-`
+- **質問の配信先**：`Origin` に応じて対応する listener へ送り、`DeliverTo` が受け取る session を決める。TUI は自身が開始したタスクのみを受け取る。listener がなければタイムアウトして pending になる。subagent の質問は親へ返す
+- **`ask_user`**：TUI では inline で表示し、実行は中断しない。その他の起点では pending に書き込み、回答で再開する（args は 4 KiB、result は 16 KiB で切り詰め）
+- **並行実行**：タスクは登録してから session の枠を奪い合うため、待機中でも表示・キャンセルできる
+- **キャンセルと一時停止**：キャンセルは pending を削除する。一時停止とその他の中断は pending を残す
+- **スケジュール**：`app.RunSkill` がトップレベルタスクとして実行する。`AllowAll` を付け、管理系と TUI 専用のツールを除外する。`invoke_subagent` をディスパッチでき、subagent のツール制限と 30 分制限を受けない
 
 ```mermaid
 graph TB
@@ -166,7 +280,36 @@ graph TB
 
 ## モジュール：Daemon、ダッシュボード、チャットチャンネル
 
-daemon はランタイム設定の読み込み、ToriiDB の初期化、古い実行中マーカーのクリア、SQLite 履歴データベースと使用量テーブルのオープンを、この順に行います。続いて STT 文字起こしを設定してチャットツールを登録し（画像と音声の生成を含むその他の組み込みツールは、各プロセスの package init で登録されます）、Web アセットを同期し（各ダウンロードは `page/vendor.json` の `sha384` と一致する必要があり、一致しなければ書き込まずに同期を中止します）、サンドボックスを確認し、subagent と Skill スキャナーを登録します。その間、MCP server はバックグラウンドで非同期に接続します。次にスケジューラーと 2 つのシステム cron（15 分ごとのサマリー、30 分ごとの session クリーンアップ）、config と session のウォッチャー、Telegram / Discord を起動します。最後に Web の確認リスナーを登録し、IPC socket を開き、HTTP API（read-header タイムアウト 10 秒）を起動します。ダッシュボードはバイナリに埋め込まれ `/` から提供されます。開発中は `AGENVOY_PAGE_DIR` を使うとディスクから読み込みます。ダッシュボードの文言は `GET /v1/i18n` から取得し、`reply_lang` に応じて `configs/jsons/locale/i18n` の 16 個の辞書から 1 つを選びます（`auto` はブラウザの言語に従い、欠けているキーは英語にフォールバックします）。HTTP API は `127.0.0.1` と `[::1]` で待ち受けます。LAN access が有効な場合（`lan_access_enabled`、`/config` → LAN access、デフォルトはオフ）、`app.SyncLANListeners` はすべてのプライベートまたは IPv4 リンクローカルのインターフェースアドレスのポート 17989 でも待ち受け、config ウォッチャーによって即時にオン・オフが切り替わります。`lan_allowlist` を設定すると、すべてのルートの前に `lanAllowed` が実行され、リストにない loopback 以外の接続元を拒否します。続いてすべてのルートは `hostOnly` を通過します。これは `Host` として `localhost`、`127.0.0.1`、`::1`、または LAN access が有効な場合はそれらのインターフェースのサブネット内の IP リテラルのみを受け付けます。それに加えて、`localhostOnly()`（loopback のピア、LAN access が有効な場合はそれらのサブネットも含む）が、session 管理、モデルルーティング / tier / 優先順位、provider と認証情報、MCP 設定、ロール（`/v1/roles`、`/v1/role/*name`、`/v1/role`）、script ツール（`/v1/tools`、`/v1/tool/*name`、`/v1/tool/allow`）、Skill、hook、スケジュール、allowlist、ランタイム設定、ファイル、使用量、チャンネル、音声、エラーメモリ、daemon log、システム更新を保護します。Agent 実行（`/v1/send`）、確認、キャンセル、pending タスク、session 一覧、モデル一覧（`/v1/models`）、バージョン、`/v1/i18n`、SSE log、`/v1/mcp/tools`、ダッシュボードの静的アセットは保護されません。ダッシュボードの System タブには Command network、Hook network、LAN access、LAN 許可リスト（`/v1/config/security`）のための Security セクションと、Computer use と App decompiler（`/v1/config/computer_use`、`/v1/config/ghidra`）のためのサードパーティ拡張機能セクションがあり、実行中のバージョンを GitHub の最新リリースと比較し、`agen update` を実行するターミナルを開くことができます（macOS では Terminal.app、WSL ディストリビューションへは `cmd.exe`、Linux ではターミナルエミュレーター）。Telegram と Discord は daemon 側から接続を開始するため、必要なのはそれぞれの bot トークンのみです。**v0.34.4** 以降、これらのチャンネルではデフォルトの「音声入力から音声出力へ」のループが一時停止されています。STT/TTS ツールは引き続き音声ファイルを生成し、どちらのチャンネルにも送信できます。
+**起動順序**
+
+1. ランタイム設定、ToriiDB、古い実行中マーカーのクリア、SQLite の履歴と使用量テーブル
+2. STT 文字起こし、チャットツール、Web アセット、サンドボックスの確認、subagent と Skill scanner。MCP はバックグラウンドで接続
+3. スケジューラー、システム cron（15 分ごとにサマリー、30 分ごとに session をクリーンアップ）、config / session の監視、Telegram / Discord
+4. Web の確認 listener、IPC socket、HTTP API（read-header タイムアウト 10 秒）
+
+**Web アセット**
+
+- フロントエンドは独立した module `github.com/pardnchiu/agenvoy-webui` にあり、バイナリに組み込んで `/` から提供する。開発時は `AGENVOY_PAGE_DIR` でディスクから読み込む
+- サードパーティのファイルはその module の `vendor.json` の `sha384` と一致する必要があり、一致しなければ中止してファイルを書き込まない
+- `GET /v1/i18n` は `reply_lang` に応じて 16 言語を提供する。`auto` はブラウザの言語に従い、欠けている文言は英語にフォールバックする
+
+**アクセス制限**
+
+| チェック | 対象 | ルール |
+| --- | --- | --- |
+| `lanAllowed` | すべてのルート | `lan_allowlist` を設定すると、リスト外の非 loopback の接続元を拒否 |
+| `hostOnly` | すべてのルート | `Host` は `localhost`、`127.0.0.1`、`::1` のみ受け付ける。LAN access が有効ならインターフェースのサブネット内の IP も受け付ける |
+| `localhostOnly()` | session 管理、モデルルーティング、認証情報、MCP、ロール、ツール、Skill、hook、スケジュール、設定、ファイル、使用量、チャンネル、音声、log、更新 | loopback の接続元のみ受け付ける。LAN access が有効なら上記のサブネットも含む |
+
+Agent 実行、確認、キャンセル、pending、session / モデル一覧、バージョン、i18n、SSE log、`/v1/mcp/tools`、静的アセットには `localhostOnly()` を適用しません。LAN access はデフォルトでオフです。有効にすると `app.SyncLANListeners` が各プライベートまたは IPv4 リンクローカルのインターフェースアドレスのポート 17989 で待ち受けます。
+
+**Telegram / Discord**
+
+- daemon から接続を開始するため、受信ポートは不要。必要なのは bot token のみ
+- 添付ファイル、任意の STT 文字起こし、起点に対応した確認、書式付きの返信、音声ファイルに対応する
+- **v0.34.4** 以降、音声への自動音声返信は行わない。TTS で音声を生成して送ることは引き続き可能
+
+**ダッシュボード › System**：Security のスイッチ、サードパーティ拡張機能、バージョン更新（ターミナルを開いて `agen update` を実行）。
 
 ```mermaid
 graph TB
@@ -191,7 +334,18 @@ graph TB
 
 ## モジュール：MCP Client と Server
 
-Agenvoy は公式の `go-sdk` クライアントを通して stdio または streamable HTTP で外部 MCP server に接続し、カタログが変わるとツールを更新し、server instructions を Agent の system prompt に追加し、OAuth サインインを完了してトークンと client id を keychain に保存できます。プリセットのコネクタ（GitHub、Notion、Linear、Stripe など 12 のホスト型サービス。`configs/jsons/mcp_connectors.json`）は、1 回の OAuth ログインでホスト型 server を追加します。GitHub には同梱の OAuth クライアント、その他には client ID metadata document を使います。Agent は `write_mcp` を通して server の追加、パッチ、削除、再接続を自分で行えます。Computer use は CuaDriver を stdio server `cua-driver`（`<絶対パス> mcp`）として登録し、バイナリがなければ先に固定されたリリースを SHA-256 で照合してインストールします。Linux では `--legacy-mcp` と Wayland 対応で起動し、`mcp/linux_desktop.go` が KDE と GNOME 45–49 のウィンドウキャプチャを設定します。Agent は `computer_use` ガイドに従ってバックグラウンドで操作し、バックグラウンド入力が失敗した後にのみ前面に切り替えます。 App decompiler（`runtime/ghidra`）はもう一つの任意の拡張機能です。必要に応じて Homebrew で Ghidra をインストールし（Linux では Homebrew 自体も）、埋め込みの script ツール `ghidra_analyze` を `~/.config/agenvoy/tools/.system` に書き込みます。`ghidra_enabled` がオンの間は daemon の起動時に書き直されます。`runtime/extension` が TUI（IPC 経由）とダッシュボードの両方に対して名前で切り替えを行い、インストールは daemon のバックグラウンドジョブとして動作し、`runtime/install` を通じて手順、最新の出力、経過時間を報告します。逆方向では、stdin を端末以外にして `agen` を実行すると、Claude Code、Codex、OpenCode、その他の MCP 互換クライアント向けに MCP server を提供します。これは Agent のツールレジストリを共有せず、Agent も実行しません。公開するのは `script_*` と `ext_*` ツール、および `tool_generate_guide`、`read_public_apis`、`list_tools`、`write_tool`、`test_script`、`store_secret` のみで、クライアントは公開 API を探したり、生成ツールを構築して呼び出したりできます。
+**MCP client**
+
+- stdio と streamable HTTP に対応する。ツール一覧が変わると再登録し、server instructions を system prompt に加える
+- HTTP server は OAuth を使える。token と client id は keychain に保存する
+- 12 のプリセット connector（`configs/jsons/mcp_connectors.json`）は 1 回のログインで使える。agent は `write_mcp` で server を管理できる
+
+**任意の拡張機能**：`runtime/extension` が TUI とダッシュボードに切り替えを提供し、daemon のバックグラウンドでインストールして進行状況を報告します。
+
+- **Computer use**：CuaDriver を stdio server `cua-driver` として登録し、なければ固定バージョンをインストールして SHA-256 を照合する。Linux ではさらに Wayland、KDE、GNOME 45–49 のウィンドウキャプチャを設定する。デフォルトではバックグラウンドで操作し、失敗した場合のみ前面に切り替える
+- **App decompiler**：Homebrew で Ghidra をインストールし、`ghidra_analyze` を `~/.config/agenvoy/tools/.system` に書き込む
+
+**MCP server**：stdin JSON-RPC で Claude Code、Codex、OpenCode などの client に提供します。Agent は実行せず、`script_*`、`ext_*`、`tool_generate_guide`、`read_public_apis`、`list_tools`、`write_tool`、`test_script`、`store_secret` のみを公開します。
 
 ```mermaid
 graph LR
@@ -235,24 +389,54 @@ sequenceDiagram
 
 ## セキュリティ境界
 
-- ダッシュボードと HTTP API は、LAN access がコンパイルに含まれ（`make app ENABLE_LAN=1`、build tag `lan`）かつ有効化されていない限り、`127.0.0.1` と `[::1]` でのみ待ち受けます。すべてのルートが `Host` ヘッダーをチェックするため（`hostOnly`）、DNS rebinding を行うページが自身のドメイン経由で到達することはできず、管理用ルートはさらに `localhostOnly()` ガードを通過します。通常のブラウザやチャットボットの利用でホストが公開されることはありません。LAN access が有効な場合、プライベートサブネット内のデバイスはパスワードなしで API と管理用ルートに到達できますが、制限付きの承認（システムパスワード）は引き続き loopback からのみ受け付けます。 `lan_allowlist` を設定すると、すべてのルートでリスト内の IP と CIDR 範囲だけに絞られます。
-- Telegram と Discord はローカル daemon からの外向き接続を使い、bot トークンのみを必要とします。
-- denied path と denied command は即座に拒否されます。`configs/jsons/denied_path.json`（`~/.config/agenvoy` 配下の `.store`、`.telegram`、`.discord`、ブラウザプロファイル、メールとパスワードのストア、他の CLI の認証情報）は常に `denied_path` にマージされます。`~/.config/agenvoy` のその他の部分は読み取り専用です。読み取りはできますが、書き込み、移動、削除はできず、これは `boundary.ResolveWrite` でもサンドボックス内（macOS の `deny file-write*`、Linux の読み取り専用 bind）でも同様です。実行中の `agen` 実行ファイルも同様に読み取り専用であり、サンドボックス内のコマンドが、次回起動時にサンドボックス外で実行されるバイナリを差し替えることはできません。最も深いルールが優先されるため、組み込みの `configs/jsons/writable_path.json`（`~/.config/agenvoy/download`）は書き込み可能なままで、どちらのリストも `config.json` から拡張することはできません。これらのパスルールは `config.json` の他の部分より先に読み込まれるため、そのファイルが破損していても有効です。Linux では、存在しない、またはシンボリックリンクである denied エントリーは `bwrap` の bind から除外されます。そのため Agent が自身のゲートを緩めることはできません。Agenvoy 自身の書き込み（`write_skill`、`write_tool`、`write_hook`、設定）はプロセス内でサンドボックスと境界の外で実行されます。`$HOME` 内の機密パスには確認が必要です。`$HOME` 外でのファイルツールの読み書き（`read_files`、`find_files`、`write_file`、`restore_file`、`open_file`）、`sudo`、`sandbox: false` にはさらにシステムパスワードが必要です。承認の範囲はその session と、要求されたパスまたはバイナリに限られます。`read_files` と `find_files` は、go-pkg の読み取り可能リストにあるシステムとパッケージの場所、および `readable_path` のエントリーをプロンプトなしで読み取ります。
-- hook スクリプトは `run_command` と同じ OS サンドボックスで、30 秒の制限付きで実行されます。Hook network をオフにしない限り（`hook_network_disabled`、`/config` → Hook network、デフォルトはオン）ネットワークは許可され、オフの場合は `network_error.json` に一致する失敗がそのスイッチを案内します。
-- 確認は 3 つの信頼レベルに従い、`toolCall` で呼び出しごとに決まります。
-  - `⏸ safe` は、すべての書き込み、コマンド、読み取り専用でないツールの前に確認します。
-  - `⏵⏵ auto`（作業ディレクトリが `~/.config/agenvoy` 外にある `$HOME` の機密でないサブディレクトリである間のみ。`filesystem.WorkDirAllowsAll` で判定し、TUI の開始モードもこれで決まります）と **Yes, allow this turn**（`allowTurn`。作業ディレクトリを問わず、pending エントリーに保存されます）は、すべてのツールを実行します。3 つのケースはまず decision model に渡されます（`unsafeByDecision`）。`$HOME` 内だが作業ディレクトリ外を対象とする書き込みとコマンド（`boundary.OutsideWorkDir`）、機密パスに触れる書き込みとコマンド、そして不可逆なコマンド（`isIrreversibleCommand`。Claude Code の auto mode がデフォルトでブロックするものに合わせており、allow ルールでスキップされることはありません）です。確信度の高い低影響の回答であれば呼び出しを実行してそのパスを付与し（`boundary.Grant`）、それ以外は decision model がない場合や呼び出しが失敗した場合も含め、確認します。`$HOME` 外のパス、`sudo`、`sandbox: false` には引き続きパスワードが必要です。
-  - `⚠ trust` モード（TUI の `Shift+Tab`、Web UI のモードタグ、または `/v1/send` の `mode: 2`。`ExecuteMeta.Trust` で渡され、pending エントリやバックグラウンドジョブには書き込まれません）と trust 済みの skill・スケジュール（`~/.config/agenvoy/trust_skill` のみでスケジュールは `scheduler/<name>` として保存、作業ディレクトリは読みません。レガシーの `allow_skill` ファイルは初回読み取り時に改名されます。リクエストがその skill やスケジュールを実行する場合のみ）は、`TrustCtxKey` で実行をマークします。すべての読み書きが通過してそのパスが付与され、これには `$HOME` 外のパス、機密パス、不可逆なコマンドも含まれ、decision model は呼び出しません。`sandbox: false` も実行され、`sudo`（`RestrictedRunCommand` から）のみが引き続きパスワードを求めます。subagent はこの context 値を継承します。
-  - subagent は作業ディレクトリに限定されません。denied path と denied command はどのレベルでも拒否されます。
-- `write_file` による既存ファイルへの書き込みとパッチは、同じ実行の中でそのファイルに対する `read_files` が成功した後でなければならず、その後にファイルの更新日時が変わっていれば失敗します。新規ファイルには事前の読み取りは不要です。この鮮度チェックはパス境界と権限チェックを補完するものであり、それらに代わるものではありません。
-- コマンド実行はシェル AST 検証を経てサンドボックス化され（macOS では `sandbox-exec`、Linux では `bwrap`）、ネットワークは拒否されます。ネットワークが開かれるのは呼び出しが `network: true` を設定した場合のみで、auto mode 以外では確認が必要で、Command network がオフの間は即座に拒否されます。`$HOME` 外に書き込むコマンドは、その呼び出しで `write_paths` によりパスを宣言します。root が必要なコマンドは argv `['sudo', ...]`（sudo のフラグなし。`sh -c` 内では不可）を使い、サンドボックス外で `sudo -n` として実行され、キャンセルは `sudo` を通して SIGTERM として中継されます。どちらもシステムパスワードで承認されます。付与できるパスのないサンドボックスによるブロックは、`sandbox: false` で再実行するようヒントを返します。script ツールのサンドボックスは、ネットワークを有効にしたまま `$HOME` 配下に書き込みます。サンドボックスを起動できない場合（`bwrap` がない、または Ubuntu 24.04 のように AppArmor がブロックする場合）、コマンドと script ツールはサンドボックスなしで実行されるのではなく、`[Unavailable] sandbox:` と理由を付けて拒否されます。
-- TUI はイベント、確認画面、履歴、ログを描画する前に制御文字を取り除く（`tui/clean_text.go`）ため、外部のテキストがターミナルに命令を送ることはできません。
-- `app.Send`（`/v1/send` と `agen -p` の実体）は、リクエストが `enable_edit` を設定した場合、Web の確認リスナーが開いていない場合、または `agen -p` の下では（常に）、API auto mode で実行されます。確認は一切行わず、`enable_edit` / `--allow-edit` が true でない限り読み取り専用で、実行が `agen -p --skip-sandbox` でもリクエストが `mode: 2`（trust）でもない限りサンドボックス内に留まり（`$HOME` 外のパス、`sudo`、`sandbox: false` は不可）、`ask_user`、`store_secret`、バックグラウンドツールを除外し、承認が持ち越されないよう各リクエストの開始時に session のパス付与をクリアします。ブロックされた呼び出しは、それを許可するフラグとともに拒否されます。リクエストの `mode`（`0` は safe、`1` は auto、`2` は trust）が `ExecuteMeta.AllowAll` / `Trust` を決めます。`--skip-sandbox` がターミナルにのみ存在するのは、サンドボックス化されたプログラム（hook、script ツール、`network: true` のコマンド）が loopback API に到達できるためです。`mode: 2` は HTTP からもサンドボックスを解除できるため、サンドボックス内のプログラムを含むあらゆる loopback の呼び出し元がそれを行えます（受け入れ済みのリスク）。
-- loopback でも LAN access サブネットの IP でもない `Origin` を持つ書き込みリクエスト（`POST`、`PUT`、`PATCH`、`DELETE`）は拒否され、`/v1/send` は JSON の body のみを受け付けるため、Web ページが実行を開始することはできません。
-- `GET /v1/file` は denied path と機密パスを拒否し、呼び出し側による上書きはありません。OS のオープナーを起動する `GET /v1/file/open` は loopback 接続のみ（LAN 接続も拒否）、かつ `Sec-Fetch-Site` が `same-origin`、`none`、または未送信の場合のみ受け付けます。origin チェックは書き込みメソッドのみが対象で、そうしなければ任意のページの `<img src>` で起動できてしまうためです。機密パスまたは `reveal=true` の場合は、代わりに格納フォルダーを開きます。 2 つの OAuth ログインストリーム（`GET /v1/provider/:provider/oauth`、`GET /v1/mcp/oauth`）にも同じ `Sec-Fetch-Site` チェックが適用されます。
-- `http_request` は loopback とプライベートアドレス（`100.64.0.0/10` を含む）を、接続時（解決されたすべての IP）とリダイレクトのたびに拒否するため、許可されたホスト経由のリダイレクトでも DNS rebinding でもそこには到達できません。`net_white_list` のホストは対象外です。
-- ツール出力内のシークレットは、モデル、log、履歴に届く前に形式に基づいてマスクされます（`internal/utils/secret`、ルールは `configs/jsons/secret_patterns.json`）。結果とエラーは `toolregister.Dispatch` で、ストリームされる進捗は `secret.Stream` で、バックグラウンドレポートも同様です。`write_file` と `run_command` は、daemon が生成したマスク値を含む引数を拒否します。
-- provider や MCP の OAuth トークンを含む認証情報は、リポジトリではなく OS の keychain（macOS Keychain、Linux では `secret-tool`）に保存されます。`secret-tool` が失敗した場合はモード 0600 の `~/.config/agenvoy/.secrets` にフォールバックし（daemon log、生成された音声と画像も 0600、バックグラウンドの log ディレクトリは 0700）、どちらにもない場合に限り、最後の手段として同名の環境変数を読み取ります。
+**ネットワークアクセス**
+
+- デフォルトでは `127.0.0.1` と `[::1]` のみで待ち受ける。LAN access は build tag `lan` の binary にのみ組み込まれる
+- LAN access を有効にすると、同じサブネットのデバイスはパスワードなしで API と管理用 endpoint を使える。システムパスワードが必要な確認は毎回入力が必要で、`sudo` の有効期間は使わず、3 回連続で間違えると 15 分間ロックする。`lan_allowlist` で接続元を制限する
+- `hostOnly` は DNS rebinding を防ぐ。書き込みリクエストの `Origin` は loopback または LAN サブネットの IP に限り、`/v1/send` は JSON のみ受け付ける
+- `GET /v1/file` は denied path と機密パスを常に拒否する。`GET /v1/file/open` は loopback のみ受け付け、機密パスまたは `reveal=true` では代わりに格納フォルダーを開く
+- `/v1/file/open` と 2 つの OAuth ログインストリームは、`Sec-Fetch-Site` が `same-origin`、`none`、または未送信の場合のみ受け付け、Web ページの `<img src>` による起動を防ぐ
+- `http_request` は接続時とリダイレクトのたびに loopback とプライベートアドレス（`100.64.0.0/10` を含む）を拒否する。`net_white_list` は対象外
+
+**パス**
+
+- 読み書き禁止：組み込みの `configs/jsons/denied_path.json`（Agenvoy の履歴とチャンネル認可、ブラウザ、メール、パスワードマネージャー、他の CLI の認証情報）とユーザーの `denied_path`
+- 読み取り専用：`~/.config/agenvoy` と実行中の `agen`。書き込めるのは `~/.config/agenvoy/download` のみ。`write_skill`、`write_tool`、`write_hook` はプロセス内で書き込むため、この制限を受けない。agent が自身のゲートを緩めることを防ぐのが目的
+- 機密パス（`$HOME` 内）は確認が必要。`$HOME` 外の読み書きにはさらにシステムパスワードが必要。システムとパッケージの場所、および `readable_path` は確認なしで読み取れる
+- 承認はその session とそのパスに限る。パスのルールは `config.json` の他の設定より先に適用され、ファイルが破損していても有効
+
+**信頼レベル**
+
+| モード | 動作 |
+| --- | --- |
+| `⏸ safe` | 書き込み、コマンド、読み取り専用でないツールはすべて先に確認 |
+| `⏵⏵ auto`、**Yes, allow this turn** | そのまま実行。作業ディレクトリ外の対象、機密パス、不可逆なコマンドは、decision model が確信を持って低影響と判断した場合のみ許可し、それ以外は確認。`$HOME` 外、`sudo`、`sandbox: false` は引き続きパスワードが必要 |
+| `⚠ trust`、Trusted skill / スケジュール | すべて許可してパスを付与し、decision model は呼び出さない。`sudo` のみパスワードが必要 |
+
+- auto は作業ディレクトリが `$HOME` 配下の機密でないサブディレクトリの場合にのみ有効。`~/.config/agenvoy` は除く
+- モードは pending とバックグラウンド job に書き込まれ、再開・継続時に引き継がれる。subagent は継承し、作業ディレクトリの制限を受けない
+- 信頼リストは `~/.config/agenvoy/trust_skill` のみで、スケジュールは `scheduler/<name>` として記録する
+- denied path と denied command はどのレベルでも拒否する
+
+**サンドボックス**
+
+- `run_command`、script ツール、hook はすべて OS サンドボックスで実行する（macOS は `sandbox-exec`、Linux は `bwrap`）。起動できなければ `[Unavailable] sandbox:` で拒否し、サンドボックスなしでは実行しない
+- `run_command` はデフォルトでネットワークを拒否する。script ツールと hook はデフォルトで許可し、hook は Hook network でオフにできる
+- 書き込めるのは `$HOME` のみ。それ以外は `write_paths` で宣言し、システムパスワードが必要
+- `sudo` は argv `['sudo', ...]` で実行する。sudo のフラグは受け付けず、`sh -c` 内にも置けない
+
+**API 実行**：`app.Send` は、リクエストに `enable_edit` がある場合、Web の確認 listener がない場合、または `agen -p` から呼び出された場合に確認を表示しません。
+
+- 編集を有効にしなければ読み取り専用。`ask_user`、`store_secret`、バックグラウンドツールは提供しない。リクエストごとに以前のパス付与をクリアする
+- `agen -p --skip-sandbox` または `mode: 2`（trust）でない限り、常にサンドボックス内に留まる
+- 受け入れ済みのリスク：サンドボックス内でネットワークを使えるプログラムを含め、loopback に到達できるすべてのプログラムが `mode: 2` を送信できる
+
+**データ**
+
+- 既存ファイルの上書きには、同じ実行内で読み取り済みで、更新日時が変わっていないことが必要
+- ツール出力、ストリーム進捗、バックグラウンドレポート内のシークレットは、モデル、log、履歴に入る前に `configs/jsons/secret_patterns.json` に従ってマスクする。引数にマスク値を含む書き込みとコマンドは拒否する
+- 認証情報は keychain に保存する。Linux で `secret-tool` が失敗した場合は `~/.config/agenvoy/.secrets`（0600）に保存し、最後に同名の環境変数を読む
+- TUI は表示前に制御文字を取り除くため、外部のテキストがターミナルに命令を送ることはできない
 
 ## 永続化レイアウト
 

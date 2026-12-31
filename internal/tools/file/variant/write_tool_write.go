@@ -27,10 +27,14 @@ func toolTarget(name, tag string, mustExist bool) (string, error) {
 		if mustExist && !go_pkg_filesystem_reader.IsDir(dir) {
 			return "", msg.New(msg.NotFound, "tool", "%q does not exist", name)
 		}
+		target := filepath.Join(dir, "script.py")
 		if tag == "json" {
-			return filepath.Join(dir, "tool.json"), nil
+			target = filepath.Join(dir, "tool.json")
 		}
-		return filepath.Join(dir, "script.py"), nil
+		if err := rejectLink(filesystem.ScriptToolsDir, target); err != nil {
+			return "", err
+		}
+		return target, nil
 	}
 	return "", msg.New(msg.Invalid, "tag", "must be 'json' or 'script', got %q", tag)
 }

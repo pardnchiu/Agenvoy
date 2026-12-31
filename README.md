@@ -9,8 +9,8 @@
 </p>
 
 <p align="center">
-  Run Agenvoy around the clock as a single Go binary. It stores memory, schedules, tools and credentials on your machine.<br>
-  Describe a task and Agenvoy builds a tool, tests it in a sandbox and makes it available to Claude Code and Codex through its MCP server.
+  Single Go binary. All data and credentials stay on your machine.<br>
+  Builds and sandbox-tests its own tools, shared with Claude Code and Codex over MCP.
 </p>
 
 <p align="center">
@@ -29,21 +29,21 @@
 </p>
 
 > [!NOTE]
-> The WebUI (since v1.5.0) and TUI (since v1.6.4) are built with AI assistance so I can devote my development time to the harness core. Since v1.7.0, AgenvoyGuard is part of the development workflow, extending AI collaboration to all modules to help fill in missing tests and verify every change; see [Automated development progress](#automated-development-progress).
+> WebUI (v1.5.0+) and TUI (v1.6.4+) are AI-assisted; from v1.7.0, the AgenvoyGuard framework extends this to all modules, automatically adding the test files and verification each change needs. See [Automated development progress](#automated-development-progress).
 
 ## Benchmark
 
-Same model, different harness, on 4 [Terminal-Bench](https://www.tbench.ai/) tasks (`fix-git`, `prove-plus-comm`, `cobol-modernization`, `overfull-hbox`) via [harbor](https://github.com/harbor-framework/harbor). `claude-opus-5-5`, `gpt-6.2-sol`, `gemini-4-neon`, `grok-4.7` and `deepseek-flash` ran 3 times per task (12 runs per harness); the small MoE model `qwen4-35b-a3b` (OpenRouter) ran 6 times per task (24 runs per harness) because small models are less stable from run to run. Reasoning is `low` for `deepseek-flash` (official DeepSeek API, all costs at off-peak prices) and `medium` for the rest. Every harness solved 12/12 except Grok Build (10/12) and pi (11/12) on `grok-4.7`, and pi (11/12) and opencode (10/12) on `deepseek-flash`; on `qwen4-35b-a3b` Agenvoy solved 23/24, Codex and pi 22/24, Grok Build 21/24, Claude Code and opencode 20/24. Below are per-run means as time and cost, lowest highlighted; Claude Code, Codex and Grok Build ran on their own vendor's model, `deepseek-flash` and `qwen4-35b-a3b`. agy is only tested on its own `gemini-4-neon`: it only speaks Google's Gemini API format, so it can't be pointed at third-party models such as `deepseek-flash` or `qwen4-35b-a3b` (served through OpenAI- and Anthropic-compatible APIs), and it is left out of those two comparisons.
+4 [Terminal-Bench](https://www.tbench.ai/) tasks, 3 runs each (6 for `qwen4-35b-a3b`). Mean time and cost per run; solve counts shown where not all passed. [Test setup](https://agenvoy.com/benchmark-terminal-bench-2026-12-14)
 
 | Harness | `claude-opus-5-5` | `gpt-6.2-sol` | `gemini-4-neon` | `grok-4.7` | `deepseek-flash` | `qwen4-35b-a3b` |
 | --- | --: | --: | --: | --: | --: | --: |
-| Claude Code | 1:53<br>$0.2856 | — | — | — | 2:28<br>$0.0209 | 5:08<br>$0.0342 |
-| Codex | — | 0:59<br>$0.1229 | — | — | 1:57<br>$0.0120 | 3:37<br>$0.0172 |
+| Claude Code | 1:53<br>$0.2856 | — | — | — | 2:28<br>$0.0209 | 5:08<br>$0.0342<br>20/24 |
+| Codex | — | 0:59<br>$0.1229 | — | — | 1:57<br>$0.0120 | 3:37<br>$0.0172<br>22/24 |
 | agy | — | — | 1:15<br>$0.2355 | — | — | — |
-| Grok Build | — | — | — | 4:40<br>$0.9428 | 1:33<br>$0.0163 | 4:11<br>$0.0653 |
-| **Agenvoy** | <mark>1:21</mark><br>$0.2153 | <mark>0:40</mark><br><mark>$0.0561</mark> | <mark>0:59</mark><br><mark>$0.1774</mark> | <mark>2:51</mark><br>$0.4441 | <mark>1:03</mark><br>$0.0068 | <mark>1:17</mark><br><mark>$0.0059</mark> |
-| pi | 1:45<br><mark>$0.2065</mark> | 0:56<br>$0.0562 | 1:08<br>$0.1999 | 3:52<br>$0.4759 | 1:20<br>$0.0069 | 2:20<br>$0.0113 |
-| opencode | 2:28<br>$0.2892 | 1:36<br>$0.1082 | 1:42<br>$0.2051 | 2:55<br><mark>$0.3109</mark> | 2:26<br><mark>$0.0058</mark> | 4:48<br>$0.0238 |
+| Grok Build | — | — | — | 4:40<br>$0.9428<br>10/12 | 1:33<br>$0.0163 | 4:11<br>$0.0653<br>21/24 |
+| **Agenvoy** | <mark>1:21</mark><br>$0.2153 | <mark>0:40</mark><br><mark>$0.0561</mark> | <mark>0:59</mark><br><mark>$0.1774</mark> | <mark>2:51</mark><br>$0.4441 | <mark>1:03</mark><br>$0.0068 | <mark>1:17</mark><br><mark>$0.0059</mark><br>23/24 |
+| pi | 1:45<br><mark>$0.2065</mark> | 0:56<br>$0.0562 | 1:08<br>$0.1999 | 3:52<br>$0.4759<br>11/12 | 1:20<br>$0.0069<br>11/12 | 2:20<br>$0.0113<br>22/24 |
+| opencode | 2:28<br>$0.2892 | 1:36<br>$0.1082 | 1:42<br>$0.2051 | 2:55<br><mark>$0.3109</mark> | 2:26<br><mark>$0.0058</mark><br>10/12 | 4:48<br>$0.0238<br>20/24 |
 
 <table style="width:100%;table-layout:fixed">
   <tr>
@@ -62,21 +62,21 @@ Same model, different harness, on 4 [Terminal-Bench](https://www.tbench.ai/) tas
 
 ## Quick start
 
-1. **Install** (macOS / Linux; on Windows, use the PowerShell command below; on Android, run it in the built-in Terminal or inside Ubuntu on Termux — see below):
+1. **Install** (macOS / Linux; see Windows & Android below):
 
    ```bash
    curl -fsSL https://agenvoy.com/scripts/install.sh | bash
    ```
 
-   The installer opens the TUI and starts the daemon when it finishes; run `agen` to open it again later.
-2. **Add a model** — type `/model add` and sign in with a subscription you already have (Copilot, ChatGPT, Claude) or paste an API key.
+   Opens the TUI; run `agen` to reopen.
+2. **Add a model** — `/model add`: sign in (Copilot, ChatGPT, Claude) or paste an API key.
 
-Then just ask. New here? [From Copilot sign-in to first answer in 5 minutes](https://agenvoy.com/quickstart-install).
+Guide: [5-minute quickstart](https://agenvoy.com/quickstart-install).
 
 <details>
 <summary><strong>macOS</strong></summary>
 
-If you run schedules on a MacBook, also run the following so sleep does not interrupt them:
+Keep schedules running by disabling sleep:
 
 ```bash
 sudo pmset -c sleep 0
@@ -87,26 +87,26 @@ sudo pmset -c sleep 0
 <details>
 <summary><strong>Windows (via WSL)</strong></summary>
 
-Open PowerShell (a normal window, not as administrator) and run:
+In a non-admin PowerShell:
 
 ```powershell
 irm https://agenvoy.com/scripts/install.ps1 | iex
 ```
 
-The script turns on WSL if it is off, installs Ubuntu, and runs the install command above inside it. If Windows has to restart, setup continues after you sign in again. A new WSL setup is limited to 1 CPU and 1 GB of memory in `%USERPROFILE%\.wslconfig`. Agenvoy then starts in the background each time you sign in to Windows, and an **Agenvoy CLI** shortcut on the desktop opens the terminal interface.
+Installs WSL, Ubuntu, and Agenvoy, resuming after reboot. Starts at sign-in and adds an **Agenvoy CLI** shortcut. New WSL setups are limited to 1 CPU / 1 GB (`%USERPROFILE%\.wslconfig`).
 
 </details>
 
 <details>
 <summary><strong>Android</strong></summary>
 
-On Android 15 QPR2 / Android 16 or later with the built-in Terminal app (Pixel, Galaxy Z Flip 7, ...), enable **Developer options → Linux development environment**, open Terminal, install `curl`, then run the install command above:
+Android 15 QPR2 / 16+ with built-in Terminal: enable **Developer options → Linux development environment**, install `curl`, then run the Linux command above:
 
 ```bash
 sudo apt update && sudo apt install -y curl
 ```
 
-On other devices, use Termux. Termux cannot run the Linux binary directly. Install Ubuntu with `proot-distro` in Termux and log in to it:
+Other devices: install Ubuntu in Termux:
 
 ```bash
 pkg install proot-distro
@@ -114,7 +114,7 @@ proot-distro install ubuntu
 proot-distro login ubuntu
 ```
 
-Inside Ubuntu, install `curl`, then run the install command above:
+Then install `curl` and run the Linux command above:
 
 ```bash
 apt update && apt install -y curl
@@ -145,34 +145,32 @@ apt update && apt install -y curl
   ⎿ 5.8s(36.2t/s)  ↑ 34.0K(17%) ↓ 210  08:13
 ```
 
-The first request finds an existing script tool and answers with live data; the second binds a tool to a cron schedule whose result is pushed to Telegram.
+The first reuses an existing tool; the second schedules one and pushes to Telegram.
 
 ## Taiwan-developed AI Agent Harness
 
-Agenvoy is a Taiwan-developed AI Agent Harness by [Pardn Chiu](https://pardn.io/), built to turn conversation into completed work on your computer. It coordinates models, context, tools, real-time data, task routing, memory, schedules, and execution in one workflow, while keeping control of your files and environment in your hands. Through the Web interface, it also supports hands-free voice interaction with natural speech, wake-word detection, and interruptible spoken replies; the full result remains available in the chat.
+By [Pardn Chiu](https://pardn.io/). The web UI supports hands-free voice: wake word and interruptible replies.
 
 ### Why Agenvoy
 
-A chat can give you an answer; work needs a result. Agenvoy breaks requests into steps, calls tools, and delivers outcomes on your computer—while you retain control of files, tools, schedules, and working context.
-
-- **Turns conversation into deliverable work** — Research live data, organize files, and complete multi-step tasks with an agent that acts and reports the result.
-- **Fills capability gaps itself** — Finds a keyless public API and calls it directly; when none fits, creates, tests, and keeps a new tool, ready to reuse next time.
-- **Shares one tool library across agents** — Agenvoy, Claude Code, Codex, and other agents use the same sandboxed tools instead of rebuilding them.
-- **Keeps automation running** — Create schedules in one sentence; recurring work runs in your environment and pushes the result.
-- **Makes every step visible and controllable** — Command output streams to the TUI and Web dashboard, while sensitive paths and restricted actions still require confirmation.
-- **Connects models and external services freely** — Route models by task and configure image generation, STT, TTS, stdio/HTTP MCP servers, OAuth, 12 one-step connectors (GitHub, Notion, Linear, Stripe...), desktop control through CuaDriver, and binary decompilation through Ghidra.
-- **Provides private access from anywhere** — The local daemon connects outward to Telegram and Discord, without making your host public or opening inbound ports.
+- **Execution, not just chat** — Live research, file work, and multi-step tasks.
+- **Self-extending tools** — Uses keyless public APIs first, or builds, tests, and saves a tool.
+- **Shared tool library** — One sandboxed set for Agenvoy, Claude Code, Codex, and any MCP client.
+- **One-sentence schedules** — Runs locally and pushes results.
+- **Visible and gated** — Live command output; sensitive paths and restricted actions need confirmation.
+- **Integrations** — Task-based model routing, image generation, STT/TTS, MCP with OAuth, 12 one-step connectors (GitHub, Notion, Linear, Stripe...), CuaDriver desktop control, Ghidra decompilation.
+- **No inbound ports** — Telegram and Discord use outbound connections only.
 
 ### Keep your keys and data on your machine
 
-Meta Muse, OpenAI dots and Grok Bot each run your agent on a cloud VM the vendor operates, with your logins inside it. Agenvoy runs on the computer you already own, so you decide what leaves it.
+Runs on your own hardware, unlike cloud-VM agents (Meta Muse, OpenAI dots, Grok Bot).
 
 | Guarantee | Details |
 | :-- | :-- |
-| **Data on your disk** | Sessions, memory and schedules live in SQLite under `~/.config/agenvoy`. No Agenvoy account, no hosted copy |
-| **Credentials in your keychain** | API keys and OAuth tokens sit in the OS keychain and are used only by the local daemon; secrets in tool output are masked before the model or logs see them |
-| **Sandboxed by default** | Commands run under `sandbox-exec` on macOS or `bwrap` on Linux with network off unless you approve it for that call, and `/config` → Command network can block it altogether; management endpoints answer localhost only; LAN access exists only in a LAN build (`make app ENABLE_LAN=1`), stays off until you turn it on in `/config`, and can be limited to an IP allowlist |
-| **Your choice of model** | Use the provider you trust, or point Agenvoy at Ollama or LM Studio so prompts never leave your machine |
+| **Data on disk** | SQLite under `~/.config/agenvoy`. No account, no hosted copy. |
+| **Keychain credentials** | API keys and OAuth tokens stay in the OS keychain; secrets in tool output are masked before reaching models or logs. |
+| **Default sandbox** | `sandbox-exec` (macOS) / `bwrap` (Linux); network needs approval, or block it in `/config` → Command network. Management API is localhost-only; LAN needs `make app ENABLE_LAN=1` and `/config`, with optional IP allowlist. |
+| **Any model** | Any provider you trust, or fully offline with Ollama / LM Studio. |
 
 ## What you can do with it
 
@@ -181,9 +179,7 @@ Meta Muse, OpenAI dots and Grok Bot each run your agent on a cloud VM the vendor
 
 > What's the weather in Taipei?
 >
-> The agent finds current data, calls tools, and gives you the answer.
->
-> If a tool doesn't exist, it calls a public API or builds one.
+> Fetches live data; if no tool exists, calls a public API or builds one.
 
 <p align="center">
   <a href="https://youtu.be/floMBsAfziY">
@@ -198,13 +194,7 @@ Meta Muse, OpenAI dots and Grok Bot each run your agent on a cloud VM the vendor
 
 > Report TSMC stock price every morning at 8am
 >
-> The agent asks:
->
-> - Where to push results
-> - What format you want
-> - When to run
->
-> Then creates the schedule automatically.
+> Confirms destination, format, and time, then creates the schedule.
 
 <p align="center">
   <a href="https://youtu.be/5To3joKlFpU">
@@ -221,7 +211,7 @@ Meta Muse, OpenAI dots and Grok Bot each run your agent on a cloud VM the vendor
 >
 > Which document mentions Prompt guide?
 >
-> The agent searches your local files and answers directly.
+> Searches local files and answers.
 
 <p align="center">
   <a href="https://youtu.be/vqoQ6Qvl8qU">
@@ -236,7 +226,7 @@ Meta Muse, OpenAI dots and Grok Bot each run your agent on a cloud VM the vendor
 
 > Summarize today's GitHub commits and generate a progress report
 >
-> The agent breaks down the task, calls tools, combines results, and replies.
+> Splits the task, calls tools, and combines the results.
 
 <p align="center">
   <a href="https://youtu.be/nIV1xz_HIJg">
@@ -248,7 +238,7 @@ Meta Muse, OpenAI dots and Grok Bot each run your agent on a cloud VM the vendor
 
 ## No plugin to wait for — it builds the tool
 
-When no tool fits a live-data request, the agent first calls a **keyless public API** directly; when none fits, or your own API needs a key, it writes a script tool, tests it in the sandbox, and saves it for every agent to reuse. No code required.
+Calls a **keyless public API** first; if none fits or auth is needed, writes, sandbox-tests, and registers a reusable script tool.
 
 ```mermaid
 flowchart LR
@@ -260,13 +250,13 @@ flowchart LR
 
 ### Give other agents the same ability (MCP Server)
 
-Agenvoy is also an MCP server, so this ability is not only its own. Claude Code, Codex, OpenCode, and other AI agents can connect and:
+Claude Code, Codex, OpenCode, and other clients can:
 
-- Use all your sandboxed tools
-- Auto-build new tools when none exist
-- Share every tool across all agents
+- Run every sandboxed tool
+- Build missing tools
+- Share one tool library
 
-One line of config. Instant shared tool library. Tools created in the demo: [`fetch_weather`](doc/demo/fetch_weather/) · [`fetch_crypto_price`](doc/demo/fetch_crypto_price/)
+Demo tools: [`fetch_weather`](doc/demo/fetch_weather/) · [`fetch_crypto_price`](doc/demo/fetch_crypto_price/)
 
 <details>
 <summary><strong>1. Claude Code creates a weather tool</strong></summary>
@@ -303,74 +293,72 @@ One line of config. Instant shared tool library. Tools created in the demo: [`fe
 
 ## Everything in one Go binary
 
-OpenClaw, Hermes Agent, DeepSeek Harness and pi are TypeScript or Python projects; Agenvoy's core is a single Go binary, with auto-built tools and a built-in MCP server at the center.
+One Go core, unlike TypeScript/Python harnesses (OpenClaw, Hermes Agent, DeepSeek Harness, pi).
 
 | Capability | What it does |
 | :-- | :-- |
-| Auto tool generation | Calls a public API, or writes, sandbox-tests and registers a tool when none fits |
-| MCP server & client | Shares every sandboxed tool with Claude Code, Codex and any MCP client; calls external MCP servers over stdio or HTTP with live tool refresh and OAuth |
-| Multi-model dispatch | Eleven providers behind one interface plus any OpenAI-compatible endpoint; each task is routed to the model best suited to it |
-| Scheduler | One-shot and cron tasks bound to skills, created from a single sentence |
-| 3-tier memory | Context window, semantic vector search and full-text SQLite archive; tool failures and their fixes persist across sessions |
-| Sandboxed execution | Every command and script runs in an OS-native sandbox — bubblewrap on Linux, sandbox-exec on macOS; when it cannot start, nothing runs |
-| Skills & sub-agents | Loadable markdown instruction packs and multi-agent collaboration for multi-step work |
-| Lifecycle hooks | Python or JavaScript scripts at seven points of a task (before send, around each tool call, after `ask_user`, on done / cancel) can block a call or stop the task; the agent writes and tests them |
-| Self-improvement | Rewrites and retries a failing tool; every file the tools touch is versioned, so a version or a whole task can be restored |
-| Realtime voice | The Web dashboard talks with you live through Gemini Live and lets you cut in mid-sentence |
-| Live output & rich chat | Command progress streams to the TUI and Web dashboard; Web chat renders charts, Mermaid diagrams, math and highlighted code |
-| Secret masking | Keys and tokens in tool output are masked before the model or logs see them |
-| Transcription & images | Audio and video to text; image generation through a configured provider |
+| Auto tool generation | Calls a public API, or writes, tests, and registers a tool |
+| MCP server & client | Shares tools; connects to stdio/HTTP servers with live refresh and OAuth |
+| Multi-model dispatch | 11 providers + OpenAI-compatible endpoints, routed by task |
+| Scheduler | One-shot and cron tasks bound to skills |
+| 3-tier memory | Context window, vector search, SQLite FTS archive; tool fixes persist across sessions |
+| Sandboxed execution | `bwrap` (Linux), `sandbox-exec` (macOS); refuses to run if unavailable |
+| Skills & sub-agents | Markdown instruction packs and delegation |
+| Lifecycle hooks | Agent-written Python/JS at 7 points (before send, around tools, after `ask_user`, on done/cancel); can block or abort |
+| Self-improvement | Rewrites and retries failing tools; versions changed files for per-file or per-task restore |
+| Realtime voice | Gemini Live in the web UI, interruptible |
+| Live output & rich chat | Streams to TUI and web; web renders charts, Mermaid, math, and code |
+| Secret masking | Masks keys and tokens before they reach models or logs |
+| Transcription & images | Audio/video to text; image generation |
 
-**41 built-in tools**: related actions sit behind one name and a `mode` argument, and only eight schemas ride along with every run — the rest are fetched on demand, so the prompt cache survives the whole session. See [Built-in Tools](https://agenvoy.com/built-in-tools-overview).
+**41 built-in tools**: 8 schemas load upfront, the rest on demand, preserving the prompt cache. See [Built-in Tools](https://agenvoy.com/built-in-tools-overview).
 
 ### Core packages
 
-Seven MIT-licensed packages by the same author carry most of the work inside Agenvoy; each can be used on its own.
+7 standalone MIT packages by the same author:
 
-| Package | Role in Agenvoy |
+| Package | Role |
 | :-- | :-- |
-| [go-llm-router](https://github.com/pardnchiu/go-llm-router) | Talks to every model provider through one interface, including OAuth sign-in and streaming |
-| [ToriiDB](https://github.com/pardnchiu/ToriiDB) | Embedded key-value store with vector search, for semantic memory and caches |
-| [go-scheduler](https://github.com/pardnchiu/go-scheduler) | Runs cron tasks |
-| [go-browser](https://github.com/pardnchiu/go-browser) | Fetches web pages, renders JavaScript and turns HTML into Markdown |
+| [go-llm-router](https://github.com/pardnchiu/go-llm-router) | Unified LLM provider client (OAuth, streaming) |
+| [ToriiDB](https://github.com/pardnchiu/ToriiDB) | Embedded KV + vector store for memory and caches |
+| [go-scheduler](https://github.com/pardnchiu/go-scheduler) | Cron scheduler |
+| [go-browser](https://github.com/pardnchiu/go-browser) | JS-rendered web fetcher and HTML-to-Markdown converter |
 | [go-bot](https://github.com/pardnchiu/go-bot) | Telegram and Discord adapters |
-| [QuickUI](https://github.com/pardnchiu/QuickUI) | Renders the Web dashboard from plain HTML templates |
-| [NanoMD](https://github.com/pardnchiu/NanoMD) | Renders Markdown, charts, Mermaid diagrams and math in chat |
+| [QuickUI](https://github.com/pardnchiu/QuickUI) | Plain-HTML Web dashboard renderer |
+| [NanoMD](https://github.com/pardnchiu/NanoMD) | Markdown, charts, Mermaid, and math renderer |
 
 ## Talk to your agent anywhere
 
-Same agent, same tools, same memory — from the terminal, chat apps, HTTP or other AI agents.
+Every channel shares one agent, tool library, and memory.
 
-| Channel | How you use it |
+| Channel | How it works |
 | :-- | :-- |
-| TUI | Interactive terminal with slash commands and session switching |
-| Web dashboard | Ships inside the binary at `http://127.0.0.1:17989`; manage sessions, tools, schedules and memory, with the interface in 16 languages that follows your reply language |
-| Telegram / Discord | The local daemon connects outward with a bot token — no inbound port, no reverse proxy. New messages steer a running task; `/new <message>` starts a separate one |
-| REST API | `POST /v1/send` runs the agent over HTTP and can stream the reply as SSE; `agen -p` runs one-shot prompts from the shell |
-| MCP server | Expose tools to Claude Code, Codex, OpenCode and Cursor |
+| TUI | Slash commands and session switching |
+| Web dashboard | `http://127.0.0.1:17989`; sessions, tools, schedules, memory; 16 languages |
+| Telegram / Discord | No inbound port or proxy; messages steer the running task, `/new <message>` starts another |
+| REST API | `POST /v1/send` (SSE); one-shot CLI: `agen -p` |
+| MCP server | Claude Code, Codex, OpenCode, Cursor |
 
 ## Recommended setup
 
 > [!NOTE]
-> **No free plan is recommended.** Since 2026-11-09 (5:40 PM PT), Ollama Cloud's Free plan is pay-as-you-go: hosted models such as `gemma4:31b`, `gpt-oss:120b`, `gpt-oss:20b`, `nemotron-3-super` and `nemotron-3-ultra` need purchased credits, so Ollama Cloud no longer offers a free way to try Agenvoy. Running models locally with Ollama stays free, but small local models call tools unreliably. The lowest-cost recommendation is GitHub Copilot ($10/mo) below.
+> **No free plan recommended.** Ollama Cloud Free became pay-as-you-go on 2026-11-09, 5:40 PM PT (`gemma4:31b`, `gpt-oss:120b`, `gpt-oss:20b`, `nemotron-3-super`, `nemotron-3-ultra` need credits). Local Ollama is free, but small models call tools unreliably. Cheapest pick: GitHub Copilot ($10/mo).
 >
-> NVIDIA NIM's free API is not recommended either: NIM has not offered `gpt-oss-120b` since 2026-09-04, and since then most of the remaining models time out or respond slowly, and none meets the minimum response speed and basic reasoning an agent needs.
+> NVIDIA NIM is also out: `gpt-oss-120b` was removed on 2026-09-04, and the rest are too slow or unreliable.
 
-A cost-effective model setup to get started:
-
-1. Choose a subscription model for everyday primary use, such as:
-   - GitHub Copilot ($10/mo) — pick the `luna` model: its quota drains slowly enough for daily use and it is capable enough for most work
-   - X Premium ($8/mo) — fine for trying things out; judge for yourself whether its usage covers your needs
-   - Google AI Pro ($19.99/mo) — requires the `agy` CLI installed and signed in
+1. Pick a primary subscription:
+   - GitHub Copilot ($10/mo) — use `luna`: low quota burn, enough for daily work
+   - X Premium ($8/mo) — for trial; check the quota
+   - Google AI Pro ($19.99/mo) — needs `agy` CLI, signed in
    - OpenAI ChatGPT Plus ($20/mo)
-   - Claude Pro ($20/mo) — requires Claude Code installed and signed in
+   - Claude Pro ($20/mo) — needs Claude Code, signed in
    - SuperGrok ($30/mo)
 
-2. **Strongly recommended:** Add TypeSafe's Jev as the decision model: create a key in the [TypeSafe Console](https://console.typesafe.ai/keys), add it with `/model add` → **API Key** → **TypeSafe**, then pick `typesafe@jev-latest` under `/model` → **decision**. It is billed only on input tokens ($42 per billion, output free, per [TypeSafe's model page](https://docs.typesafe.ai/models) on 2026-11-11) and keeps irrelevant skills, memory entries, search results, page boilerplate, and unrelated file and history reads out of each turn; on the author's machine it left 95.8% of skill entries out of the turn context. Setup and measurements: [Quickstart](https://agenvoy.com/quickstart-decision); measured page and file filtering: [fetch_page](doc/decision/fetchPage.md), [read_files](doc/decision/readFiles.md).
+2. **Strongly recommended:** use TypeSafe Jev as the decision model. Create a key in [TypeSafe Console](https://console.typesafe.ai/keys), add it via `/model add` → **API Key** → **TypeSafe**, then select `typesafe@jev-latest` under `/model` → **decision**. It filters out irrelevant skills (95.8% on the author's machine), memory, search results, page boilerplate, and file/history reads. $42 per billion input tokens, output free ([TypeSafe](https://docs.typesafe.ai/models), 2026-11-11). Details: [Quickstart](https://agenvoy.com/quickstart-decision), [fetch_page](doc/decision/fetchPage.md), [read_files](doc/decision/readFiles.md).
 
 ## Validated designs
 
-Agenvoy has already implemented the design directions below, and other teams have since adopted similar approaches, confirming that these directions solve real problems agents face in practice. Every milestone links to a public commit or release, so you can check it yourself.
+Designs Agenvoy shipped before others adopted the same direction, with public commits or releases.
 
 <details>
 <summary><strong>Show the timeline</strong></summary>
@@ -391,27 +379,27 @@ Agenvoy has already implemented the design directions below, and other teams hav
 
 ## Automated development progress
 
-Every change goes through generate → verify → fix → verify again, and a senior developer makes the final call.
+Generate → verify → fix → verify; a senior developer signs off.
 
 | Version | Scope | Status |
 | :-- | :-- | :-- |
-| v1.5.0 | WebUI built with AI assistance | Adopted |
-| v1.6.4 | TUI built with AI assistance | Adopted |
-| v1.7.0 | AgenvoyGuard formally joins the development workflow: AI collaboration extends to all modules to help fill in missing tests and verify every change; first applied to the Ghidra extension and the read-only command allowlist | Adopted |
-| Future release | Coding Mode, which adopts this framework by default to help you develop your own projects | Planned |
+| v1.5.0 | AI-assisted WebUI ([before / after AI](./doc/diff/README.md)) | Adopted |
+| v1.6.4 | AI-assisted TUI | Adopted |
+| v1.7.0 | AgenvoyGuard for all modules (first: Ghidra extension, read-only command allowlist) | Adopted |
+| Future release | Coding Mode with AgenvoyGuard by default | Planned |
 
 ## License
 
-This project is dual-licensed.
+Dual-licensed:
 
-- **Open source** — [GNU Affero General Public License v3.0](LICENSE). You may use, modify and distribute it, provided derivative works and any network-accessible service built on it are released under the same license, source included.
-- **Commercial** — for use that cannot meet the AGPL-3.0 source-disclosure requirement, a commercial license is available. It covers rights to the software only; any work on the project requested from the developer is quoted and charged separately. See [COMMERCIAL.md](COMMERCIAL.md).
+- **Open source** — [AGPL-3.0](LICENSE). Derivative works and network-accessible services must be released under the same license with source.
+- **Commercial** — For uses that cannot meet AGPL-3.0 source disclosure. Covers software rights only; custom work is billed separately. See [COMMERCIAL.md](COMMERCIAL.md).
 
-Under section 7(b) of the AGPL-3.0, the **License** and **Source** entries in the `Other` group of the web interface's `Config > System` tab must be preserved: they carry the copyright notice, the warranty disclaimer, the license statement, and the corresponding-source link that section 13 requires. They may be relocated or restyled while remaining prominently visible, but not removed or hidden. A commercial license removes this requirement.
+Under AGPL-3.0 §7(b) and §13, the **License** and **Source** entries in Web UI `Config > System` → `Other` (carrying copyright, disclaimer, license, and source link) may be relocated or restyled if kept prominent, but not removed or hidden. Waived by a commercial license.
 
 ## Author
 
-Just [open an issue](https://github.com/pardnchiu/agenvoy/issues/new) to share an idea.
+Ideas? [Open an issue](https://github.com/pardnchiu/agenvoy/issues/new).
 
 <a href="https://github.com/pardnchiu/agenvoy/graphs/contributors">
   <img src="https://contrib.rocks/image?repo=pardnchiu/agenvoy&cache_bust=2026-05-12" alt="Agenvoy contributors" />

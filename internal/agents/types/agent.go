@@ -77,6 +77,12 @@ func NoPromptFrom(ctx context.Context) bool {
 	return v
 }
 
+const (
+	MODE_SAFE = iota
+	MODE_AUTO
+	MODE_TRUST
+)
+
 type AutoMode int
 
 const (

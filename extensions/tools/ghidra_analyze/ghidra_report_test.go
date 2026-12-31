@@ -9,6 +9,7 @@ import (
 	"maps"
 	"os/exec"
 	"path/filepath"
+	"runtime"
 	"slices"
 	"strings"
 	"testing"
@@ -57,7 +58,7 @@ type ghidraResult struct {
 	} `json:"decompiled"`
 }
 
-func compileForRealGhidraOrSkip(t *testing.T, source string) string {
+func compileForRealGhidraOrSkip(t *testing.T, source string, flags ...string) string {
 	t.Helper()
 	if testing.Short() {
 		t.Skip("runs the real Ghidra")
@@ -70,7 +71,7 @@ func compileForRealGhidraOrSkip(t *testing.T, source string) string {
 		t.Skipf("%s", out)
 	}
 	binary := filepath.Join(t.TempDir(), strings.TrimSuffix(filepath.Base(source), ".c")+".bin")
-	if out, err := exec.Command(cc, "-O0", source, "-o", binary).CombinedOutput(); err != nil {
+	if out, err := exec.Command(cc, append(flags, "-O0", source, "-o", binary)...).CombinedOutput(); err != nil {
 		t.Fatalf("%v: %s", err, out)
 	}
 	return binary
@@ -198,8 +199,24 @@ func TestGhidraReportOnRealGhidra(t *testing.T) {
 }
 
 func TestGhidraReportHostileBinaryStaysContained(t *testing.T) {
-	binary := compileForRealGhidraOrSkip(t, "testdata/hostile.c")
+	const symbol = "_evil|`name`"
+	var binary string
+	if runtime.GOOS == "linux" {
+		binary = compileForRealGhidraOrSkip(t, "testdata/hostile.c", `-DSYMBOL="plain_name"`)
+		if out, err := exec.Command("objcopy", "--redefine-sym", "plain_name="+symbol, binary).CombinedOutput(); err != nil {
+			t.Fatalf("%v: %s", err, out)
+		}
+	} else {
+		binary = compileForRealGhidraOrSkip(t, "testdata/hostile.c")
+	}
 	result, raw := runRealGhidra(t, binary, []string{}, 5)
+	var names []string
+	for _, one := range result.Functions {
+		names = append(names, one.Name)
+	}
+	if !slices.Contains(names, symbol) {
+		t.Fatalf("functions = %q, want the hostile name %q", names, symbol)
+	}
 
 	longest := 0
 	for _, one := range result.Strings.Items {

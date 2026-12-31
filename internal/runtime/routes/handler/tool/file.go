@@ -1,65 +1,15 @@
 package tool
 
 import (
-	"io/fs"
-	"path/filepath"
 	"slices"
-	"strings"
-	"unicode/utf8"
 
-	go_pkg_filesystem "github.com/pardnchiu/go-pkg/filesystem"
-
-	"github.com/pardnchiu/agenvoy/configs"
 	"github.com/pardnchiu/agenvoy/internal/filesystem"
 	runtimetooladapter "github.com/pardnchiu/agenvoy/internal/runtime/toolAdapter"
 )
 
-type file struct {
-	Path    string `json:"path"`
-	Content string `json:"content"`
-}
-
-func toolFiles(dir string) []file {
-	list := make([]file, 0)
-	_ = filepath.WalkDir(dir, func(path string, entry fs.DirEntry, err error) error {
-		if err != nil || path == dir {
-			return nil
-		}
-
-		skip := strings.HasPrefix(entry.Name(), ".") ||
-			entry.Type()&fs.ModeSymlink != 0 ||
-			filesystem.IsDeniedPath(path) ||
-			filesystem.IsSensitivePath(path)
-		if entry.IsDir() {
-			if skip {
-				return fs.SkipDir
-			}
-			return nil
-		}
-		if skip {
-			return nil
-		}
-
-		info, err := entry.Info()
-		if err != nil || info.Size() > configs.MAX_DOCUMENT_BYTES {
-			return nil
-		}
-
-		content, err := go_pkg_filesystem.ReadText(path)
-		if err != nil || !utf8.ValidString(content) {
-			return nil
-		}
-
-		rel, err := filepath.Rel(dir, path)
-		if err != nil {
-			return nil
-		}
-
-		list = append(list, file{Path: filepath.ToSlash(rel), Content: content})
-		return nil
-	})
-
-	slices.SortFunc(list, func(a, b file) int {
+func toolFiles(dir string) []filesystem.TextFile {
+	list := filesystem.ReadTextFiles(dir)
+	slices.SortStableFunc(list, func(a, b filesystem.TextFile) int {
 		switch {
 		case a.Path == b.Path:
 			return 0
@@ -68,7 +18,7 @@ func toolFiles(dir string) []file {
 		case b.Path == "tool.json":
 			return 1
 		}
-		return strings.Compare(a.Path, b.Path)
+		return 0
 	})
 	return list
 }

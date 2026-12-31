@@ -13,7 +13,6 @@ import (
 )
 
 func (b *Bot) resumeFromPending(sessionID, taskHash string, answers []any) {
-	allowAll := interactive.LoadPendingAllowAll(sessionID, taskHash)
 	full, history, err := interactive.LoadResumeMessage(sessionID, taskHash, answers)
 	if err != nil {
 		channelID, chErr := sessiondiscord.GetChannel(sessionID)
@@ -46,7 +45,6 @@ func (b *Bot) resumeFromPending(sessionID, taskHash string, answers []any) {
 		Input:          full,
 		Sender:         "user",
 		SessionID:      sessionID,
-		AllowAll:       allowAll,
 		PendingTask:    taskHash,
 		HistoryContent: history,
 	}); err != nil {

@@ -8,13 +8,11 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
-	"time"
 
 	go_llm_router "github.com/pardnchiu/go-llm-router/core"
 	go_pkg_filesystem "github.com/pardnchiu/go-pkg/filesystem"
 	"github.com/pardnchiu/go-pkg/utils/msg"
 
-	"github.com/pardnchiu/agenvoy/internal/filesystem"
 	"github.com/pardnchiu/agenvoy/internal/tools/file/boundary"
 )
 
@@ -39,6 +37,11 @@ func Generate(ctx context.Context, req Request) (string, error) {
 	prompt := strings.TrimSpace(req.Prompt)
 	if prompt == "" {
 		return "", msg.New(msg.Invalid, "prompt", "empty; describe the image to generate")
+	}
+
+	approved, err := boundary.ResolveOutput(req.SessionID, req.WorkDir, "generate_image", req.OutputFile)
+	if err != nil {
+		return "", err
 	}
 
 	opts := go_llm_router.ImageOptions{
@@ -67,8 +70,8 @@ func Generate(ctx context.Context, req Request) (string, error) {
 		return "", msg.Wrap(msg.Upstream, "base64: DecodeString", name, err)
 	}
 
-	path := outputPath(req, result.MimeType)
-	if err := boundary.CheckWrite(path); err != nil {
+	path, err := boundary.GeneratedPath(approved, "image", imageExt(result.MimeType))
+	if err != nil {
 		return "", err
 	}
 	if err := go_pkg_filesystem.CheckDir(filepath.Dir(path), true); err != nil {
@@ -134,22 +137,9 @@ func generateSend(ctx context.Context, prompt string, opts go_llm_router.ImageOp
 	return result, name, nil
 }
 
-func outputPath(req Request, mime string) string {
-	ext, ok := mimeExt[strings.ToLower(strings.TrimSpace(mime))]
-	if !ok {
-		ext = ".png"
+func imageExt(mime string) string {
+	if ext, ok := mimeExt[strings.ToLower(strings.TrimSpace(mime))]; ok {
+		return ext
 	}
-
-	target := strings.TrimSpace(req.OutputFile)
-	if target == "" {
-		return filepath.Join(filesystem.OutputDir(), "image-"+time.Now().Format("20060102-150405")+ext)
-	}
-	target = strings.TrimSuffix(target, filepath.Ext(target)) + ext
-	if filepath.IsAbs(target) {
-		return target
-	}
-	if dir := strings.TrimSpace(req.WorkDir); dir != "" {
-		return filepath.Join(dir, target)
-	}
-	return filepath.Join(filesystem.OutputDir(), target)
+	return ".png"
 }

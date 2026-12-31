@@ -15,10 +15,10 @@ import (
 	go_pkg_http "github.com/pardnchiu/go-pkg/http"
 	"github.com/pardnchiu/go-pkg/utils/msg"
 
+	agenvoy_webui "github.com/pardnchiu/agenvoy-webui"
 	"github.com/pardnchiu/agenvoy/configs"
 	"github.com/pardnchiu/agenvoy/internal/filesystem"
 	"github.com/pardnchiu/agenvoy/internal/runtime"
-	"github.com/pardnchiu/agenvoy/page"
 )
 
 type asset struct {
@@ -77,9 +77,9 @@ func manifest() ([]byte, error) {
 		return []byte(content), nil
 	}
 
-	raw, err := page.FS.ReadFile("vendor.json")
+	raw, err := agenvoy_webui.FS.ReadFile("vendor.json")
 	if err != nil {
-		return nil, msg.Wrap(msg.Internal, "page: FS.ReadFile", "", err)
+		return nil, msg.Wrap(msg.Internal, "agenvoy_webui: FS.ReadFile", "", err)
 	}
 	return raw, nil
 }

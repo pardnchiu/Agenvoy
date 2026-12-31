@@ -4,14 +4,12 @@ import (
 	"context"
 	"fmt"
 	"log/slog"
-	"time"
 
 	"github.com/pardnchiu/go-pkg/utils/msg"
 
+	"github.com/pardnchiu/agenvoy/configs"
 	runtimemcp "github.com/pardnchiu/agenvoy/internal/runtime/mcp"
 )
-
-const MCP_CONNECT_TIMEOUT = 30 * time.Second
 
 func writeMcpAdd(ctx context.Context, params writeMcpParams) (string, error) {
 	cfg, err := runtimemcp.Load()
@@ -113,7 +111,7 @@ func connectMcp(ctx context.Context, name string, server runtimemcp.ServerConfig
 		return "status: waiting for login; ask the user to sign in with " + menu + " → " + name + " → login (WebUI: Config → Connector)"
 	}
 
-	connectCtx, cancel := context.WithTimeout(ctx, MCP_CONNECT_TIMEOUT)
+	connectCtx, cancel := context.WithTimeout(ctx, configs.MCP_CONNECT_TIMEOUT)
 	defer cancel()
 	if err := m.ReconnectServer(connectCtx, name); err != nil {
 		return fmt.Sprintf("status: connect failed: %v\nnext: fix the config with write_mcp(mode=patch), or mode=remove if the server is not usable", err)

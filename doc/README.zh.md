@@ -9,8 +9,8 @@
 </p>
 
 <p align="center">
-  Agenvoy 以單一 Go 執行檔常駐在你的電腦上，記憶、排程、工具與憑證都儲存在本機。<br>
-  用一句話描述任務，Agenvoy 就會建立工具並在沙箱中測試。你也可以透過內建的 MCP 伺服器，讓 Claude Code 和 Codex 使用這些工具。
+  單一 Go 執行檔，資料與憑證全留本機。<br>
+  自動建立並沙箱測試工具，經 MCP 共享給 Claude Code 與 Codex。
 </p>
 
 <p align="center">
@@ -29,21 +29,21 @@
 </p>
 
 > [!NOTE]
-> WebUI（自 v1.5.0）與 TUI（自 v1.6.4）以 AI 協作開發，讓開發時間集中在 harness 核心優化；自 v1.7.0 起，AgenvoyGuard 正式納入開發流程，AI 協作擴及所有模組，協助補齊測試與驗證每次改動，見[自動化開發導入進度](#自動化開發導入進度)。
+> WebUI（v1.5.0+）與 TUI（v1.6.4+）採 AI 協作開發；v1.7.0 起導入 AgenvoyGuard 框架，擴及所有模組，自動補齊修改後的測試檔與驗證。見[自動化開發導入進度](#自動化開發導入進度)。
 
 ## 基準測試
 
-同一個模型、不同 harness，跑 4 題 [Terminal-Bench](https://www.tbench.ai/)（`fix-git`、`prove-plus-comm`、`cobol-modernization`、`overfull-hbox`），透過 [harbor](https://github.com/harbor-framework/harbor) 執行。`claude-opus-5-5`、`gpt-6.2-sol`、`gemini-4-neon`、`grok-4.7`、`deepseek-flash` 每題 3 次（每個 harness 共 12 次）；小型 MoE 模型 `qwen4-35b-a3b`（OpenRouter）因為每次執行的穩定性較低，每題跑 6 次（每個 harness 共 24 次）。`deepseek-flash`（DeepSeek 官方 API，花費一律以離峰價計算）的 reasoning 為 `low`，其餘為 `medium`。除了 `grok-4.7` 上的 Grok Build（10/12）與 pi（11/12），以及 `deepseek-flash` 上的 pi（11/12）與 opencode（10/12），所有 harness 都解出 12/12；`qwen4-35b-a3b` 上 Agenvoy 解出 23/24，Codex 與 pi 22/24，Grok Build 21/24，Claude Code 與 opencode 20/24。下表為每次平均的時間與花費，最低值以螢光標示；Claude Code、Codex 與 Grok Build 只跑自家模型、`deepseek-flash` 與 `qwen4-35b-a3b`。agy 只測自家的 `gemini-4-neon`：它只接受 Google Gemini API 格式，無法改接 `deepseek-flash`、`qwen4-35b-a3b` 這類以 OpenAI／Anthropic 相容 API 提供的第三方模型，因此不列入這兩組比較。
+4 題 [Terminal-Bench](https://www.tbench.ai/)，每題 3 次（`qwen4-35b-a3b` 6 次）。數值為單次平均時間與花費，未全數解出者另標次數。[測試條件](https://agenvoy.com/zh/benchmark-terminal-bench-2026-12-14)
 
 | Harness | `claude-opus-5-5` | `gpt-6.2-sol` | `gemini-4-neon` | `grok-4.7` | `deepseek-flash` | `qwen4-35b-a3b` |
 | --- | --: | --: | --: | --: | --: | --: |
-| Claude Code | 1:53<br>$0.2856 | — | — | — | 2:28<br>$0.0209 | 5:08<br>$0.0342 |
-| Codex | — | 0:59<br>$0.1229 | — | — | 1:57<br>$0.0120 | 3:37<br>$0.0172 |
+| Claude Code | 1:53<br>$0.2856 | — | — | — | 2:28<br>$0.0209 | 5:08<br>$0.0342<br>20/24 |
+| Codex | — | 0:59<br>$0.1229 | — | — | 1:57<br>$0.0120 | 3:37<br>$0.0172<br>22/24 |
 | agy | — | — | 1:15<br>$0.2355 | — | — | — |
-| Grok Build | — | — | — | 4:40<br>$0.9428 | 1:33<br>$0.0163 | 4:11<br>$0.0653 |
-| **Agenvoy** | <mark>1:21</mark><br>$0.2153 | <mark>0:40</mark><br><mark>$0.0561</mark> | <mark>0:59</mark><br><mark>$0.1774</mark> | <mark>2:51</mark><br>$0.4441 | <mark>1:03</mark><br>$0.0068 | <mark>1:17</mark><br><mark>$0.0059</mark> |
-| pi | 1:45<br><mark>$0.2065</mark> | 0:56<br>$0.0562 | 1:08<br>$0.1999 | 3:52<br>$0.4759 | 1:20<br>$0.0069 | 2:20<br>$0.0113 |
-| opencode | 2:28<br>$0.2892 | 1:36<br>$0.1082 | 1:42<br>$0.2051 | 2:55<br><mark>$0.3109</mark> | 2:26<br><mark>$0.0058</mark> | 4:48<br>$0.0238 |
+| Grok Build | — | — | — | 4:40<br>$0.9428<br>10/12 | 1:33<br>$0.0163 | 4:11<br>$0.0653<br>21/24 |
+| **Agenvoy** | <mark>1:21</mark><br>$0.2153 | <mark>0:40</mark><br><mark>$0.0561</mark> | <mark>0:59</mark><br><mark>$0.1774</mark> | <mark>2:51</mark><br>$0.4441 | <mark>1:03</mark><br>$0.0068 | <mark>1:17</mark><br><mark>$0.0059</mark><br>23/24 |
+| pi | 1:45<br><mark>$0.2065</mark> | 0:56<br>$0.0562 | 1:08<br>$0.1999 | 3:52<br>$0.4759<br>11/12 | 1:20<br>$0.0069<br>11/12 | 2:20<br>$0.0113<br>22/24 |
+| opencode | 2:28<br>$0.2892 | 1:36<br>$0.1082 | 1:42<br>$0.2051 | 2:55<br><mark>$0.3109</mark> | 2:26<br><mark>$0.0058</mark><br>10/12 | 4:48<br>$0.0238<br>20/24 |
 
 <table style="width:100%;table-layout:fixed">
   <tr>
@@ -62,21 +62,21 @@
 
 ## 快速開始
 
-1. **安裝**（macOS／Linux；Windows 請用下方的 PowerShell 指令；Android 請在內建 Terminal 或 Termux 的 Ubuntu 裡執行，見下方）：
+1. **安裝**（macOS／Linux；Windows 與 Android 見下方）：
 
    ```bash
    curl -fsSL https://agenvoy.com/scripts/install.sh | bash
    ```
 
-   安裝完成會自動開啟 TUI 並啟動 daemon；之後要再開啟，執行 `agen`。
-2. **加入模型** —— 輸入 `/model add`，用既有的訂閱（Copilot、ChatGPT、Claude）登入，或貼上 API key。
+   安裝後開啟 TUI；之後執行 `agen` 重開。
+2. **加入模型** — `/model add`：登入訂閱（Copilot、ChatGPT、Claude）或貼上 API key。
 
-接著直接提問即可。第一次用？[五分鐘從 Copilot 登入到第一個回答](https://agenvoy.com/zh/quickstart-install)。
+指南：[五分鐘新手入門](https://agenvoy.com/zh/quickstart-install)。
 
 <details>
 <summary><strong>macOS</strong></summary>
 
-若使用 MacBook 執行排程，建議額外執行以下指令，避免電腦休眠而中斷排程：
+關閉休眠，避免排程中斷：
 
 ```bash
 sudo pmset -c sleep 0
@@ -87,26 +87,26 @@ sudo pmset -c sleep 0
 <details>
 <summary><strong>Windows（透過 WSL）</strong></summary>
 
-開啟 PowerShell（一般視窗，不要用系統管理員身分），執行：
+以一般權限 PowerShell 執行：
 
 ```powershell
 irm https://agenvoy.com/scripts/install.ps1 | iex
 ```
 
-腳本會在 WSL 未啟用時將它開啟、安裝 Ubuntu，並在裡面執行上方的安裝指令。需要重新開機時，重新登入後會接續安裝。全新安裝的 WSL 會在 `%USERPROFILE%\.wslconfig` 限制為 1 顆 CPU 與 1 GB 記憶體。之後每次登入 Windows，Agenvoy 都會在背景啟動，桌面上的 **Agenvoy CLI** 捷徑可開啟終端機介面。
+安裝 WSL、Ubuntu 與 Agenvoy，重開機後自動續裝；登入即啟動，並建立 **Agenvoy CLI** 捷徑。新裝的 WSL 限制 1 CPU／1 GB（`%USERPROFILE%\.wslconfig`）。
 
 </details>
 
 <details>
 <summary><strong>Android</strong></summary>
 
-Android 15 QPR2／Android 16 以上且有內建 Terminal 的裝置（Pixel、Galaxy Z Flip 7 等），請開啟**開發人員選項 → Linux 開發環境**，進入 Terminal 安裝 `curl` 後執行上方的安裝指令：
+Android 15 QPR2／16+ 內建 Terminal：開啟**開發人員選項 → Linux 開發環境**，安裝 `curl` 後執行上方 Linux 指令：
 
 ```bash
 sudo apt update && sudo apt install -y curl
 ```
 
-其他裝置請改用 Termux。Termux 無法直接執行 Linux 執行檔，請先在 Termux 裡用 `proot-distro` 安裝並登入 Ubuntu：
+其他裝置：在 Termux 安裝 Ubuntu：
 
 ```bash
 pkg install proot-distro
@@ -114,7 +114,7 @@ proot-distro install ubuntu
 proot-distro login ubuntu
 ```
 
-進入 Ubuntu 後安裝 `curl`，再執行上方的安裝指令：
+再安裝 `curl`，執行上方 Linux 指令：
 
 ```bash
 apt update && apt install -y curl
@@ -145,34 +145,32 @@ apt update && apt install -y curl
   ⎿ 5.8s(36.2t/s)  ↑ 34.0K(17%) ↓ 210  08:13
 ```
 
-第一個請求找到既有的腳本工具，以即時資料回答；第二個請求把工具綁上 cron 排程，結果推送到 Telegram。
+第一句重用既有工具；第二句建立排程並推送至 Telegram。
 
 ## 台灣自研 AI Agent Harness
 
-Agenvoy 是由[邱敬幃](https://pardn.io/)開發的台灣自研 AI Agent Harness，將對話轉化為在你的電腦上實際完成的工作。它在同一套流程中協調模型、工作脈絡、工具、即時資料、任務路由、記憶、排程與執行，同時讓檔案與環境的控制權留在你手上。透過 Web 介面，Agenvoy 也支援免持語音互動，包括自然說話、喚醒詞與可打斷的語音回覆；完整結果則會保留在聊天內容中。
+由[邱敬幃](https://pardn.io/)開發。Web 介面支援免持語音：喚醒詞、可打斷回覆。
 
 ### 為什麼選擇 Agenvoy
 
-聊天能給答案，工作需要成果。Agenvoy 在你的個人電腦上把請求拆成步驟、呼叫工具並交付結果；檔案、工具、排程與工作脈絡始終由你掌控。
-
-- **把對話變成可交付的工作** — 從查即時資料、整理檔案到執行多步驟任務，Agent 會實際動手並回報結果。
-- **能力不足時自己補上** — 先找免金鑰的公開 API 直接呼叫；找不到合適的，才建立、測試並保存新工具，下一次直接重用。
-- **一套工具供所有 Agent 使用** — Agenvoy、Claude Code、Codex 等 Agent 可共用同一套沙箱工具庫，不必重複建立。
-- **讓自動化持續運作** — 一句話建立排程，定期工作可在你的環境中執行並推送結果。
-- **每一步都看得見、控得住** — 命令輸出同步顯示於 TUI 與 Web 儀表板；敏感路徑與受限操作仍須確認。
-- **模型與外部服務可自由整合** — 依任務路由模型，支援圖片、STT、TTS、stdio／HTTP MCP、OAuth、12 個一步加入的 connector（GitHub、Notion、Linear、Stripe...），以及透過 CuaDriver 操控桌面、透過 Ghidra 反編譯執行檔。
-- **從任何地方私下存取** — Telegram 與 Discord 由本機 daemon 主動連線，不必公開主機或開放入站連接埠。
+- **實際執行，不只聊天** — 查即時資料、整理檔案、完成多步驟任務。
+- **自補工具缺口** — 優先用免金鑰公開 API，否則自行建立、測試並保存工具。
+- **跨 Agent 共享工具庫** — Agenvoy、Claude Code、Codex 與所有 MCP 客戶端共用。
+- **一句話建排程** — 本機執行，推送結果。
+- **全程可見可控** — 即時顯示指令輸出；敏感路徑與受限操作須確認。
+- **廣泛整合** — 依任務選模型、生圖、STT／TTS、MCP（OAuth）、12 個一步 connector（GitHub、Notion、Linear、Stripe...）、CuaDriver 桌面操控、Ghidra 反編譯。
+- **無須開入站埠** — 主動連線 Telegram 與 Discord。
 
 ### 把你的密鑰與資料留在本地
 
-Meta Muse、OpenAI dots 與 Grok Bot 都把你的 agent 放在廠商營運的雲端虛擬機上，連同你的登入狀態一起。Agenvoy 跑在你本來就有的電腦上，什麼可以離開這台機器，由你決定。
+直接跑在本機，不同於雲端 VM 代理（Meta Muse、OpenAI dots、Grok Bot）。
 
 | 保證 | 說明 |
 | :-- | :-- |
-| **資料在你的硬碟** | 對話、記憶與排程存在 `~/.config/agenvoy` 下的 SQLite。不需要 Agenvoy 帳號，也沒有雲端副本 |
-| **憑證在你的 keychain** | API key 與 OAuth token 存放在作業系統 keychain，只由本機 daemon 使用；工具輸出中的密鑰在進入模型或 log 前先遮蓋 |
-| **預設沙箱執行** | 指令在 macOS 的 `sandbox-exec` 或 Linux 的 `bwrap` 中執行，預設禁網，需要連線時逐次由你確認，也可在 `/config` → Command network 完全封鎖；管理端點只回應 localhost；LAN access 只存在於 `make app ENABLE_LAN=1` 建置的 binary，且需你在 `/config` 開啟，並可用 IP 白名單限制來源 |
-| **模型由你選** | 使用你信任的供應商，或接上 Ollama、LM Studio，讓提示內容完全不離開你的電腦 |
+| **資料留本機** | 存於 `~/.config/agenvoy` 的 SQLite，無帳號、無雲端副本。 |
+| **憑證存 keychain** | API key 與 OAuth token 存於系統 keychain；工具輸出的密鑰先遮罩，才進入模型或 log。 |
+| **預設沙箱** | macOS `sandbox-exec`／Linux `bwrap`；連網須核准，或於 `/config` → Command network 全域封鎖。管理 API 僅限 localhost；LAN 需 `make app ENABLE_LAN=1` 並於 `/config` 開啟，可設 IP 白名單。 |
+| **模型自選** | 自選供應商，或以 Ollama／LM Studio 全離線執行。 |
 
 ## 你可以用它做什麼
 
@@ -181,9 +179,7 @@ Meta Muse、OpenAI dots 與 Grok Bot 都把你的 agent 放在廠商營運的雲
 
 > 台北現在天氣如何？
 >
-> Agent 會找即時資料、呼叫工具，再整理成答案回覆你。
->
-> 如果缺工具，它會呼叫公開 API，或自己建立。
+> 查詢即時資料；缺工具就呼叫公開 API 或自行建立。
 
 <p align="center">
   <a href="https://youtu.be/floMBsAfziY">
@@ -198,13 +194,7 @@ Meta Muse、OpenAI dots 與 Grok Bot 都把你的 agent 放在廠商營運的雲
 
 > 每天早上 8 點回報台積電股價
 >
-> Agent 會確認：
->
-> - 要推送到哪裡
-> - 你想要什麼格式
-> - 何時執行
->
-> 然後自動建立排程。
+> 確認推送位置、格式與時間後，建立排程。
 
 <p align="center">
   <a href="https://youtu.be/5To3joKlFpU">
@@ -221,7 +211,7 @@ Meta Muse、OpenAI dots 與 Grok Bot 都把你的 agent 放在廠商營運的雲
 >
 > 哪份文件提到 Prompt guide？
 >
-> Agent 會搜尋你的本機檔案並直接回答。
+> 搜尋本機檔案後回答。
 
 <p align="center">
   <a href="https://youtu.be/vqoQ6Qvl8qU">
@@ -236,7 +226,7 @@ Meta Muse、OpenAI dots 與 Grok Bot 都把你的 agent 放在廠商營運的雲
 
 > 幫我整理今天的 GitHub commits，並生成進度報告
 >
-> Agent 會拆解任務、呼叫工具、整合結果，再回覆給你。
+> 拆解任務、呼叫工具、整合結果。
 
 <p align="center">
   <a href="https://youtu.be/nIV1xz_HIJg">
@@ -248,7 +238,7 @@ Meta Muse、OpenAI dots 與 Grok Bot 都把你的 agent 放在廠商營運的雲
 
 ## 不用等外掛 —— 它自己打造工具
 
-沒有工具符合即時資料需求時，agent 會先直接呼叫**免金鑰的公開 API**；沒有合適的，或你自己的 API 需要金鑰時，才撰寫腳本工具、在沙箱測試，並保存給所有 agent 重複使用。無需寫程式。
+先呼叫**免金鑰公開 API**；不適用或需驗證時，自行撰寫、沙箱測試並註冊腳本工具。
 
 ```mermaid
 flowchart LR
@@ -260,13 +250,13 @@ flowchart LR
 
 ### 讓其他 Agent 也能自己打造工具（MCP Server）
 
-Agenvoy 也是一個 MCP server，這個能力不只給自己用。Claude Code、Codex、OpenCode 與其他 AI Agent 連上後，可以：
+Claude Code、Codex、OpenCode 等客戶端可以：
 
-- 使用你所有的沙箱工具
-- 在缺工具時自動建立新工具
-- 讓所有 Agent 共用同一套工具
+- 執行所有沙箱工具
+- 建立缺少的工具
+- 共用工具庫
 
-一行設定，即時共享工具庫。影片中建立的工具：[`fetch_weather`](demo/fetch_weather/) · [`fetch_crypto_price`](demo/fetch_crypto_price/)
+示範工具：[`fetch_weather`](demo/fetch_weather/) · [`fetch_crypto_price`](demo/fetch_crypto_price/)
 
 <details>
 <summary><strong>1. Claude Code 建立天氣工具</strong></summary>
@@ -303,74 +293,72 @@ Agenvoy 也是一個 MCP server，這個能力不只給自己用。Claude Code�
 
 ## 單一 Go 執行檔，滿足所有需求
 
-OpenClaw、Hermes Agent、DeepSeek Harness 與 pi 是 TypeScript 或 Python 專案；Agenvoy 的核心是單一 Go 執行檔，以自動生成工具與內建 MCP 伺服器為中心。
+單一 Go 核心，不同於 TS／Python 專案（OpenClaw、Hermes Agent、DeepSeek Harness、pi）。
 
 | 能力 | 內容 |
 | :-- | :-- |
-| 自動生成工具 | 先呼叫公開 API，找不到合適的才撰寫、沙箱測試並註冊工具 |
-| MCP 伺服器與客戶端 | 把每個沙箱工具分享給 Claude Code、Codex 及任何 MCP 客戶端；以 stdio 或 HTTP 連接外部 MCP 服務，工具清單即時刷新並支援 OAuth |
-| 多模型調度 | 11 家供應商共用統一介面，另可接任何 OpenAI 相容端點；每個任務路由到最適合的模型 |
-| 排程器 | 一句話建立綁定 skill 的一次性或 cron 任務 |
-| 三層記憶 | Context window、語意向量搜尋與全文 SQLite 封存；工具失敗與其解法跨 session 保留 |
-| 沙箱執行 | 每一條指令與腳本都在 OS 原生沙箱中執行 —— Linux 用 bubblewrap、macOS 用 sandbox-exec；沙箱無法啟動時不執行 |
-| Skill 與子代理 | 可載入的 markdown 指令包與多 Agent 協作，完成多步驟工作 |
-| 生命週期 Hook | 在任務的七個時間點（送出前、每次工具呼叫前後、`ask_user` 之後、完成／取消）執行 Python 或 JavaScript 腳本，可擋下單次呼叫或中止任務；由 agent 撰寫並測試 |
-| 自我修正 | 工具失敗時重寫並重試；工具動過的每個檔案都有版本，可還原單一版本或整個任務 |
-| 即時語音 | Web 儀表板透過 Gemini Live 即時語音對話，可在它說話中途插話打斷 |
-| 即時輸出與豐富顯示 | 命令進度串流至 TUI 與 Web 儀表板；Web 對話渲染圖表、Mermaid 圖、數學公式與程式碼高亮 |
-| 密鑰遮罩 | 工具輸出中的金鑰與 token 在進入模型或 log 前先遮蓋 |
-| 語音轉錄與圖片 | 音訊與影片轉文字；透過已設定的 provider 生成圖片 |
+| 自動生成工具 | 呼叫公開 API，或撰寫、測試並註冊工具 |
+| MCP 伺服器與客戶端 | 共享工具；連接 stdio／HTTP 伺服器（即時刷新、OAuth） |
+| 多模型調度 | 11 家供應商＋OpenAI 相容端點，依任務選用 |
+| 排程器 | 綁定 skill 的單次或 cron 任務 |
+| 三層記憶 | Context window、向量搜尋、SQLite 全文封存；工具修正跨 session 保留 |
+| 沙箱執行 | Linux `bwrap`、macOS `sandbox-exec`；無法啟動則拒絕執行 |
+| Skill 與子代理 | Markdown 指令包與任務委派 |
+| 生命週期 Hook | agent 撰寫的 Python／JS，7 個節點（送出前、工具前後、`ask_user` 後、完成／取消），可阻擋或中止 |
+| 自我修正 | 重寫並重試失敗工具；檔案異動留版本，可單檔或整次還原 |
+| 即時語音 | Web 介面的 Gemini Live，可中途插話 |
+| 即時輸出與豐富顯示 | 串流至 TUI／Web；Web 渲染圖表、Mermaid、數學公式與程式碼 |
+| 密鑰遮罩 | 密鑰進入模型或 log 前先遮罩 |
+| 語音轉錄與圖片 | 影音轉文字、生成圖片 |
 
-**41 個內建工具**：相關動作收斂成單一名稱加 `mode` 參數，每次執行只帶八個 schema，其餘按需取得，prompt cache 在整個 session 內得以保留。見[內建工具](https://agenvoy.com/zh/built-in-tools-overview)。
+**41 個內建工具**：預載 8 個 schema，其餘按需載入，維持 prompt cache。見[內建工具](https://agenvoy.com/zh/built-in-tools-overview)。
 
 ### 核心套件
 
-Agenvoy 內部的主要功能由同一位作者開發的七個 MIT 授權套件支撐，每個都能單獨使用。
+同作者的 7 個 MIT 獨立套件：
 
-| 套件 | 在 Agenvoy 中的用途 |
+| 套件 | 用途 |
 | :-- | :-- |
-| [go-llm-router](https://github.com/pardnchiu/go-llm-router) | 以單一介面連接所有模型供應商，包含 OAuth 登入與串流 |
-| [ToriiDB](https://github.com/pardnchiu/ToriiDB) | 內嵌鍵值資料庫，支援向量搜尋，用於語意記憶與快取 |
-| [go-scheduler](https://github.com/pardnchiu/go-scheduler) | 執行 cron 任務 |
-| [go-browser](https://github.com/pardnchiu/go-browser) | 抓取網頁、渲染 JavaScript，並將 HTML 轉成 Markdown |
-| [go-bot](https://github.com/pardnchiu/go-bot) | Telegram 與 Discord 串接 |
-| [QuickUI](https://github.com/pardnchiu/QuickUI) | 以純 HTML 模板渲染 Web 儀表板 |
-| [NanoMD](https://github.com/pardnchiu/NanoMD) | 在對話中渲染 Markdown、圖表、Mermaid 圖與數學公式 |
+| [go-llm-router](https://github.com/pardnchiu/go-llm-router) | 統一 LLM 介面（OAuth、串流） |
+| [ToriiDB](https://github.com/pardnchiu/ToriiDB) | 內嵌 KV＋向量資料庫（記憶與快取） |
+| [go-scheduler](https://github.com/pardnchiu/go-scheduler) | Cron 排程器 |
+| [go-browser](https://github.com/pardnchiu/go-browser) | JS 渲染網頁抓取與 HTML 轉 Markdown |
+| [go-bot](https://github.com/pardnchiu/go-bot) | Telegram／Discord 串接 |
+| [QuickUI](https://github.com/pardnchiu/QuickUI) | 純 HTML 模板 Web 儀表板渲染 |
+| [NanoMD](https://github.com/pardnchiu/NanoMD) | Markdown、圖表、Mermaid 與數學渲染 |
 
 ## 隨處都能與你的 Agent 對話
 
-同一個 agent、同一批工具、同一份記憶 —— 可從終端機、聊天軟體、HTTP 或其他 AI agent 存取。
+所有管道共用同一代理、工具庫與記憶。
 
 | 管道 | 使用方式 |
 | :-- | :-- |
-| TUI | 互動式終端機，支援斜線指令與 session 切換 |
-| Web 儀表板 | 內建於執行檔，位於 `http://127.0.0.1:17989`；管理 session、工具、排程與記憶，介面支援 16 種語言並跟隨回覆語言切換 |
-| Telegram／Discord | 本機 daemon 以 bot token 主動向外連線，不必開放入站連接埠或架反向代理。任務執行中的新訊息會 steer 該任務；`/new <訊息>` 另開任務 |
-| REST API | `POST /v1/send` 以 HTTP 執行 agent，可用 SSE 串流回覆；`agen -p` 在終端機單次執行 |
-| MCP 伺服器 | 把工具開放給 Claude Code、Codex、OpenCode 與 Cursor |
+| TUI | 斜線指令與 session 切換 |
+| Web 儀表板 | `http://127.0.0.1:17989`；管理 session、工具、排程與記憶，16 語 |
+| Telegram／Discord | 無須入站埠或反向代理；新訊息調整執行中任務，`/new <訊息>` 開新任務 |
+| REST API | `POST /v1/send`（SSE）；單次 CLI：`agen -p` |
+| MCP 伺服器 | Claude Code、Codex、OpenCode、Cursor |
 
 ## 建議的模型設定
 
 > [!NOTE]
-> **不再推薦免費方案。** Ollama Cloud 自 2026-11-09（PT 下午 5:40）起 Free 方案改為 pay-as-you-go：`gemma4:31b`、`gpt-oss:120b`、`gpt-oss:20b`、`nemotron-3-super`、`nemotron-3-ultra` 等雲端模型需購買 credits，已無法免費試用 Agenvoy。以 Ollama 在本機執行仍然免費，但小型本機模型的 tool calling 不穩定。最低成本的推薦是下方的 GitHub Copilot（$10／月）。
+> **不再推薦免費方案。** Ollama Cloud Free 自 2026-11-09（PT 17:40）改為按量付費（`gemma4:31b`、`gpt-oss:120b`、`gpt-oss:20b`、`nemotron-3-super`、`nemotron-3-ultra` 須購 credits）；本機 Ollama 免費，但小模型 tool calling 不穩定。最低成本推薦 GitHub Copilot（$10／月）。
 >
-> NVIDIA NIM 的免費 API 也不推薦：NIM 自 2026-09-04 不再提供 `gpt-oss-120b`，此後剩下的模型多數會逾時、回應緩慢，達不到 agent 所需的最低回應速度與基本推理能力。
+> NVIDIA NIM 亦不推薦：`gpt-oss-120b` 已於 2026-09-04 移除，其餘速度與穩定度不足。
 
-以下是一組容易上手、成本較低的配置：
-
-1. 選擇一個訂閱制模型作為日常主要模型，例如：
-   - GitHub Copilot（$10／月）—— 指定 `luna` 模型，額度損耗夠慢、能力也夠日常使用
-   - X Premium（$8／月）—— 適合嚐鮮，用量是否足夠需自行評估
-   - Google AI Pro（$19.99／月）—— 需搭配 `agy` CLI，先安裝並登入
+1. 選一個主力訂閱：
+   - GitHub Copilot（$10／月）— 選 `luna`，省額度、日常夠用
+   - X Premium（$8／月）— 適合試用，額度需自行評估
+   - Google AI Pro（$19.99／月）— 需登入 `agy` CLI
    - OpenAI ChatGPT Plus（$20／月）
-   - Claude Pro（$20／月）—— 需搭配 Claude Code，先安裝並登入
+   - Claude Pro（$20／月）— 需登入 Claude Code
    - SuperGrok（$30／月）
 
-2. **強力推薦：**以 TypeSafe 的 Jev 作為 decision model：在 [TypeSafe Console](https://console.typesafe.ai/keys) 建立金鑰，以 `/model add` → **API Key** → **TypeSafe** 加入，再到 `/model` → **decision** 選 `typesafe@jev-latest`。它只依輸入 token 計費（每十億 $42，輸出不收費，依 2026-11-11 [TypeSafe 模型頁](https://docs.typesafe.ai/models)），能把無關的 skill、記憶條目、搜尋結果、網頁樣板，以及無關的檔案與歷史讀取擋在每輪 context 之外；作者本機實測有 95.8% 的 skill 條目不必放進 turn context。設定步驟與實測數據見[新手入門](https://agenvoy.com/zh/quickstart-decision)；網頁與檔案篩選的實測見 [fetch_page](decision/fetchPage.zh.md)、[read_files](decision/readFiles.zh.md)。
+2. **強力推薦：** 以 TypeSafe Jev 為 decision model。於 [TypeSafe Console](https://console.typesafe.ai/keys) 建金鑰，`/model add` → **API Key** → **TypeSafe** 加入，再於 `/model` → **decision** 選 `typesafe@jev-latest`。過濾無關的 skill（作者實測 95.8%）、記憶、搜尋結果、網頁樣板與檔案／歷史讀取。輸入每十億 token $42、輸出免費（[TypeSafe](https://docs.typesafe.ai/models)，2026-11-11）。詳見[新手入門](https://agenvoy.com/zh/quickstart-decision)、[fetch_page](decision/fetchPage.zh.md)、[read_files](decision/readFiles.zh.md)。
 
 ## 被驗證的設計
 
-以下是 Agenvoy 已實作的設計方向，之後陸續也有其他團隊採用相近做法，印證這些方向能解決 Agent 在實際工作中遇到的問題。每個節點都附上公開的 commit 或發布紀錄，可自行對照。
+Agenvoy 先實作、其他團隊後續同方向採用的設計，附公開 commit 或發布紀錄。
 
 <details>
 <summary><strong>展開時間軸</strong></summary>
@@ -391,27 +379,27 @@ Agenvoy 內部的主要功能由同一位作者開發的七個 MIT 授權套件�
 
 ## 自動化開發導入進度
 
-每次改動都經過「生成 → 驗證 → 修正 → 再驗證」，最後由資深開發者決定是否採用。
+生成 → 驗證 → 修正 → 再驗證，由資深開發者定奪。
 
 | 版本 | 範圍 | 狀態 |
 | :-- | :-- | :-- |
-| v1.5.0 | WebUI 以 AI 協作開發 | 已導入 |
-| v1.6.4 | TUI 以 AI 協作開發 | 已導入 |
-| v1.7.0 | AgenvoyGuard 正式納入開發流程：AI 協作擴及所有模組，協助補齊測試與驗證每次改動；首批套用於 Ghidra 擴充與唯讀指令白名單 | 已導入 |
-| 後續版本 | Coding Mode，預設導入這套框架，協助使用者開發自己的專案 | 規劃中 |
+| v1.5.0 | AI 協作 WebUI（[AI 前後差異](./diff/README.zh.md)） | 已導入 |
+| v1.6.4 | AI 協作 TUI | 已導入 |
+| v1.7.0 | AgenvoyGuard 擴及全模組（首批：Ghidra 擴充、唯讀指令白名單） | 已導入 |
+| 後續版本 | 預設導入 AgenvoyGuard 的 Coding Mode | 規劃中 |
 
 ## License
 
-本專案採雙授權。
+採雙授權：
 
-- **開源授權** — [GNU Affero General Public License v3.0](../LICENSE)。可自由使用、修改與散布，但衍生作品與基於本專案提供的網路服務，須以相同授權釋出並提供原始碼。
-- **商業授權** — 無法滿足 AGPL-3.0 原始碼公開義務的使用情境，可洽詢商業授權。僅涵蓋軟體本身的使用權利；任何委由開發者進行、與本專案有關的改動皆另行計價。詳見 [COMMERCIAL.zh.md](./COMMERCIAL.zh.md)。
+- **開源授權** — [AGPL-3.0](../LICENSE)。衍生作品與網路服務須以同授權公開原始碼。
+- **商業授權** — 供無法滿足 AGPL-3.0 開源義務者使用；僅含軟體授權，客製開發另計。見 [COMMERCIAL.zh.md](./COMMERCIAL.zh.md)。
 
-依 AGPL-3.0 第 7(b) 條，Web 介面 `Config > System` 分頁 `Other` 區塊中的 **License** 與 **Source** 兩張卡片必須保留：它們承載著作權聲明、無擔保聲明、授權聲明，以及第 13 條要求的對應原始碼連結。可以調整位置或樣式，但須維持顯眼可及，不得移除或隱藏。取得商業授權即免除此義務。
+依 AGPL-3.0 第 7(b) 與 13 條，Web 介面 `Config > System` → `Other` 的 **License** 與 **Source** 卡片（含著作權、無擔保、授權與原始碼連結）可調位或改樣式但須維持顯眼，不得移除或隱藏。商業授權免除此義務。
 
 ## Author
 
-歡迎 [開 issue](https://github.com/pardnchiu/agenvoy/issues/new) 分享想法。
+有想法就[開 issue](https://github.com/pardnchiu/agenvoy/issues/new)。
 
 <a href="https://github.com/pardnchiu/agenvoy/graphs/contributors">
   <img src="https://contrib.rocks/image?repo=pardnchiu/agenvoy&cache_bust=2026-05-12" alt="Agenvoy contributors" />

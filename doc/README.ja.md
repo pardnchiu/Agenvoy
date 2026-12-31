@@ -9,8 +9,8 @@
 </p>
 
 <p align="center">
-  Agenvoy は単一の Go バイナリで動作し、PC に常駐します。記憶、スケジュール、ツール、認証情報は端末内に保存されます。<br>
-  作業内容を伝えると、Agenvoy がツールを作成し、サンドボックスでテストします。作成したツールは内蔵の MCPサーバー経由で Claude Code や Codex からも利用できます。
+  単一の Go バイナリ。データと認証情報はすべてローカル保持。<br>
+  ツールを自動作成・サンドボックス検証し、MCP で Claude Code・Codex と共有。
 </p>
 
 <p align="center">
@@ -29,21 +29,21 @@
 </p>
 
 > [!NOTE]
-> WebUI（v1.5.0 から）と TUI（v1.6.4 から）は AI と協働で開発し、開発時間を harness のコアの最適化に充てています。v1.7.0 からは AgenvoyGuard を開発フローに正式導入し、AI との協働を全モジュールに広げて、不足しているテストの補完とすべての変更の検証に役立てています。[開発自動化の導入状況](#開発自動化の導入状況)をご覧ください。
+> WebUI（v1.5.0+）と TUI（v1.6.4+）は AI 協働で開発。v1.7.0 から AgenvoyGuard フレームワークを導入して全モジュールへ拡大し、変更後のテストファイルと検証を自動で補完。[開発自動化の導入状況](#開発自動化の導入状況)参照。
 
 ## ベンチマーク
 
-同じモデル・異なるハーネスで、[Terminal-Bench](https://www.tbench.ai/) の 4 タスク（`fix-git`、`prove-plus-comm`、`cobol-modernization`、`overfull-hbox`）を [harbor](https://github.com/harbor-framework/harbor) 経由で実行しました。`claude-opus-5-5`・`gpt-6.2-sol`・`gemini-4-neon`・`grok-4.7`・`deepseek-flash` は各タスク 3 回（ハーネスごとに計 12 回）、小型 MoE モデル `qwen4-35b-a3b`（OpenRouter）は実行ごとの安定性が低いため各タスク 6 回（ハーネスごとに計 24 回）です。reasoning は `deepseek-flash`（DeepSeek 公式 API、コストはすべてオフピーク料金で計算）が `low`、それ以外は `medium` です。`grok-4.7` での Grok Build（10/12）と pi（11/12）、`deepseek-flash` での pi（11/12）と opencode（10/12）を除き、どのハーネスも 12/12 を解きました。`qwen4-35b-a3b` では Agenvoy が 23/24、Codex と pi が 22/24、Grok Build が 21/24、Claude Code と opencode が 20/24 です。下表は 1 回あたりの平均（時間とコスト）で、最小値をハイライトしています。Claude Code・Codex・Grok Build は自社モデル・`deepseek-flash`・`qwen4-35b-a3b` のみで実行しました。agy は自社の `gemini-4-neon` でのみ計測しています。Google の Gemini API 形式にしか対応していないため、OpenAI／Anthropic 互換 API で提供される `deepseek-flash` や `qwen4-35b-a3b` などのサードパーティモデルには接続できず、この 2 つの比較からは外しています。
+[Terminal-Bench](https://www.tbench.ai/) 4 タスク、各 3 回（`qwen4-35b-a3b` は 6 回）。1 回平均の時間とコスト。全問解決でない場合のみ解決数を表示。[テスト条件](https://agenvoy.com/ja/benchmark-terminal-bench-2026-12-14)
 
 | ハーネス | `claude-opus-5-5` | `gpt-6.2-sol` | `gemini-4-neon` | `grok-4.7` | `deepseek-flash` | `qwen4-35b-a3b` |
 | --- | --: | --: | --: | --: | --: | --: |
-| Claude Code | 1:53<br>$0.2856 | — | — | — | 2:28<br>$0.0209 | 5:08<br>$0.0342 |
-| Codex | — | 0:59<br>$0.1229 | — | — | 1:57<br>$0.0120 | 3:37<br>$0.0172 |
+| Claude Code | 1:53<br>$0.2856 | — | — | — | 2:28<br>$0.0209 | 5:08<br>$0.0342<br>20/24 |
+| Codex | — | 0:59<br>$0.1229 | — | — | 1:57<br>$0.0120 | 3:37<br>$0.0172<br>22/24 |
 | agy | — | — | 1:15<br>$0.2355 | — | — | — |
-| Grok Build | — | — | — | 4:40<br>$0.9428 | 1:33<br>$0.0163 | 4:11<br>$0.0653 |
-| **Agenvoy** | <mark>1:21</mark><br>$0.2153 | <mark>0:40</mark><br><mark>$0.0561</mark> | <mark>0:59</mark><br><mark>$0.1774</mark> | <mark>2:51</mark><br>$0.4441 | <mark>1:03</mark><br>$0.0068 | <mark>1:17</mark><br><mark>$0.0059</mark> |
-| pi | 1:45<br><mark>$0.2065</mark> | 0:56<br>$0.0562 | 1:08<br>$0.1999 | 3:52<br>$0.4759 | 1:20<br>$0.0069 | 2:20<br>$0.0113 |
-| opencode | 2:28<br>$0.2892 | 1:36<br>$0.1082 | 1:42<br>$0.2051 | 2:55<br><mark>$0.3109</mark> | 2:26<br><mark>$0.0058</mark> | 4:48<br>$0.0238 |
+| Grok Build | — | — | — | 4:40<br>$0.9428<br>10/12 | 1:33<br>$0.0163 | 4:11<br>$0.0653<br>21/24 |
+| **Agenvoy** | <mark>1:21</mark><br>$0.2153 | <mark>0:40</mark><br><mark>$0.0561</mark> | <mark>0:59</mark><br><mark>$0.1774</mark> | <mark>2:51</mark><br>$0.4441 | <mark>1:03</mark><br>$0.0068 | <mark>1:17</mark><br><mark>$0.0059</mark><br>23/24 |
+| pi | 1:45<br><mark>$0.2065</mark> | 0:56<br>$0.0562 | 1:08<br>$0.1999 | 3:52<br>$0.4759<br>11/12 | 1:20<br>$0.0069<br>11/12 | 2:20<br>$0.0113<br>22/24 |
+| opencode | 2:28<br>$0.2892 | 1:36<br>$0.1082 | 1:42<br>$0.2051 | 2:55<br><mark>$0.3109</mark> | 2:26<br><mark>$0.0058</mark><br>10/12 | 4:48<br>$0.0238<br>20/24 |
 
 <table style="width:100%;table-layout:fixed">
   <tr>
@@ -62,21 +62,21 @@
 
 ## クイックスタート
 
-1. **インストール**（macOS / Linux。Windows では下記の PowerShell コマンドを使い、Android では内蔵の Terminal または Termux 上の Ubuntu 内で実行します。詳細は下記を参照）:
+1. **インストール**（macOS / Linux。Windows・Android は下記参照）:
 
    ```bash
    curl -fsSL https://agenvoy.com/scripts/install.sh | bash
    ```
 
-   インストーラーは完了時に TUI を開き、daemon を起動します。あとで再度開くには `agen` を実行します。
-2. **モデルを追加** — `/model add` と入力し、すでに契約しているサブスクリプション（Copilot、ChatGPT、Claude）でサインインするか、API キーを貼り付けます。
+   TUI が開きます。再度開くには `agen`。
+2. **モデル追加** — `/model add`：サインイン（Copilot・ChatGPT・Claude）または API キー入力。
 
-あとは質問するだけです。初めての方は [Copilot のサインインから最初の回答まで 5 分](https://agenvoy.com/quickstart-install)をご覧ください。
+ガイド: [5 分クイックスタート](https://agenvoy.com/quickstart-install)。
 
 <details>
 <summary><strong>macOS</strong></summary>
 
-MacBook でスケジュールを実行する場合は、スリープで中断されないよう次のコマンドも実行してください:
+スリープを無効化し、スケジュールの中断を防止:
 
 ```bash
 sudo pmset -c sleep 0
@@ -87,26 +87,26 @@ sudo pmset -c sleep 0
 <details>
 <summary><strong>Windows（WSL 経由）</strong></summary>
 
-PowerShell を開き（通常のウィンドウで、管理者としては開かない）、次を実行します:
+一般権限の PowerShell で実行:
 
 ```powershell
 irm https://agenvoy.com/scripts/install.ps1 | iex
 ```
 
-スクリプトは、WSL が無効なら有効にし、Ubuntu をインストールして、その中で上記のインストールコマンドを実行します。Windows の再起動が必要な場合は、再度サインインした後にセットアップが続きます。新規の WSL は `%USERPROFILE%\.wslconfig` で CPU 1 個、メモリ 1 GB に制限されます。以後は Windows にサインインするたびに Agenvoy がバックグラウンドで起動します。デスクトップの **Agenvoy CLI** ショートカットからターミナル画面を開けます。
+WSL・Ubuntu・Agenvoy を導入し、再起動後も自動継続。サインイン時に起動し、**Agenvoy CLI** ショートカットを作成。新規 WSL は 1 CPU / 1 GB に制限（`%USERPROFILE%\.wslconfig`）。
 
 </details>
 
 <details>
 <summary><strong>Android</strong></summary>
 
-内蔵の Terminal アプリがある Android 15 QPR2 / Android 16 以降（Pixel、Galaxy Z Flip 7 など）では、**開発者向けオプション → Linux 開発環境** を有効にし、Terminal を開いて `curl` をインストールしてから、上記のインストールコマンドを実行します:
+Android 15 QPR2 / 16+ 内蔵 Terminal: **開発者向けオプション → Linux 開発環境** を有効化し、`curl` 導入後に上記 Linux コマンドを実行:
 
 ```bash
 sudo apt update && sudo apt install -y curl
 ```
 
-その他の端末では Termux を使います。Termux では Linux バイナリを直接実行できません。Termux で `proot-distro` を使って Ubuntu をインストールし、ログインします:
+その他の端末: Termux に Ubuntu を導入:
 
 ```bash
 pkg install proot-distro
@@ -114,7 +114,7 @@ proot-distro install ubuntu
 proot-distro login ubuntu
 ```
 
-Ubuntu 内で `curl` をインストールしてから、上記のインストールコマンドを実行します:
+続けて `curl` を導入し、上記 Linux コマンドを実行:
 
 ```bash
 apt update && apt install -y curl
@@ -145,34 +145,32 @@ apt update && apt install -y curl
   ⎿ 5.8s(36.2t/s)  ↑ 34.0K(17%) ↓ 210  08:13
 ```
 
-最初のリクエストでは既存の script tool を見つけてリアルタイムのデータで回答し、2 つ目のリクエストではツールを cron スケジュールに結び付け、その結果を Telegram に送信します。
+1 つ目は既存ツールを再利用、2 つ目はスケジュール化して Telegram へ送信。
 
 ## 台湾発の AI Agent Harness
 
-Agenvoy は [Pardn Chiu](https://pardn.io/) が開発した台湾発の AI Agent Harness で、会話をあなたのコンピューター上で完了した作業へと変えるために作られています。モデル、コンテキスト、ツール、リアルタイムデータ、タスクルーティング、記憶、スケジュール、実行を一つのワークフローで統合しつつ、ファイルと環境の制御はあなたの手に残します。Web インターフェースでは、自然な発話、ウェイクワード検出、割り込み可能な音声応答によるハンズフリーの音声対話にも対応しており、完全な結果はチャットに残ります。
+[Pardn Chiu](https://pardn.io/) 開発。Web UI はハンズフリー音声（ウェイクワード・割り込み）に対応。
 
 ### Agenvoy を選ぶ理由
 
-チャットは答えをくれますが、仕事に必要なのは結果です。Agenvoy はリクエストをステップに分解し、ツールを呼び出し、あなたのコンピューター上で成果を届けます。その間も、ファイル、ツール、スケジュール、作業コンテキストの制御はあなたが握ったままです。
-
-- **会話を成果物のある作業に変える** — リアルタイムデータの調査、ファイルの整理、複数ステップのタスクを、実際に行動して結果を報告するエージェントがこなします。
-- **足りない機能を自分で補う** — キー不要の公開 API を見つけて直接呼び出し、合うものがなければ新しいツールを作成・テスト・保存して、次回すぐに再利用できるようにします。
-- **エージェント間で一つのツールライブラリを共有** — Agenvoy、Claude Code、Codex などのエージェントが、作り直すことなく同じサンドボックス化されたツールを使います。
-- **自動化を動かし続ける** — 一文でスケジュールを作成でき、定期的な作業はあなたの環境で実行されて結果が送信されます。
-- **すべてのステップを可視化・制御可能に** — コマンド出力は TUI と Web ダッシュボードにストリーミングされ、機密パスや制限された操作には引き続き確認が必要です。
-- **モデルと外部サービスを自由に接続** — タスクごとにモデルをルーティングし、画像生成、STT、TTS、stdio/HTTP MCP サーバー、OAuth、1 ステップで追加できる 12 のコネクタ（GitHub、Notion、Linear、Stripe...）、CuaDriver によるデスクトップ操作、Ghidra によるバイナリの逆コンパイルを設定できます。
-- **どこからでもプライベートにアクセス** — ローカルの daemon が Telegram と Discord へ外向きに接続するため、ホストを公開したりインバウンドポートを開いたりする必要はありません。
+- **会話ではなく実行** — 最新データ調査・ファイル整理・複数ステップ作業。
+- **ツールの自己補完** — キー不要の公開 API を優先し、なければ作成・検証・保存。
+- **共通ツールライブラリ** — Agenvoy・Claude Code・Codex・全 MCP クライアントで共有。
+- **一文で定期実行** — ローカルで実行し結果を通知。
+- **可視化と制御** — 出力を即時表示。機密パスと制限操作は要確認。
+- **豊富な統合** — タスク別モデル選択、画像生成、STT/TTS、MCP（OAuth）、12 種のワンステップコネクタ（GitHub・Notion・Linear・Stripe...）、CuaDriver デスクトップ操作、Ghidra 逆コンパイル。
+- **インバウンド不要** — Telegram / Discord へは外向き接続のみ。
 
 ### キーとデータを自分のマシンに
 
-Meta Muse、OpenAI dots、Grok Bot は、いずれもベンダーが運用するクラウド VM 上であなたのエージェントを動かし、その中にあなたのログイン情報を置きます。Agenvoy はすでに所有しているコンピューター上で動作するため、何を外に出すかはあなたが決めます。
+クラウド VM 型（Meta Muse・OpenAI dots・Grok Bot）と異なり、自分のマシンで動作。
 
 | 保証 | 詳細 |
 | :-- | :-- |
-| **データは自分のディスクに** | セッション、記憶、スケジュールは `~/.config/agenvoy` 配下の SQLite に保存。Agenvoy アカウントもホスト型のコピーもなし |
-| **認証情報はキーチェーンに** | API キーと OAuth トークンは OS のキーチェーンに保管され、ローカルの daemon だけが使用。ツール出力内のシークレットはモデルやログに渡る前にマスク |
-| **デフォルトでサンドボックス化** | コマンドは macOS では `sandbox-exec`、Linux では `bwrap` の下で実行され、その呼び出しで承認しない限りネットワークはオフ。`/config` → Command network で完全にブロックすることも可能。管理用エンドポイントは localhost にのみ応答。LAN アクセスは `make app ENABLE_LAN=1` でビルドしたバイナリにのみ存在し、`/config` で有効にするまでオフのまま。接続元を IP 許可リストで制限することも可能 |
-| **モデルは自由に選択** | 信頼できるプロバイダーを使うか、Agenvoy を Ollama や LM Studio に向ければプロンプトがマシンの外に出ることはない |
+| **ローカル保存** | `~/.config/agenvoy` の SQLite。アカウント・クラウド複製なし。 |
+| **キーチェーン管理** | API キー・OAuth トークンは OS キーチェーン保管。ツール出力の機密はモデル・ログの前にマスク。 |
+| **標準サンドボックス** | macOS `sandbox-exec` / Linux `bwrap`。通信は要承認、`/config` → Command network で全遮断可。管理 API は localhost 限定。LAN は `make app ENABLE_LAN=1` と `/config` で有効化、IP 許可リスト対応。 |
+| **モデル自由選択** | 任意のプロバイダー、または Ollama / LM Studio で完全オフライン。 |
 
 ## できること
 
@@ -181,9 +179,7 @@ Meta Muse、OpenAI dots、Grok Bot は、いずれもベンダーが運用する
 
 > 台北の天気は？
 >
-> エージェントが最新のデータを探し、ツールを呼び出して答えを返します。
->
-> ツールが存在しなければ、公開 API を呼び出すか、ツールを作成します。
+> 最新データを取得。ツールがなければ公開 API を呼び出すか作成。
 
 <p align="center">
   <a href="https://youtu.be/floMBsAfziY">
@@ -198,13 +194,7 @@ Meta Muse、OpenAI dots、Grok Bot は、いずれもベンダーが運用する
 
 > 毎朝 8 時に TSMC の株価を報告して
 >
-> エージェントが次の点を確認します:
->
-> - 結果の送信先
-> - 希望する形式
-> - 実行するタイミング
->
-> その後、スケジュールを自動で作成します。
+> 送信先・形式・時刻を確認し、スケジュールを作成。
 
 <p align="center">
   <a href="https://youtu.be/5To3joKlFpU">
@@ -221,7 +211,7 @@ Meta Muse、OpenAI dots、Grok Bot は、いずれもベンダーが運用する
 >
 > Prompt guide に言及しているドキュメントはどれ？
 >
-> エージェントがローカルファイルを検索し、直接回答します。
+> ローカルファイルを検索して回答。
 
 <p align="center">
   <a href="https://youtu.be/vqoQ6Qvl8qU">
@@ -236,7 +226,7 @@ Meta Muse、OpenAI dots、Grok Bot は、いずれもベンダーが運用する
 
 > 今日の GitHub コミットをまとめて進捗レポートを作成して
 >
-> エージェントがタスクを分解し、ツールを呼び出し、結果を統合して返信します。
+> タスクを分解し、ツールを呼び出し、結果を統合。
 
 <p align="center">
   <a href="https://youtu.be/nIV1xz_HIJg">
@@ -248,7 +238,7 @@ Meta Muse、OpenAI dots、Grok Bot は、いずれもベンダーが運用する
 
 ## プラグインを待つ必要なし — ツールは自分で作る
 
-リアルタイムデータのリクエストに合うツールがないとき、エージェントはまず **キー不要の公開 API** を直接呼び出します。合うものがない場合や、自前の API にキーが必要な場合は、script tool を書き、サンドボックスでテストし、すべてのエージェントが再利用できるよう保存します。コードを書く必要はありません。
+まず**キー不要の公開 API** を呼び出し、該当なし・要認証ならスクリプトツールを作成・サンドボックス検証・登録。
 
 ```mermaid
 flowchart LR
@@ -260,13 +250,13 @@ flowchart LR
 
 ### 他のエージェントにも同じ能力を（MCP Server）
 
-Agenvoy は MCP サーバーでもあるため、この能力は Agenvoy だけのものではありません。Claude Code、Codex、OpenCode などの AI エージェントが接続して、次のことができます:
+Claude Code・Codex・OpenCode などで可能:
 
-- サンドボックス化されたすべてのツールを使う
-- ツールがなければ新しいツールを自動で作成する
-- すべてのツールをすべてのエージェントで共有する
+- 全サンドボックスツールの実行
+- 不足ツールの作成
+- ツールの共有
 
-設定は一行だけ。すぐにツールライブラリを共有できます。デモで作成したツール: [`fetch_weather`](demo/fetch_weather/) · [`fetch_crypto_price`](demo/fetch_crypto_price/)
+デモツール: [`fetch_weather`](demo/fetch_weather/) · [`fetch_crypto_price`](demo/fetch_crypto_price/)
 
 <details>
 <summary><strong>1. Claude Code が天気ツールを作成</strong></summary>
@@ -303,74 +293,72 @@ Agenvoy は MCP サーバーでもあるため、この能力は Agenvoy だけ�
 
 ## すべてを一つの Go バイナリに
 
-OpenClaw、Hermes Agent、DeepSeek Harness、pi は TypeScript または Python のプロジェクトです。Agenvoy のコアは単一の Go バイナリで、自動作成されるツールと内蔵の MCP サーバーを中心に据えています。
+単一 Go コア。TS / Python 製（OpenClaw・Hermes Agent・DeepSeek Harness・pi）とは異なる。
 
 | 機能 | 内容 |
 | :-- | :-- |
-| ツールの自動生成 | 公開 API を呼び出し、合うものがなければツールを作成・サンドボックスでテスト・登録 |
-| MCP サーバー & クライアント | サンドボックス化されたすべてのツールを Claude Code、Codex、あらゆる MCP クライアントと共有。外部 MCP サーバーを stdio または HTTP で呼び出し、ツールのライブ更新と OAuth に対応 |
-| マルチモデルディスパッチ | 一つのインターフェースの背後に 11 のプロバイダーと任意の OpenAI 互換エンドポイント。各タスクを最適なモデルへルーティング |
-| スケジューラー | skill に結び付いた単発タスクと cron タスクを、一文から作成 |
-| 3 層の記憶 | コンテキストウィンドウ、セマンティックベクトル検索、全文検索可能な SQLite アーカイブ。ツールの失敗とその修正はセッションをまたいで保持 |
-| サンドボックス実行 | すべてのコマンドとスクリプトを OS ネイティブのサンドボックスで実行 — Linux では bubblewrap、macOS では sandbox-exec。起動できない場合は何も実行しない |
-| Skills & サブエージェント | 読み込み可能な markdown の指示パックと、複数ステップの作業のためのマルチエージェント協調 |
-| ライフサイクルフック | タスクの 7 つの時点（送信前、各ツール呼び出しの前後、`ask_user` の後、完了 / キャンセル時）で動く Python または JavaScript のスクリプトが、呼び出しをブロックしたりタスクを停止したりできる。エージェント自身が作成・テスト |
-| 自己改善 | 失敗したツールを書き直して再試行。ツールが触れたすべてのファイルはバージョン管理され、特定のバージョンやタスク全体を復元可能 |
-| リアルタイム音声 | Web ダッシュボードが Gemini Live を通じてリアルタイムで会話し、発話の途中で割り込むことも可能 |
-| ライブ出力 & リッチなチャット | コマンドの進捗を TUI と Web ダッシュボードにストリーミング。Web チャットはグラフ、Mermaid 図、数式、ハイライトされたコードを描画 |
-| シークレットのマスク | ツール出力内のキーとトークンを、モデルやログに渡る前にマスク |
-| 文字起こし & 画像 | 音声と動画をテキストに変換。設定したプロバイダーで画像を生成 |
+| ツールの自動生成 | 公開 API 呼び出し、または作成・検証・登録 |
+| MCP サーバー & クライアント | ツールを公開。stdio / HTTP サーバーに接続（ライブ更新・OAuth） |
+| マルチモデルディスパッチ | 11 プロバイダー＋OpenAI 互換エンドポイントをタスク別に選択 |
+| スケジューラー | skill 紐付きの単発・cron タスク |
+| 3 層の記憶 | コンテキスト・ベクトル検索・SQLite 全文アーカイブ。ツール修正はセッション間で保持 |
+| サンドボックス実行 | Linux `bwrap`・macOS `sandbox-exec`。起動不可時は実行拒否 |
+| Skills & サブエージェント | Markdown 指示パックと委譲 |
+| ライフサイクルフック | エージェント作成の Python / JS、7 箇所（送信前・ツール前後・`ask_user` 後・完了 / キャンセル）で遮断・中止可 |
+| 自己改善 | 失敗ツールを書き直し再試行。変更ファイルを版管理し個別・全体復元 |
+| リアルタイム音声 | Web UI の Gemini Live、割り込み可 |
+| ライブ出力 & リッチ表示 | TUI / Web へストリーム。Web はグラフ・Mermaid・数式・コードを描画 |
+| シークレットのマスク | キー・トークンをモデル・ログの前にマスク |
+| 文字起こし & 画像 | 音声・動画の文字起こし、画像生成 |
 
-**41 個の内蔵ツール**: 関連する操作は一つの名前と `mode` 引数の背後にまとめられ、毎回の実行に同梱されるスキーマは 8 つだけです。残りは必要に応じて取得されるため、プロンプトキャッシュはセッション全体を通じて維持されます。[Built-in Tools](https://agenvoy.com/built-in-tools-overview) をご覧ください。
+**41 個の内蔵ツール**: 常時ロードは 8 スキーマ、残りはオンデマンドでプロンプトキャッシュを維持。[Built-in Tools](https://agenvoy.com/built-in-tools-overview)。
 
 ### コアパッケージ
 
-Agenvoy の主要な処理は、同じ作者による 7 つの MIT ライセンスのパッケージが担っています。いずれも単独で利用できます。
+同一作者の独立 MIT パッケージ 7 つ:
 
-| パッケージ | Agenvoy での役割 |
+| パッケージ | 役割 |
 | :-- | :-- |
-| [go-llm-router](https://github.com/pardnchiu/go-llm-router) | OAuth サインインとストリーミングを含め、すべてのモデルプロバイダーに一つのインターフェースで接続 |
-| [ToriiDB](https://github.com/pardnchiu/ToriiDB) | ベクトル検索に対応した組み込みキーバリューストア。セマンティック記憶とキャッシュに使用 |
-| [go-scheduler](https://github.com/pardnchiu/go-scheduler) | cron タスクの実行 |
-| [go-browser](https://github.com/pardnchiu/go-browser) | Web ページの取得、JavaScript のレンダリング、HTML から Markdown への変換 |
-| [go-bot](https://github.com/pardnchiu/go-bot) | Telegram と Discord のアダプター |
-| [QuickUI](https://github.com/pardnchiu/QuickUI) | プレーンな HTML テンプレートから Web ダッシュボードを描画 |
-| [NanoMD](https://github.com/pardnchiu/NanoMD) | チャット内の Markdown、グラフ、Mermaid 図、数式を描画 |
+| [go-llm-router](https://github.com/pardnchiu/go-llm-router) | 統一 LLM クライアント（OAuth・ストリーミング） |
+| [ToriiDB](https://github.com/pardnchiu/ToriiDB) | 組み込み KV＋ベクトルストア（記憶・キャッシュ） |
+| [go-scheduler](https://github.com/pardnchiu/go-scheduler) | cron スケジューラー |
+| [go-browser](https://github.com/pardnchiu/go-browser) | JS レンダリング取得・HTML→Markdown 変換 |
+| [go-bot](https://github.com/pardnchiu/go-bot) | Telegram / Discord アダプター |
+| [QuickUI](https://github.com/pardnchiu/QuickUI) | プレーン HTML テンプレート Web UI 描画 |
+| [NanoMD](https://github.com/pardnchiu/NanoMD) | Markdown・グラフ・Mermaid・数式描画 |
 
 ## どこからでもエージェントと話す
 
-同じエージェント、同じツール、同じ記憶を、ターミナル、チャットアプリ、HTTP、他の AI エージェントから使えます。
+全チャネルで同一のエージェント・ツール・記憶を共有。
 
 | チャネル | 使い方 |
 | :-- | :-- |
-| TUI | スラッシュコマンドとセッション切り替えを備えたインタラクティブなターミナル |
-| Web ダッシュボード | バイナリに同梱され `http://127.0.0.1:17989` で提供。セッション、ツール、スケジュール、記憶を管理でき、インターフェースは返信言語に合わせて 16 言語に対応 |
-| Telegram / Discord | ローカルの daemon が bot トークンで外向きに接続 — インバウンドポートもリバースプロキシも不要。新しいメッセージで実行中のタスクの方向を変え、`/new <message>` で別のタスクを開始 |
-| REST API | `POST /v1/send` で HTTP 経由でエージェントを実行し、応答を SSE でストリーミング可能。`agen -p` でシェルから単発のプロンプトを実行 |
-| MCP サーバー | ツールを Claude Code、Codex、OpenCode、Cursor に公開 |
+| TUI | スラッシュコマンド・セッション切替 |
+| Web ダッシュボード | `http://127.0.0.1:17989`。セッション・ツール・スケジュール・記憶を管理、16 言語 |
+| Telegram / Discord | ポート開放・プロキシ不要。メッセージで実行中タスクを誘導、`/new <message>` で新規開始 |
+| REST API | `POST /v1/send`（SSE）。単発 CLI: `agen -p` |
+| MCP サーバー | Claude Code・Codex・OpenCode・Cursor |
 
 ## 推奨セットアップ
 
 > [!NOTE]
-> **無料プランは推奨しません。** 2026-11-09（PT 午後 5:40）以降、Ollama Cloud の Free プランは従量課金制になりました。`gemma4:31b`、`gpt-oss:120b`、`gpt-oss:20b`、`nemotron-3-super`、`nemotron-3-ultra` などのホスト型モデルにはクレジットの購入が必要となり、Ollama Cloud で Agenvoy を無料で試す方法はなくなりました。Ollama でモデルをローカル実行する場合は引き続き無料ですが、小規模なローカルモデルはツール呼び出しが不安定です。最も低コストな推奨は、下記の GitHub Copilot（$10/月）です。
+> **無料プラン非推奨。** Ollama Cloud Free は 2026-11-09（PT 17:40）に従量課金化（`gemma4:31b`、`gpt-oss:120b`、`gpt-oss:20b`、`nemotron-3-super`、`nemotron-3-ultra` はクレジット必要）。ローカル Ollama は無料だが、小型モデルはツール呼び出しが不安定。最安推奨は GitHub Copilot（$10/月）。
 >
-> NVIDIA NIM の無料 API も推奨しません。NIM は 2026-09-04 以降 `gpt-oss-120b` を提供しておらず、それ以降、残りのモデルの多くはタイムアウトするか応答が遅く、エージェントに必要な最低限の応答速度と基本的な推論能力を満たすものはありません。
+> NVIDIA NIM も非推奨: `gpt-oss-120b` は 2026-09-04 に終了、残りは速度・安定性が不足。
 
-始めるのに適した、コストパフォーマンスの高いモデル構成:
-
-1. 日常的なメイン用途にサブスクリプションモデルを選びます。例:
-   - GitHub Copilot（$10/月）— `luna` モデルを選択。クォータの消費が日常利用に十分なほど遅く、ほとんどの作業に対応できる性能
-   - X Premium（$8/月）— お試しに向いているが、使用量が足りるかは各自で判断が必要
-   - Google AI Pro（$19.99/月）— `agy` CLI のインストールとログインが必要
+1. メインのサブスクリプションを選択:
+   - GitHub Copilot（$10/月）— `luna` 推奨、低消費で日常に十分
+   - X Premium（$8/月）— 試用向き、使用量は要確認
+   - Google AI Pro（$19.99/月）— `agy` CLI のログイン必須
    - OpenAI ChatGPT Plus（$20/月）
-   - Claude Pro（$20/月）— Claude Code のインストールとログインが必要
+   - Claude Pro（$20/月）— Claude Code のログイン必須
    - SuperGrok（$30/月）
 
-2. **強く推奨:** TypeSafe の Jev を decision model として追加します。[TypeSafe Console](https://console.typesafe.ai/keys) でキーを作成し、`/model add` → **API Key** → **TypeSafe** で追加してから、`/model` → **decision** で `typesafe@jev-latest` を選びます。課金は入力トークンのみ（10 億トークンあたり $42、出力は無料。2026-11-11 時点の [TypeSafe のモデルページ](https://docs.typesafe.ai/models)による）で、無関係な skill、記憶エントリ、検索結果、ページの定型部分、無関係なファイルや履歴の読み取りを各ターンから除外します。作者のマシンでは、skill エントリの 95.8% をターンコンテキストから除外できました。設定手順と測定結果: [Quickstart](https://agenvoy.com/quickstart-decision)。ページとファイルのフィルタリングの測定結果: [fetch_page](decision/fetchPage.md)、[read_files](decision/readFiles.md)。
+2. **強く推奨:** TypeSafe Jev を decision model に設定。[TypeSafe Console](https://console.typesafe.ai/keys) でキーを発行し、`/model add` → **API Key** → **TypeSafe** で追加、`/model` → **decision** で `typesafe@jev-latest` を選択。無関係な skill（作者環境で 95.8%）・記憶・検索結果・ページ定型部・ファイル/履歴を除外。入力 10 億トークン $42、出力無料（[TypeSafe](https://docs.typesafe.ai/models)、2026-11-11）。詳細: [Quickstart](https://agenvoy.com/quickstart-decision)、[fetch_page](decision/fetchPage.md)、[read_files](decision/readFiles.md)。
 
 ## 実証された設計
 
-Agenvoy は以下の設計方針をすでに実装しており、その後ほかのチームも同様のアプローチを採用しています。これは、これらの方針がエージェントが実際に直面する現実の問題を解決していることを裏付けています。各マイルストーンは公開されたコミットまたはリリースにリンクしているため、ご自身で確認できます。
+Agenvoy が先行実装し、他チームも同方向を採用した設計。公開コミット・リリース付き。
 
 <details>
 <summary><strong>タイムラインを表示</strong></summary>
@@ -391,27 +379,27 @@ Agenvoy は以下の設計方針をすでに実装しており、その後ほか
 
 ## 開発自動化の導入状況
 
-すべての変更は「生成 → 検証 → 修正 → 再検証」を経て、最後にシニア開発者が採用するかどうかを判断します。
+生成 → 検証 → 修正 → 再検証。最終判断はシニア開発者。
 
 | バージョン | 範囲 | 状態 |
 | :-- | :-- | :-- |
-| v1.5.0 | WebUI を AI と協働で開発 | 導入済み |
-| v1.6.4 | TUI を AI と協働で開発 | 導入済み |
-| v1.7.0 | AgenvoyGuard を開発フローに正式導入。AI との協働を全モジュールに広げ、不足しているテストの補完とすべての変更の検証を支援。最初の適用対象は Ghidra 拡張機能と読み取り専用コマンドの許可リスト | 導入済み |
-| 今後のリリース | このフレームワークを標準で取り入れ、ユーザー自身のプロジェクト開発を支援する Coding Mode | 計画中 |
+| v1.5.0 | AI 協働 WebUI（[AI 導入前後の比較](./diff/README.md)） | 導入済み |
+| v1.6.4 | AI 協働 TUI | 導入済み |
+| v1.7.0 | AgenvoyGuard を全モジュールへ（初回: Ghidra 拡張・読み取り専用コマンド許可リスト） | 導入済み |
+| 今後のリリース | AgenvoyGuard 標準搭載の Coding Mode | 計画中 |
 
 ## ライセンス
 
-本プロジェクトはデュアルライセンスです。
+デュアルライセンス:
 
-- **オープンソース** — [GNU Affero General Public License v3.0](../LICENSE)。派生物およびそれを基に構築したネットワーク経由でアクセス可能なサービスを、ソースコードを含めて同じライセンスで公開することを条件に、使用、改変、配布ができます。
-- **商用** — AGPL-3.0 のソースコード開示要件を満たせない用途には、商用ライセンスを提供しています。対象はソフトウェアの権利のみで、開発者に依頼するプロジェクト関連の作業は別途見積もり・請求となります。[COMMERCIAL.md](../COMMERCIAL.md) をご覧ください。
+- **オープンソース** — [AGPL-3.0](../LICENSE)。派生物・ネットワークサービスは同ライセンスでソース公開必須。
+- **商用** — AGPL-3.0 のソース開示要件を満たせない用途向け。ソフトウェア権利のみ対象、受託作業は別料金。[COMMERCIAL.md](../COMMERCIAL.md)。
 
-AGPL-3.0 第 7 条 (b) に基づき、Web インターフェースの `Config > System` タブにある `Other` グループの **License** と **Source** の項目は保持しなければなりません。これらには著作権表示、保証の否認、ライセンス表示、および第 13 条が求める対応ソースへのリンクが含まれています。目立つ形で表示され続ける限り、配置やスタイルを変更することはできますが、削除したり隠したりすることはできません。商用ライセンスではこの要件が免除されます。
+AGPL-3.0 第 7 条 (b)・第 13 条に基づき、Web UI `Config > System` → `Other` の **License**・**Source**（著作権・免責・ライセンス・ソースリンク）は視認性を保てば配置・スタイル変更可、削除・非表示不可。商用ライセンスで免除。
 
 ## 作者
 
-アイデアがあれば、気軽に [issue を作成](https://github.com/pardnchiu/agenvoy/issues/new)してください。
+アイデアは [issue](https://github.com/pardnchiu/agenvoy/issues/new) へ。
 
 <a href="https://github.com/pardnchiu/agenvoy/graphs/contributors">
   <img src="https://contrib.rocks/image?repo=pardnchiu/agenvoy&cache_bust=2026-05-12" alt="Agenvoy contributors" />

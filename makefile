@@ -1,10 +1,12 @@
+WEBUI_DIR ?= $(CURDIR)/../agenvoy-webui
+
 .PHONY: help _build app dev stop update test
 
 help:
 	@echo "How to use:"
 	@echo "  make app                Stop the daemon, build and install to ~/.local/bin/agen, then start the daemon (HTTP + Discord + Telegram) and attach TUI"
 	@echo "  make app ENABLE_LAN=1   Same, with LAN access compiled in (off by default, unauthenticated API on the LAN)"
-	@echo "  make dev                Same as app, but serves page/ from disk so index.html/public edits need no rebuild; LAN access compiled in"
+	@echo "  make dev                Same as app, but serves ../agenvoy-webui (WEBUI_DIR) from disk so index.html/public edits need no rebuild; LAN access compiled in"
 	@echo "  make stop               Stop the running server daemon"
 	@echo "  make update             Update agen to the latest release (always overwrite)"
 	@echo "  make test               Run all unit tests"
@@ -26,7 +28,7 @@ app:
 
 dev:
 	@$(MAKE) _build ENABLE_LAN=1
-	@AGENVOY_PAGE_DIR=$(CURDIR)/page "$$HOME/.local/bin/agen"
+	@AGENVOY_PAGE_DIR=$(WEBUI_DIR) "$$HOME/.local/bin/agen"
 
 stop:
 	go run ./cmd/app/ stop

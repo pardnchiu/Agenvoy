@@ -11,6 +11,7 @@ import (
 	"github.com/pardnchiu/go-pkg/utils/msg"
 
 	"github.com/pardnchiu/agenvoy/configs"
+	"github.com/pardnchiu/agenvoy/internal/filesystem"
 )
 
 type Skill struct {
@@ -32,9 +33,9 @@ func Get(path string) (*Skill, error) {
 		return nil, msg.Wrap(msg.Internal, "filepath: Abs", path, err)
 	}
 
-	content, err := go_pkg_filesystem.ReadText(absPath)
+	content, err := readSkill(absPath)
 	if err != nil {
-		return nil, msg.Wrap(msg.Internal, "go_pkg_filesystem: ReadText", path, err)
+		return nil, err
 	}
 
 	raw := []byte(content)
@@ -54,6 +55,18 @@ func Get(path string) (*Skill, error) {
 	}
 	skill.Description = getDescription(header)
 	return skill, nil
+}
+
+func readSkill(path string) (string, error) {
+	real, err := filesystem.ResolveLinked(path)
+	if err != nil {
+		return "", err
+	}
+	content, err := go_pkg_filesystem.ReadText(real)
+	if err != nil {
+		return "", msg.Wrap(msg.Internal, "go_pkg_filesystem: ReadText", path, err)
+	}
+	return content, nil
 }
 
 func getFront(content []byte) ([]byte, string, error) {

@@ -8,6 +8,7 @@ import (
 
 	"github.com/pardnchiu/go-pkg/utils/msg"
 
+	"github.com/pardnchiu/agenvoy/configs"
 	agenttypes "github.com/pardnchiu/agenvoy/internal/agents/types"
 	"github.com/pardnchiu/agenvoy/internal/locale"
 	agenvoyruntime "github.com/pardnchiu/agenvoy/internal/runtime"
@@ -26,7 +27,7 @@ func askChallenge(ctx context.Context, sessionID string) (bool, error) {
 	text := locale.GetChallenge()
 	answers, err := interactive.AskPrompt(ctx, sessionID, []agenvoyruntime.Question{{
 		Question: text.Title,
-		Detail:   fmt.Sprintf(text.Content, int(challengeWait.Minutes())),
+		Detail:   fmt.Sprintf(text.Content, int(configs.CONFIRM_TIMEOUT.Minutes())),
 		Options:  []string{text.Enable, text.Skip},
 	}})
 	if err != nil {

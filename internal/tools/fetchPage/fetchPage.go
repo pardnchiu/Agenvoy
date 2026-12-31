@@ -17,6 +17,7 @@ import (
 	go_pkg_utils "github.com/pardnchiu/go-pkg/utils"
 	"github.com/pardnchiu/go-pkg/utils/msg"
 
+	"github.com/pardnchiu/agenvoy/configs"
 	toolregister "github.com/pardnchiu/agenvoy/internal/tools/register"
 	"github.com/pardnchiu/agenvoy/internal/tools/toolcache"
 	tooltypes "github.com/pardnchiu/agenvoy/internal/tools/types"
@@ -26,8 +27,6 @@ const (
 	skippedExpired   = 12 * time.Hour
 	emptySkipExpired = 72 * time.Hour
 	skip4xxExpired   = 90 * 24 * time.Hour
-	maxFetchLength   = 1 << 20
-	challengeWait    = 5 * time.Minute
 	fullPageHint     = "full page: download_file(link, render=true), then read_files in parts"
 )
 
@@ -37,7 +36,7 @@ func refistFetchPage() {
 		SystemDefault: true,
 		AlwaysAllow:   true,
 		Concurrent:    true,
-		Timeout:       90*time.Second + challengeWait,
+		Timeout:       90*time.Second + configs.CONFIRM_TIMEOUT,
 		Description: `Fetches one web page in a browser carrying the user's Chrome login, and returns it as markdown, html or json.
 Use for "read this article", "what does this link say", "open this page", each search or RSS result being cited, and researching a site page by page until complete.
 No URL yet → search_web; saving a page or file to disk → download_file; a JSON API endpoint → http_request.`,
@@ -133,7 +132,7 @@ No URL yet → search_web; saving a page or file to disk → download_file; a JS
 
 			var wait time.Duration
 			if e.ChallengeEnabled() {
-				wait = challengeWait
+				wait = configs.CONFIRM_TIMEOUT
 			}
 			result, err := handler(ctx, link, params.KeepLinks, sameSession, headless, outType, scroll, nil, params.Force, wait)
 			if errors.Is(err, go_browser.ErrChallengeRequired) {
@@ -144,7 +143,7 @@ No URL yet → search_web; saving a page or file to disk → download_file; a JS
 					return "", askErr
 				}
 				if enabled {
-					result, err = handler(ctx, link, params.KeepLinks, sameSession, headless, outType, scroll, nil, true, challengeWait)
+					result, err = handler(ctx, link, params.KeepLinks, sameSession, headless, outType, scroll, nil, true, configs.CONFIRM_TIMEOUT)
 				} else {
 					result, err = "", challengeDeclined(link)
 				}
@@ -194,7 +193,7 @@ func handler(ctx context.Context, link string, keepLinks, sameSession, headless 
 	}
 	opt.MaxLength = -1
 	if saveTo == nil {
-		opt.MaxLength = maxFetchLength + 1
+		opt.MaxLength = configs.MAX_DOCUMENT_BYTES + 1
 	}
 
 	result, err := go_browser.Fetch(ctx, link, 30*time.Second, opt)
@@ -202,7 +201,7 @@ func handler(ctx context.Context, link string, keepLinks, sameSession, headless 
 		return "", err
 	}
 	if errors.Is(err, go_browser.ErrChallenge) {
-		return "", msg.New(msg.Timeout, link, "verification was not completed in the browser window within %s; ask the user to retry and complete it", challengeWait)
+		return "", msg.New(msg.Timeout, link, "verification was not completed in the browser window within %s; ask the user to retry and complete it", configs.CONFIRM_TIMEOUT)
 	}
 	if err != nil {
 		var fetchErr *go_browser.Error
@@ -222,7 +221,7 @@ func handler(ctx context.Context, link string, keepLinks, sameSession, headless 
 		return "", msg.New(msg.Upstream, link, "fetch failed [%d]", fetchErr.Status)
 	}
 
-	if saveTo == nil && outType == go_browser.TypeHTML && len(result.Content) > maxFetchLength {
+	if saveTo == nil && outType == go_browser.TypeHTML && len(result.Content) > configs.MAX_DOCUMENT_BYTES {
 		return "", msg.New(msg.Limit, link, "html content is over the 1 MiB limit; use output_type=markdown, or %s", fullPageHint)
 	}
 
@@ -255,7 +254,7 @@ func handler(ctx context.Context, link string, keepLinks, sameSession, headless 
 			addToSkippedMap(link, 0, result.Title)
 			return "", msg.New(msg.Upstream, link, "empty content")
 		}
-		if !keepLinks && saveTo == nil && len(result.Content) <= maxFetchLength {
+		if !keepLinks && saveTo == nil && len(result.Content) <= configs.MAX_DOCUMENT_BYTES {
 			result.Content = removeNoise(ctx, link, result.Content)
 		}
 		full = buildFrontmatter(result)

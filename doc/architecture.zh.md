@@ -1,12 +1,16 @@
 # Agenvoy 系統架構：Go 語言實作的 AI Agent 執行引擎與 MCP 伺服器
 
-最後更新：2026-12-28
+最後更新：2027-01-01
 
 > 返回 [README](./README.zh.md)
 
 ## 概覽
 
-Agenvoy 是以 Go 撰寫、在個人電腦上執行的本機 Agent 執行環境。它把 TUI、Web 儀表板、本機 HTTP API、Telegram／Discord 與 MCP client 整合到同一個執行引擎；stdin MCP server 是另一個較窄的介面，只提供生成與 extension 工具，不經過執行引擎。Agent 可依 Skill 與任務選擇模型、呼叫沙箱工具，並將 session、排程與歷史保留在本機。
+Agenvoy 是在個人電腦上執行的 Go Agent 執行環境。
+
+- **共用執行引擎**：TUI、Web 儀表板、HTTP API、Telegram／Discord 與 MCP client
+- **獨立介面**：stdin MCP server 只提供生成與 extension 工具，不經過執行引擎
+- **資料留在本機**：session、排程與歷史
 
 ```mermaid
 graph TB
@@ -29,11 +33,42 @@ graph TB
 
 ## 模組：進入點與執行模式
 
-`cmd/app` 預設開啟 TUI；除了 `agen -p`，所有 Agent 都在 daemon 執行，TUI 是它的用戶端：執行、steer、取消、確認與 `ask_user` 的回覆、`/pending` 接續，以及 `/mcp` 的狀態、重新連線與工具列表，都經 Unix socket `~/.config/agenvoy/daemon.sock`（權限 0600，newline-delimited JSON）送給 daemon，TUI 再渲染回傳的事件。TUI 發起的任務綁定該連線：關閉 TUI 即停止，可從 `/pending` 接續。連不上 daemon 時 TUI 仍可開啟，狀態列顯示 `Connecting` 並每 5 秒重連，需要 daemon 的輸入會暫停送出直到連上。TUI 啟動時若 daemon 未執行會自動以 `--daemon` 啟動它；`config.json` 無法載入時，TUI 啟動會詢問是否重置：回 `y` 把原檔改名為 `config.json.corrupt` 並重建初始 config，其他答案則退出。`agen stop` 停止 daemon，`agen update` 執行官方更新器，stdin 非 TTY 時則改為 stdio JSON-RPC MCP server。`agen -p <prompt>` 在自己的程序內執行一次請求，不經 HTTP：開啟本機 store、必要時啟動 daemon，以新的 `temp-` session 呼叫 `app.Send`（與 `/v1/send` handler 共用），旗標為 `-m/--model`、`-r/--reasoning`、`--stream`、`--work-dir`、`--allow-edit`、`--skip-sandbox`，再印出回覆；串流時 model、工具與 thinking 印到 stderr。Web 儀表板由 daemon 提供於 `http://127.0.0.1:17989`（同時監聽 `[::1]:17989`）。
+| 進入點 | 行為 |
+| --- | --- |
+| `agen` | 開啟 TUI；daemon 未執行時自動以 `--daemon` 啟動 |
+| `agen -p <prompt>` | 在自己的程序內執行一次，不經 HTTP；以 `temp-` session 呼叫 `app.Send`（與 `/v1/send` 共用） |
+| `agen stop`／`agen update` | 停止 daemon／執行更新器 |
+| stdin 非 TTY | 啟動 stdio JSON-RPC MCP server |
+| Web 儀表板 | daemon 提供於 `http://127.0.0.1:17989` 與 `[::1]:17989` |
 
-所有使用 session 的入口（TUI、Web `/send`、pending 恢復、Telegram、Discord）都經過相同的兩步進入執行：`exec.Prepare` 重新掃描 Skill、在 TUI 以外排除 TUI 專用的工具與 Skill，並解析開頭的 `/<skill_name>`；接著 `exec.Run` 查找以名稱指定的 Skill、記錄輸入、經 `exec/model.Route` 選擇模型、建立 session 並執行 Agent；subagent 與排程以 `isSub=true` 直接呼叫 `exec.Run`，不經 `Prepare`。各入口只負責自己的傳輸、授權與呈現；Telegram 與 Discord 共用同一套回覆流程（狀態訊息、分段、footer、錯誤提示與附件）。TUI 與 daemon 都會監看 `config.json`，變更時重新載入模型註冊表（daemon 另會重新連線聊天 bot）；TUI 也會訂閱 daemon log，讓 Telegram 與 Discord 的驗證碼顯示在 TUI 的 notice 框；所有 log、警告與錯誤都集中在這個框（顯示最後 4 行、保留 32 行，`Tab` 往上捲，`Esc` 清除）。
+**TUI 與 daemon**
 
-輸入區為空時可按 `Shift+F` 切換只存在於目前行程的 fast mode；執行器、dispatcher 與 summary 呼叫會把模式傳給 `go-llm-router`。Runtime 支援多個模型 provider 與 `compat` 的 OpenAI 相容端點，並可獨立設定 dispatcher、summary、圖片生成、STT 與 TTS；已註冊模型的順序可自訂，選中的模型失敗或串流無回應時，依此順序往下找（略過 `pass` tier 與失敗模型同 provider 的模型），每個候選先做 10 秒健康檢查，最多 4 輪；session 固定模型時不 fallback。每個模型可在 `model_tag` 設定 tier（`S` `A` `B` `C` `pass`），未設定時依模型名稱推斷（例如 opus→S、haiku→B、`-mini`→C），無法辨識的才預設為 A；dispatcher 依工作類型排序 tier；已設定 decision model（`decision_model`，TypeSafe 或 OpenRouter 的 decision model）時，decision model 與 dispatcher 模型同時執行，先取得有效回答者勝出：它把請求分為 `code`、`chat`、`fetch`、`research`、`work` 並判斷是否點名模型、是否延續上一則請求（延續時沿用 session 前一個模型與 reasoning 以重用快取；前一個模型記在 ToriiDB db_0 的 `lastModel:<session>`，依 provider 保留 5／30／60 分鐘），再由程式依該類型的 tier 順序排序（`research` 先 S、`work` 先 A），呼叫失敗或 3 秒內沒回應時採用 dispatcher 模型的回答；selector 回的工作類型同時決定 reasoning 等級（`xhigh`、`none`、`low`、`high`、`medium`），僅在 session reasoning 設為 `auto` 時採用（固定模型的 session 也適用），請求自帶的等級仍優先；同一 tier 內先排訂閱制的 `claude-code`、其次 `codex`；同一模型註冊在多個 provider 時，最後由 `config.OrderByRank` 依 `claude-code`、`codex`／`grok`／`agy`、`copilot`、直接 API、`openrouter` 重排（點名或延續的模型維持在最前）；標記為長 context 的工作類型（目前是 `research`）反轉其中一段，同 tier 內把 `copilot` 排到最後，因為同一個模型經該 provider 轉售的 context window 較小。每條 subagent leg 都必須指定 `model`，可另帶 `reasoning`（預設 `auto`）。傳入具名模型時直接使用，會覆蓋 `self_id` session 自己固定的模型；傳 `auto` 時改用該 session 固定的模型，session 也是 `auto` 才走一般 dispatcher。reasoning 為 `auto` 時沿用 session 設定，仍為 `auto` 則由選模器決定。`read_guides` 的 `subagent_dispatch` 主題會把各工作類型的 tier 順序整體降一階（例如 `code` 為 A > B > C > S、`work` 為 B > A > C > S）提供給父模型參考，程式本身不強制。本機 OpenAI 相容端點以 `<name>@<model>` 註冊；自訂端點網址記錄在 `config.json` 的 `compats`，`/model add` 在預設 port 偵測到的 Ollama 與 llama.cpp 則為內建端點。最低成本的推薦配置是 GitHub Copilot（$10／月）；Ollama Cloud 的 Free 方案自 2026-11-09 起改為 pay-as-you-go，`ollama-cloud` 的 `gemma4:31b` 不再作為免費起點推薦。
+- 除了 `agen -p`，所有 Agent 都在 daemon 執行；TUI 經 `~/.config/agenvoy/daemon.sock`（權限 0600，newline-delimited JSON）送出指令並渲染事件
+- TUI 發起的任務綁定連線：關閉 TUI 即停止，可從 `/pending` 接續
+- 連不上 daemon 時顯示 `Connecting`，每 5 秒重連；需要 daemon 的輸入暫停送出
+- `config.json` 無法載入時詢問是否重置：`y` 把原檔改名為 `config.json.corrupt` 並重建，其他答案退出
+- 所有 log、警告、錯誤與聊天頻道驗證碼都顯示在 notice 框（顯示 4 行、保留 32 行；`Tab` 往上捲，`Esc` 清除）
+
+**共同執行流程**
+
+1. `exec.Prepare`：重新掃描 Skill、在 TUI 以外排除 TUI 專用項目、解析 `/<skill_name>`
+2. `exec.Run`：查找 Skill、記錄輸入、以 `exec/model.Route` 選模型、建立 session 並執行
+
+subagent 以 `isSub=true` 直接呼叫 `exec.Run`；排程以頂層任務執行。各入口只負責傳輸、授權與呈現；Telegram 與 Discord 共用回覆流程。TUI 與 daemon 都監看 `config.json` 並重新載入模型；daemon 另會重連聊天 bot。
+
+**選模型**
+
+- 固定模型的 session 不走 dispatcher，也不 fallback
+- `auto`：dispatcher 依工作類型（`code`、`chat`、`fetch`、`research`、`work`）與 tier（`S` `A` `B` `C` `pass`）排序；未設 tier 時依名稱推斷，無法辨識為 A
+- 設定 `decision_model` 時與 dispatcher 模型同時執行，先取得有效回答者勝出；3 秒沒回應即採用 dispatcher 的回答
+- 延續上一則請求時沿用前一個模型與 reasoning，以重用快取
+- 同 tier 依序為 `claude-code`、`codex`；同一模型有多個 provider 時依 `claude-code`、`codex`／`grok`／`agy`、`copilot`、直接 API、`openrouter`。`research` 類把 context 較小的 `copilot` 排到最後
+- reasoning 為 `auto` 時由工作類型決定；請求自帶的等級優先
+- 失敗或串流無回應時依已註冊順序往下找，略過 `pass` 與同 provider 的模型；候選先做 10 秒健康檢查，最多 4 輪
+- subagent 每條 leg 必填 `model`，`auto` 依序採用 session 固定模型、dispatcher
+- dispatcher、summary、圖片、STT 與 TTS 模型各自設定；`Shift+F` 的 fast mode 只存在於目前行程
+
+模型設定與 tier 規則見[使用文件](./doc.zh.md#模型-tier)。
 
 ```mermaid
 graph TB
@@ -51,7 +86,28 @@ graph TB
 
 ## 模組：Daemon、Web 與 HTTP API
 
-Daemon 依序載入 runtime 設定、初始化 ToriiDB、清除過期的執行中標記、開啟 SQLite 歷史資料庫與用量表；接著設定 STT 轉錄並註冊聊天工具（其餘內建工具含圖片與音訊生成，在每個程序的 package init 註冊）、同步 Web 資源（每個下載檔都要符合 `page/vendor.json` 記錄的 `sha384`，不符即中止、不寫檔）、檢查沙箱、註冊 subagent 與 Skill scanner，MCP 在背景非同步連線；再啟動排程器與兩個系統 cron（每 15 分鐘產生摘要、每 30 分鐘清理 session）、config 與 session 監看及 Telegram／Discord；最後依序註冊 Web 確認 listener、開啟 IPC socket 與 HTTP API（read-header 逾時 10 秒）。Dashboard 嵌入二進位檔後由 `/` 提供，開發時可用 `AGENVOY_PAGE_DIR` 改讀磁碟。介面字串取自 `GET /v1/i18n`，依 `reply_lang` 從 `configs/jsons/locale/i18n` 的 16 份字典擇一（`auto` 依瀏覽器語言，缺字回退英文）。HTTP API 監聽 `127.0.0.1` 與 `[::1]`；開啟 LAN access（`lan_access_enabled`，`/config` → LAN access，預設關閉）時，`app.SyncLANListeners` 另在每個私有或 IPv4 link-local 網卡位址的 17989 port 監聽，由 config 監看即時開關。設定 `lan_allowlist` 時，最前面的 `lanAllowed` 對所有路由拒絕清單以外的非 loopback 來源。接著所有路由都經 `hostOnly`：`Host` 只收 `localhost`、`127.0.0.1`、`::1`，開啟 LAN access 時另收落在這些網卡子網內的 IP 字面值；另外，`localhostOnly()`（loopback 來源，開啟 LAN access 時另含這些子網）保護 session 管理、模型路由／tier／優先序、provider 與憑證、MCP 設定、角色（`/v1/roles`、`/v1/role/*name`、`/v1/role`）、script 工具（`/v1/tools`、`/v1/tool/*name`、`/v1/tool/allow`）、Skill、hook、排程、白名單、runtime 設定、檔案、用量、頻道、語音、錯誤記憶、daemon log 與系統更新。Agent 執行（`/v1/send`）、確認、取消、pending 工作、session 清單、模型清單（`/v1/models`）、版本、`/v1/i18n`、SSE log、`/v1/mcp/tools` 與 Dashboard 靜態資源則不加守衛。
+**啟動順序**
+
+1. runtime 設定、ToriiDB、清除過期的執行中標記、SQLite 歷史與用量表
+2. STT 轉錄、聊天工具、Web 資源、沙箱檢查、subagent 與 Skill scanner；MCP 在背景連線
+3. 排程器、系統 cron（每 15 分鐘摘要、每 30 分鐘清理 session）、config／session 監看、Telegram／Discord
+4. Web 確認 listener、IPC socket、HTTP API（read-header 逾時 10 秒）
+
+**Web 資源**
+
+- 前端在獨立 module `github.com/pardnchiu/agenvoy-webui`，編進執行檔後由 `/` 提供；開發時以 `AGENVOY_PAGE_DIR` 改讀磁碟
+- 第三方檔案須符合該 module `vendor.json` 的 `sha384`，不符即中止且不寫檔
+- `GET /v1/i18n` 依 `reply_lang` 提供 16 種語言；`auto` 依瀏覽器語言，缺字回退英文
+
+**存取限制**
+
+| 檢查 | 範圍 | 規則 |
+| --- | --- | --- |
+| `lanAllowed` | 所有路由 | 設定 `lan_allowlist` 時，拒絕清單外的非 loopback 來源 |
+| `hostOnly` | 所有路由 | `Host` 只收 `localhost`、`127.0.0.1`、`::1`；開啟 LAN access 時另收網卡子網內的 IP |
+| `localhostOnly()` | session 管理、模型路由、憑證、MCP、角色、工具、Skill、hook、排程、設定、檔案、用量、頻道、語音、log 與更新 | 只收 loopback 來源；開啟 LAN access 時另含上述子網 |
+
+Agent 執行、確認、取消、pending、session／模型清單、版本、i18n、SSE log、`/v1/mcp/tools` 與靜態資源不套 `localhostOnly()`。LAN access 預設關閉；開啟後 `app.SyncLANListeners` 在各私有或 IPv4 link-local 網卡位址的 17989 port 監聽。
 
 ```mermaid
 graph TB
@@ -76,11 +132,36 @@ graph TB
 
 ## 模組：Agent 執行、Skill 與模型路由
 
-每個請求先檢查 Skill；開頭的 `/<skill_name>` 是唯一的行內語法，委派給特定 session 則透過 `invoke_subagent` 工具帶 `self_id`。Skill 描述會作為模型選擇提示。呼叫端明確指定的模型（例如 `/send` 的 `model` 欄位）只用於該次請求，未註冊時回傳錯誤；`auto` 交給 dispatcher，未指定時用 session 綁定的模型，session 為 `auto` 或其模型已不存在時交給 dispatcher。請求的模型與 reasoning 不回寫 session。完成事件帶有實際使用的 reasoning 等級，以 `model/reasoning` 顯示，並以 `reasoning=` 記錄在 `action.log` 的 `done` 行。事件不帶 provider 額度：TUI 與 Web 聊天在收到事件後，另外非同步查詢回答所用模型的剩餘額度，不阻塞事件（`claude-code`（讀 `claude -p /usage`，不打 API）、`agy`（讀 `agy -p /usage`，分 Gemini 與其他模型兩組）、`codex`、`grok`、`copilot` 為百分比，`openrouter`、`deepseek` 為餘額）。TUI 顯示在狀態列右側，Web 聊天顯示為回覆上的標籤；Telegram 與 Discord 的 footer 不顯示額度。執行器建立帶有來源、附件與 session context 的 prompt，依序加入 `official_guides/` 的三層：`_base.md`（一律注入）、模型名含該廠商字樣時的 `_vendor_<vendor>.md`（例如自 Anthropic 總表萃取的 `_vendor_claude.md`）、檔名被模型名包含的那份模型指引（最長 key 優先）；模型檔與 vendor 檔都沒命中時，後兩層改注入 `_base_unlisted.md`。`claude` 開頭的 key 比對時把 `.` 與 `-` 互換後再比，所以 `claude-opus-5.5.md` 同時吃 `claude-opus-5.5` 與 Anthropic 官方的 `claude-opus-5-5`。三層是合併而非串接：同名的 `## 區塊` 只出現一次，後面層的條目接在同一個標題下，逐字相同的條目去重，選定主要 Agent 後迭代執行模型回應與工具呼叫。歷史達模型輸入上限的 80% 時會 compact；上限值取自 `llm-io.agenvoy.com`，執行前最多每小時刷新一次，依 vendor 與模型查找（`nvidia`、`openrouter` 模型以模型名稱內的 vendor 解析），`copilot@` 模型另會非同步向 GitHub Copilot models API 暖機模型限制快取，最多每 24 小時刷新一次；若 API 回報 chat 模型的 `max_context_window_tokens`，就使用該值。未知 Copilot 模型退回一般 128K 上限，其他未列模型也使用 128K。TUI 會以解析出的輸入上限顯示目前 context token 用量，並在達上限 80% 時開始 compact。模型傳送失敗時會使用 fallback Agent。圖片生成、STT 與 TTS 是可各自設定的模型路由能力。
+**請求**
 
-Skill 依固定順序掃描，同名時先找到的生效（不讀工作目錄）：`~/.config/agenvoy/skills/.system`、`~/.config/agenvoy/skills/.system_design`、`~/.config/agenvoy/skills`，最後是 `~/.claude`、`~/.codex`、`~/.opencode`、`~/.copilot`、`~/.agents` 的 skills；`config.json` 的 `skill_source_disabled` 可停用個別來源。掃描目錄內其他以 `.` 開頭的資料夾會被略過。`.system` 每次 `make app` 或 `make dev` 都會以 `extensions/skills` 重建；`.system_design` 存放 TUI `/skill` 指令管理的官方 Skill，勾選時從 `github.com/agenvoy/skill-<name>` clone、取消勾選時刪除，因此重建不會清掉它們。兩個資料夾中的 Skill 來源都標為 `system`，Web 介面無法刪除。Agent 只能經 `write_skill` 寫入 `~/.config/agenvoy/skills`（write、patch、remove，或以 copy 複製整個 skill 目錄含二進位檔）；改到已 trust 的 skill 時會從 `trust_skill` 移除，並告知使用者到 `/skill` 重新 trust。
+- 開頭的 `/<skill_name>` 是唯一的行內語法；委派給特定 session 用 `invoke_subagent` 的 `self_id`
+- 請求指定的模型只用於該次，不回寫 session；未註冊時回錯誤
+- 完成事件帶 `model/reasoning`。TUI 與 Web 另外非同步查詢剩餘額度，不阻塞事件；Telegram 與 Discord 不顯示額度
 
-Skill 以 `/<name>` 啟動時，歷史中補一組假的 `run_skill` 呼叫，執行規則與解析後的 SKILL.md 放在它的 tool result。system prompt 有無 Skill 都相同，Skill 與一般對話切換時 prompt cache 不會中斷。tool 歷史在 compact 或換模型時會被清空，Skill 內容隨之移除，後續步驟由 todo 清單承接。
+**官方模型指引**（`official_guides/`，由設定開啟）依序合併，同名區塊只出現一次，重複條目去除：
+
+1. `_base.md`
+2. `_vendor_<vendor>.md`：模型名含該廠商字樣時
+3. 模型指引：檔名被模型名包含，最長者優先；`claude` 的 `.` 與 `-` 視為相同
+
+後兩層都沒命中時改用 `_base_unlisted.md`。
+
+**Context 上限**
+
+- 取自 `llm-io.agenvoy.com`，每小時最多刷新一次；未列模型用 128K
+- `copilot@` 模型採用 GitHub Copilot models API 的 `max_context_window_tokens`，每 24 小時最多刷新一次
+- 達上限 80% 時開始 compact
+
+**Skill 來源**（同名時先找到的生效，不讀工作目錄）
+
+1. `~/.config/agenvoy/skills/.system`：每次 `make app`／`make dev` 以 `extensions/skills` 重建
+2. `~/.config/agenvoy/skills/.system_design`：TUI `/skill` 勾選的官方 Skill，從 `github.com/agenvoy/skill-<name>` clone
+3. `~/.config/agenvoy/skills`：Agent 只能經 `write_skill` 寫入；改到已 trust 的 Skill 會撤銷 trust
+4. `~/.claude`、`~/.codex`、`~/.opencode`、`~/.copilot`、`~/.agents` 的 skills：以 `skill_source_disabled` 個別停用
+
+前兩者標為 `system`，Web 介面無法刪除。
+
+以 `/<name>` 啟動時，SKILL.md 放進歷史中補上的 `run_skill` tool result，system prompt 不變，prompt cache 因此不中斷。compact 或換模型清空工具歷史後，由 todo 清單承接後續步驟。
 
 ```mermaid
 graph TB
@@ -102,19 +183,22 @@ graph TB
 
 ## 模組：執行器子套件
 
-`internal/agents/exec` 依職責拆成多個子套件，主迴圈只負責組 prompt、送模型與分派工具：
+`internal/agents/exec` 的主迴圈只組 prompt、送模型與分派工具，其餘拆成子套件：
 
-- **`exec/model`**：`Route` 決定指定模型、session 模型或選模器（`selectWithLLM`／`selectWithDecision`，開啟 decision dispatcher 時兩者同時執行；`config.SelectionPrompt` 產生的選模 prompt 會讓與 X 相關的請求優先選可搜尋 X 的 `grok`／`xai` 模型，需要網路搜尋的請求優先選 `agy` 模型），並建立 fallback 清單；`Next` 在失敗時挑下一個候選並以 `CheckAlive` 做健康檢查（compat 端點打 `/models`，其他 provider 走 probe 或 health endpoint）。
-- **`exec/subagent`**：`Exec` 建立或接回子 session（`temp-` session 不讀歷史）、繼承父層工作目錄、allow-all（不受工作目錄限制）與 `DeliverTo`，排除寫檔與有持久副作用的工具後以 `exec.Run(..., isSub=true)` 執行，最多 `min(MAX_CONCURRENT_TOOLS, MAX_CONCURRENT_SUBAGENTS)` 條並行（CPU 核心數的一半，至少 3）；遇到提問時由 `waitResume` 等待回答。
-- **`exec/hook`**：每次 `exec.Run` 由 `Load` 只收集 `~/.config/agenvoy/hooks` 的 `<state>.py`／`<state>.js`（`.py` 優先於 `.js`，不讀工作目錄）；`Run` 經 `go_pkg_sandbox.Wrap` 以 stdin 傳入該 state 的 JSON、套用 `HOOK_TIMEOUT`，並解析 stdout 最後一行 `{success, debug, error}`。只有 `success: 0` 或非空的 `error` 才算攔下；腳本執行失敗、逾時、無法套用沙箱或 stdout 無法解析時略過該 hook，以 hook log 回報後任務繼續。`before_user_send`（恢復時為 `after_ask_user`）取消任務，`before_tool_call` 只讓該次呼叫失敗，`after_tool_call` 引導模型停用該工具，`after_tool_error` 與 `after_ask_user` 以 `StopError` 停止任務，`after_task_done`／`after_task_cancel` 僅通知；通過的 hook 的 `debug` 以 `EventHookLog` 送到 TUI、Web 對話與 session log
-- **`exec/chatbot`**：新對話的驗證碼除了寫入 daemon log，也會轉發到 `config.json` 設定的 admin 對話（`tg@<id>`／`dc@<id>`，須已授權）。
-- **`exec/summary` 與 `exec.Reset`**：daemon 每 15 分鐘產生滾動摘要，優先用 summary 模型，冷卻中或內容過大時退回主模型；有 decision model 時，合併前先移除雜訊對話與過時的 `key_decisions`／`past_discussions`；`Reset(withSummary)` 先重建摘要，產生不了就中止以免遺失 context。
-- **`exec/compact`**：非第一輪且上一輪 input tokens 達上限 80% 時，先萃取舊歷史再壓縮工具歷史；context 超長錯誤走 `TrimRatio`：先由 decision model 移除請求已不需要的工具步驟（保留最新一步與 `write_todo`），再以 `TrimFallback` 依最舊優先刪減；換模型時先試 `RawToolFallback`，不行才清空工具歷史。
-- **Turn context 與 steer**：工作目錄、`run_tool` 工具名單（MCP 工具依 server 前綴分組）、Skill 清單、滾動摘要、同一 task 仍在執行的背景任務與 `CLAUDE.md`／`AGENTS.md`（開啟 guide 時）每輪以一則 user 訊息注入在使用者輸入之前（模板位於 `configs/prompts/system_prompt/inject/`），system prompt 因此保持穩定；有 decision model 時，Skill 清單只保留與請求相關的 Skill，滾動摘要只保留與請求相關的 `key_decisions`／`past_discussions`／`current_discussion` 條目（未設 decision model 或判斷失敗時全數保留，全部無關時不放摘要），現有工具都不涵蓋請求時另加一行提示查閱建工具指南；執行中送入的 steer 經 IPC 進入佇列，下一輪以 `inject/steer.md` 注入，session reset 時清除。
-- **背景 job**：同一回合開的 `invoke_subagent`／`run_command` `background: true` leg 組成一個 job，存於 `sessions/<id>/background/`，帶 `objective` 與 `next`；發起的任務不會因此維持 pending。發起任務的 pending 仍在時，exec 迴圈每輪以 `TakeBackgroundReport` 收取已完成的報告，或在恢復時由 `LoadResumeMessage` 帶入；發起任務結束後，`SettleBackground` 等整個 job 完成、標記為收尾中、將 follow-up 輸出附加至各 leg log，以 `objective`、`next`、報告與發起任務 id 另開一輪，並於 follow-up 結束後清理 log 檔案。TUI 經 `background_cancel` IPC frame 取消單一 leg。
-- **`agents/decision`**：`Ready` 與 `Request` 取得已設定的 decision model 並整理請求文字，`Decide` 以 3 秒逾時呼叫一次，`Batch` 依字數與題數切分大量輸入，`Confident` 在信心值達 0.7 時採用回答；未設定 decision model 或呼叫失敗時，各呼叫端維持原本的行為。`Unrelated` 判斷一段內容是否與請求相關，`Withhold` 再加上 16,384 字元門檻，且同一 session 中同一 task 最多略過一次；`fetch_page`、`read_files`（16,384 字元以下的檔案；較長的檔案逐段判斷）與 `read_history(target=chat, mode=read)` 以此確保與請求無關的內容不進入主模型。推薦使用 `typesafe@jev-latest`（TypeSafe 的 Jev）。
-- **重複防護、自適應升溫、小模型提示與斷線重試**：相同工具呼叫改回傳衝突錯誤而非快取內容，並累計重複次數（達 `repeatLimit = 5` 即中斷迴圈）；近似的 `run_command` 呼叫透過正規化 token Jaccard 相似度（`>= 0.75`）與參考檔案內容摘要攔截。採樣溫度隨重複次數逐步拉升（`isSmallModel` 偵測到的 `< 100B` 模型採獨立門檻），且 100B 以下模型改用精簡版 `system_prompt_small.md`。連線中斷（`ECONNRESET`、`EPIPE`、`io.ErrUnexpectedEOF`）沿用逾時重試流程重試同一模型；同輪 `ReasoningContent` 會為需要的 provider 保留，寫入 `DBSessionHist` 向量歷史前再清除。
-- **錯誤訊息**：錯誤一律經 `internal/utils/msg` 的 `New`／`Wrap`／`Trace` 建立，格式為 `[Label] target: reason`；標示限 `Invalid`、`Not found`、`Denied`、`Conflict`、`Limit`、`Unavailable`、`Timeout`、`Upstream`、`Canceled`、`Internal`，包裝層保留最底層的標示，讓 agent 與 log 能直接判斷類別。
+- **`exec/model`**：`Route` 選模型並建立 fallback 清單；`Next` 在失敗時挑下一個候選，以 `CheckAlive` 做健康檢查
+- **`exec/subagent`**：`Exec` 建立或接回子 session，繼承工作目錄、allow-all 與 `DeliverTo`，排除寫檔與有持久副作用的工具；並行上限為 `min(MAX_CONCURRENT_TOOLS, MAX_CONCURRENT_SUBAGENTS)`
+- **`exec/hook`**：`Load` 只讀 `~/.config/agenvoy/hooks` 的 `<state>.py`／`<state>.js`（`.py` 優先）；`Run` 在沙箱內執行。只有 `success: 0` 或非空的 `error` 才攔下，腳本本身出錯則略過並記錄。各 state 的效果見[生命週期 Hook](./doc.zh.md#生命週期-hook)
+- **`exec/chatbot`**：新對話的驗證碼寫入 daemon log，並轉發到設定的 admin 對話
+- **`exec/summary`、`exec.Reset`**：每 15 分鐘產生滾動摘要，優先用 summary 模型；`Reset(withSummary)` 產生不了摘要時中止，避免遺失 context
+- **`exec/compact`**：達 80% 時先萃取舊歷史再壓縮工具歷史；context 超長時先由 decision model 移除不需要的步驟，再依最舊優先刪減；換模型時先試 `RawToolFallback`，不行才清空
+- **Turn context**：工作目錄、工具名單、Skill 清單、摘要、執行中的背景任務與 `CLAUDE.md`／`AGENTS.md`，每輪以一則 user 訊息放在使用者輸入之前，system prompt 保持不變；有 decision model 時只留相關的 Skill 與摘要條目
+- **Steer**：執行中送入的訊息經 IPC 排隊，下一輪注入
+- **背景 job**：同一回合開的 leg 組成一個 job，存於 `sessions/<id>/background/`。發起任務仍在時交給它，已結束則等整組完成後以 `objective`、`next` 與報告另開一輪
+- **`agents/decision`**：`Decide` 逾時 3 秒，信心值達 0.7 才採用；未設定或失敗時維持原本行為。用途見 [Decision model](./doc.zh.md#decision-model)
+- **重複防護**：相同工具呼叫回傳衝突錯誤，近似的 `run_command`（相似度 `>= 0.75`）也攔截；溫度隨重複次數提高，達 `repeatLimit = 5` 即中斷
+- **小模型**：`< 100B` 的模型改用 `system_prompt_small.md` 與獨立的升溫門檻
+- **斷線重試**：連線中斷沿用逾時重試，重試同一模型
+- **錯誤訊息**：經 `utils/msg` 建立，格式 `[Label] target: reason`；標示限 `Invalid`、`Not found`、`Denied`、`Conflict`、`Limit`、`Unavailable`、`Timeout`、`Upstream`、`Canceled`、`Internal`，包裝時保留最底層的標示
 
 ```mermaid
 graph TB
@@ -137,9 +221,47 @@ graph TB
 
 ## 模組：工具註冊表與沙箱
 
-內建工具、script／extension 工具及外部 MCP 工具都進入同一份註冊表。所有工具依名稱排序；tool payload 只帶 `find_tools`、`run_tool`、`run_command`、`read_guides`、`write_todo`、`ask_user`、`read_files`、`write_file` 的完整 schema，其餘工具以名稱列在每輪注入的 TurnContext，schema 由 `find_tools(mode=search)` 以工具回傳內容交付、不寫回 tool payload，呼叫則經 `run_tool(name, args)`，因此整個 session 的工具序列化結果逐位元組不變，prompt 快取得以保留。`claude-code` 與 `agy` provider 不帶 `run_tool`，收到所有工具名稱與同一組預載工具（`configs.PRELOAD_TOOLS`）的完整 schema，預載工具直接呼叫，其他工具待 `find_tools` 回傳 schema 後以名稱呼叫；`find_tools` 不會回傳預載工具。執行前，工具執行器會檢查 denied path、敏感路徑、命令政策、確認需求、參數驗證、`run_command` 的 shell AST validation 及作業系統沙箱。指令一律在禁網下執行，需要連線的呼叫帶 `network: true`，帶了就跳確認且不比對唯讀白名單；關閉 Command network（`command_network_disabled`，`/config` → Command network，預設開啟）時，`network: true` 在確認前即拒絕，`network: false` 執行失敗且輸出命中 `configs/jsons/network_error.json` 時，結果註明是因該開關而失敗；argv `['sudo', ...]` 與 `sandbox: false` 經系統密碼確認後在沙箱外執行，`rm` 改為移至垃圾桶。工具確認依序判斷：讀取敏感路徑一律確認、本輪全部允許則略過、`restore_file(mode=restore)` 與破壞性 mode（`mode=remove`）一律確認、`open_file` 開 URL 一律確認、唯讀工具與唯讀指令略過（`write_skill`、`write_tool`、`write_hook` 不在此列），最後比對使用者的 allow-list（只有 `~/.config/agenvoy/allow_tool`，不讀工作目錄，條目可寫 `name` 或 `name(argGlob)`；TUI `/tool` 指令與 Dashboard 的 Feature → Tools 分頁可切換其中的 script 工具，`tool.json` 設了 `always_allow` 的除外）。一般工具確認會詢問是否允許該次工具呼叫；受限路徑、`sudo` 指令與 `sandbox: false` 指令在支援的頻道還需要系統驗證，任何權限模式都一樣。`run_command` 的確認（前景或背景）附一句由 dispatcher model 以單次、不帶 session 歷史的呼叫產生的說明；唯讀的 `run_command` 免確認且並行執行。拒絕時有三種退出：跳過該次呼叫（可附理由給 agent）、中止任務並保留 pending，或取消任務並刪除 pending。命中 denied path 或使用者設定的 denied command 會直接拒絕；不在 denied command 清單不代表失敗，但仍可能進入一般確認流程。
+**註冊與載入**
 
-檔案工具透過共用的邊界檢查解析路徑。`find_files` 支援列出目錄、檔名 glob 與 regex 內容搜尋。glob 結果依修改時間由新到舊排列。search 採分頁：`output=files` 回傳每個符合的路徑、命中次數與前 5 個命中行號，查詢夠精準時可直接接 `read_files`；`output=content` 回傳符合的行，可加 `context_lines` 前後文；`multiline` 讓 regex 對整份檔案比對，`.` 可跨行，`^` 與 `$` 仍為行錨點。序列化結果上限為 128 KiB。`read_files` 批次處理文字與支援的文件、圖片、音訊／影片格式，文字預設每次讀 2048 行。`write_file` 負責寫入與修改，`mode=remove` 時把單一檔案移到暫存；`restore_file` 列出版本紀錄或將最新版本與磁碟比對（`mode=list|read`），並還原紀錄中的版本或某個 task 動過的所有檔案（`mode=restore`）；移除與還原一律要求確認。純文字檔可用 `lines` 讀取指定行號前後各 `context_lines` 行（預設 64），重疊的窗口會合併，略過的內容以一行 `...` 標示；同一路徑可在一次呼叫中出現多次，結果依序串接。設定 decision model 時，16,384 字元以下的檔案整檔判斷，無關則不交給模型；較長的檔案逐段篩選，連續的無關段落以行號範圍標記取代；`full: true` 跳過篩選。`write_file` 拒絕仍含標記的內容，整檔覆寫時不會丟掉 agent 沒看到的行。`write_file` 提供 write、patch 與 remove 三種模式，以必填的 `mode` 選擇。寫入或修改既有檔案時，`read_files` 必須已在同一次執行中記錄過它的修改時間，且磁碟上的修改時間之後未變；寫入成功會更新這個記錄，因此連續 patch 不需重讀。patch 的 anchor 無法精確比對時，會把彎引號視為直引號再比對一次，替換內容也會沿用檔案原本的彎引號樣式。檔案變更在可用時記錄於 SQLite 歷史；歷史記錄失敗不會撤銷已完成的寫入，並會回報給呼叫端。長篇成果經 `write_result` 寫入設定的輸出資料夾（內容以 `<!DOCTYPE html>` 或 `<html>` 開頭時存成 HTML，其餘為 Markdown）；HTML 寫入前會先驗證 QuickUI 掛載、inline script 語法與模板綁定（含 QuickUI 不會求值的 `{{ }}` 與 `:if` 運算式），不符即不寫入並回傳問題清單（`output_dir`；預設 `~/Downloads`，不存在時為 `~/.config/agenvoy/download`），不寫入工作目錄，其他替使用者產生的檔案在請求沒指定位置時也放在這裡。`run_command` 會等待程序結束，因此會啟動 file watcher 的命令（`--watch`、`chokidar`，或會啟動 watcher 的 package script，含經 `sh -c` 與 `package.json` 展開者）在執行前即拒絕；這類命令與長時間工作改以 `background: true` 執行，它立即回傳 task id，結束時帶著輸出接續任務。它一律監看輸出：輸出行命中錯誤關鍵字（`keywords`，內建預設清單）時，會在指令繼續執行的同時帶著最新輸出接續任務；有 decision model 時，誤判與重複上次回報的會先被濾掉。執行期間的輸出寫在 `sessions/<id>/background/<task>.log`，指令結束後刪除。耗時的 subagent 以同樣方式走 `invoke_subagent` 的 `background: true`；兩者只提供給 TUI 請求，auto mode 下不可用。有 decision model 時，`search_web` 剔除與請求無關的結果，`fetch_page` 在存快取前去除 markdown 的頁面雜訊，交付時（不論新抓或快取）短頁面整頁判斷、長頁面逐區塊過濾，沒有任何內容相關時不交給模型。缺少即時資料工具時，Agent 先以 `read_public_apis` 找免金鑰的公開 API 並用 `http_request` 呼叫；只有找不到合適的 API，或使用者提供的 API 需要金鑰時，才建立、測試並保留 script 工具。Web Search 與檔案搜尋可直接提供即時或本機資料；RAG 沒有內建工具，需由外部 MCP server 提供。
+- 內建、script／extension 與外部 MCP 工具共用一份註冊表，依名稱排序
+- tool payload 固定只帶 `configs.PRELOAD_TOOLS` 的完整 schema：`find_tools`、`run_tool`、`run_command`、`read_guides`、`write_todo`、`ask_user`、`read_files`、`write_file`
+- 其他工具只列名稱：先以 `find_tools(mode=search)` 取 schema，再經 `run_tool(name, args)` 呼叫。payload 因此逐位元組不變，prompt 快取得以保留
+- `claude-code` 與 `agy` 不帶 `run_tool`，取得 schema 後直接以名稱呼叫
+
+**執行前檢查**：denied path、敏感路徑、命令政策、確認、參數驗證、shell AST validation、OS 沙箱。
+
+**確認順序**
+
+1. 讀取敏感路徑：確認
+2. 本輪全部允許：略過
+3. `restore_file(mode=restore)`、`mode=remove`、以 `open_file` 開 URL：確認
+4. 唯讀工具與唯讀指令：略過
+5. allow-list（`~/.config/agenvoy/allow_tool`，條目為 `name` 或 `name(argGlob)`）：命中則略過
+
+受限路徑、`sudo` 與 `sandbox: false` 另需系統密碼。拒絕時可跳過該次呼叫、中止並保留 pending，或取消並刪除 pending。denied path 與 denied command 直接拒絕。權限模式的差異見[安全邊界](#安全邊界)。
+
+**指令**
+
+- 預設禁網；`network: true` 需確認，且不比對唯讀白名單。關閉 Command network 時直接拒絕
+- `sudo` 與 `sandbox: false` 經密碼核准後在沙箱外執行；`rm` 改為移至垃圾桶
+- 唯讀指令免確認並可並行；確認框附 dispatcher model 產生的一句說明
+- file watcher 只能以 `background: true` 執行：立即回傳 task id，結束或輸出命中錯誤關鍵字時回報。背景執行只提供給 TUI 請求
+
+**檔案**
+
+| 工具 | 重點 |
+| --- | --- |
+| `find_files` | 列目錄、glob（新到舊）、regex 搜尋（分頁）；結果上限 128 KiB；不列出禁止路徑，search 略過敏感檔案 |
+| `read_files` | 文字、文件、圖片、影音；預設 2048 行。有 decision model 時略過無關內容，`full: true` 跳過篩選 |
+| `write_file` | write、patch、remove；既有檔案須先讀過且之後未變，仍含省略標記的內容會被拒絕 |
+| `restore_file` | 依版本或整個 task 還原；變更記錄於 SQLite，記錄失敗不撤銷寫入 |
+| `write_result` | 長篇成果存到 `output_dir`；HTML 先驗證 QuickUI、inline script 與模板綁定 |
+
+**網路與即時資料**
+
+- 有 decision model 時，`search_web` 剔除無關結果，`fetch_page` 去除頁面雜訊與無關區塊
+- 缺少工具時先以 `read_public_apis` 找免金鑰 API 並用 `http_request` 呼叫；找不到或需要金鑰時才建立 script 工具
+- RAG 沒有內建工具，由外部 MCP server 提供
 
 ```mermaid
 graph TB
@@ -157,7 +279,7 @@ graph TB
     Generate --> Registry
 ```
 
-Skill、script tool 與 hook 走同一套建立流程：agent 先讀對應的 guide（`skill_generate`、`tool_generate`、`hook_generate`），再以 `write_skill`、`write_tool` 或 `write_hook` 寫入。每次 write、patch 與 `write_skill(mode=copy)` 寫入後立即在程序內檢查格式（`SKILL.md` 用 `skill.Validate`、工具目錄用 `toolAdapter.Validate`、hook 腳本用 `hook.Validate`，後者另在 sandbox 內跑語法檢查），結果後附 `valid: <path>`，或 `invalid: <path>` 加上所有問題。沒有獨立的 validate mode：agent 依結果以 patch 修到 valid，不詢問使用者。`SKILL.md` 以外的 skill 檔案不檢查。接著實際執行一次：skill 腳本經 `run_command`，tool 與 hook 經 `test_script`。
+**建立 Skill、script tool 與 hook**：先讀對應 guide，再寫入；每次寫入後自動檢查格式並列出所有問題，以 patch 修到 `valid`，最後實際執行一次。
 
 ```mermaid
 graph TB
@@ -173,7 +295,18 @@ graph TB
 
 ## 模組：Session、歷史與排程
 
-Session ID 前綴代表來源：`cli-`、`chat-`、`tg-`、`dc-` 與 `temp-`。Session 設定、token 用量（`claude` 與 `claude-code` 的 input 含 cache 寫入量，與其他 provider 回報「未命中 cache 的 input」一致）、action history 與檔案歷史存於 SQLite（`history.db`）；訊息、摘要、`action.log` 與 pending 工作依 session 目錄保存。執行中的工作會在 ToriiDB 寫入短效 `action:<session>:<task>` 標記並定期刷新，因此 pending 清單只會顯示可恢復的工作。工具確認與 `ask_user` 提問依 `Origin` 導向對應 listener，`DeliverTo` 決定哪個 session 視窗接收提問與結果；TUI 連線只接自己發起的任務的提問（以任務帶的 window hash 比對），多個 TUI 同時開著也不會收到彼此的提問；其他來源的任務（例如跑在 `cli-` session 的排程）沒有 listener，走逾時轉 pending 的路徑；subagent 在自己的 session 執行，但繼承父層的 `Origin`，並透過 `DeliverTo` 把提問送回父層 session。TUI 發出的 `ask_user` 為 inline 提問，執行不中斷；其他來源則中止執行並寫入 pending（其中 tool args 截 4 KiB、result 截 32 KiB，保留前 3/4 與後 1/4），由之後的回答續跑。工作會先註冊再競爭每個 session 的併發名額，因此排隊中的工作仍可見、可取消。使用者取消（TUI 取消或 `ctrl+c`、**Abort task**、cancel API）會移除該任務的 pending；暫停與其他中斷只停止執行，pending 保留可恢復。排程器透過 `app.RunSkill`／`exec.Stream` 直接以頂層任務執行週期或單次的 scheduler skill（帶 `AllowAll` 並排除管理類與 TUI 專用工具，可直接派發 `invoke_subagent`，不受 subagent 工具限制與 30 分鐘逾時約束）。
+| 資料 | 位置 |
+| --- | --- |
+| Session 設定、token 用量、action 與檔案歷史 | SQLite `history.db` |
+| 訊息、摘要、`action.log`、pending | session 目錄 |
+| 執行中標記 `action:<session>:<task>` | ToriiDB（短效，定期刷新） |
+
+- **來源**：session ID 前綴 `cli-`、`chat-`、`tg-`、`dc-`、`temp-`
+- **提問導向**：依 `Origin` 送到對應 listener，`DeliverTo` 決定接收的 session；TUI 只接自己發起的任務。沒有 listener 時逾時轉 pending；subagent 的提問送回父層
+- **`ask_user`**：TUI 為 inline，執行不中斷；其他來源寫入 pending 後由回答續跑（args 截 4 KiB、result 截 16 KiB）
+- **並行**：任務先註冊再競爭 session 名額，排隊中也可見、可取消
+- **取消與暫停**：取消會刪除 pending；暫停與其他中斷保留 pending
+- **排程**：`app.RunSkill` 以頂層任務執行，帶 `AllowAll` 並排除管理類與 TUI 專用工具；可派發 `invoke_subagent`，不受 subagent 的工具與 30 分鐘限制
 
 ```mermaid
 graph TB
@@ -191,9 +324,26 @@ graph TB
 
 ## 模組：聊天頻道與 MCP 整合
 
-Dashboard 的 System 分頁有 Security 區塊，可切換 Command network、Hook network 、LAN access 與 LAN 白名單（`/v1/config/security`，LAN 設定只在 LAN build 顯示），另有第三方擴展區塊放 Computer use 與 App decompiler（`/v1/config/computer_use`、`/v1/config/ghidra`），並會比對目前版本與 GitHub 最新 release，並可開啟終端機執行 `agen update`（macOS 為 Terminal.app，WSL 經 `cmd.exe` 進入 distro，Linux 為終端機模擬器）。Telegram 與 Discord 由本機 daemon 主動連線，因此不需開放入站連接埠或公開主機；設定只需要對應 bot token。兩個頻道都支援附件保存與選擇性 STT 轉錄、依來源配對的確認、格式化回覆及音訊檔傳送。自 **v0.34.4** 起，暫停「收到語音輸入後自動產生並回傳語音輸出」的預設流程；本機仍可使用 STT／TTS 生成音訊並將檔案傳送到頻道。
+**Telegram／Discord**
 
-外部 MCP server 可經 stdio 或 streamable HTTP 連接；工具清單變更時會重新註冊工具，server instructions 會加入 Agent system prompt。HTTP MCP server 可走 OAuth，token 與 client id 會存於 keychain。預設 connector（GitHub、Notion、Linear、Stripe 等 12 個託管服務；`configs/jsons/mcp_connectors.json`）只需一次 OAuth 登入即可加入託管 server，GitHub 使用內建的 OAuth client，其餘使用 client ID metadata document；agent 也能經 `write_mcp` 自行新增、修改、移除或重連 server。Computer use 把 CuaDriver 註冊為 stdio server `cua-driver`（`<絕對路徑> mcp`），缺少執行檔時先安裝固定版本（核對 SHA-256）；Linux 以 `--legacy-mcp` 與 Wayland 支援啟動，並由 `mcp/linux_desktop.go` 設定 KDE 與 GNOME 45–49 的視窗擷取；agent 依 `computer_use` guide 在背景操作，背景輸入失敗後才改用前景。 App decompiler（`runtime/ghidra`）是另一個選用擴展：需要時以 Homebrew 安裝 Ghidra（Linux 缺少 Homebrew 時一併安裝），並把內嵌的 script 工具 `ghidra_analyze` 寫入 `~/.config/agenvoy/tools/.system`；`ghidra_enabled` 開啟時 daemon 啟動會重新寫入。`runtime/extension` 以名稱切換兩者，供 TUI（經 IPC）與 Dashboard 共用；安裝在 daemon 背景執行，由 `runtime/install` 回報步驟、最新輸出與耗時。Agenvoy 本身也能以 stdin JSON-RPC MCP server 服務 Claude Code、Codex、OpenCode 與其他 MCP Client；它不共用 Agent 的工具註冊表，也不執行 Agent，只提供 `script_*`、`ext_*` 工具，加上 `tool_generate_guide`、`read_public_apis`、`list_tools`、`write_tool`、`test_script` 與 `store_secret`，讓 client 能找公開 API，或建立並呼叫生成的工具。
+- daemon 主動連線，不需入站連接埠；只需 bot token
+- 支援附件、選擇性 STT 轉錄、依來源配對的確認、格式化回覆與音訊檔
+- 自 **v0.34.4** 起不再自動以語音回覆語音；仍可用 TTS 產生音訊再傳送
+
+**MCP client**
+
+- 支援 stdio 與 streamable HTTP；工具清單變更時重新註冊，server instructions 加入 system prompt
+- HTTP server 可走 OAuth，token 與 client id 存於 keychain
+- 12 個預設 connector（`configs/jsons/mcp_connectors.json`）登入一次即可使用；agent 可經 `write_mcp` 管理 server
+
+**選用擴展**：由 `runtime/extension` 供 TUI 與 Dashboard 切換，在 daemon 背景安裝並回報進度。
+
+- **Computer use**：把 CuaDriver 註冊為 stdio server `cua-driver`，缺少時安裝固定版本並核對 SHA-256；Linux 另設定 Wayland、KDE 與 GNOME 45–49 的視窗擷取。預設在背景操作，失敗才改用前景
+- **App decompiler**：以 Homebrew 安裝 Ghidra，並把 `ghidra_analyze` 寫入 `~/.config/agenvoy/tools/.system`
+
+**MCP server**：以 stdin JSON-RPC 服務 Claude Code、Codex、OpenCode 等 client；不執行 Agent，只提供 `script_*`、`ext_*`、`tool_generate_guide`、`read_public_apis`、`list_tools`、`write_tool`、`test_script` 與 `store_secret`。
+
+**Dashboard › System**：Security 開關、第三方擴展與版本更新（開啟終端機執行 `agen update`）。
 
 ```mermaid
 graph TB
@@ -241,24 +391,54 @@ sequenceDiagram
 
 ## 安全邊界
 
-- LAN access 只編進 `make app ENABLE_LAN=1`（build tag `lan`）建置的 binary；未編進或未開啟時 daemon 只監聽 `127.0.0.1` 與 `[::1]`；每條路由都檢查 `Host` header（`hostOnly`），DNS rebinding 的網頁無法以自己的網域連入；管理類 endpoint 另有 `localhostOnly()` 守衛。開啟 LAN access 時，私有子網內的裝置不需密碼即可使用 API 與管理類 endpoint，但需要系統密碼的 restricted 確認仍只接受 loopback。 設定 `lan_allowlist` 後，所有路由只接受清單內的 IP 與 CIDR 網段。
-- 內建的 `configs/jsons/denied_path.json`（`~/.config/agenvoy` 底下的 `.store`、`.telegram`、`.discord`，瀏覽器設定檔、郵件與密碼管理器、其他 CLI 的憑證）固定併入 `denied_path`。`~/.config/agenvoy` 其餘部分為唯讀：可讀，但不可寫入、搬移或刪除，`boundary.ResolveWrite` 與沙箱（macOS `deny file-write*`、Linux 唯讀 bind）都擋，執行中的 `agen` 執行檔亦同，避免沙箱內的指令換掉下次啟動時在沙箱外執行的 binary；以最深的規則為準，因此內建的 `configs/jsons/writable_path.json`（`~/.config/agenvoy/download`）仍可寫，兩份清單都不開放從 `config.json` 擴充。這些路徑規則在解析 `config.json` 其他設定之前套用，檔案損壞時照常生效；Linux 上不存在或為 symlink 的 denied 項目不放進 `bwrap` bind。agent 因此無法放寬自己的閘門；Agenvoy 自己的寫入（`write_skill`、`write_tool`、`write_hook`、設定）在程序內進行，不經沙箱與 boundary。
-- Hook 腳本與 `run_command` 在同一個 OS 沙箱中執行（時限 30 秒）；除非關閉 Hook network（`hook_network_disabled`，`/config` → Hook network，預設開啟），否則允許網路，關閉後失敗輸出命中 `network_error.json` 時會提示該開關。
-- denied path 與 denied command 會直接拒絕；`$HOME` 內的敏感路徑要求確認，檔案工具在 `$HOME` 外的讀取與寫入（`read_files`、`find_files`、`write_file`、`restore_file`、`open_file`）、`sudo` 與 `sandbox: false` 另要求系統密碼；核准範圍限於該 session 與所請求的路徑或執行檔。`read_files` 與 `find_files` 讀取 go-pkg 可讀清單內的系統與套件位置及 `readable_path` 項目時不需確認。
-- 確認依三種信任層級，由 `toolCall` 逐次判斷：
-  - `⏸ safe`：寫入、指令與非唯讀工具都先詢問。
-  - `⏵⏵ auto`（只在工作目錄是 `$HOME` 底下、`~/.config/agenvoy` 以外的非敏感子目錄時生效，`filesystem.WorkDirAllowsAll`，TUI 啟動時也依它決定預設模式）與 **Yes, allow this turn**（`allowTurn`，不限工作目錄，寫進 pending 供接續）：所有工具直接執行。三種情況先交給 decision model 判斷（`unsafeByDecision`）：目標在 `$HOME` 內、工作目錄外的寫入與指令（`boundary.OutsideWorkDir`）、碰到敏感路徑的寫入與指令，以及不可逆指令（`isIrreversibleCommand`，對齊 Claude Code auto mode 預設擋的類別，allow rule 不能略過）。有把握判為低影響時直接執行並授權路徑（`boundary.Grant`）；其餘情況，包括未設定 decision model 或呼叫失敗，一律詢問。`$HOME` 以外的路徑、`sudo` 與 `sandbox: false` 仍要密碼。
-  - `⚠ trust` 模式（TUI `Shift+Tab`、Web UI 模式標籤或 `/v1/send` 的 `mode: 2`，以 `ExecuteMeta.Trust` 傳遞，不寫進 pending 與背景 job）與 Trusted skill／排程（只有 `~/.config/agenvoy/trust_skill`，排程以 `scheduler/<name>` 儲存，不讀工作目錄；舊版 `allow_skill` 檔在第一次讀取時改名；只在請求以該 skill 或排程執行時）：以 `TrustCtxKey` 標記整次執行。所有讀寫一律放行並授權路徑，含 `$HOME` 以外、敏感路徑與不可逆指令，不呼叫 decision model；`sandbox: false` 也直接執行；只有 `sudo`（取自 `RestrictedRunCommand`）仍要密碼。subagent 經 context 繼承。
-  - subagent 不受工作目錄限制；denied path 與 denied command 在任何層級都直接拒絕。
-- 透過 `write_file` 寫入或修改既有檔案前，必須在同一次執行中成功以 `read_files` 讀過該檔，且之後修改時間未變，否則拒絕；新檔案不需事先讀取。這項新鮮度檢查是路徑邊界與權限檢查的補充，不取代它們。
-- 命令執行受 shell AST validation 及 OS 沙箱限制（macOS 的 `sandbox-exec`、Linux 的 `bwrap`），且預設禁網；該次呼叫帶 `network: true` 才開放，auto 模式以外要求確認，Command network 關閉時直接拒絕。需要寫入 `$HOME` 以外的命令，要在該次呼叫以 `write_paths` 宣告路徑；需要 root 的命令以 argv `['sudo', ...]` 執行（不接受 sudo 參數，也不可放在 `sh -c` 內），以 `sudo -n` 在沙箱外執行，取消時經 `sudo` 轉送 SIGTERM；兩者都由使用者輸入系統密碼核准。被沙箱擋住且找不到可放行的路徑時，回傳內容會提示改用 `sandbox: false` 重跑。script 工具的沙箱保持網路開啟，只能寫入 `$HOME`。沙箱無法啟動時（缺少 `bwrap`，或像 Ubuntu 24.04 那樣被 AppArmor 擋下），指令與 script tool 會以 `[Unavailable] sandbox:` 附上原因拒絕執行，不會改成沒有沙箱直接執行；被 AppArmor 擋下時，錯誤會附上在終端機執行一次即可的設定指令。
-- TUI 在顯示事件、確認視窗、歷史與記錄前，會先移除其中的控制字元（`tui/clean_text.go`），外部文字無法對終端機下命令。
-- `app.Send`（`/v1/send` 與 `agen -p` 共用）在請求帶 `enable_edit`、沒有開啟中的網頁確認 listener，或由 `agen -p` 呼叫（一律如此）時以 API auto mode 執行：不跳確認；未設 `enable_edit`／`--allow-edit` 為 true 時唯讀；除非是 `agen -p --skip-sandbox` 或請求帶 `mode: 2`（trust），一律留在沙箱（不得存取 `$HOME` 外路徑、`sudo`、`sandbox: false`）；不提供 `ask_user`、`store_secret` 與背景工具；每次請求開始時清除該 session 的路徑授權，核准不會延續；被擋的呼叫會回傳可放行的參數。請求的 `mode`（`0` safe、`1` auto、`2` trust）決定 `ExecuteMeta.AllowAll`／`Trust`。`--skip-sandbox` 只在終端機提供，因為沙箱內的程式（hook、script 工具、`network: true` 的指令）連得到 loopback API；`mode: 2` 讓 HTTP 也能解除沙箱，任何 loopback 呼叫者（含沙箱內的程式）都做得到，屬已接受的風險。
-- `Origin` 既非 loopback 也非 LAN access 子網 IP 的寫入請求（`POST`、`PUT`、`PATCH`、`DELETE`）一律拒絕，`/v1/send` 只接受 JSON body，網頁無法發起執行。
-- `GET /v1/file` 一律拒絕 denied 與敏感路徑，不提供呼叫端放行參數。`GET /v1/file/open` 會啟動系統開啟程式，只接受 loopback 連線（LAN 連線也拒絕），且 `Sec-Fetch-Site` 只收 `same-origin`、`none` 或不帶，因為 origin 檢查只涵蓋寫入方法，否則任何網頁一個 `<img src>` 即可觸發；敏感路徑或 `reveal=true` 改為開啟所在資料夾。 兩個 OAuth 登入串流（`GET /v1/provider/:provider/oauth`、`GET /v1/mcp/oauth`）套用相同的 `Sec-Fetch-Site` 檢查。
-- `http_request` 在連線時（每個解析出的 IP）與每次重新導向都拒絕 loopback 與私有位址（含 `100.64.0.0/10`），經允許主機的重新導向與 DNS rebinding 都到不了；`net_white_list` 主機不受此限。
-- 工具輸出中的密鑰在進入模型、log 與歷史前依格式遮蓋（`internal/utils/secret`，規則在 `configs/jsons/secret_patterns.json`）：結果與錯誤在 `toolregister.Dispatch`、串流進度經 `secret.Stream`、背景報告亦同；`write_file` 與 `run_command` 的參數含 daemon 產生過的遮罩值時直接拒絕。
-- 憑證與 provider、MCP 的 OAuth token 存在作業系統 keychain（macOS Keychain、Linux `secret-tool`），不寫入 repository；`secret-tool` 失敗時改存 `~/.config/agenvoy/.secrets`（權限 0600；daemon log、生成的音訊與圖片同為 0600，背景 log 目錄為 0700）；都查無時最後才讀同名環境變數。
+**網路存取**
+
+- 預設只監聽 `127.0.0.1` 與 `[::1]`；LAN access 只編進 build tag `lan` 的 binary
+- 開啟 LAN access 後，同子網裝置免密碼使用 API 與管理 endpoint；需要系統密碼的確認每次都要輸入，不沿用 `sudo` 有效期，連續錯 3 次鎖 15 分鐘。以 `lan_allowlist` 限制來源
+- `hostOnly` 擋下 DNS rebinding；寫入請求的 `Origin` 須為 loopback 或 LAN 子網 IP，`/v1/send` 只收 JSON
+- `GET /v1/file` 一律拒絕 denied 與敏感路徑。`GET /v1/file/open` 只收 loopback；敏感路徑或 `reveal=true` 改開所在資料夾
+- `/v1/file/open` 與兩個 OAuth 登入串流的 `Sec-Fetch-Site` 只收 `same-origin`、`none` 或不帶，避免網頁以 `<img src>` 觸發
+- `http_request` 在連線與每次重新導向時都拒絕 loopback 與私有位址（含 `100.64.0.0/10`）；`net_white_list` 除外
+
+**路徑**
+
+- 禁止讀寫：內建的 `configs/jsons/denied_path.json`（Agenvoy 歷史與頻道授權、瀏覽器、郵件、密碼管理器、其他 CLI 憑證）與使用者的 `denied_path`
+- 唯讀：`~/.config/agenvoy` 與執行中的 `agen`；只有 `~/.config/agenvoy/download` 可寫。`write_skill`、`write_tool`、`write_hook` 在程序內寫入，不受此限。目的是避免 agent 放寬自己的閘門
+- 敏感路徑（`$HOME` 內）需確認；`$HOME` 外的讀寫另需系統密碼。系統與套件位置及 `readable_path` 可免確認讀取
+- 核准限於該 session 與該路徑；路徑規則先於 `config.json` 其他設定套用，檔案損壞時仍生效
+
+**信任層級**
+
+| 模式 | 行為 |
+| --- | --- |
+| `⏸ safe` | 寫入、指令與非唯讀工具都先詢問 |
+| `⏵⏵ auto`、**Yes, allow this turn** | 直接執行；工作目錄外的目標、敏感路徑與不可逆指令，須由 decision model 有把握判為低影響才放行，否則詢問。`$HOME` 外、`sudo`、`sandbox: false` 仍要密碼 |
+| `⚠ trust`、Trusted skill／排程 | 全部放行並授權路徑，不呼叫 decision model；只有 `sudo` 要密碼 |
+
+- auto 只在工作目錄是 `$HOME` 底下的非敏感子目錄時生效，`~/.config/agenvoy` 除外
+- 模式寫進 pending 與背景 job，恢復與接續時沿用；subagent 繼承，且不受工作目錄限制
+- 信任清單只有 `~/.config/agenvoy/trust_skill`，排程以 `scheduler/<name>` 記錄
+- denied path 與 denied command 在任何層級都拒絕
+
+**沙箱**
+
+- `run_command`、script 工具與 hook 都在 OS 沙箱執行（macOS `sandbox-exec`、Linux `bwrap`）；無法啟動時以 `[Unavailable] sandbox:` 拒絕，不改成無沙箱執行
+- `run_command` 預設禁網；script 工具與 hook 預設允許，hook 可由 Hook network 關閉
+- 只能寫入 `$HOME`；其外以 `write_paths` 宣告，需系統密碼
+- `sudo` 以 argv `['sudo', ...]` 執行，不接受 sudo 參數，也不可放在 `sh -c` 內
+
+**API 執行**：`app.Send` 在請求帶 `enable_edit`、沒有網頁確認 listener，或由 `agen -p` 呼叫時不跳確認。
+
+- 未開啟編輯時唯讀；不提供 `ask_user`、`store_secret` 與背景工具；每次請求清除先前的路徑授權
+- 一律留在沙箱，除非 `agen -p --skip-sandbox` 或 `mode: 2`（trust）
+- 已接受的風險：任何連得到 loopback 的程式，包含沙箱內可連網的程式，都能送出 `mode: 2`
+
+**資料**
+
+- 覆寫既有檔案前須在同一次執行讀過，且修改時間未變
+- 工具輸出、串流進度與背景報告中的密鑰，在進入模型、log 與歷史前依 `configs/jsons/secret_patterns.json` 遮蓋；參數含遮罩值的寫入與指令會被拒絕
+- 憑證存於 keychain；Linux `secret-tool` 失敗時改存 `~/.config/agenvoy/.secrets`（0600），最後才讀同名環境變數
+- TUI 顯示前移除控制字元，外部文字無法對終端機下命令
 
 ## 持久化結構
 

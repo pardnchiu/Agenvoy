@@ -62,12 +62,12 @@ func listOne(ctx context.Context, e *tooltypes.Executor, dir string, recursive b
 		if err != nil {
 			return nil, msg.Wrap(msg.Internal, "go_pkg_filesystem_reader: WalkFiles", "", err)
 		}
-		return files, nil
+		return withoutDenied(files), nil
 	}
 
 	files, err := go_pkg_filesystem_reader.ListAll(absPath, go_pkg_filesystem_reader.ListOption{SkipExcluded: true})
 	if err != nil {
 		return nil, msg.Wrap(msg.Internal, "go_pkg_filesystem_reader: ListAll", "", err)
 	}
-	return files, nil
+	return withoutDenied(files), nil
 }

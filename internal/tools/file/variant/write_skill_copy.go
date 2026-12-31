@@ -64,7 +64,7 @@ func writeSkillCopy(e *tooltypes.Executor, from, name string) (string, error) {
 			}
 			return nil
 		}
-		if d.Type()&fs.ModeSymlink != 0 || filesystem.IsDeniedPath(path) || filesystem.IsSensitivePath(path) {
+		if filesystem.IsBlockedEntry(src, rel, d) {
 			skipped = append(skipped, rel)
 			if d.IsDir() {
 				return filepath.SkipDir

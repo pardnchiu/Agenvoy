@@ -136,7 +136,7 @@ func (t TUI) handleShellDone(msg shellDone) (tea.Model, tea.Cmd) {
 
 	t.activity = ""
 	t.runStartedAt = time.Now()
-	frame := ipc.Frame{Type: ipc.FrameRun, SessionID: t.currentSessionID, Rayload: &ipc.Payload{Input: input, WorkDir: msg.workDir, AllowAll: t.agentMode >= agentModeAuto, Trust: t.agentMode == agentModeTrust}}
+	frame := ipc.Frame{Type: ipc.FrameRun, SessionID: t.currentSessionID, Rayload: &ipc.Payload{Input: input, WorkDir: msg.workDir, Mode: t.mode}}
 
 	return t, tea.Sequence(tea.Println(shellBlock(msg.exitCode, output, t.width)+"\n"), func() tea.Msg {
 		go runExec(frame)

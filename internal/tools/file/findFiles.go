@@ -4,11 +4,13 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"slices"
 	"strings"
 
 	go_pkg_filesystem_reader "github.com/pardnchiu/go-pkg/filesystem/reader"
 	"github.com/pardnchiu/go-pkg/utils/msg"
 
+	"github.com/pardnchiu/agenvoy/internal/filesystem"
 	toolregister "github.com/pardnchiu/agenvoy/internal/tools/register"
 	tooltypes "github.com/pardnchiu/agenvoy/internal/tools/types"
 )
@@ -55,6 +57,12 @@ func (b *sizeBudget) notice() string {
 	return sb.String()
 }
 
+func withoutDenied(list []go_pkg_filesystem_reader.File) []go_pkg_filesystem_reader.File {
+	return slices.DeleteFunc(list, func(file go_pkg_filesystem_reader.File) bool {
+		return filesystem.IsDeniedPath(file.Path)
+	})
+}
+
 type findQuery struct {
 	Dir         string `json:"dir"`
 	Pattern     string `json:"pattern"`
@@ -76,7 +84,7 @@ Reading contents → read_files; past versions of a file → restore_file.`,
 				"mode": map[string]any{
 					"type":        "string",
 					"enum":        []string{"list", "glob", "search"},
-					"description": "list: entries of each dir, alphabetical. glob: paths matching pattern, most recently modified first. search: files whose contents match pattern, alphabetical, paged. Omitted: any query with pattern + file_pattern → search, pattern alone → glob, no pattern → list; set it explicitly to search without file_pattern.",
+					"description": "list: entries of each dir, alphabetical. glob: paths matching pattern, most recently modified first. search: files whose contents match pattern, alphabetical, paged; files that hold credentials, such as id_rsa or *.pem, are left out, so read those with read_files. Omitted: any query with pattern + file_pattern → search, pattern alone → glob, no pattern → list; set it explicitly to search without file_pattern.",
 					"default":     "list",
 				},
 				"output": map[string]any{
@@ -118,7 +126,7 @@ Reading contents → read_files; past versions of a file → restore_file.`,
 							},
 							"pattern": map[string]any{
 								"type":        "string",
-								"description": "mode=glob: filename glob relative to dir, e.g. '**/*.go', '*.md'; no leading '/' or '~', and it must contain a literal character (all-wildcard is rejected). mode=search: RE2 regex matched per line (whole file with multiline), e.g. 'func\\s+\\w+Handler', 'TODO:'.",
+								"description": "mode=glob: filename glob relative to dir, e.g. '**/*.go', '*.md'; no leading '/' or '~', matches outside $HOME are dropped unless dir is that folder, and it must contain a literal character (all-wildcard is rejected). mode=search: RE2 regex matched per line (whole file with multiline), e.g. 'func\\s+\\w+Handler', 'TODO:'.",
 							},
 							"file_pattern": map[string]any{
 								"type":        "string",

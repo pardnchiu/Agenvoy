@@ -216,10 +216,12 @@ func readScheduleBody(c *gin.Context) (scheduleBody, []string, bool) {
 
 	body.SessionID = strings.TrimSpace(body.SessionID)
 	if body.SessionID != "" {
-		if err := filesystem.CheckDirName("session_id", body.SessionID); err != nil {
+		sessionID, err := filesystem.ResolveSessionID(body.SessionID)
+		if err != nil {
 			c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
 			return body, nil, false
 		}
+		body.SessionID = sessionID
 	}
 
 	list := body.values()
@@ -390,7 +392,8 @@ func RunSchedule() gin.HandlerFunc {
 			c.JSON(http.StatusBadRequest, gin.H{"error": "session_id and skill are required"})
 			return
 		}
-		if err := filesystem.CheckDirName("session_id", sessionID); err != nil {
+		sessionID, err := filesystem.ResolveSessionID(sessionID)
+		if err != nil {
 			c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
 			return
 		}

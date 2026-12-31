@@ -125,11 +125,12 @@ func StreamMultiLog() gin.HandlerFunc {
 			if s == "" {
 				continue
 			}
-			if err := filesystem.CheckDirName("session_id", s); err != nil {
+			sid, err := filesystem.ResolveSessionID(s)
+			if err != nil {
 				c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
 				return
 			}
-			sids = append(sids, s)
+			sids = append(sids, sid)
 		}
 
 		local := internalutils.IsLoopback(c.Request.RemoteAddr)

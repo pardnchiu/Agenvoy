@@ -123,6 +123,7 @@ func serve(ctx context.Context, raw net.Conn) {
 			exec.Cancel(f.TaskHash, cause)
 		case FrameSteer:
 			if f.Rayload != nil {
+				exec.RaiseMode(f.SessionID, f.Rayload.Mode)
 				exec.AppendSteer(f.SessionID, f.Rayload.WindowHash, f.Rayload.Input)
 			}
 		case FramePending:

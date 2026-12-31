@@ -76,7 +76,7 @@ type BackgroundJob struct {
 	WorkDir    string           `json:"work_dir,omitempty"`
 	Origin     string           `json:"origin,omitempty"`
 	WindowHash string           `json:"window_hash,omitempty"`
-	AllowAll   bool             `json:"allow_all,omitempty"`
+	Mode       int              `json:"mode,omitempty"`
 	Objective  string           `json:"objective,omitempty"`
 	Next       string           `json:"next,omitempty"`
 	Settling   bool             `json:"settling,omitempty"`
@@ -141,7 +141,7 @@ func addLeg(sessionID, parentTask, group, workDir, origin, windowHash string, go
 			WorkDir:    workDir,
 			Origin:     origin,
 			WindowHash: windowHash,
-			AllowAll:   LoadPendingAllowAll(sessionID, parentTask),
+			Mode:       LoadPendingMode(sessionID, parentTask),
 		}
 	}
 	if job.Objective == "" {
