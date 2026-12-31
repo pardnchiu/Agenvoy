@@ -11,6 +11,7 @@ import (
 	go_pkg_filesystem_reader "github.com/pardnchiu/go-pkg/filesystem/reader"
 	"github.com/pardnchiu/go-pkg/utils/msg"
 
+	"github.com/pardnchiu/agenvoy/internal/filesystem"
 	"github.com/pardnchiu/agenvoy/internal/tools/file/boundary"
 	tooltypes "github.com/pardnchiu/agenvoy/internal/tools/types"
 )
@@ -276,5 +277,7 @@ func searchOne(ctx context.Context, e *tooltypes.Executor, dir, pattern, filePat
 			matches[i].Path = rel
 		}
 	}
-	return matches, nil
+	return slices.DeleteFunc(matches, func(file go_pkg_filesystem_reader.File) bool {
+		return filesystem.IsSensitivePath(file.Path)
+	}), nil
 }
