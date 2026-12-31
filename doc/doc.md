@@ -1,14 +1,15 @@
 # Agenvoy setup guide: Ollama, task scheduling and MCP server configuration
 
-Last updated: 2026-12-28
+Last updated: 2027-01-01
 
 > Back to [README](../README.md)
 
 ## Prerequisites
 
-- Go 1.26.12 or later
-- macOS or Linux; on Windows, the [PowerShell installer](#windows-via-wsl) sets up WSL and runs Agenvoy inside it; on Android, run Agenvoy in the built-in Terminal (Android 15 QPR2 / 16 or later) or inside Ubuntu installed with `proot-distro` in Termux
-- At least one configured model-provider credential; Telegram and Discord require their respective bot tokens. Speech-to-text, text-to-speech and image generation each require a selected model / provider and its credential.
+- macOS or Linux; Windows through [WSL](#windows-via-wsl), Android through the built-in Terminal or Ubuntu in Termux
+- At least one model provider credential
+- Optional: Telegram / Discord bot token; STT, TTS and image generation each need a matching model and credential
+- To build from source: Go 1.26.12 or later and a C toolchain
 
 ## Installation
 
@@ -21,23 +22,23 @@ agen
 
 ### Windows (via WSL)
 
-Open PowerShell (a normal window, not as administrator) and run:
+Run in PowerShell with normal privileges:
 
 ```powershell
 irm https://agenvoy.com/scripts/install.ps1 | iex
 ```
 
-The script turns on WSL if it is off, installs Ubuntu, and runs the [official installer](#official-installer) inside it. If Windows has to restart, setup continues after you sign in again. Agenvoy then starts in the background each time you sign in to Windows, and an **Agenvoy CLI** shortcut on the desktop opens the terminal interface.
+The script enables WSL, installs Ubuntu and runs the [official installer](#official-installer); if a restart is needed, it continues after you sign in again. From then on it starts in the background at Windows sign-in, and the **Agenvoy CLI** desktop shortcut opens the terminal interface.
 
 ### Android
 
-On Android 15 QPR2 / Android 16 or later with the built-in Terminal app (Pixel, Galaxy Z Flip 7, ...), enable **Developer options → Linux development environment**, open Terminal, install `curl`, then run the [official installer](#official-installer):
+Android 15 QPR2 / 16 or later with the built-in Terminal (Pixel, Galaxy Z Flip 7 and others): turn on **Developer options → Linux development environment**, install `curl`, then run the [official installer](#official-installer):
 
 ```bash
 sudo apt update && sudo apt install -y curl
 ```
 
-On other devices, use Termux. Termux cannot run the Linux binary directly. Install Ubuntu with `proot-distro` in Termux and log in to it:
+Other devices: install and log in to Ubuntu with `proot-distro` in Termux:
 
 ```bash
 pkg install proot-distro
@@ -45,7 +46,7 @@ proot-distro install ubuntu
 proot-distro login ubuntu
 ```
 
-Inside Ubuntu, install `curl`, then run the [official installer](#official-installer):
+Then install `curl` and run the [official installer](#official-installer):
 
 ```bash
 apt update && apt install -y curl
@@ -60,7 +61,7 @@ go build -tags fts5 -ldflags "-X github.com/pardnchiu/agenvoy/internal/runtime.C
 ./agen
 ```
 
-Building from source needs a C toolchain: `mattn/go-sqlite3` (FTS5) has no pure-Go path, so `CGO_ENABLED=1` is required.
+`CGO_ENABLED=1` is required: `mattn/go-sqlite3` (FTS5) has no pure-Go path.
 
 ### Using Makefile
 
@@ -68,16 +69,18 @@ Building from source needs a C toolchain: `mattn/go-sqlite3` (FTS5) has no pure-
 make app
 ```
 
-`make app` stops the running daemon, installs the binary to `~/.local/bin/agen` (no `sudo` needed), then starts the daemon and opens the TUI. It also refreshes the bundled skills, replacing `~/.config/agenvoy/skills/.system` with the contents of `extensions/skills`. Script tools load only from `~/.config/agenvoy/tools`, never from the work directory: yours from `script/`, built-in ones from `.system/`, which wins when names collide. The only built-in script tool is `ghidra_analyze`, embedded in the binary and written there while [App decompiler](#mcp-client-configuration) is on.
+| Target | What it does |
+| --- | --- |
+| `make app` | Stop the daemon → build, versioned as the tag when `HEAD` is on one, otherwise `(dev)` → install to `~/.local/bin/agen` and rebuild the built-in skills → start the daemon and TUI |
+| `make app ENABLE_LAN=1` | Same, with LAN access compiled in (build tag `lan`) |
+| `make dev` | Same as `make app`, but the frontend is read directly from `../agenvoy-webui` (`WEBUI_DIR`), so edits need no rebuild; includes LAN access |
+| `make stop` | Stop the daemon |
+| `make update` | Run the embedded updater script |
+| `make test` | `go test -v -count=1 ./...` |
 
-| Target                                  | What it does                                                                                              |
-| --------------------------------------- | --------------------------------------------------------------------------------------------------------- |
-| `make app`                              | Stop the daemon → build (version is the tag at `HEAD` when `HEAD` is exactly on one, otherwise `(dev)`) → install to `~/.local/bin/agen` and refresh bundled skills → start the daemon and launch the TUI |
-| `make app ENABLE_LAN=1`                 | Same as `make app`, with LAN access compiled in (build tag `lan`); the default build cannot open the API to the LAN |
-| `make dev`                              | Same as `make app`, but `page/` is served from disk (`AGENVOY_PAGE_DIR`), so frontend edits need no rebuild; LAN access is compiled in |
-| `make stop`                             | Stop the daemon                                                                                           |
-| `make update`                           | Run the updater script embedded in the binary                                                             |
-| `make test`                             | `go test -v -count=1 ./...`                                                                               |
+- Built-in skills are rebuilt from `extensions/skills` into `~/.config/agenvoy/skills/.system`
+- Script tools load only from `~/.config/agenvoy/tools`: yours in `script/`, built-in ones in `.system/`; built-in wins on the same name
+- The only built-in script tool is `ghidra_analyze`, written when [App decompiler](#mcp-client-configuration) is turned on
 
 ### Run without installing
 
@@ -87,80 +90,93 @@ go run ./cmd/app/
 
 ## Configuration
 
-Agenvoy stores runtime data in `~/.config/agenvoy/` and keeps credentials in the operating-system keychain; do not put API keys or tokens in project files or Git.
+Runtime data lives in `~/.config/agenvoy/`, credentials in the OS keychain. Do not put API keys or tokens in project files or Git.
 
 ### Common credentials
 
-| Keychain entry                                       | Used by                                                                     |
-| ---------------------------------------------------- | --------------------------------------------------------------------------- |
-| `OPENAI_API_KEY`                                     | OpenAI and OpenAI audio models                                              |
-| `CLAUDE_API_KEY`, `XAI_API_KEY`, `DEEPSEEK_API_KEY`, `MISTRAL_API_KEY`, `NVIDIA_API_KEY` | The matching model providers (`xai` still reads a key stored as `GROK_API_KEY`) |
-| `OPENROUTER_API_KEY` | OpenRouter models and OpenRouter audio models |
+| Keychain entry | Used by |
+| --- | --- |
+| `OPENAI_API_KEY` | OpenAI and OpenAI audio models |
+| `CLAUDE_API_KEY`, `XAI_API_KEY`, `DEEPSEEK_API_KEY`, `MISTRAL_API_KEY`, `NVIDIA_API_KEY` | The matching providers (`xai` still reads the old `GROK_API_KEY`) |
+| `OPENROUTER_API_KEY` | OpenRouter and its audio models |
 | `TYPESAFE_API_KEY` | TypeSafe decision models; create one in the [TypeSafe Console](https://console.typesafe.ai/keys) |
-| `CLOUDFLARE_API_KEY`, `CLOUDFLARE_ACCOUNT_ID` | Cloudflare (both required; `CLOUDFLARE_GATEWAY_ID` is optional) |
-| `TELEGRAM_TOKEN`, `DISCORD_TOKEN`                    | Chat-bot integrations                                                       |
-| `GEMINI_API_KEY`                                     | The Gemini model provider, Gemini audio models and voice features           |
-| `OLLAMA-CLOUD_API_KEY`                               | Ollama Cloud (the hyphen is part of the name)                               |
-| `COMPAT_<NAME>_API_KEY`                              | Optional key for a local / custom OpenAI-compatible endpoint named `<NAME>` |
+| `CLOUDFLARE_API_KEY`, `CLOUDFLARE_ACCOUNT_ID` | Cloudflare, both required; `CLOUDFLARE_GATEWAY_ID` is optional |
+| `TELEGRAM_TOKEN`, `DISCORD_TOKEN` | Chat bots |
+| `GEMINI_API_KEY` | Gemini models, audio and voice features |
+| `OLLAMA-CLOUD_API_KEY` | Ollama Cloud (the hyphen is part of the name) |
+| `COMPAT_<NAME>_API_KEY` | The OpenAI-compatible endpoint named `<NAME>` (optional) |
 
-`copilot`, `codex` and `grok` take no API key; they authenticate through an OAuth login started from `/model add`. The login popup counts down its 10-minute limit, and `Esc` cancels the login and closes it. The browser opens by itself only when a GUI is present (not over SSH, and on Linux only with `DISPLAY`/`WAYLAND_DISPLAY` or under WSL with an opener), so on a headless machine you copy the link to another device: `codex` runs the browser login and a device-code login at once and shows the device URL and user code, and `grok` takes the code or callback URL that xAI shows back in the same popup. `claude-code` and `agy` (Antigravity) use the local `claude` and `agy` CLIs instead and likewise need no API key; each appears in `/model add`, the model lists and the Web UI only while its CLI is in `PATH`.
+Read order: keychain (service `agenvoy`) → `~/.config/agenvoy/.secrets` on Linux, mode 0600, the fallback when `secret-tool` is unavailable → the environment variable of the same name.
 
-Since v1.6.0 the xAI provider prefixes follow go-llm-router v1.0.0: the API-key provider is `xai` (was `grok`) and the Grok Build OAuth provider is `grok` (was `grok-oauth`). Existing model names in `config.json` are not converted; rename `grok@` to `xai@` first, then `grok-oauth@` to `grok@`, since the router picks the provider by prefix alone.
+**Providers without an API key** (log in through `/model add`, 10-minute limit, `Esc` cancels)
 
-Credentials are read in order from the operating-system keychain (service `agenvoy`), `~/.config/agenvoy/.secrets` on Linux (the fallback when `secret-tool` is unavailable, mode 0600), and the environment variable of the same name; the first one found wins.
+- `copilot`: device code
+- `codex`: browser and device code login side by side
+- `grok`: browser login; you can paste back the authorization code or callback URL
+- `claude-code`, `agy` (Antigravity): use the local `claude` and `agy` CLIs; listed only when they are on `PATH`
 
-In **Config › Model**, each API-key provider card links to its key page (`Create one in the <provider> Console.`) and each OAuth card links to its subscription page (`Subscribe on the <provider> Plans page.`). Provider model lists and the image, STT and TTS model lists are cached in ToriiDB for 15 minutes. A provider's cached lists are cleared when its key is saved or its OAuth login completes or is cleared.
+The browser opens automatically only with a graphical session; over SSH or without a GUI, open the link on another device.
+
+**xAI prefixes since v1.6.0**: the API key is `xai` (was `grok`) and Grok Build OAuth is `grok` (was `grok-oauth`). Existing names in `config.json` are not converted: change `grok@` to `xai@` first, then `grok-oauth@` to `grok@`.
+
+Each provider's model list is cached for 15 minutes and cleared when credentials change.
 
 ### Audio and image model routing
 
-Speech-to-text (STT), text-to-speech (TTS) and image generation models are configured separately from the session, dispatcher, and summary models. In the TUI, use `/model stt`, `/model tts` or `/model image`; choose `disable` (listed first) to turn the corresponding capability off. The TUI prints `loading...` while the available STT / TTS models are fetched in parallel from configured OpenAI, Gemini and OpenRouter providers; image generation supports OpenAI, Codex, Grok, Grok OAuth, Gemini and OpenRouter, and shows `no provider with credentials` when none of them has a credential.
+STT, TTS and image models are set separately: `/model stt`, `/model tts`, `/model image`; choose `disable` to turn one off.
 
-Since **v0.34.4**, Telegram and Discord pause only the default flow that automatically returns voice output after voice input. The local `generate_audio` tool and audio model settings remain available: you can generate audio and send the resulting file to either channel.
+- STT / TTS: OpenAI, Gemini, OpenRouter
+- Images: OpenAI, Codex, xAI, Grok, Gemini, OpenRouter
+
+Since **v0.34.4**, Telegram and Discord no longer answer voice with voice automatically; audio can still be made with `generate_audio` and sent.
 
 ### Chatbot integrations
 
-Agenvoy currently supports Telegram and Discord. Both integrations use outbound connections from the local daemon, so the host does not need to expose an inbound port or public endpoint. Configuration requires only the corresponding bot token; a new chat must then pass a verification code (valid for 5 minutes) that the daemon logs, the TUI shows, and the `admin` chat receives when one is set. Other chatbot platforms are out of scope unless they provide a meaningful security improvement.
+Telegram and Discord are supported and need only a bot token. The daemon connects outward, so no inbound port or public endpoint is needed.
 
-While a task is running in a chat, a new message (in groups, one that mentions the bot) is added to that task as steering instead of starting another one. A message that starts with `/new` (Telegram also accepts `/new@<bot>`) starts a separate task with the rest of the message, attachments included; when nothing is running, every message starts a task as before. Telegram lists `/new` in the bot's command menu, registered on startup.
+- **Authorization**: a new chat must enter a verification code, valid for 5 minutes, shown in the daemon log, the TUI and the configured `admin` chat
+- **Messages during a run**: join the current task (in groups, @mention the bot)
+- **`/new <message>`**: starts a separate task, attachments allowed; Telegram also accepts `/new@<bot>`
+
+Other platforms are not planned unless they bring a clear security improvement.
 
 ### Runtime configuration
 
-`~/.config/agenvoy/config.json` contains user settings and runtime limits. `limits` can only raise a ceiling: each value is the larger of the configured value and the built-in default, so a setting below the default is ignored; a missing field uses the default and is not written back to `config.json`.
+The config file is `~/.config/agenvoy/config.json`; manual edits take effect on save. `limits` can only be raised: the larger of your value and the default is used.
 
-| Setting                             |   Default | Description                                                                                                                                                                                                                                                                  |
-| ----------------------------------- | --------: | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `limits.max_tool_iterations`        |     `256` | Maximum tool iterations per run                                                                                                                                                                                                                                              |
-| `limits.agent_send_timeout_seconds` |     `600` | Model-request timeout                                                                                                                                                                                                                                                        |
-| `limits.max_history_messages`       |      `16` | Recent history messages retained                                                                                                                                                                                                                                             |
-| `limits.max_history_bytes`          | `4194304` | History-size ceiling                                                                                                                                                                                                                                                         |
-| `reply_lang`                        |  `"auto"` | Reply language. `auto` matches the user's message; any other value is the default language, which the language the user writes in does not change; a request or skill that asks for another language gets it for the output it covers |
-| `output_dir`                        |      `""` | Where files made for the user land when the request names no location: `write_result` output, plus the documents, exports and images the agent is told to place there by default. Empty means `~/Downloads`, or `~/.config/agenvoy/download` when that folder does not exist |
-| `model_tag`                         |      `{}` | Per-model tier, `{"<model>": "S"\|"A"\|"B"\|"C"\|"pass"}`; see [Model tiers](#model-tiers)                                                                                                                                                                                   |
-| `net_white_list`                    |      `[]` | Hosts that `http_request` may reach even when they resolve to a loopback or private address |
-| `readable_path`                     |      `[]` | Absolute paths outside `$HOME` that `read_files` and `find_files` read without a prompt, added to the built-in system and package locations (`/usr`, `/bin`, `/etc`, `/opt`, `/Library`, `/Applications` and similar); entries must be absolute or start with `~/`. Denied and sensitive paths stay blocked |
-| `decision_model`                    |      `""` | Decision model for dispatch, watch checks and content filtering, written `typesafe@<model>` or `openrouter@<model>`; empty or `off` turns it off. See [Decision model](#decision-model) |
-| `read_only_command`                 |      `[]` | Extra commands added to the built-in read-only allowlist, matched as `bin`, `bin subcommand` or `bin subcommand subcommand` (longest first); `run_command` runs them without confirmation |
-| `command_network_disabled`          |   `false` | `true` refuses `network: true` on `run_command` (foreground or `background: true`) before any confirmation, and the model is told to retry with `network: false` only; a sandboxed `network: false` call that fails, or whose output reads as a network error (`configs/jsons/network_error.json`), comes back telling the model that if the network is the cause, `network: true` is refused and the user has to enable Command network. `/config` → **Command network** |
-| `hook_network_disabled`             |   `false` | `true` runs hooks with networking denied; a hook that fails with a network error points to `/config` → **Hook network** |
-| `lan_access_enabled`                |   `false` | `true` also serves the API on port `17989` of every private or IPv4 link-local interface address; read only by LAN builds; see [HTTP API Reference](#http-api-reference). `/config` → **LAN access** |
-| `lan_allowlist`                     |      `[]` | IPs or CIDR ranges (such as `192.168.1.20`, `192.168.2.0/24`) allowed to connect over the LAN besides this computer; empty allows any device on the network. An invalid entry is skipped with a warning and the restriction stays in force. `/config` → **LAN allowlist**, listed while LAN access is on |
-| `ghidra_enabled`                    |   `false` | `true` keeps the built-in `script_ghidra_analyze` tool installed; set by `/config` → **App decompiler**, which also installs Ghidra |
+| Setting | Default | Description |
+| --- | ---: | --- |
+| `limits.max_tool_iterations` | `256` | Maximum tool iterations per task |
+| `limits.agent_send_timeout_seconds` | `600` | Model request timeout in seconds |
+| `limits.max_history_messages` | `16` | Recent messages kept |
+| `limits.max_history_bytes` | `4194304` | History size limit in bytes |
+| `reply_lang` | `"auto"` | Reply language; `auto` follows the user's message, and a request or skill can name another |
+| `output_dir` | `""` | Output folder when no location is named; empty means `~/Downloads`, or `~/.config/agenvoy/download` if that does not exist |
+| `model_tag` | `{}` | Model tiers, `{"<model>": "S"\|"A"\|"B"\|"C"\|"pass"}`; see [Model tiers](#model-tiers) |
+| `net_white_list` | `[]` | Loopback or private hosts `http_request` may reach |
+| `readable_path` | `[]` | Paths outside `$HOME` that `read_files` and `find_files` read without confirmation, added to the built-in system and package locations; must be absolute or start with `~/` |
+| `decision_model` | `""` | `typesafe@<model>` or `openrouter@<model>`; an empty string or `off` turns it off. See [Decision model](#decision-model) |
+| `read_only_command` | `[]` | Extra read-only commands that run without confirmation; matched as `bin`, `bin subcommand` or `bin subcommand subcommand` |
+| `command_network_disabled` | `false` | `true` refuses `network: true` on `run_command`. `/config` → **Command network** |
+| `hook_network_disabled` | `false` | `true` denies hooks network access. `/config` → **Hook network** |
+| `lan_access_enabled` | `false` | `true` serves the API to the LAN, LAN builds only; see [HTTP API Reference](#http-api-reference). `/config` → **LAN access** |
+| `lan_allowlist` | `[]` | IPs or CIDRs allowed to connect from the LAN; empty allows the whole subnet, and invalid entries are skipped while the restriction stays. `/config` → **LAN allowlist** |
+| `ghidra_enabled` | `false` | Enables `script_ghidra_analyze`. `/config` → **App decompiler** |
 
-`reply_lang` accepts `auto`, a code listed in `configs/jsons/reply_lang.json` (`en`, `zh-TW`, `zh-HK`, `zh-CN`, `ja`, `ko`, `es`, `fr`, `de`, `pt`, `it`, `ru`, `vi`, `th`, `id`, `ar`) or any other language name, which is passed through to the model as written. `zh-TW` and `zh-HK` are separate: Taiwan and Hong Kong Traditional Chinese differ in vocabulary and phrasing. It applies to the agent system prompt, the generated follow-up suggestions and the session summary. It also picks the Web UI language (see `GET /v1/i18n`). Set it from **Config › System**, which applies it to the running daemon at once; the daemon also watches `config.json`, so a hand edit applies as soon as it is saved.
+- **`reply_lang`**: `auto`, `en`, `zh-TW`, `zh-HK`, `zh-CN`, `ja`, `ko`, `es`, `fr`, `de`, `pt`, `it`, `ru`, `vi`, `th`, `id`, `ar` or any language name; it also sets the language of follow-up suggestions, summaries and the Web UI
+- **`output_dir`**: expands `~` and creates the folder; refused if it cannot be created, and falls back to the default if it later becomes unusable
+- **Config › System** (web): language, output folder, updates, Security (network and LAN switches), third-party extensions (Computer use, App decompiler)
+- **Corrupt config file**: built-in path rules still apply. The TUI asks whether to reset (`y` renames the file to `config.json.corrupt`); `agen -p` reports an error
 
-`output_dir` expands `~` and creates the directory when it is saved; a path that cannot be created is rejected, and one that later becomes unusable falls back to the default. **Config › System** applies it to the running daemon at once. The same tab shows the running version beside the latest release and, only when they differ, an **update** button that opens a terminal running `agen update`. Its License card links the corresponding source on GitHub. The TUI's `/config` (reply language, output dir, network and LAN switches) writes `config.json` the same way a hand edit does. The **Security** section of the same tab switches Command network, Hook network and LAN access, and edits the LAN allowlist (`/v1/config/security`). The **Third-party extension** section holds Computer use (`/v1/config/computer_use`) and App decompiler (`/v1/config/ghidra`), with live install progress. The LAN settings are shown only in a LAN build, Computer use only on macOS and Linux outside WSL, App decompiler on macOS and Linux.
+Fixed built-in values:
 
-When `config.json` cannot be parsed, the built-in path rules (denied paths, the read-only `~/.config/agenvoy`) still apply. The TUI then asks whether to reset it: `y` renames the file to `config.json.corrupt` and writes a fresh initial config, any other answer exits; `agen -p` exits with an error instead. A `denied_path` value that is not a string array is ignored with a warning, keeping the built-in list.
-
-Package defaults (not currently read from `config.json`):
-
-| Constant                   | Default | Description                                                        |
-| -------------------------- | ------: | ------------------------------------------------------------------ |
-| `MAX_SESSION_TASKS`        | half the CPU cores, at least `3` | Concurrent tasks per session; further tasks queue rather than fail |
-| `MAX_CONCURRENT_SUBAGENTS` | half the CPU cores, at least `3` | Subagent legs running at once (also capped by `MAX_CONCURRENT_TOOLS`); the rest queue |
-| `MAX_SUBAGENT_TIMEOUT_MIN` |    `30` | Subagent timeout in minutes                                        |
-| `MAX_RESUME_WAIT_MIN`      |    `60` | How long a pending resume waits for answers                        |
-| `MAX_CONCURRENT_TOOLS`     | half the CPU cores, at least `3` | Concurrent tool calls within one model turn; the rest queue        |
+| Constant | Default | Description |
+| --- | ---: | --- |
+| `MAX_SESSION_TASKS` | Half the CPU cores, at least `3` | Concurrent tasks per session; the rest queue |
+| `MAX_CONCURRENT_SUBAGENTS` | Same | Subagent legs running at once; the rest queue |
+| `MAX_CONCURRENT_TOOLS` | Same | Tool calls running at once in one turn; the rest queue |
+| `MAX_SUBAGENT_TIMEOUT_MIN` | `30` | Subagent timeout in minutes |
+| `MAX_RESUME_WAIT_MIN` | `60` | Minutes a pending task waits for an answer |
 
 ```json
 {
@@ -171,131 +187,172 @@ Package defaults (not currently read from `config.json`):
 }
 ```
 
-Example values take effect only when they are higher than the built-in defaults.
-
 ### TUI execution modes
 
-The runtime ships 13 model providers, Ollama Cloud included, plus `claude-code` and `agy` (Antigravity) whenever the `claude` / `agy` CLI is in `PATH`, and the `compat` entry for local or custom OpenAI-compatible endpoints (Ollama, LM Studio, self-hosted gateways).
+13 providers are built in (including Ollama Cloud), plus `claude-code`, `agy` and OpenAI-compatible endpoints.
 
-`/model add` probes a local Ollama (`http://localhost:11434/v1`) and llama.cpp (`http://localhost:8080/v1`) with `GET /models`; each one that answers is appended as **Ollama Local** or **Llama.cpp Local** to the end of the **Custom** tab in `/model add` (probe timeout 500ms) and goes straight to model selection without asking for a URL or key. Those two endpoints are built in (`configs/jsons/local_compat.json`), so nothing is written for them. Other ports or hosts are added through **Local/Custom**, which records the URL under `compats` in `config.json`. Either way the model list comes from the endpoint's own `GET /models`. Endpoint models are registered as `<name>@<model>` with the endpoint name lowercased (`ollama@gemma3:4b`); the older `compat[NAME]@<model>` form is still accepted and rewritten to the new one whenever `config.json` is loaded or saved.
+**Local and custom endpoints**
 
-The compat channel carries only the request body and `Authorization: Bearer <key>`; no vendor-specific header is sent, so an endpoint that requires one is out of scope. In scope: vendors serving their own models, OpenAI-compatible NIM, and Cloudflare. opencode Go (`opencode.ai/zen/go/v1`) is excluded on that rule — since its [2026-09-03 announcement](https://x.com/opencode/status/2095410501400289576) it rejects requests without a per-conversation `x-opencode-session` header (`400 MissingSessionID`), and Chat Completions is stateless, so tracking and rotating a private header per conversation is not OpenAI-compatible behaviour.
+- `/model add` detects Ollama (`http://localhost:11434/v1`) and llama.cpp (`http://localhost:8080/v1`) and lists them at the end of the **Custom** tab
+- Add other ports or hosts with **Local/Custom**; URLs are stored in `compats`
+- Models are named `<name>@<model>`, such as `ollama@gemma3:4b`; the old `compat[NAME]@<model>` is rewritten automatically
+- Only the request body and `Authorization: Bearer <key>` are sent, so endpoints that need private headers are not supported, such as opencode Go at `opencode.ai/zen/go/v1`, which requires `x-opencode-session` since the [2026-09-03 announcement](https://x.com/opencode/status/2095410501400289576)
 
-When the input area is empty, press `Shift+F` to toggle fast mode. The header displays `[fast]` while it is enabled. Fast mode is process-local and is not persisted in `config.json`; it passes `core.ModeFast` through `go-llm-router` so supported provider backends can request a faster service tier. The default mode remains available when fast mode is disabled.
+**Fast mode**: with an empty input box, press `Shift+F` to ask supporting providers for a faster service tier; the title bar shows `[fast]`, and it lasts only for the current process.
 
 ### Agent selection and confirmation routing
 
-When a request starts with `/<skill_name>` or matches a Skill, the dispatcher receives that Skill's description as a selection hint. Scheduled Skill runs execute directly as top-level tasks (not subagents), passing the Skill body as the request without this hint so they can dispatch `invoke_subagent` legs, and a Skill the model loads mid-turn with `run_skill` does not re-select the model. Model selection therefore reflects the active task contract instead of relying on the user text alone. While assembling the prompt, Agenvoy selects the concise `system_prompt_small.md` template for models under 100B parameters, and adds its official operating guide (disabled by default via `official_guide_enabled`) plus the matching model guide when enabled.
+**Selection**
+
+- When run with `/<skill_name>`, the Skill description is a hint for model selection; loading with `run_skill` does not reselect the model
+- Scheduled Skills run as top-level tasks and can dispatch `invoke_subagent`
+- Models under 100B use a shorter system prompt; with `official_guide_enabled` on, official model guides are added (off by default)
+
+**Confirmation**: returns to the channel the request came from; outside the TUI it times out after 5 minutes and the task stays pending.
+
+| Option | Effect |
+| --- | --- |
+| **Yes** | Allow this call |
+| **Yes, don't ask again** | Add an allow rule |
+| **Yes, allow this turn** | Apply auto rules for the rest of this task |
+| **No, skip this** | Skip this call, with an optional reason for the agent |
+| **Abort task** | Stop and keep the pending entry |
+| **Cancel task** | Stop and delete the pending entry |
+
+A `run_command` confirmation carries a one-sentence explanation from the dispatcher model; it is left out if there is no answer within 10 seconds.
 
 ### Model tiers
 
-Each registered model can carry a tier in `model_tag`:
+| Tier | Meaning |
+| --- | --- |
+| `S` | Strongest; coding, or work that asks for depth and precision |
+| `A` | Default for most work |
+| `B` | Mainstream mid tier |
+| `C` | Fast and cheap, calls tools reliably |
+| `pass` | Used only when set on a session; never dispatched, never a fallback, not picked even when named |
 
-| Tier   | Meaning                                                                                          |
-| ------ | ------------------------------------------------------------------------------------------------ |
-| `S`    | Strongest; code and work that asks for depth or precision                                        |
-| `A`    | Default for most work, one step below the flagship                                               |
-| `B`    | Mainstream mid tier                                                                              |
-| `C`    | Fast and cheap; calls tools reliably as instructed                                               |
-| `pass` | Never picked by auto routing, subagents or fallback, even when the request names it; used only when a session is set to it |
-
-Set a tier with `t` on a model row in the TUI `/model`, or with the tier button on each card under **Config › Model › Fallback Priority**. Tiers are read per request, so a change applies without a restart.
-
-A model pinned to the session skips ranking and fallback, but when the session reasoning is `auto` the selector is still called for the reasoning level. Otherwise the dispatcher receives every registered model already resolved to its tier; an untiered model is placed by its name (`claude-opus` S, `claude-sonnet` A, `claude-haiku` B, `*-mini` and open-weight models such as `gemma*` / `qwen*` C, and so on). The kind of work decides the order: code, or a request that asks outright for depth or precision, tries S first; research that gathers from several sources and synthesizes tries S; review, planning, drafting and everything else try A; greetings, short answers, chat and translation try B; fetching data with tools and returning it tries C. The LLM dispatcher, the decision model and the subagent planner read this one table and one name rule, so their rankings agree. Inside a tier, models on the subscription providers `claude-code` and then `codex` rank ahead of every other provider. When the same model is registered under several providers, the order within it is `claude-code`, then `codex` / `grok` / `agy`, then `copilot`, then the direct API, then `openrouter` (an `openrouter` model name is compared with its vendor prefix stripped); a named or continued model stays at the front and only the candidates after it are reordered. `copilot` resells smaller context windows, so long inputs and `research` work prefer other providers. `pass` is enforced in the prompt and in the fallback chain: the dispatcher is told never to return a `pass` model, any `pass` name a selector returns is dropped, and fallback tries every other registered model in the priority order, `pass` excluded, skipping the failed model's provider and confirming each candidate with a health check (10 seconds); when a whole round fails it retries up to 4 rounds before failing. When a stream stops responding, go-llm-router's stream idle timeout ends the request; it is retried on the same model up to 3 times before switching to the next one. Context limits come from `llm-io.agenvoy.com`, cached for 1 hour; `copilot@` models asynchronously warm a Copilot-specific model-limit cache from the GitHub Copilot models API, refreshing at most every 24 hours; chat models use the reported `max_context_window_tokens` when available. Unknown Copilot models and other unlisted models use the general 128K input window. The TUI shows current context tokens against the resolved input window; history compaction starts at 80%.
-
-Once it fans out, the main agent only splits the task, dispatches legs and synthesizes their results; each leg has one job — collect, analyze, compare, review, transform or code. The `subagent_dispatch` topic of `read_guides` gives the main agent the same tiers one tier lower (S→A, A→B, B→C) as a reference: collect → fetch (C>B>A>S), transform → chat (C>B>A>S), analyze, compare and review → work (B>A>C>S), code or high-precision work → code (A>B>C>S); this is model-selection advice for the main agent, and the code does not enforce it. Each leg's `model` is required and checked against the live registry, so models added after startup work, and an unregistered or `pass` model is rejected. An explicitly named model overrides the model pinned to the `self_id` session; `auto` first reuses that session's pinned model, and only when there is none lets the dispatcher pick from the leg's task. `reasoning` defaults to `auto` (the session setting, decided by the selector when that is also `auto`); an invalid value returns an error listing the valid levels. At most `MAX_CONCURRENT_SUBAGENTS` legs run at once, and reports are written to `~/.config/agenvoy/download/temp-<report_name>.md`.
-
-### Decision model
-
-A decision model answers typed questions — pick one option, with a confidence — in well under a second, so Agenvoy uses it to route requests and to filter what reaches the main model. Two providers serve it: `typesafe` (`TYPESAFE_API_KEY`) and `openrouter` (`OPENROUTER_API_KEY`, the models that output decisions; `cloudflare/clairic`, `respan/span-01*` and `scaledown/classify-1` are left out because they reject Agenvoy's request format). The option list is cached for 15 minutes and dropped when a provider key changes. Pick the model with `/model decision` in the TUI or the **Decision** card under **Config › Model**; it is stored as `decision_model`, and `off` (or empty) turns every use below off. A TypeSafe key is added like any other API key — `/model add` → **API Key** → **TypeSafe** in the TUI, or the TypeSafe card on the web **API Key** tab — and saving it only stores the key; the model is then picked under Decision. TypeSafe models are also kept out of OpenRouter's chat-model list.
-
-The recommended decision model is `typesafe@jev-latest`, TypeSafe's Jev (early access), which follows the newest Jev release; TypeSafe bills it on input tokens only ($42 per billion, output free, per its [model page](https://docs.typesafe.ai/models) on 2026-11-11). The [Quickstart](https://agenvoy.com/quickstart) walks through the key and lists measured effects from a real installation.
-
-Every call times out after 3 seconds. Apart from dispatch and the skill list, an answer acts only at a confidence of 0.7 or above, and a failed call leaves things as they would be without a decision model.
-
-| Use | What it decides | When there is no answer |
-| --- | --- | --- |
-| Dispatch | Kind of work, an explicitly named model, and whether the request continues the last one; runs alongside the dispatcher model and the first valid answer wins | The dispatcher model's answer |
-| Watch (`run_command` with `background: true`) | Whether output flagged by an error keyword shows a real failure, and whether it only repeats the last report; benign hits and repeats are not reported | The flagged output is reported unchecked, with the failure noted. Without a decision model every keyword hit is reported once output settles (2 s of quiet, at most 10 s), at most one report per 30 s, with up to 8 KiB of the latest output |
-| `search_web` | Which result titles bear on the request; the rest are dropped | All results |
-| `fetch_page` (markdown, json) | Markdown: which blocks are page chrome, removed before caching (skipped with `keep_links` or over 1 MiB). At delivery, for fresh and cached results alike: a page up to 20,000 characters (less the request) is judged whole and withheld when unrelated; a longer one is filtered block by block (tables, and headings on pages up to 1 MiB, are kept) and withheld when no block bears on the request. Over 1 MiB only the first 1 MiB is checked and only blocks that state the answer are kept | The full page; over 1 MiB, its first 1 MiB (markdown adds a `download_file` hint) |
-| `read_files` | A file under 16,384 characters is judged whole and withheld when it does not bear on the request; a longer file is split at blank lines and judged block by block, each unrelated run of blocks replaced by a row-range marker, and the file withheld when no block is related. `full: true` skips the check, and `write_file` refuses content that still carries a marker | The full file |
-| `read_history` (`target=chat`, `mode=read`) | Whether each run of 16,384 characters or more bears on the request, otherwise it is replaced by a one-line note with its objective; a second read of the same task returns it | Every run |
-| Turn context | Whether any available tool covers the request, otherwise a hint points to the tool-building guide; which skills are relevant, the rest are left out of the list; which session summary entries (`key_decisions` / `past_discussions` / `current_discussion`) bear on the request, the rest are left out and the summary is omitted when none do | No hint; the full skill list; the full summary |
-| Session summary | Which exchanges are noise and which `key_decisions` / `past_discussions` are outdated; both are dropped before merging | Every exchange and entry |
-| Context overflow | Which tool steps the request no longer needs, dropped before oldest-first trimming; the latest step and `write_todo` are always kept | Oldest-first trimming only |
-
-Measured effects of the `fetch_page` filtering, before and after the decision model: [fetch_page: Before and After the Decision Model](./decision/fetchPage.md). Measured effects of the `read_files` filtering, with and without the decision model: [read_files: With and Without the Decision Model](./decision/readFiles.md).
-
-Dispatch through the decision model is on whenever `decision_model` is set; it runs alongside the dispatcher model and the first valid answer wins. For dispatch the decision model receives the request and up to four recent user/assistant messages, each cut at 2,048 characters. It classifies the request into one kind of work, which sets both the model order and the reasoning level. A second question catches an explicit "use / with <model>" request among the non-`pass` models and puts that model first. When the session's previous model is still a candidate, a third question asks whether the request continues the last user message; if it does, that model goes right after any named model, and unless a different model was named, the reasoning level reuses the previous one (replacing this request's classification). The previous model is recorded after each successful reply under `lastModel:<session>` in ToriiDB db_0 and expires after 30 minutes for `openai` / `codex`, 60 minutes for `gemini`, and 5 minutes for other providers.
+Press `t` on a model in `/model`, or set it in **Config › Model › Fallback Priority**; it applies at once. When unset, the tier is inferred from the name: `claude-opus` is S, `claude-sonnet` is A, `claude-haiku` is B, and `*-mini` and open models such as `gemma*` / `qwen*` are C.
 
 | Work | Covers | Tier order | Reasoning |
 | --- | --- | --- | --- |
-| `code` | Writing, fixing, debugging or testing code; requests that ask outright for depth or precision | S>A>B>C | `xhigh` |
+| `code` | Writing, fixing and testing code; requests for depth or precision | S>A>B>C | `xhigh` |
 | `chat` | Greetings, short answers, translation | B>C>A>S | `none` |
-| `fetch` | Fetching data with tools and returning it without judgement | C>B>A>S | `low` |
-| `research` | Gathering from several sources and drawing conclusions: research, analysis, comparison, reports | S>A>B>C | `high` |
-| `work` | Planning, review, drafting or organizing content the user already has, and anything else | A>S>B>C | `medium` |
+| `fetch` | Fetching data with tools and returning it as is | C>B>A>S | `low` |
+| `research` | Gathering from several sources and drawing conclusions | S>A>B>C | `high` |
+| `work` | Planning, review, writing and anything else | A>S>B>C | `medium` |
 
-Grok text models (every `grok-*` model except the `imagine` image models) carry xAI's server-side `x_search` tool on every request that has tools, so they can search X posts, accounts and threads themselves (billed by xAI per post and profile fetched). When such a `grok` or `xai` model is registered and not `pass`, the dispatcher prompt also tells it to put that model first for any request about X, whatever the kind of work. Likewise, a registered non-`pass` `agy` model is put first for any request that needs a web search and is not about X, since Antigravity searches the web natively.
+**When it applies**
 
-Tiers come from `model_tag`, then from the model name for untiered models. `pass` models are left out of this ranking and out of the fallback chain, and a request naming one does not select it; they run only when a session is set to one. The default dispatcher prompt uses the same five kinds and tier orders: it answers with the work kind on its first line and the model names on the second, so the reasoning level in the table above is available without a decision model. Three things are decided separately: **which selector runs** (a decision model set → the decision model alongside the dispatcher model, otherwise the dispatcher model alone), **which model is used** (the selector's order only when the session model is `auto`; a pinned model is kept), and **which reasoning level is used** (the selector's level only when the session reasoning is `auto`, falling back to `medium` when the selector returned none; any other session level is kept). A level passed with the request (for example `reasoning_effort`) still wins over both. New sessions (`temp-` included) default to `medium` reasoning; set it to `auto` to use the selector's level.
+- The order applies when the session model is `auto`; a pinned model is neither ranked nor given a fallback
+- The levels above apply when the session reasoning is `auto`, or `medium` when there is no result; a level passed with the request wins. New sessions default to `medium`
 
-Reply footers in the TUI, web, Telegram and Discord show the level actually used as `model/reasoning`. The `done` line in `action.log` records it as `reasoning=<level>`, so the web chat still shows it after a reload. The web reasoning trace opens with `Model(<model> <level>)` and adds `Switch(...)` when a later turn changes model; once a turn has completed, a reload drops these lines.
+**Order within a tier**
 
-Interactive requests also carry an origin prefix. CLI confirmations are consumed only by the TUI, web requests by the web confirmation stream, and Telegram or Discord requests by their matching channel listeners. Non-TUI confirmations expire after five minutes; the task is then cancelled and kept as pending so it can be resumed later, preventing one channel from intercepting or indefinitely holding another channel's prompt.
+- Subscriptions first: `claude-code`, then `codex`
+- One model under several providers: `claude-code` → `codex` / `grok` / `agy` → `copilot` → direct API → `openrouter`
+- Long input or `research` prefers providers other than `copilot`, whose context window is smaller
+- Requests about X prefer `grok` / `xai` (with the `x_search` tool, billed by xAI); other requests that need a web search prefer `agy`
 
-Every surface offers the same choices: **Yes**, **Yes, don't ask again**, **Yes, allow this turn**, **No, skip this** (an optional reason goes back to the agent, which is told the call was declined and to move on), **Abort task** (stops the task and keeps its pending entry for resume) and **Cancel task** (stops it and deletes the entry). A `run_command` confirmation (foreground or background) also shows a one-sentence explanation written by the dispatcher model: one call per prompt actually shown (read-only commands never ask), sent with only the request and the call, never added to session history; it is left out when no dispatcher model is set or the call fails within 10 seconds.
+**On failure**: the same model is retried up to 3 times, then the next in order is used; the failed model's provider is skipped, and each candidate first passes a 10-second health check, for at most 4 rounds.
+
+**Context limits**: from `llm-io.agenvoy.com` (cached 1 hour), `copilot@` from the GitHub API (24 hours), 128K for unknown models; compaction starts at 80%.
+
+**Subagents**: each leg does one kind of work and must name a `model`; unregistered or `pass` models are refused. `auto` uses the session's pinned model, then the dispatcher. The `subagent_dispatch` guide suggests a tier one step below the table above; the code does not enforce it. Reports are written to `~/.config/agenvoy/download/temp-<report_name>.md`.
+
+### Decision model
+
+Answers multiple-choice questions in under a second with a confidence value; used to dispatch requests and to filter what reaches the main model.
+
+- **Providers**: `typesafe` (`TYPESAFE_API_KEY`) or `openrouter` (`OPENROUTER_API_KEY`); `cloudflare/clairic`, `respan/span-01*` and `scaledown/classify-1` are not supported
+- **Recommended**: `typesafe@jev-latest` (early access), $42 per billion input tokens, output free (2026-11-11, [model page](https://docs.typesafe.ai/models)); for setup steps and measurements, see the [quickstart](https://agenvoy.com/quickstart)
+- **Setup**: save the key with `/model add` → **API Key** → **TypeSafe**, then choose it with `/model decision` or **Decision** in **Config › Model**
+- **Rules**: 3-second timeout; except for dispatch and the skill list, confidence must reach 0.7. A failure counts as having no decision model
+
+| Use | What it decides | When there is no answer |
+| --- | --- | --- |
+| Dispatch | Kind of work, whether a model is named, whether it continues the last request; runs alongside the dispatcher model, and the first valid answer wins | The dispatcher's answer is used |
+| Watch (`background: true` on `run_command`) | Whether output that hit an error keyword is a real failure, and whether it is a repeat | Reported as usual; at most once every 30 seconds, with up to the latest 8 KiB |
+| `search_web` | Drops unrelated results | Keeps all |
+| `fetch_page` | Strips page noise; up to 20,000 characters the page is judged whole, longer ones block by block; over 1 MiB only the first 1 MiB is checked | Returns the full page, up to 1 MiB |
+| `read_files` | Up to 16,384 characters the file is judged whole, longer ones block by block, with unrelated blocks replaced by row markers; `full: true` skips it | Returns the full file |
+| `read_history` | Leaves out unrelated runs of 16,384 characters or more; a second read always returns them | Returns all |
+| Turn context | Lists only relevant skills and summary entries; points to the tool-building guide when no tool fits | Lists all |
+| Session summary | Drops noise exchanges and outdated entries before merging | Keeps all |
+| Context overflow | Drops tool steps no longer needed first; keeps the latest step and `write_todo` | Trims oldest-first |
+
+Measurements: [fetch_page](./decision/fetchPage.md), [read_files](./decision/readFiles.md).
+
+Dispatch receives the request and the last 4 messages, each cut at 2,048 characters. A continued request keeps the previous model and reasoning, remembered for 30 minutes on `openai` / `codex`, 60 minutes on `gemini` and 5 minutes elsewhere.
 
 ### Permission modes
 
-Three trust levels decide which calls run without asking. In every level, paths on `denied_path` and commands on `denied_command` are refused outright and no approval lifts them.
-
 | Level | When | Behaviour |
 | --- | --- | --- |
-| `⏸ safe` | Working directory is `$HOME` itself, outside `$HOME`, inside `~/.config/agenvoy`, or a sensitive path | Writes, commands, non-read-only tools and reads of sensitive paths all ask first |
-| `⏵⏵ auto` / Yes, allow this turn | Working directory is a non-sensitive subdirectory of `$HOME`; or a prompt answered with **Yes, allow this turn** | Work inside the project runs; calls reaching past it are stopped by the safety rules and ask, and a configured decision model cuts down the rules' false alarms |
-| `⚠ trust` / trusted skill (formerly allow skill) | Switched to `⚠ trust` (TUI `Shift+Tab`, the mode tag in the web chat input, or `mode: 2` on `/v1/send`); or running a skill marked `trust` | Every read and write passes, `sandbox: false` included; only `sudo` still asks |
+| `⏸ safe` | The working directory is `$HOME` itself, outside `$HOME`, inside `~/.config/agenvoy` or a sensitive path | Writes, commands, non-read-only tools and sensitive reads ask first |
+| `⏵⏵ auto` | The working directory is a non-sensitive subdirectory of `$HOME`; or you chose **Yes, allow this turn** | Runs directly inside the project; safety rules stop what reaches beyond it |
+| `⚠ trust` | Switched manually, or running a skill / schedule marked `trust` | Everything passes except `sudo` |
 
-**Switching modes**: the TUI picks its starting mode from the working directory (`filesystem.WorkDirAllowsAll`), and `Shift+Tab` cycles `⏸ safe` → `⏵⏵ auto` → `⚠ trust` → `⏸ safe` at any time; auto takes effect only while the working directory qualifies, while trust applies in any working directory. In the Web UI, the mode tag at the top right of the chat input (`safe` green, `auto` blue, `trust` red) cycles in the same order; every chat starts at `safe`, the choice is kept per session in the `agenvoy_mode` cookie (`{session_id: mode}`, safe entries removed) and is sent as `mode` with each `/v1/send`. Trust is never written to a pending entry or a background job: a resume runs in the mode selected when it is sent, and the round started after background jobs finish runs at most as auto. **Yes, allow this turn** applies auto's rules to the rest of that task, whatever the working directory, and is kept in the pending entry for resume.
+`denied_path` and `denied_command` are refused at every level.
 
-**Trusted skills and schedules**: set skills under `/skill` → `permission` (TUI) or **Skills** → **Trust** (web), and schedules under `/schedule` → `permission` (TUI) or **Schedule** → **Setting schedule** (web); the list lives only in `~/.config/agenvoy/trust_skill` (schedules stored as `scheduler/<name>`; a work directory's `.agenvoy/trust_skill` is not read), and a legacy `allow_skill` file is renamed to `trust_skill` on first read. When `write_skill` changes a trusted skill's or schedule's files (matched by its directory name and frontmatter `name`; its `.doc/` excepted), when a schedule's content is edited in the Web UI, or when a schedule is deleted, the trust entry is removed and the result tells you to trust it again. Trust applies when the request runs that skill or schedule: `/<skill>`, the `skill` field of `/v1/send`, or a scheduled skill; a skill loaded mid-turn with `run_skill` does not count, and subagents started inside a trusted run inherit it. **Turn it on only for a skill whose content you have reviewed**: its instructions can write to any path and run irreversible commands without asking.
+- **Switching**: `Shift+Tab` in the TUI; click the tag at the top right of the input box in the Web UI; `mode` on `/v1/send` in the API
+- **Default**: decided by the working directory; the Web UI remembers your choice per session in the `agenvoy_mode` cookie
+- **Carry-over**: the mode is written to pending entries and background jobs and kept on resume and follow-up; subagents inherit it
 
-| Call | `⏸ safe` | `⏵⏵ auto` / allow this turn | `⚠ trust` / trusted skill |
+**Trusted skills and schedules**
+
+- Set: `/skill` or `/schedule` → `permission` (TUI); **Skills** → **Trust** or **Schedule** → **Setting schedule** (web)
+- List: only `~/.config/agenvoy/trust_skill`; schedules are recorded as `scheduler/<name>`
+- Applies: when the request runs as that skill or schedule, including its subagents; not when loaded with `run_skill`
+- Revoked: automatically when the content is changed or the schedule is deleted; trust it again afterwards
+- **Turn it on only for skills whose content you have checked line by line**: it writes to any path and runs irreversible commands without asking
+
+| Call | `⏸ safe` | `⏵⏵ auto` | `⚠ trust` |
 | --- | --- | --- | --- |
 | Read-only tools, allowlisted read-only commands | Run | Run | Run |
-| Writes and commands whose targets stay inside the working directory, including `rm` (moved to the trash) | Confirm | Run | Run |
-| Other tools (`http_request` writes, MCP tools, script tools, downloads, generation), `network: true` | Confirm | Run | Run |
-| `read_files` / `find_files` on a sensitive path inside `$HOME` | Confirm | Run, path granted | Run, path granted |
-| A write, command or `rm` target inside `$HOME` but outside the working directory | Confirm | Confirm (the decision model may allow) | Run, path granted |
-| A write or command touching a sensitive path inside `$HOME` | Confirm | Confirm (the decision model may allow) | Run, path granted |
-| Irreversible commands | Confirm | Confirm (the decision model may allow); an allow rule never skips it | Run |
-| A path outside `$HOME` (other than the readable system list) | Password | Password | Run, path granted |
+| Writes and commands inside the working directory, including `rm` | Confirm | Run | Run |
+| Other tools, `network: true` | Confirm | Run | Run |
+| Reading a sensitive path inside `$HOME` | Confirm | Run | Run |
+| Target inside `$HOME`, outside the working directory | Confirm | Confirm* | Run |
+| A write or command touching a sensitive path | Confirm | Confirm* | Run |
+| Irreversible commands | Confirm | Confirm*, an allow rule cannot skip it | Run |
+| Paths outside `$HOME` (except the readable list) | Password | Password | Run |
 | `sandbox: false` | Password | Password | Run |
 | `sudo` | Password | Password | Password |
 
-The auto column's confirmations come from hard-coded safety rules (targets outside the working directory, sensitive paths, irreversible commands) that err on the side of stopping a call. With a [decision model](#decision-model) configured, the call is first sent to it with the request, the targets and whether each one already exists: a confident low-impact answer runs the call and grants its paths for the session, cutting down the rules' false alarms; an unsure or dangerous answer, or a failed call, asks as usual. Without a decision model these calls always ask. Approved paths stay granted for that session while the daemon runs.
+\* Runs directly when a [decision model](#decision-model) is set and is confident the call is low impact; otherwise it asks.
 
-Irreversible commands follow the categories Claude Code's auto mode blocks by default: `git reset --hard`, `git clean`, force pushes and remote branch deletion, a download piped into an interpreter, a script that both reaches the network and reads a secret, uploading a sensitive file, `terraform` / `tofu` / `pulumi` / `cdk` / `kubectl` / `helm` applies and deletions, cloud CLI deletions, deploys and IAM changes, deploy CLIs (`firebase`, `vercel`, `netlify`, `wrangler`, `fly`, `serverless`), database migrations, destructive SQL, `gh pr merge` and mutating `gh api` calls. Targets are taken from `write_file` paths and from `run_command` argv (absolute, `~` and `..` tokens, `write_paths`, `rm` operands), so what a script does internally is not seen. Subagents run with every tool allowed and are not limited to the working directory.
+After a run or an approval, the path stays allowed for that session while the daemon is running. `output_file` of `download_file`, `generate_image` and `generate_audio` follows the same rules as writes; a relative path that lands in the output folder needs no confirmation.
+
+**Irreversible commands**
+
+- Git: `git reset --hard`, `git clean`, force push, deleting remote branches, `gh pr merge`, writing `gh api` calls
+- Infrastructure: apply and delete with `terraform` / `tofu` / `pulumi` / `cdk` / `kubectl` / `helm`; delete / deploy / IAM changes with cloud CLIs
+- Deployment: `firebase`, `vercel`, `netlify`, `wrangler`, `fly`, `serverless`
+- Data: database migrations, destructive SQL
+- Exfiltration and remote execution: piping a download into an interpreter, using the network while reading secrets, uploading sensitive files
+
+The check only sees the tool arguments, not what happens inside a script.
 
 ### Restricted paths and commands
 
-Paths outside `$HOME` and paths on the sensitive list (go-pkg `filesystem/jsons/sensitive_path.json`, extendable through `sensitive_path` in `config.json`; it covers key and credential files, `.git`, `.claude`, shell startup files and `.mcp.json`) are not refused outright: `boundary.Restricted` collects them and raises a confirmation. A path outside `$HOME` also demands the operating-system password (a password field in the TUI or web confirmation, verified by the daemon); a sensitive path inside `$HOME` needs only the confirmation. `run_command` calls (foreground or background) with argv `['sudo', ...]` or `sandbox: false` are gated the same way in every permission mode; once verified, `sudo` runs as `sudo -n` on the ticket that verification left. In the TUI, a `!` shell command containing `sudo` asks for the password in a popup first when no sudo ticket is valid. Approval is bound to that session and the specific path and lasts for the life of the daemon; whether the password field appears follows the sudo timestamp (`sudo -n -v`): while that ticket is still valid the prompt appears without a password field. A wrong password keeps the prompt open with the error so you can retry; it closes only once verification succeeds. Password prompts drop **Yes, don't ask again** and **Yes, allow this turn**. `denied_path` and `denied_command` in `config.json` are hard rejects that no approval can lift, and a built-in list (`configs/jsons/denied_path.json`) is always added to `denied_path`: Agenvoy's history store and channel authorizations (`~/.config/agenvoy/.store`, `.telegram`, `.discord`), browser profiles and cookies, Mail and Messages, password stores and other CLIs' credential files; any command not on `denied_command` runs, subject to the normal `run_command` confirmation. On Linux, a denied path that does not exist or is a symlink is left out of the sandbox. When the sandbox cannot start — `bwrap` is missing, or AppArmor blocks it, as on Ubuntu 24.04 — commands and script tools are refused with `[Unavailable] sandbox:` and the reason instead of running without it; for AppArmor the error includes the setup command to run once in a terminal. A hook that cannot start for this reason is logged and the task goes on.
+| Category | Scope | Handling |
+| --- | --- | --- |
+| Denied | The built-in list (Agenvoy history and channel authorization, browsers, mail, password managers, other CLI credentials) plus `denied_path` and `denied_command` | Always refused; approval cannot unlock it |
+| Read-only | `~/.config/agenvoy` (except `download`) and the running `agen` | Readable, but cannot be written, moved or deleted; skills change only through `write_skill` |
+| Sensitive | Key and credential files, `.git`, `.claude`, shell startup files, `.mcp.json`; extend with `sensitive_path` | Needs confirmation |
+| Outside `$HOME` | System and package locations and `readable_path` can be read without confirmation | The rest needs the system password |
+| Elevation | argv `['sudo', ...]`, `sandbox: false` | Needs the system password |
 
-The rest of `~/.config/agenvoy` is read-only for the agent: the file tools can read it, but `write_file` (including `mode=remove`), `download_file`, `generate_image`, `generate_audio`, `rm`, `write_paths` and the `run_command` sandbox (macOS `deny file-write*`, Linux read-only bind) refuse to write, move or remove anything there, and no approval lifts it. Only `~/.config/agenvoy/download` stays writable; skills change only through `write_skill`, and `write_hook`, `write_tool` and `write_skill` write in-process, outside these checks. This is built in and not configurable, so a sandboxed command cannot edit `mcp.json`, `config.json`, hooks or the permission lists to widen its own gates. The running `agen` executable is read-only the same way, so a sandboxed command cannot replace the binary that the next launch runs outside the sandbox.
-
-Four consequences worth knowing before automating anything:
-
-- Normal tool confirmations return to the originating CLI, web, Telegram, or Discord channel. The TUI listens only for CLI-origin requests.
-- Telegram and Discord cannot collect the system password, so their restricted prompts offer no **Yes** and point to the TUI or Web UI on this machine. The Web UI accepts the approval only from this machine; otherwise it keeps the card and shows the error.
-- The `run_command` sandbox constrains writes, not reads, so a command fails on a path only when the operating system itself refuses; the file tools (`read_files`, `find_files`, `open_file`, `restore_file`) still ask for confirmation to read outside `$HOME` or a sensitive path, and `denied_path` rejects both reads and writes. `read_files` and `find_files` skip that confirmation for the system and package locations on the readable list and for `readable_path` entries; in `run_command`, an existing absolute path outside `$HOME` that is not on that list cancels the read-only allowlist match.
-- Secrets in tool output never reach the model, logs or history: tool results and errors, streamed command output and background reports are scanned against the format rules in `configs/jsons/secret_patterns.json`, and each match keeps its first and last three characters around `********` (shorter than 9 characters keeps only the first three; 3 or fewer is masked whole; a private key block is masked as one value). A command that needs a key reads and uses it inside the same `run_command` (`set -a; . ./.env; set +a; curl ...`). `write_file` and `run_command` refuse arguments that contain a masked value this daemon produced, so a masked value is never written back as if it were the key.
-
-`$HOME` is writable (except `~/.config/agenvoy`, above) and needs no setup; there is no user setting for extra writable paths. When a command has to write outside it, the agent attaches `write_paths` to that one call; you get a prompt asking for your system password, and only after you approve are those paths bound in as well.
+- **Password**: verified by the daemon and not asked again while `sudo` is still valid; a wrong one can be retried. These prompts do not offer **Yes, don't ask again** or **Yes, allow this turn**
+- **Channels**: Telegram and Discord cannot take a password and point you to the local TUI or Web UI; LAN devices can approve in the Web UI
+- **Writes outside `$HOME`**: the agent adds `write_paths` to that call, and they pass only after approval; there is no matching user setting
+- **The sandbox only limits writes**: `run_command` can read what the OS allows, but when argv points outside `$HOME` to a path not on the readable list, the read-only allowlist does not apply
+- **Sandbox cannot start**: when `bwrap` is missing or blocked by AppArmor, as on Ubuntu 24.04, calls are refused with `[Unavailable] sandbox:` and the setup commands; hooks are skipped
+- **Secret masking**: tool output is masked by `configs/jsons/secret_patterns.json` to the first and last three characters plus `********`; shorter values are masked more, and private key blocks entirely. A command that needs a key should read and use it in the same `run_command` (`set -a; . ./.env; set +a; curl ...`); arguments containing a masked value are refused
 
 ### MCP client configuration
 
-MCP client and server live in `internal/runtime/mcp` and use the official [`modelcontextprotocol/go-sdk`](https://github.com/modelcontextprotocol/go-sdk). Configure stdio or streamable HTTP MCP servers in `~/.config/agenvoy/mcp.json`. Clients subscribe to tool-list change notifications and also poll every 60 seconds (30-second timeout per poll), re-registering tools when a remote server updates its catalog; an `Authorization` value in `headers` without a scheme gets `Bearer ` prepended; server instructions are surfaced into the agent system prompt; image content in a tool result reaches the agent as data URLs (`image_0`, `image_1`, ...) alongside the text. A server entry also accepts `env` (stdio), `auth: "oauth"` and `oauth_client_name` (HTTP); `${VAR}` is expanded in `args`, `env` and `headers`.
+Register stdio or streamable HTTP servers in `~/.config/agenvoy/mcp.json`:
 
 ```json
 {
@@ -312,17 +369,33 @@ MCP client and server live in `internal/runtime/mcp` and use the official [`mode
 }
 ```
 
-Preset connectors set up a hosted server in one step: the `connector` tab of `/mcp` (or `/connector`) lists 12 hosted services with a search bar: GitHub, Cloudflare, Postman, Hugging Face, Notion, Linear, Sentry, Vercel, Supabase, Neon, PlanetScale and Stripe (`configs/jsons/mcp_connectors.json`). The Web UI's **Config › Connector** shows custom MCP sources first, then added connectors, then the rest, each card with a one-line description. Adding one stores it by name under `connectors` in `mcp.json` and starts the OAuth login — GitHub with a bundled OAuth client, the others with a client ID metadata document instead of dynamic registration; removing it also clears its OAuth credentials. The agent can manage servers itself with `write_mcp` (`mode=add|patch|remove|reconnect`); a stdio server it adds runs as you outside the sandbox, so `write_mcp` asks for confirmation in `⏸ safe`.
+- `${VAR}` expands in `args`, `env` and `headers`; an `Authorization` without a scheme gets `Bearer ` added
+- Other fields: `env` (stdio), `auth: "oauth"` and `oauth_client_name` (HTTP)
+- Tools re-register automatically when the list changes (notifications plus polling every 60 seconds); server instructions join the system prompt
+- The agent can manage servers with `write_mcp` (`mode=add|patch|remove|reconnect`); a stdio server it adds runs as you, outside the sandbox, and needs confirmation under `⏸ safe`
 
-> **The bundled GitHub OAuth client secret is readable in the binary, by design.** A desktop program shipped to users cannot keep a client secret hidden, and GitHub's own `gh` [embeds its secret](https://github.com/cli/cli/blob/trunk/internal/authflow/flow.go) too. On its own it cannot read any user's GitHub data; that also takes the user's authorization code or token, so Agenvoy does not try to hide it.
+**Connectors**: `/connector` or **Config › Connector** in the Web UI adds any of 12 hosted services in one step: GitHub, Cloudflare, Postman, Hugging Face, Notion, Linear, Sentry, Vercel, Supabase, Neon, PlanetScale, Stripe. Adding one starts the OAuth login; removing it clears the credentials.
 
-**Computer use** lets the agent drive desktop apps through [CuaDriver](https://cua.ai/cua-driver). Turn it on under `/config` → **Computer use**, or **Config › System › Third-party extension** in the Web UI; it is offered on macOS and Linux, not WSL. On GNOME 50 or later (Ubuntu 26.04 and Fedora 44 onwards) it does not work properly for now ([GitHub issue #3985](https://github.com/trycua/cua/issues/3985)). When `cua-driver` is not on `PATH`, in `~/.local/bin` or in `/Applications/CuaDriver.app`, Agenvoy first downloads the release pinned for the platform in `configs/jsons/cua_driver.json`, checks its SHA-256 and installs it (10-minute limit); on Linux an installed version older than the pinned one is upgraded too. It then registers the stdio server `cua-driver` as `<absolute path> mcp` in `mcp.json` and connects it; turning it off removes that server and disconnects it, leaving CuaDriver installed. The work runs in the background in the daemon, and both interfaces show its progress. On macOS CuaDriver needs Accessibility and Screen Recording; run `cua-driver permissions grant` to allow both. Before its first `mcp__cua-driver__*` call the agent reads the `computer_use` guide: files, CLI and APIs before the GUI, background input by default, and the foreground only once background delivery has failed for that action (or the window is a Stage Manager thumbnail), after `ask_user` unless you asked it to operate that app.
+> **The built-in GitHub OAuth client secret can be read from the binary; this is by design.** A desktop program cannot hide a client secret, and the official `gh` also [embeds its own](https://github.com/cli/cli/blob/trunk/internal/authflow/flow.go). On its own it cannot read user data; that also takes the user's authorization code or token.
 
-On Linux, Computer use needs a graphical session: when the daemon has no `DISPLAY` / `WAYLAND_DISPLAY`, it takes them from the systemd user environment, and enabling fails with `[Unavailable] graphical session` when there is none. The server is registered as `<absolute path> mcp --legacy-mcp` with `CUA_DRIVER_RS_ENABLE_WAYLAND=1`, so native Wayland windows are listed. Enabling it also prepares window capture on Wayland: on KDE it runs `cua-driver kwin-capture on`, and on GNOME 45–49 it installs and enables the bundled `winrects@cua` extension, which GNOME may load only after you log out and back in; turning it off reverts the KDE setting or disables the extension. On GNOME 50 or later the extension is not installed, because capturing a window with it crashes GNOME Shell.
+**Computer use**: controls desktop apps with [CuaDriver](https://cua.ai/cua-driver).
 
-**App decompiler** lets the agent reverse-engineer a local binary (ELF, Mach-O, PE or firmware) with [Ghidra](https://github.com/NationalSecurityAgency/ghidra). Turn it on under `/config` → **App decompiler**, or in the same Web UI section; it is offered on macOS and Linux and needs `python3`. When no usable Ghidra is found, Agenvoy runs `brew install --formula ghidra` in the background (60-minute limit). On Linux it installs Homebrew first when that is missing, with an installer pinned to one commit and checked by SHA-256, and asks for your system password when it has to create `/home/linuxbrew/.linuxbrew` or install `git`; Homebrew refuses to run as root, so run Agenvoy as a regular user. On macOS, install Homebrew yourself first. To use your own copy, set `GHIDRA_INSTALL_DIR` and `JAVA_HOME`. It then adds the built-in tool `script_ghidra_analyze`, which writes a Markdown report with file info and hashes, sections, imports, exports, strings, the function list and decompiled C of key functions. Without `output` the report is `<binary name>.ghidra.md` in the work directory, and a path that would overwrite the binary itself is refused. Turning it off removes the tool and leaves Ghidra installed.
+- Turn on: `/config` → **Computer use**, or **Config › System › Third-party extensions**; supports macOS and Linux, not WSL
+- Install: when missing or outdated (Linux), downloads a pinned version and checks its SHA-256, 10-minute limit; turning it off only removes the server and does not uninstall
+- macOS: needs the Accessibility and Screen Recording permissions; run `cua-driver permissions grant`
+- Linux: needs a graphical desktop, otherwise it reports `[Unavailable] graphical session`; Wayland window capture is set up automatically for KDE and GNOME 45–49, and GNOME may need you to log in again
+- GNOME 50 or later, shipped since Ubuntu 26.04 and Fedora 44, does not work properly for now; see [GitHub issue #3985](https://github.com/trycua/cua/issues/3985)
+- Behaviour: leaves the GUI alone when files, a CLI or an API can do the job; works in the background by default, and uses the foreground only when that fails, after asking you
 
-Agenvoy itself speaks MCP over stdio: run the `agen` binary with stdin piped (no TTY) and it starts the MCP server instead of the TUI. Register it in another agent by hand — Claude Code (`~/.claude.json`), OpenCode (`~/.config/opencode/opencode.jsonc`) and Codex (`~/.codex/config.toml`) each keep their own file:
+**App decompiler**: reverse-engineers local executables (ELF, Mach-O, PE, firmware) with [Ghidra](https://github.com/NationalSecurityAgency/ghidra).
+
+- Turn on: `/config` → **App decompiler** or the same web section; supports macOS and Linux, needs `python3`
+- Install: runs `brew install --formula ghidra` in the background, 60-minute limit. macOS needs Homebrew first; Linux installs it automatically, may ask for the system password, and cannot run as root
+- Your own copy: set `GHIDRA_INSTALL_DIR` and `JAVA_HOME`
+- Output: `script_ghidra_analyze` writes a Markdown report (file info, sections, imports and exports, strings, functions and decompiled C), by default to the working directory, as `<executable name>.ghidra.md`
+- Turning it off removes the tool and keeps Ghidra
+
+**As an MCP server**: starts when the stdin of `agen` is not a TTY. Add it to another agent's config file to use it: `~/.claude.json` for Claude Code, `~/.config/opencode/opencode.jsonc` for OpenCode, `~/.codex/config.toml` for Codex:
 
 ```json
 {
@@ -339,27 +412,38 @@ command = "agen"
 
 ### Lifecycle hooks
 
-Hooks are Python or JavaScript scripts that run at fixed points of a task and can stop it. A hook is `<state>.py` or `<state>.js` in `~/.config/agenvoy/hooks/`, the only location read (a work directory's `.config/agenvoy/hooks/` is ignored, so a cloned repository cannot bring hooks that run on their own); when both exist, `.py` runs. Ask the agent to add or change one (it reads the `hook_generate` guide for the states and their stdin fields, writes with `write_hook`, which checks the format on every write, and runs it once with `test_script`), or manage the files from `/hook` in the TUI or **Hooks** in the Web UI. The per-state demo scripts under `hooks/demo` were dropped (Removed after v1.6.1 (unreleased)); the `hook_generate` guide lists every state's fields instead.
+Python or JavaScript scripts that run at fixed points of a task and can stop it.
 
-| State | Runs | stdin fields | `success: 0` |
+- Location: `~/.config/agenvoy/hooks/<state>.py` or `<state>.js`; `.py` runs when both exist; the working directory is not read
+- Manage: ask the agent to create one, or use `/hook` in the TUI or **Hooks** in the Web UI
+
+| State | Runs | stdin fields | On `success: 0` |
 | --- | --- | --- | --- |
-| `before_user_send` | Before a new request runs | `session`, `task_hash`, `input`, `time` | The task is cancelled with the reason |
-| `before_tool_call` | Before each tool call | `session`, `task_hash`, `tool_name`, `tool_args`, `input_totals`, `output_totals`, `hit_totals`, `time` | That call fails with the reason; the task goes on |
-| `after_tool_call` | After a tool call succeeds | the `before_tool_call` fields plus `tool_result`, `input_tokens`, `output_tokens`, `hit`, `during_ms` | The model is told to stop calling that tool; the task goes on |
+| `before_user_send` | Before a new request runs | `session`, `task_hash`, `input`, `time` | The task is cancelled |
+| `before_tool_call` | Before each tool call | `session`, `task_hash`, `tool_name`, `tool_args`, `input_totals`, `output_totals`, `hit_totals`, `time` | That call fails; the task goes on |
+| `after_tool_call` | After a tool call succeeds | Same, plus `tool_result`, `input_tokens`, `output_tokens`, `hit`, `during_ms` | The result is kept and the reason goes to the model; the task goes on |
 | `after_tool_error` | After a tool call fails | `session`, `task_hash`, `tool_name`, `tool_args`, `error`, `time` | The task stops |
-| `after_ask_user` | After `ask_user` is answered, and in place of `before_user_send` when a pending task resumes | `session`, `task_hash`, `answers` (`[{question, answer}]`), `time` | The task stops |
-| `after_task_done` | After a task finishes | `session`, `task_hash`, `input`, `result`, `input_totals`, `output_totals`, `hit_totals`, `during_ms`, `time` | Ignored |
-| `after_task_cancel` | After the user cancels a task | `session`, `task_hash`, `input`, `error`, `input_totals`, `output_totals`, `hit_totals`, `time` | Ignored |
+| `after_ask_user` | After `ask_user` is answered; replaces `before_user_send` when a pending task resumes | `session`, `task_hash`, `answers` (`[{question, answer}]`), `time` | The task stops |
+| `before_task_done` | Before a task ends | `session`, `task_hash`, `input`, `result`, `input_totals`, `output_totals`, `hit_totals`, `during_ms`, `time` | The reason goes back to the agent to fix, then it is checked again, up to 3 times |
+| `after_task_done` | After a task finishes, in the background | Same | Ignored |
+| `after_task_cancel` | After the user cancels | `session`, `task_hash`, `input`, `error`, `input_totals`, `output_totals`, `hit_totals`, `time` | Ignored |
 
-The script reads that JSON on stdin and runs in the `run_command` sandbox from the task's work directory (`$HOME` when there is none), with a 30-second limit (`HOOK_TIMEOUT`); networking is allowed unless `hook_network_disabled` is set. Its last stdout line must be `{"success": 1|0, "debug": "...", "error": "..."}`; only `success: 0` or a non-empty `error` stops. A crash, a timeout, a sandbox failure or any other last line skips the hook: the task goes on as if it passed, and a `<state>: skipped: <error>` hook line is shown. Earlier stdout lines and stderr go to the daemon log at `DEBUG`. A passing hook's `debug` is shown as a hook line in the TUI and Web chat and kept in the session log. A state without a script, or whose file has been removed, passes.
+- **Environment**: the same sandbox as `run_command`, in the task's working directory, 30-second limit (5 minutes for `before_task_done` and `after_task_done`), network allowed by default
+- **Output**: the last stdout line must be `{"success": 1|0, "debug": "...", "error": "..."}`; `debug` shows in the TUI and web chat, and other output goes to the daemon log
+- **Failure**: on a crash, timeout or bad format, the hook is skipped with `<state>: skipped: <error>` and the task goes on
 
 ### Generating skills, script tools and hooks
 
-Ask the agent to build one and it reads the matching guide first (`read_guides` with `skill_generate`, `tool_generate` or `hook_generate`), then writes with `write_skill`, `write_tool` or `write_hook`. Every write or patch checks the format right away and returns `valid: <path>`, or `invalid: <path>` with every issue; the agent fixes them with `mode=patch` until valid, without asking. There is no separate validate step.
+The agent reads the matching guide with `read_guides`, then writes. Every write checks the format and returns `valid: <path>`, or `invalid: <path>` with all problems; patch with `mode=patch` until valid, then run it once for real.
 
-- **Skill**: collect the requests that should trigger it (one `ask_user` when unclear) → reuse existing skills and tools → write `SKILL.md` plus any `scripts/` and `references/` → `SKILL.md` frontmatter check (`name` hyphen-case and equal to the directory, `description` present, at most 1024 characters, no angle brackets; other keys allowed) → run each script once with `run_command` on a normal and an error input. `mode=copy` brings in a skill directory from elsewhere, then checks its `SKILL.md` the same way.
-- **Script tool**: only when no keyless public API fits → write `tool.json`, then `script.py` (the first write reports the other file missing) → tool directory check (known keys, snake_case `name` equal to the directory, sound `parameters` schema, script present) → `test_script` with matching input, patch and retest up to 3 times → call the new tool.
-- **Hook**: pick the state → patch the installed `<state>.py` / `.js`, or write one from the template → check (reads stdin, mentions `success` / `debug` / `error`, passes a syntax check in the sandbox, no `.js` shadowed by a `.py`) → `test_script` with input that exercises the rule until it returns the expected `success`.
+| Type | guide | Format requirements | Run test |
+| --- | --- | --- | --- |
+| Skill | `skill_generate` | `SKILL.md` has `name` (hyphen-case, same as the directory) and `description`, at most 1024 characters with no angle brackets | Each script with valid and invalid input through `run_command` |
+| Script tool | `tool_generate` | `name` in `tool.json` is snake_case and matches the directory, `parameters` make sense, the script exists | `test_script`; fix on failure, up to 3 times |
+| Hook | `hook_generate` | Reads stdin, returns `success` / `debug` / `error`, passes the syntax check | `test_script` until it returns the expected `success` |
+
+- Existing skills and tools are reused first; a script tool is built only when no keyless public API fits
+- `mode=copy` of `write_skill` copies a whole skill directory from another location
 
 ```mermaid
 graph TB
@@ -375,9 +459,14 @@ graph TB
 
 ### Session Classification
 
-The TUI `/session` selector groups sessions by ID prefix: `cli-` for local CLI, `tg-` for Telegram, `dc-` for Discord, and `chat-` for Web/API; `temp-` sessions (short-lived work) are not listed. When at least two groups are detected, the selector shows an `all` tab and one tab per prefix, with the current session listed first. The daemon watches newly created session directories with `fsnotify` and writes the session ID and configured name to the daemon log.
+| Prefix | Source |
+| --- | --- |
+| `cli-` | Local CLI |
+| `tg-` / `dc-` | Telegram / Discord |
+| `chat-` | Web / API |
+| `temp-` | Short-lived work, not listed in `/session` |
 
-Session personas are stored in the history SQLite database. `self_id` is normalized to lowercase and accepts only up to 32 ASCII letters, digits, `_`, or `-`; non-empty values must be unique. Legacy per-session files such as `bot.json` and `status.json` are no longer migrated automatically since v1.1.2.
+`self_id` is a unique alias: lowercase, up to 32 ASCII letters, digits, `_` or `-`. The old `bot.json` and `status.json` are no longer migrated since v1.1.2.
 
 ## Usage
 
@@ -387,45 +476,53 @@ Session personas are stored in the history SQLite database. `self_id` is normali
 agen
 ```
 
-With no session yet, the TUI creates one with a random id at startup instead of asking. Type a message to run it in the current session. Colors follow the terminal's light or dark background, detected at startup and checked again on each Enter. Everything else is a slash command; `/` alone opens a picker that also lists installed skills and scheduler entries.
+Type text to run it in the current session; type `/` to open the command menu, which also lists installed skills and schedules.
 
-The header shows the Web UI address, and Telegram or Discord only while enabled. In replies, `[text](https://...)`, `<https://...>` and bare URLs become clickable links in terminals that support them (VS Code, Zed, iTerm2, WezTerm, Ghostty, Warp, kitty, Alacritty, Windows Terminal and VTE-based ones); in other terminals, and inside tmux or screen, a link shows as `text (URL)`. Control characters in command output, replies, confirmations and logs are removed before display, so external text cannot rewrite the screen or the clipboard; colors in `!` command output are dropped with them. A system password is checked exactly as typed, spaces included; on Linux, `sudo` may wait for a fingerprint reader first, and the prompt says so.
+| Command | Purpose |
+| --- | --- |
+| `/model` | Tabs: **model** (Enter applies, `d` removes, `t` sets the tier, `w` / `s` change the fallback order), **reasoning**, **dispatch**, **summary**, **decision**, **image**, **stt**, **tts**; `/model add` adds a provider, and `/model <tab name>` opens that tab |
+| `/mcp` | Add, log in to, reconnect or remove (`d`) servers, and pick confirmation-free tools with `tools`; the `connector` tab also opens with `/connector` |
+| `/session` `/new` | Switch, delete (`d`) or create sessions; `/session name\|id\|role` edits the current one |
+| `/compact` `/reset` | `summary` shows the summary; `compact` drops redundant exchanges; `reset` resets (`summary` keeps the summary, `all` clears it too) |
+| `/tool` | Script tools: `enter` toggles `allow` / `ask`, `o` opens the folder, `d` moves to the trash. Tools with `always_allow` in `tool.json` must be changed in that file; built-in tools are turned off in `/config` |
+| `/skill` | `permission`: toggle `trust` / `ask`, `o` opens the folder, `d` deletes; `system`: check official skills; `source`: choose external sources (`claude`, `codex`, `copilot`, `opencode`, `agents`) |
+| `/role` | Manage roles (title + description) |
+| `/channel` | Enable or disable `telegram` / `discord`; `d` revokes an authorized chat |
+| `/config` | Startup on login, language, output folder, channel admin, official guide, command network, hook network, LAN access, LAN allowlist, computer use, app decompiler |
+| `/schedule` | `schedule`: `enter` runs now, `d` deletes; `permission`: toggle `auto` / `trust`. Ask the agent to add or edit |
+| `/pending` | Resume or remove (`d`) interrupted tasks |
+| `/background` | Follow the output of background work |
+| `/hook` | `enter` opens, `d` moves to the trash; `(primary)` marks the file that runs. See [Lifecycle hooks](#lifecycle-hooks) |
+| `/resume` `/log` `/usage` | Reload the conversation; watch `daemon.log` live; view token usage (24h / 7d / 28d) |
+| `/key` | Edit or delete (`d`) credentials |
+| `/update` | Stop the daemon, update and quit |
+| `/clear` `/exit` `/quit` | Clear the visible conversation; leave the TUI (the daemon keeps running) |
+| `/<skill>` `/sched-<name>` | Run a skill or schedule |
 
-| Command                    | Purpose                                                                                                                                                                                                                                                                                                                                                                   |
-| -------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `/model`                   | Eight tabs, one per routing role: **model** picks the session model in place (`auto` or a registered model; Enter applies without closing, `d` removes the highlighted model and resets sessions using it to `auto`, `t` sets its tier, `w` / `s` move it up / down to change the fallback order with `Enter:confirm`) and `add`s a provider (`o` opens the provider console), **reasoning** picks the session level (`auto` or a fixed one), **dispatch** picks the routing model or `Decision Model`, **summary** picks the summary model (`auto` clears it), **decision** picks the decision model (`disable` turns it off), and **image** / **stt** / **tts** pick the model or provider for that role (`disable` clears it). `/model <tab>` or `/model add` opens that screen directly                                                                                                                                 |
-| `/mcp`                     | List MCP servers (`d` removes one) and `add` new ones; per server: log in, set the OAuth client, pick always-allowed `tools` (first row `all`), reconnect; the searchable `connector` tab adds one of the 12 preset servers in one step, also opened by `/connector`                                                                                                                                                                                                                 |
-| `/session` `/new`          | Switch to another session by self id (`d` deletes it), or create one; when the list spans two or more prefixes it is tabbed by `all` / `cli-` / `tg-` / `dc-` / `chat-` / `temp-`; the `/session` list also edits the current session `name` / `self id` / `role` (`/session name\|id\|role` opens one directly)                                                                                                                                                                       |
-| `/compact` `/reset`        | One popup with three tabs: `summary` shows the current rolling summary read-only; `compact` drops redundant exchanges using LLM analysis; `reset` resets the session (double-confirmed): `summary` regenerates the summary first and keeps it, `all` also wipes the summary. `/compact` opens on the compact tab, `/reset` on the reset tab                                                                                                                                                                                                     |
-| `/tool`                    | Script tools under `~/.config/agenvoy/tools/script`; `enter` toggles the highlighted one between `allow` (runs without asking) and `ask`, saved in `~/.config/agenvoy/allow_tool`, `o` opens its folder, and `d` moves it to the tool trash after confirmation. A tool whose `tool.json` sets `always_allow` shows `allow  tool.json` and is changed only by editing that file. Built-in tools (`tools/.system`) are listed too, but `d` refuses them: turn them off in `/config` |
-| `/skill`                   | Three tabs. `permission`: Enter toggles the highlighted skill between `trust` / `ask` (see [trust levels](#permission-modes)), `o` opens the highlighted skill's folder, and `d` deletes user-source skills. `system`: multi-select official skills (Space toggles immediately); checked clones `github.com/agenvoy/skill-<name>` into `~/.config/agenvoy/skills/.system_design/<name>`, unchecked removes it. `source`: multi-select the external skill sources to read (`claude`, `codex`, `copilot`, `opencode`, `agents`, i.e. `~/.<source>/skills`; Space toggles immediately); unchecked ones are skipped |
-| `/role`                    | List, add, edit or delete (`d`) roles (title + description)                                                                                                                                                                                                                                                                                                               |
-| `/channel`                 | Two tabs, `telegram` and `discord`: enable one (the token is validated before it is stored) or disable it, and `d` revokes an authorized chat                                                                                                                                                                                                                             |
-| `/config`                  | Searchable settings list; `enter` changes the highlighted one: startup on login (launchd agent on macOS, systemd user unit on Linux), reply / WebUI language (`auto` follows each message, and the browser language for the Web UI), output dir (where generated files land; blank uses `~/Downloads`), channel admin (the authorized chat that receives new-chat verification codes; blank keeps them log-only), official guide (whether to inject the official model guide), command network (`command_network_disabled`), hook network (`hook_network_disabled`), LAN access (`lan_access_enabled`, listed only in a LAN build; turning it on asks for a confirmation first), LAN allowlist (`lan_allowlist`, listed while LAN access is on), computer use (installs and connects CuaDriver; not listed on WSL) and app decompiler (installs Ghidra and adds `script_ghidra_analyze`)                                                                                                                  |
-| `/schedule`                | Two tabs: `schedule` lists recurring (cron) and one-shot (task) entries (`enter` fires one now, `d` deletes it), and `permission` toggles schedule trust (`enter` switches `auto` / `trust`); add or edit by asking the agent |
-| `/pending`                 | List and resume interrupted tasks (`ask_user`, error recovery); `d` drops one after a confirmation                                                                                                                                                                                                                                                                        |
-| `/background`              | Follow a running background task's log output live                                                                                                                                                                                                                                                                                                                         |
-| `/hook`                    | List the installed hook scripts (`.py` and `.js`; `(primary)` marks the `.py` that runs when a state has both); `enter` opens the file, `d` moves it to `~/.config/agenvoy/hooks/.Trash`; with none installed, `enter` opens the hooks folder. See [Lifecycle hooks](#lifecycle-hooks) |
-| `/resume` `/log` `/usage`  | Reload the visible transcript; open `daemon.log` in a popup (the last 256 KiB, at most 2000 entries, parsed into time / level / message with wrapped lines aligned to the message and levels colored as in the Web UI; new lines stream in while it is open and it follows the bottom until you scroll up); show per-model token usage for this session above and all sessions below (24h / 7d / 28d) |
-| `/key`                     | Edit a stored credential (`d` deletes it)                                                                                                                                                                                                                                                                                                                                 |
-| `/update`                  | After a confirmation, stop the daemon, run `agen update` (downloads the latest prebuilt release) and quit                                                                                                                                                                                                                                                                 |
-| `/clear` `/exit` `/quit`   | Clear the visible transcript, or leave the TUI (`/quit` is an alias of `/exit`; the daemon keeps running)                                                                                                                                                                                                                                                                 |
-| `/<skill>` `/sched-<name>` | Run an installed skill or a scheduler entry directly                                                                                                                                                                                                                                                                                                                      |
+Shortcuts when the input box is empty:
 
-Shortcuts work while the input area is empty:
+| Key | Action |
+| --- | --- |
+| `Shift+W` / `Shift+S` | Cycle the session model |
+| `Shift+A` / `Shift+D` | Cycle the reasoning level |
+| `Shift+F` | Toggle fast mode |
+| `Shift+U` | Show the current provider's remaining quota; pick a provider when the model is `auto` |
+| `Shift+G` | Toggle loading `CLAUDE.md` / `AGENTS.md` from the working directory |
+| `Shift+Tab` | Cycle the [permission mode](#permission-modes); works when no task is running |
 
-| Key                   | Action                                       |
-| --------------------- | -------------------------------------------- |
-| `Shift+W` / `Shift+S` | Cycle the session model backwards / forwards |
-| `Shift+A` / `Shift+D` | Cycle the reasoning level, `auto` included |
-| `Shift+F`             | Toggle fast mode                             |
-| `Shift+U`             | Quota of the session model's provider, shown at the bottom right of the status line (a spinner while loading); for `auto` or a model without a quota source, a picker lists the providers that have one, with `agy` split into `agy` (Gemini models) and `agy-claude` (other models) |
-| `Shift+G`             | Toggle loading the work directory's `CLAUDE.md` / `AGENTS.md` project guide; while on, the status line shows the file name |
-| `Shift+Tab`           | Cycle `⏸ safe` → `⏵⏵ auto` → `⚠ trust` (see [Permission modes](#permission-modes)); works whenever no run is in progress and the command picker is closed |
+**`esc`**
 
-Popups that read data open at once with `loading...` and fill in, or say there is nothing yet, when the read finishes. Inside a popup, `esc` returns to the page that opened it and closes only the first page; confirmation, password and `ask_user` popups ignore `esc`, so pick an option instead; list-only popups such as `/usage` scroll instead of selecting.
+- Popups: go back a page; confirmation, password and `ask_user` popups need a choice
+- While a task runs: cancels at once if there is no output yet, otherwise choose **No** / **Yes cancel** / **Pause keep pending**
+- No task but background tasks: lists the background tasks you can cancel
 
-While a run is in progress, `esc` cancels it at once if it has not produced output yet; otherwise it asks **No**, **Yes cancel** or **Pause keep pending**. Cancelling — also `ctrl+c`, **Cancel task** in a confirmation popup, and `POST /v1/session/:id/cancel/:task_hash` — ends the task and keeps it in chat history with a `[Canceled]` reply (plus the last error when it had failed); canceling a background job leaves a parent task that is still running untouched. Pausing, **Abort task** in a confirmation popup, and any other interruption such as a timeout or a closed window, stops the run but keeps the entry so `/pending` can resume it. While a run is in progress only plain text can be sent, as steer; `/` commands are neither listed nor sent. Outside a popup `esc` first closes the `/` command picker, then the notice box, then cancels the run, then clears the input, then opens the background-task menu. While this session has background tasks running, the line above the input shows `N background task(s) running`; with the input empty and no run in progress, `esc` lists them as **No**, each task and **All** (two or more), and the pick is cancelled after one more confirmation, discarding its output. While the status line shows `Connecting`, plain messages, Skills, `/pending` and cron dispatch are held; local `/` commands still work.
+**Tasks**
+
+- Only plain text can be sent during a run; it joins the current task
+- Cancelling ends the task and leaves `[Canceled]` in the history; pausing, **Abort task**, timeouts and closing the window keep it pending
+- While the status line shows `Connecting`, messages, Skills and `/pending` are not sent
+
+**Display**: links are clickable in supporting terminals and shown as "text (URL)" elsewhere; control characters in external text are stripped first. `sudo` on Linux may wait for a fingerprint first.
 
 ### Managing the daemon
 
@@ -434,7 +531,7 @@ agen stop
 agen update
 ```
 
-Running `agen` starts the local daemon when it is not already running.
+Running `agen` starts the daemon automatically.
 
 ### One-shot prompt
 
@@ -443,34 +540,32 @@ agen -p "Summarize the diff" --stream
 git diff | agen -p "" --allow-edit -m auto -r high
 ```
 
-`agen -p` runs one prompt in a fresh `temp-` session inside its own process (the same code path as `/v1/send`, not over HTTP; it still starts the daemon when needed) and prints the reply. With an empty `-p` the prompt is read from stdin. It always runs in auto mode, so nothing prompts. When `config.json` cannot be parsed it exits with an error; run `agen` to reset it.
+Runs one prompt in a new `temp-` session and prints the reply, with no confirmation prompts; an empty `-p` reads from stdin.
 
 | Flag | `/v1/send` field | Default |
 | --- | --- | --- |
 | `-m`, `--model` | `model` | `auto` |
 | `-r`, `--reasoning` | `reasoning` | `medium` |
 | `--stream` | `stream` | off |
-| `--work-dir` | `work_dir` | current directory (relative paths resolve from it) |
+| `--work-dir` | `work_dir` | current directory |
 | `--allow-edit` | `enable_edit` | off (read-only) |
-| `--skip-sandbox` | none; `agen -p` only | off (sandboxed); very dangerous: the agent can use `sudo`, paths outside `$HOME` and `sandbox: false` with no confirmation |
+| `--skip-sandbox` | none | off; **very dangerous**: allows `sudo`, paths outside `$HOME` and `sandbox: false` without confirmation |
 
-With `--stream`, the model, tool calls and thinking go to stderr as `⏵ Model(...)`, `⏵ Tool(...)` and `✻ ...`, while the reply streams to stdout. Errors exit 1, a canceled run exits 130, and arguments left after `-p <prompt>` are rejected, so quote the prompt.
+`--stream` streams the reply to stdout and prints model, tool and thinking lines to stderr. Errors exit 1, cancellation exits 130. Quote the prompt.
 
 ### Web and file-response rendering
 
-The backend preserves `[SEND_FILE:...]` markers while events move through result, SSE, pending, and multilog handlers so delivery metadata remains available to channel consumers. The web dashboard removes those markers only when rendering message text; users see the response body without the internal transport marker. Telegram and Discord check each marked file against the same read rules as `read_files` before sending it; a file that is not allowed is replaced by a notice in the message.
+- **File delivery**: `[SEND_FILE:...]` markers in a reply let channels send files and are hidden on the web; Telegram and Discord only send files that may be read
+- **Rendering**: `chartjs` charts, `mermaid` diagrams, KaTeX math and syntax highlighting, with the source shown when it cannot be parsed; Telegram and Discord only get markdown
+- **Model and reasoning**: kept in browser cookies (`agenvoy_model`, `agenvoy_reasoning`), not written to the session
+- **Pages**: `/monitor/<tab>` (`usage`, `history`, `lessons`, `details`, `daemon`), `/config/<tab>` (`model`, `connector`, `keychain`, `system`), `/features/<tab>` (`roles`, `schedule`, `tools`, `skills`, `hooks`)
+- **Assets**: third-party files are checked against the `sha384` in `vendor.json` and stored in `~/.config/agenvoy/vendor`; a mismatch aborts the sync
 
-The web chat renders replies as rich markdown: ```` ```chartjs ```` blocks become charts (bar, line, pie, doughnut, radar, polarArea, scatter, bubble), ```` ```mermaid ```` blocks become diagrams (flowchart, sequenceDiagram, stateDiagram-v2, classDiagram, erDiagram, gantt, timeline), ```` ```math ```` blocks and inline `$...$` render as KaTeX, and other code blocks are syntax-highlighted. A block that fails to parse shows its source instead. Telegram and Discord receive plain markdown only. The web chat keeps its model and reasoning picks in browser cookies (`agenvoy_model`, `agenvoy_reasoning`) and sends them with each `/v1/send`; it never writes them to the session. On load it shows the session's default unless a cookie holds a value that is still available. The file preview header includes a lock toggle (remembered in a cookie) to allow previewing sensitive files without opening other file routes.
-
-Monitor, Config and Features are standalone pages: `/monitor/<tab>` (`usage`, `history`, `lessons`, `details`, `daemon`), `/config/<tab>` (`model`, `connector`, `keychain`, `system`) and `/features/<tab>` (`roles`, `schedule`, `tools`, `skills`, `hooks`); `/monitor`, `/config`, `/features` and an unknown tab redirect (302) to the group's first tab.
-
-Web UI text comes from `configs/jsons/locale/i18n/<lang>.json` (16 languages) through `GET /v1/i18n`. Third-party scripts, styles and fonts are listed in `page/vendor.json` and downloaded into `~/.config/agenvoy/vendor` once per version; each download must match its `sha384`, and a mismatch stops the sync without writing that file.
-
-The v1.3.4 interface refresh is compared page by page in [Web UI comparison](diff/README.md).
+For the v1.3.4 redesign, see the [Web UI comparison](diff/README.md).
 
 ### Local HTTP API
 
-The daemon listens on `127.0.0.1:17989` and `[::1]:17989` (plus the LAN addresses while `lan_access_enabled` is on). The port is fixed and not configurable.
+Always listens on `127.0.0.1:17989` and `[::1]:17989`:
 
 ```bash
 curl --fail-with-body -sS \
@@ -481,7 +576,7 @@ curl --fail-with-body -sS \
 
 ### MCP server mode
 
-When stdin is not a terminal, `agen` serves newline-delimited JSON-RPC over stdin/stdout:
+When stdin is not a terminal, a newline-delimited JSON-RPC MCP server starts:
 
 ```bash
 printf '%s\n' \
@@ -490,271 +585,320 @@ printf '%s\n' \
   | agen
 ```
 
-Supported methods: `initialize`, `notifications/initialized`, `notifications/cancelled`, `tools/list`, `tools/call` and `ping`.
+Supports `initialize`, `notifications/initialized`, `notifications/cancelled`, `tools/list`, `tools/call` and `ping`.
 
 ## CLI Reference
 
-| Command    | Syntax                    | Description                                              |
-| ---------- | ------------------------- | -------------------------------------------------------- |
-| TUI        | `agen`                    | Open the interactive TUI and attach to the local daemon. |
-| Stop       | `agen stop`               | Stop the daemon.                                         |
-| Update     | `agen update`             | Run the updater script embedded in the binary; it also removes a leftover `/usr/local/bin/agen` (with `sudo` when needed) and repoints the startup unit to `~/.local/bin/agen`. A LAN build downloads the `-lan` release, so it stays a LAN build. |
-| Prompt     | `agen -p <prompt> [flags]` | Run one prompt in this process and print the reply (see [One-shot prompt](#one-shot-prompt)). |
-| Daemon     | `agen --daemon`           | Start the daemon directly.                               |
-| MCP server | `agen` with non-TTY stdin | Serve MCP JSON-RPC over standard I/O.                    |
+| Command | Syntax | Description |
+| --- | --- | --- |
+| TUI | `agen` | Open the TUI |
+| Stop | `agen stop` | Stop the daemon |
+| Update | `agen update` | Update to the latest version; removes the old `/usr/local/bin/agen`, and a LAN build stays a LAN build |
+| Prompt | `agen -p <prompt> [flags]` | See [One-shot prompt](#one-shot-prompt) |
+| Daemon | `agen --daemon` | Start the daemon directly |
+| MCP | `agen` with non-TTY stdin | Serve MCP JSON-RPC |
 
 ## HTTP API Reference
 
-The daemon binds to loopback (`127.0.0.1` and `[::1]`), with a 10-second read-header timeout. Every route first checks `Host`: only `localhost`, `127.0.0.1` or `::1` (any port) pass, anything else gets 403, so a DNS-rebinding page cannot reach the API through its own domain. Endpoints marked **local** additionally require the request to originate from `127.0.0.1`/`::1` (`localhostOnly()` guard) — they manage credentials, config files, or process lifecycle and are meant for a same-machine dashboard, not remote clients. Any `POST`, `PUT`, `PATCH` or `DELETE` that carries a non-loopback `Origin` header is rejected with 403, and `/v1/send` accepts only `Content-Type: application/json` (415 otherwise), so a web page cannot trigger a run with a form or `text/plain` request.
+**Access rules** (otherwise 403)
 
-LAN access is compiled only into LAN builds (build tag `lan`): `make app ENABLE_LAN=1`, `make dev`, or the release archives ending in `-lan`; a default build never listens on the LAN, hides the setting in the TUI and Web UI, and answers `lan_access` in `POST /v1/config/security` with 403. With `lan_access_enabled` on in a LAN build (`/config` → **LAN access**, off by default; the daemon applies the change without a restart), the daemon also listens on port `17989` of each private or IPv4 link-local interface address, and `Host`, `Origin` and the **local** guard also accept IP literals inside those interfaces' subnets (never domain names). Any device on that network can then use the API, **local** endpoints included, without a password, so turn it on only for short use. To limit who can connect, set `lan_allowlist` (`/config` → **LAN allowlist**, or **Config › System › LAN allowlist** in the Web UI): every request from another address outside the list, on any route, gets 403. Approving a restricted confirmation (`password`) is still accepted only from this machine.
+- `Host` must be `localhost`, `127.0.0.1` or `::1`
+- Endpoints marked **local** accept only local sources
+- The `Origin` of write requests must be loopback; `/v1/send` only accepts `Content-Type: application/json`, otherwise 415
 
-**Agent execution**
+**LAN access**
 
-| Method | Path                   | Description                                                                                                                                                                                                                                                                                                                                                                                                                                  |
-| ------ | ---------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `POST` | `/v1/send`             | Run an agent request: `{content, stream?, session_id?, persist?, model?, reasoning?, work_dir?, skill?, rule?, task_hash?, exclude_tools?, enable_edit?, enable_markdown?, mode?}`. `model` and `reasoning` apply to this request only and never change the session default: an omitted `model` uses the session model, `auto` runs the dispatcher even when the session is pinned, and an omitted `reasoning` uses the session level. `stream:true` returns SSE events; `rule` adds extra system instructions; `task_hash` resumes that pending task while it still has background jobs. Without `session_id` it creates a `temp-` session (`chat-` with `persist:true`); when that session is already running, the content is sent as steer and the response is `{session_id}`; an empty `content` returns 400. A request that sets `enable_edit`, or that has no web confirmation listener, runs in auto mode: nothing prompts, the run is read-only unless `enable_edit:true` (writes and non-read-only commands), stays in the sandbox unless `mode:2` (paths outside `$HOME`, `sudo` and `sandbox:false` are refused), has no `ask_user`, `store_secret` or background tools, and starts with the session's path grants cleared; a blocked call returns what would allow it. `mode` picks the [permission mode](#permission-modes): `0` safe (default), `1` auto, `2` trust; any other value returns 400. `enable_sandbox` is no longer accepted; apart from `mode:2`, only `agen -p --skip-sandbox` in a terminal leaves the sandbox. `mode:2` skips every confirmation, `sandbox:false` included, and any program that reaches loopback can send it, sandboxed hooks, script tools and `network: true` commands included. `enable_markdown:false` (default `true`) asks for a plain-text reply without markdown syntax. |
-| `GET`  | `/v1/info/version`     | Build version stamped at compile time (`{version, dev}`); `dev` is true for an untagged build.                                                                                                                                                                                                                                                                                                                                               |
-| `GET`  | `/v1/i18n`             | Web UI dictionary, `{lang, dict}`. The language follows `reply_lang`; on `auto` it comes from `?lang=` (the browser language, `en` when empty or unknown). Keys missing from that language fall back to English. |
-| `GET`  | `/v1/log`              | SSE stream. With no query it carries daemon `slog` records only (`EventDaemonLog` frames with `source` as the level) — the same feed the TUI header shows, and it includes new-chat verification codes, so daemon frames are attached only for loopback callers. `?sessions=a,b` adds those sessions' events on the same connection; `replay=0` skips the backlog, `daemon=0` drops the daemon frames. A remote caller must pass `sessions`. Session events carry backend-formatted text: `trace` (the thinking or tool-call line), `tool_display` (for tool calls and confirmations) and, for confirmations, `confirm_title`, `restricted_lines` and `restricted_note`, so every surface shows the same wording. |
-| `GET`  | `/v1/voice/live`       | **local** — WebSocket relay to Gemini Live realtime voice (requires `GEMINI_API_KEY`; closes with code 4401 when it is missing); the model can interact with the main conversation through `send_to_chat`, `read_history` and `read_task`. |
-| `GET`  | `/v1/mcp/tools`        | List the tools registered from connected MCP servers (`mcp__*`).                                                                                                                                                                                                                                                                                                                                                                             |
+- Only in LAN builds: `make app ENABLE_LAN=1`, `make dev` and releases whose file name ends in `-lan`
+- With `lan_access_enabled` on, it also listens on `17989` of each private or IPv4 link-local interface address and accepts IPs in those subnets
+- Devices on the same network can use the API without a password, **local** endpoints included, so turn it on only briefly; limit sources with `lan_allowlist`
+- Approving a call that needs `password` from the LAN asks for it every time and locks for 15 minutes after 3 failures in a row; it is refused when `sudo` needs no password or the daemon runs as root
+
+**Agent runs**
+
+| Method | Path | Description |
+| --- | --- | --- |
+| `POST` | `/v1/send` | Run an agent; fields are in the table below |
+| `GET` | `/v1/info/version` | `{version, dev}` |
+| `GET` | `/v1/i18n` | Web UI dictionary `{lang, dict}`; uses `?lang=` when `reply_lang` is `auto` |
+| `GET` | `/v1/log` | SSE. Sends the daemon log by default (loopback only); `?sessions=a,b` adds session events, `replay=0` skips the replay, `daemon=0` drops the daemon log. Remote callers must pass `sessions` |
+| `GET` | `/v1/voice/live` | **local** — Gemini Live voice WebSocket; closes with 4401 when `GEMINI_API_KEY` is missing |
+| `GET` | `/v1/mcp/tools` | Tools of connected MCP servers |
+
+`/v1/send` fields:
+
+| Field | Description |
+| --- | --- |
+| `content` | Required; empty returns 400 |
+| `stream` | `true` returns SSE |
+| `session_id`, `persist` | Without `session_id`, creates a `temp-` session, or `chat-` with `persist:true`; if the session is running, the message joins the current task and returns `{session_id}` |
+| `model`, `reasoning` | This request only; `auto` for `model` goes to the dispatcher, and omitting it uses the session setting |
+| `work_dir`, `skill`, `rule` | Working directory, skill to run, extra system instructions |
+| `task_hash` | Continue a pending task that still has a background job |
+| `exclude_tools` | Tools to exclude |
+| `enable_edit` | Skips confirmation when present; read-only unless `true` |
+| `enable_markdown` | `false` asks for a plain-text reply (default `true`) |
+| `mode` | [Permission mode](#permission-modes): `0` safe (default), `1` auto, `2` trust; other values return 400 |
+
+- With `enable_edit`, or without a web confirmation listener, there are no prompts: always sandboxed, no `ask_user`, `store_secret` or background tools, and earlier path grants are cleared; a blocked call returns how to allow it
+- `mode:2` skips every confirmation and can leave the sandbox; any program that can reach loopback can send it, including sandboxed programs with network access
 
 **Models**
 
-| Method          | Path                            | Description                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
-| --------------- | ------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `GET`           | `/v1/models`                    | List registered models (`{"models": [...]}` array of names, `auto` included).                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
-| `POST` `DELETE` | `/v1/models` `/v1/models/*name` | **local** — `POST` takes `{prefix, models}` and replaces the prefix's registered models with `models` as a whole set (models not listed are removed), returning `{ok, added, removed}`; `prefix` is a provider id from `GET /v1/providers` or the name of a local / custom endpoint (`ollama`, `llama.cpp`, or one recorded through `POST /v1/provider/compat/key`). `DELETE` removes one model, returns 404 when it does not exist, and resets sessions using it to `auto`.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
-| `GET` `POST`    | `/v1/model`                     | **local** — model routing: `dispatcher`, `summary`, `image`, `decision`, `stt`, and `tts`; on read it also returns `image_options`, `image_providers`, `decision_options`, and `audio_providers`. `dispatcher` and `summary` name registered models (`prefix@model`); `image` names a provider endpoint (`openai`, `codex`, `xai`, `grok`, `gemini`, `openrouter`) because each provider's image model is fixed inside `go-llm-router`. `decision` names a model from `decision_options`. `stt` and `tts` name a model from the respective options exposed by `GET /v1/model/audio`. `POST` is a partial update: an omitted (or `null`) field is unchanged, `""` clears it, and `off` clears only `image`. Unknown models, providers, or unavailable audio models are rejected and nothing is written. `dispatcher_beta` is a boolean; setting it to `true` while no decision model is set returns 400. Both verbs return the same object. |
-| `GET`           | `/v1/model/audio`               | **local** — list the available `stt_options` and `tts_options`, derived from configured OpenAI, Gemini and OpenRouter providers; each list is cached for 15 minutes.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
-| `GET` `POST`    | `/v1/model/priority`            | **local** — read / reorder the registered models. The order decides fallback priority; after the selected model fails, every other entry is tried top to bottom, `pass` excluded, and the last non-`pass` entry is the final line of defense. `GET` also returns `tiers` (`{model: tier}`) and `tier_options` (`[{tier, detail}]`, the empty tier first). `POST` `{models}` moves the listed names to the front in that order and keeps the rest after them; an unknown name returns 400.                                                                                                                                                                                                                                                                                                 |
-| `POST`          | `/v1/model/tier`                | **local** — `{model, tier}` sets one model's tier (`S` `A` `B` `C` `pass`); `""` clears it. An unregistered model or unknown tier returns 400.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
+| Method | Path | Description |
+| --- | --- | --- |
+| `GET` | `/v1/models` | Registered models, including `auto` |
+| `POST` `DELETE` | `/v1/models` `/v1/models/*name` | **local** — `{prefix, models}` replaces all models of that prefix and returns `{ok, added, removed}`; `DELETE` removes one model and sets sessions using it to `auto` |
+| `GET` `POST` | `/v1/model` | **local** — `dispatcher`, `summary`, `image`, `decision`, `stt`, `tts`. `GET` also returns the options; `POST` is a partial update, an empty string clears, invalid values are refused |
+| `GET` | `/v1/model/audio` | **local** — `stt_options`, `tts_options` |
+| `GET` `POST` | `/v1/model/priority` | **local** — fallback order; `GET` also returns `tiers` and `tier_options`, `POST` `{models}` moves the listed ones to the front |
+| `POST` | `/v1/model/tier` | **local** — `{model, tier}`; `""` clears |
 
-**Sessions**
+**Session**
 
-| Method                | Path                                        | Description                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
-| --------------------- | ------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `GET`                 | `/v1/sessions`                              | List sessions and status; `?filter=all\|active\|permanent\|temporary` narrows them.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
-| `GET`                 | `/v1/usage`                                 | **local** — 24h/7d/28d total token usage across sessions. Each per-model entry also carries `elapsed_ms` (summed model send time) and `output_tps` (output tokens per second, counting only rows with a measured send time).                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
-| `POST`                | `/v1/session`                               | **local** — create a session; `{prefix}` defaults to `cli-`.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
-| `GET` `POST` `DELETE` | `/v1/session/:id`                           | **local** — one session's full state: `id`, `self_id`, `name`, `role` (also returned as `rule` for older clients), `state`, `model`, `reasoning`, `levels`, `count`. `POST` is a partial update — `self_id` / `name` / `role` (legacy `rule` still accepted) / `model` / `reasoning` are all optional and a field left out (or `null`) is untouched; `model: ""` resets to `auto`, `reasoning` must be one of `levels`, which starts with `auto`. `GET` and `POST` return the same object. A duplicate `self_id` returns 409. `DELETE` removes the session directory, history, state and vectors. `GET` also takes `?chat=1` to append the raw action log under `chat`, and `?usage=1` to append 24h/7d/28d per-model token usage under `usage` (same aggregation as the TUI `/usage` screen, including `elapsed_ms` and `output_tps`); both are off by default because the log can be large. |
-| `GET`                 | `/v1/session/:id/task`                      | List resumable pending (`ask_user`/confirm) tasks. Tasks whose run is still live are excluded — a run refreshes `action:<session_id>:<task_hash>` in ToriiDB every 55s with a 60s TTL, so a task left behind by a closed window or a killed process reappears here within a minute.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
-| `GET`                 | `/v1/session/:id/task/:task_hash/questions` | Get a pending task's questions.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
-| `POST`                | `/v1/session/:id/task/:task_hash/resume`    | Answer a pending task and resume.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
-| `DELETE`              | `/v1/session/:id/task/:task_hash`           | Discard a pending task without answering it.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
-| `POST`                | `/v1/session/:id/cancel/:task_hash`         | Cancel one running task as a user cancel, which also discards its pending entry, returning `{ok, cancelled:true}`; when that hash is not running in this process it still returns 200 `{ok, cancelled:false, stale:true}` and publishes a cancel event to that session.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
-| `POST`                | `/v1/session/:id/confirm/:confirm_hash`     | Resolve an outstanding tool confirmation: `{approve, remember?, allow_turn?, abort?, cancel?, reason?, password?}`: `abort` stops the task and keeps its pending entry, `cancel` stops it and deletes the entry, and `reason` with `approve: false` is passed back to the agent. Approving a restricted path, a `sudo` command or a `sandbox: false` command requires `password`, is accepted only from this machine (403 otherwise) and returns 401 when the system password is wrong. 410 when the confirmation is already resolved or expired.                                                                                                                                                                                                                                                                                                                                                                                                                                         |
-| `POST`                | `/v1/session/:id/memory`                    | **local** — one memory operation on the session, picked by `action`: `summary` rebuilds the rolling summary and returns `count`; `compact` drops older messages and returns `removed`; `reset` clears the conversation and returns `removed`, and requires `mode` — `summary` keeps the rolling summary (aborting when the summary cannot be produced, so no context is lost), `all` wipes it too. 404 when the session does not exist; 400 for an invalid `action` / `mode`.                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
-| `POST`                | `/v1/session/:id/followup`                  | **local** — generate follow-up suggestions `suggests` from the conversation and, when the session has no title yet, also generate and store `title`; returns `{title, suggests}`. Empty values when there is no history; 404 when the session does not exist. |
-| `GET`                 | `/v1/session/:id/task/history`              | **local** — completed tasks of this session, newest first: `{task_hash, end_at, objective, model, reasoning}` per row. `?keyword=` filters on the objective and the recorded action text.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
-| `GET`                 | `/v1/session/:id/task/:task_hash/history`   | **local** — the full action record of one completed task, returned as a JSON string under `content`. 404 when that hash has no record.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
+| Method | Path | Description |
+| --- | --- | --- |
+| `GET` | `/v1/sessions` | List and status; `?filter=all\|active\|permanent\|temporary` |
+| `GET` | `/v1/usage` | **local** — 24h / 7d / 28d usage of all sessions, with `elapsed_ms` and `output_tps` |
+| `POST` | `/v1/session` | **local** — `{prefix}`, default `cli-` |
+| `GET` `POST` `DELETE` | `/v1/session/:id` | **local** — `self_id`, `name`, `role`, `model`, `reasoning` and more; `POST` is a partial update, a duplicate `self_id` returns 409. `GET` takes `?chat=1` (action log) and `?usage=1`; `DELETE` removes all data |
+| `GET` | `/v1/session/:id/task` | Resumable pending tasks, excluding running ones |
+| `GET` | `/v1/session/:id/task/:task_hash/questions` | Questions of a pending task |
+| `POST` | `/v1/session/:id/task/:task_hash/resume` | Answer and resume |
+| `DELETE` | `/v1/session/:id/task/:task_hash` | Discard a pending task |
+| `POST` | `/v1/session/:id/cancel/:task_hash` | Cancel a task and remove its pending entry; returns `cancelled:false, stale:true` when it is not running |
+| `POST` | `/v1/session/:id/confirm/:confirm_hash` | `{approve, remember?, allow_turn?, abort?, cancel?, reason?, password?}`; wrong password or locked 401, already handled or timed out 410 |
+| `POST` | `/v1/session/:id/memory` | **local** — `action`: `summary` rebuilds the summary, `compact` drops old messages, `reset` clears (`mode` required: `summary` keeps the summary, `all` clears everything) |
+| `POST` | `/v1/session/:id/followup` | **local** — generate follow-up suggestions and a title, `{title, suggests}` |
+| `GET` | `/v1/session/:id/task/history` | **local** — finished tasks; filter with `?keyword=` |
+| `GET` | `/v1/session/:id/task/:task_hash/history` | **local** — action records of one task |
 
-**Channels**
+**Channel**
 
-| Method   | Path                                         | Description                                                                                                                                                                                                                                                                                                                                                                                                                        |
-| -------- | -------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `GET`    | `/v1/channel`                                | **local** — every channel read in one object: `telegram` and `discord` each carry `{enabled, username, has_token}`, and `admin` carries `{channel, authorized, chats:[{value,type,id,name}]}`. `chats` comes from the `.telegram` / `.discord` auth files (tg first, then dc) and each `value` can be posted back as-is; `authorized` says whether the current relay target is still on that list (a hand-typed ID reads `false`). |
-| `POST`   | `/v1/channel/telegram` `/v1/channel/discord` | **local** — `{action:"enable"\|"disable", token?}`. Disable deletes the token from the keychain and clears the username; enable stores the token and flips the config flag only; the `GetMe` verification the TUI does is intentionally skipped, since the daemon's existing config-file watcher already reconnects the bot and fills in its username.                                                                                                                                                  |
-| `GET`    | `/v1/channel/:channel/chats`                 | **local** — chats that finished verification for `telegram` / `discord`, returned as `{chats:[{value,type,id,name}]}` and read from the `.telegram` / `.discord` auth files; 400 for an unknown channel. Only meaningful while the bot runs, so ask for it after `GET /v1/channel` reports `enabled`.                                                                                                                                                                                                                    |
-| `DELETE` | `/v1/channel/:channel/chat`                  | **local** — `{id}`. Drops one chat from that auth file; the chat has to verify again before the bot answers it. 404 when the id is not on the list.                                                                                                                                                                                                                                                                                |
-| `POST`   | `/v1/channel/admin`                          | **local** — `{value:"tg@<chatID>"\|"dc@<channelID>"\|""}`. Sets where new-chat verification codes are relayed; an empty string clears it. `value` is required (omitting it returns 400 so an empty body cannot silently clear the setting). Only the format is validated — an ID that is not in the authorized list makes `NotifyAdminCode` log a warning and keep the code log-only.                                              |
+| Method | Path | Description |
+| --- | --- | --- |
+| `GET` | `/v1/channel` | **local** — `telegram` and `discord` status and the `admin` setting |
+| `POST` | `/v1/channel/telegram` `/v1/channel/discord` | **local** — `{action:"enable"\|"disable", token?}`; the token is not validated first, and the daemon reconnects automatically |
+| `GET` | `/v1/channel/:channel/chats` | **local** — authorized chats |
+| `DELETE` | `/v1/channel/:channel/chat` | **local** — `{id}`; revoke authorization |
+| `POST` | `/v1/channel/admin` | **local** — `{value:"tg@<chatID>"\|"dc@<channelID>"\|""}`; where verification codes are forwarded, an empty string clears |
 
-**Files & credentials**
+**Files and credentials**
 
-| Method         | Path              | Description                                                                                                              |
-| -------------- | ----------------- | ------------------------------------------------------------------------------------------------------------------------ |
-| `GET`          | `/v1/file`        | **local** — read a file inside home; denied and sensitive paths return 403 and no parameter lifts it (`allow_sensitive` Removed in v1.6.11; `PUT` Removed in v1.3.15). |
-| `GET`          | `/v1/file/open`   | **loopback only** (LAN refused; a `Sec-Fetch-Site` other than `same-origin` or `none` is refused) — open the file given by `?path=`, which must be inside home, with the OS default handler; with `reveal=true`, or for a sensitive path, it opens the containing folder instead (a directory opens as is); denied paths return 403; URLs are not accepted. |
-| `GET`          | `/v1/file/locate` | **local** — find candidate paths for a bare file name (`name`, plus optional `dir=1`, `child`, `size`, `mtime` filters). |
-| `GET`          | `/v1/workdir`     | **local** — resolve and validate a work directory (`?path=`), returning the absolute path.                               |
-| `DELETE`       | `/v1/key`         | **local** — delete a single credential (`?key=`) from the keychain and drop it from the recorded key list. There is no read counterpart: credentials are only written and listed by name. |
-| `GET` `POST`   | `/v1/keys`        | **local** — list the recorded credential names, or store one (`{key, value}`) in the keychain.                           |
+| Method | Path | Description |
+| --- | --- | --- |
+| `GET` | `/v1/file` | **local** — read a file inside home; denied and sensitive paths always return 403 |
+| `GET` | `/v1/file/open` | **loopback only** — open `?path=` with the default app; a sensitive path or `reveal=true` opens the containing folder instead |
+| `GET` | `/v1/file/locate` | **local** — search by file name (`name`, optional `dir=1`, `child`, `size`, `mtime`) |
+| `GET` | `/v1/workdir` | **local** — validate `?path=` and return the absolute path |
+| `GET` | `/v1/workdir/list` | **local** — list the selectable folders under `?path=`, inside `$HOME` only |
+| `DELETE` | `/v1/key` | **local** — delete `?key=`; there is no read endpoint |
+| `GET` `POST` | `/v1/keys` | **local** — list names, or write with `{key, value}` |
 
-**Providers**
+**Provider**
 
-| Method   | Path                             | Description                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
-| -------- | -------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `GET`    | `/v1/providers`                  | **local** — list providers and their available operations.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
-| `GET`    | `/v1/providers/quota`            | **local** — remaining quota for `claude-code` (parsed from `claude -p /usage`; no API call), `agy` and `agy-claude` (Antigravity's Gemini and other-model groups, parsed from `agy -p /usage`), `codex`, `grok`, `copilot` and remaining credit for `openrouter`, `deepseek`, returned as `{quota:{<id>:{remaining:{five_hour?,week?,total?,balance?}}}}` and fetched in parallel with a 10s ceiling. Successful reads are cached in ToriiDB for 3 minutes and come back flagged `cached:true`; `?refresh=1` drops the cache and re-reads, and saving a key or finishing an OAuth login drops that provider's entry on its own. Providers that cannot be read come back with `error` instead of `remaining` and are never cached. |
-| `GET`    | `/v1/model/quota?model=<name>`   | **local** — latest remaining quota for the provider of one model, fetched fresh on every call (15s timeout): `{"quota":"61%/40%"}` (5h / weekly / total percentages joined by `/`; a balance-type provider reads like `$12.34`), or `""` when the provider exposes none. The web chat calls it after each completion. |
-| `POST`   | `/v1/provider/:provider/key`     | **local** — set an API key. Other providers take `{api_key}`, stored as `<PROVIDER>_API_KEY`; `cloudflare` also requires `account_id` (optional `gateway_id`); for `compat` the body is `{name, url, api_key?}`: the URL is recorded under `compats` and the key, when given, is stored as `COMPAT_<NAME>_API_KEY`. A provider that takes no API key returns 400.                                                                                                                                                                                                                                                                                                                                                           |
-| `GET`    | `/v1/provider/:provider/oauth`   | **local** — SSE OAuth login (refused when `Sec-Fetch-Site` is present and not `same-origin` or `none`): `copilot` uses a device code (sends `{url, user_code}`); `codex` sends a browser `{url}` and, from its parallel device-code login, `{device_url, user_code}`; `grok` sends a browser `{url}`; `claude-code` and `agy` only check for their executable. It ends with `{done, ok, error?}`. A provider without OAuth returns 400.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
-| `POST`   | `/v1/provider/:provider/oauth/code` | **local** — `{code}`, `grok` only. Finishes a pending login with the code or callback URL xAI shows when the browser cannot reach the loopback listener; other providers, an empty code or a code that fails the check return 400. |
-| `DELETE` | `/v1/provider/:provider/oauth`   | **local** — clear a stored provider login (`codex`, `copilot`, `grok`). The token keys belong to the OAuth libraries (`CODEX_OAUTH_TOKEN` and a legacy name each), so this goes through their own `ClearToken` rather than `DELETE /v1/key`.                                                                                                                                                                                                                                                                                         |
-| `GET`    | `/v1/provider/:provider/models`  | **local** — list available models from the provider's official endpoint using its credential (`claude-code` and `agy` through their local CLI), returning `{models, windows}`; `windows` is a map of model id to `{in, out}` context sizes resolved from `llm-io.agenvoy.com`, and models the catalog does not cover are omitted. For a local / custom endpoint name (`ollama`, `llama.cpp`, or a recorded one) it asks the endpoint's `GET /models`. 502 when the upstream fails, 400 for a provider that cannot list models; the list is cached for 15 minutes.                                                                                                              |
-| `GET`    | `/v1/provider/:provider/console` | **local** — redirect (302) to the provider's console: `?page=key` for API keys or `plan` for the subscription; defaults to `plan` when the provider has one, otherwise `key`; 404 when that page does not exist.                                                                                                                                                                                                                                                                                                                           |
+| Method | Path | Description |
+| --- | --- | --- |
+| `GET` | `/v1/providers` | **local** — providers and their available actions |
+| `GET` | `/v1/providers/quota` | **local** — remaining quota (`claude-code`, `agy`, `agy-claude`, `codex`, `grok`, `copilot`) or balance (`openrouter`, `deepseek`); cached 3 minutes, `?refresh=1` rereads |
+| `GET` | `/v1/model/quota?model=<name>` | **local** — latest quota of one model, such as `61%/40%` or `$12.34` |
+| `POST` | `/v1/provider/:provider/key` | **local** — `{api_key}`; `cloudflare` also needs `account_id`, with optional `gateway_id`; `compat` takes `{name, url, api_key?}` |
+| `GET` | `/v1/provider/:provider/oauth` | **local** — SSE login: sends `url`, `user_code`, `device_url`, ending with `{done, ok, error?}` |
+| `POST` | `/v1/provider/:provider/oauth/code` | **local** — `{code}`; `grok` only, paste back the authorization code or callback URL |
+| `DELETE` | `/v1/provider/:provider/oauth` | **local** — clear the `codex`, `copilot` or `grok` login |
+| `GET` | `/v1/provider/:provider/models` | **local** — `{models, windows}`, where `windows` is the context size; cached 15 minutes |
+| `GET` | `/v1/provider/:provider/console` | **local** — redirect to the console: `?page=key` or `plan` |
 
 **MCP**
 
-| Method       | Path                     | Description                                                                                                                                                                                                                                                                                   |
-| ------------ | ------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `GET` `POST` | `/v1/mcp`                | **local** — list/add MCP servers. The `GET` also returns `oauth: {name: bool}` for the HTTP servers, saying which ones already hold a token.                                                                                                                                                  |
-| `POST`       | `/v1/mcp/remove`         | **local** — remove an MCP server.                                                                                                                                                                                                                                                             |
-| `GET`        | `/v1/mcp/status`         | **local** — connection status per server.                                                                                                                                                                                                                                                     |
-| `POST`       | `/v1/mcp/reconnect`      | **local** — reconnect all MCP clients and re-register tools.                                                                                                                                                                                                                                  |
-| `GET`        | `/v1/mcp/oauth?name=X`   | **local** — SSE OAuth login for one HTTP MCP server (refused when `Sec-Fetch-Site` is present and not `same-origin` or `none`), mirroring `/v1/provider/:provider/oauth`: emits `{"url":...}` for the browser, then `{"done":true,"ok":...}` (plus `reconnect_error` when the post-login reconnect fails). Times out after 10 minutes, or when the client disconnects.   |
-| `POST`       | `/v1/mcp/oauth/callback` | **local** — `{name, url}`. Hands the redirect URL back when the browser cannot reach the daemon's loopback listener on `localhost:17988`; the code is parsed out of the URL's query. 400 if no login is waiting for that server.                                                              |
-| `POST`       | `/v1/mcp/oauth/client`   | **local** — `{name, client_id, client_secret?, redirect_uri?}`. Stores a pre-registered OAuth client for servers that reject dynamic registration; `redirect_uri` defaults to `http://localhost:17988/callback` and must match the provider console exactly. Clears any existing token first. |
-| `DELETE`     | `/v1/mcp/oauth`          | **local** — `{name}`. Clears both the stored token and the client registration for that server.                                                                                                                                                                                               |
-| `GET`        | `/v1/mcp/connectors`     | **local** — the preset connectors: `{connectors:[{name, label, description, url, added, oauth, needs_secret}]}`, `oauth` saying whether an added one already holds a token. |
-| `POST`       | `/v1/mcp/connector`      | **local** — `{name, client_secret?}`. Adds a preset connector by name (404 for an unknown one, 409 when a server of that name exists); `client_secret` is required only when `needs_secret` is true. The OAuth login then runs through `/v1/mcp/oauth`. |
-| `POST`       | `/v1/mcp/connector/remove` | **local** — `{name}`. Removes a connector, disconnects it and clears its OAuth credentials. |
+| Method | Path | Description |
+| --- | --- | --- |
+| `GET` `POST` | `/v1/mcp` | **local** — list or add servers |
+| `POST` | `/v1/mcp/remove` | **local** — remove a server |
+| `GET` | `/v1/mcp/status` | **local** — connection status |
+| `POST` | `/v1/mcp/reconnect` | **local** — reconnect all and re-register tools |
+| `GET` | `/v1/mcp/oauth?name=X` | **local** — SSE login, 10-minute timeout, aborted on disconnect |
+| `POST` | `/v1/mcp/oauth/callback` | **local** — `{name, url}`; paste back the redirect URL when the browser cannot reach `localhost:17988` |
+| `POST` | `/v1/mcp/oauth/client` | **local** — `{name, client_id, client_secret?, redirect_uri?}`; for servers that refuse dynamic registration, `redirect_uri` defaults to `http://localhost:17988/callback` |
+| `DELETE` | `/v1/mcp/oauth` | **local** — `{name}`; clear the token and client |
+| `GET` | `/v1/mcp/connectors` | **local** — preset connectors with their added and login status |
+| `POST` | `/v1/mcp/connector` | **local** — `{name, client_secret?}`; the secret is needed only when `needs_secret` is true |
+| `POST` | `/v1/mcp/connector/remove` | **local** — `{name}`; remove and clear credentials |
 
-**Rules, tools & skills**
+**Rules, tools and Skills**
 
-| Method                  | Path              | Description                                                                   |
-| ----------------------- | ----------------- | ----------------------------------------------------------------------------- |
-| `GET`                   | `/v1/roles`       | **local** — list session-prompt roles stored as `.md` files under `prompts/`. The payload carries them under `roles` and, for older clients, `rules`. |
-| `GET`                   | `/v1/role/*name`  | **local** — read one role.                                                                                                                           |
-| `POST` `PATCH` `DELETE` | `/v1/role`        | **local** — create / update (with optional `rename`) / delete a role.                                                                                |
-| `GET`                   | `/v1/tools`       | **local** — script tools under `~/.config/agenvoy/tools/script`, plus the built-in ones in `tools/.system`, as `{tools:[{name, description, allowed, always_allow, files}], allow_path}`; `files` lists each tool's file paths, `allowed` is true when the tool is on `allow_tool` or its `tool.json` sets `always_allow`, and `allow_path` is the `allow_tool` file. |
-| `GET`                   | `/v1/tool/*name`  | **local** — one script tool (`script_<name>`) as `{name, description, path, allowed, always_allow, files:[{path, content}]}`, `tool.json` first; dotfiles, symlinks, denied or sensitive paths, non-UTF-8 files and files over 1 MiB are left out. 400 without a name, 404 for an unknown tool. |
-| `POST`                  | `/v1/tool/allow`  | **local** — `{name}` toggles one script tool on `allow_tool` and returns `{ok, allowed}`; 404 for an unknown tool, 409 when its `tool.json` sets `always_allow`. |
-| `GET`                   | `/v1/skills`      | **local** — list installed skills.                                            |
-| `GET`                   | `/v1/skill/*name` | **local** — read one installed skill.                                         |
-| `DELETE`                | `/v1/skill`       | **local** — remove one installed skill.                                       |
-| `GET`                   | `/v1/hooks`       | **local** — all seven hook states as `{name, label, files}`; `files` holds the `py` and `js` entries with `path`, `exists` and `primary` (the one that runs). |
-| `GET`                   | `/v1/hook/*name`  | **local** — one state with each file's `content`; a file that does not exist yet carries its demo script. An unknown state returns 404. |
-| `PUT`                   | `/v1/hook`        | **local** — `{name, ext, content}` writes `~/.config/agenvoy/hooks/<name>.<ext>`; an unknown state or extension, or empty `content`, returns 400. |
-| `DELETE`                | `/v1/hook`        | **local** — `{name, ext}` moves that script to `hooks/.Trash`; 404 when it does not exist. |
+| Method | Path | Description |
+| --- | --- | --- |
+| `GET` | `/v1/roles` | **local** — list roles |
+| `GET` | `/v1/role/*name` | **local** — read a role |
+| `POST` `PATCH` `DELETE` | `/v1/role` | **local** — create, update (optional `rename`), delete |
+| `GET` | `/v1/tools` | **local** — script tools with their `allowed` and `always_allow` status |
+| `GET` | `/v1/tool/*name` | **local** — one tool and its file contents; skips symlinks, restricted paths, non-UTF-8 files and files over 1 MiB |
+| `POST` | `/v1/tool/allow` | **local** — `{name}`; toggle confirmation-free use, 409 when `always_allow` is set |
+| `POST` | `/v1/tool/:tool_name` | **loopback only** — run one tool directly with JSON arguments, without an agent, returns `{result}`; calls that need confirmation (`sudo`, `sandbox: false`, paths outside `$HOME` and sensitive paths) return 403 |
+| `GET` | `/v1/skills` | **local** — list skills |
+| `GET` | `/v1/skill/*name` | **local** — read a skill |
+| `DELETE` | `/v1/skill` | **local** — remove a skill |
+| `GET` | `/v1/hooks` | **local** — the eight states and their files; `primary` is the one that runs |
+| `GET` | `/v1/hook/*name` | **local** — the content of one state; missing files come with an example |
+| `PUT` | `/v1/hook` | **local** — `{name, ext, content}` |
+| `DELETE` | `/v1/hook` | **local** — `{name, ext}`; moved to `hooks/.Trash` |
 
-**Automation**
+**Schedules and automation**
 
-| Method         | Path                  | Description                                                                                                                                                                                                                                                                                                |
-| -------------- | --------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `GET`          | `/v1/schedule`        | **local** — list cron entries and one-off tasks as one `schedules` array, each tagged `type=cron\|task` and `trusted`; `?type=` narrows to one.                                                                                                                                                   |
-| `GET`          | `/v1/schedule/*skill` | **local** — read a scheduler skill as `name` / `body` (raw SKILL.md, frontmatter included) / `files` (the other files in its folder).                                                                                                                                                                      |
-| `POST` `PATCH` | `/v1/schedule`        | **local** — create/update a scheduler skill from `name` / `content` (`content` carrying its own frontmatter is written as-is, otherwise the frontmatter is composed server-side) and rebind its whole entry set to `type=cron\|task`; switching type drops the entries the skill held under the other one. |
-| `DELETE`       | `/v1/schedule`        | **local** — delete a skill's entries (`type` narrows to one, omitted removes both); trashes the skill when nothing else binds it.                                                                                                                                                                          |
-| `POST`         | `/v1/schedule/run`    | **local** — fire a schedule now (`202 Accepted`).                                                                                                                                                                                                                                                          |
+| Method | Path | Description |
+| --- | --- | --- |
+| `GET` | `/v1/schedule` | **local** — recurring and one-shot schedules; filter with `?type=` |
+| `GET` | `/v1/schedule/*skill` | **local** — `name`, `body`, `files` |
+| `POST` `PATCH` | `/v1/schedule` | **local** — create, 409 on a duplicate name, or update, 404 when missing; switching type deletes the schedule on the other side |
+| `DELETE` | `/v1/schedule` | **local** — `{skill, type?}`; the skill moves to .Trash when nothing else is bound to it |
+| `POST` | `/v1/schedule/run` | **local** — `{session_id, skill}`; run now, returns 202 |
 
-Create and update take `{type, name, content, expressions[], session_id?}`: `name` must match `[A-Za-z0-9_-]{1,64}`; `expressions` holds cron strings for `type=cron` and future points in time for `type=task`. `POST` returns 409 on a duplicate name and `PATCH` 404 when it is not found; `DELETE` takes `{skill, type?}` and returns 404 when no entry was removed, otherwise `{removed, trashed}`; `run` takes `{session_id, skill}`.
+Body for create and update: `{type, name, content, expressions[], session_id?}`. `name` must match `[A-Za-z0-9_-]{1,64}`; `expressions` are cron strings for `type=cron` and future times for `type=task`.
 
-**Allowlists**
+**Allowlist**
 
-| Method       | Path            | Description                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
-| ------------ | --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `GET` `POST` | `/v1/allowlist` | **local** — both allowlists in one object, `skill` and `tool`. The skill block is `{skills, allowed, source}` from the global `trust_skill`; `GET` takes `?prefix=` to narrow the tool block. `POST` takes `{skill: {name}}` to toggle one skill, `{schedule: {name}}` to toggle trust for a bound schedule, and/or `{tool: {prefix, entries}}` to replace just that prefix's auto-approve entries (same call the TUI's `/mcp` → tools makes), so unrelated rules survive; every entry must start with `prefix`, and `prefix*` collapses the rest. A block left out is untouched. |
+| Method | Path | Description |
+| --- | --- | --- |
+| `GET` `POST` | `/v1/allowlist` | **local** — `GET` returns the `skill` and `tool` lists, `?prefix=` filters tools. `POST` toggles trust with `{skill: {name}}` or `{schedule: {name}}`, or replaces the entries of a prefix with `{tool: {prefix, entries}}` |
 
-**Configuration**
+**Settings**
 
-| Method       | Path                    | Description                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
-| ------------ | ----------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `GET` `POST` | `/v1/config/startup`    | **local** — read/set launch-on-login. `POST` `{enable}` writes or removes the launchd agent (macOS) or systemd user unit (Linux); it never starts or stops the running daemon, and takes effect at the next login. Both verbs answer with `enabled` (the setting, recorded under `startup` in `config.json` whenever it is changed) and `installed` (whether the unit file is actually on disk right now) — they disagree when the unit was removed outside Agenvoy.                                                                                                                                                                                                                                                                |
-| `GET` `POST` | `/v1/config/system`     | **local** — read/set the System tab. `GET` returns `{reply_lang, languages:[{code,label}]}`, `languages` being the select options with `auto` first. `POST` `{reply_lang}` canonicalises a known code, writes it to `config.json` and applies it to the running daemon immediately; an empty string means `auto`, an unknown value is kept as written and passed to the model as a language name.                                                                                                                                                                                                                                                                                                                                   |
-| `GET`        | `/v1/config/reply_lang` | **local** — read-only view of the configured reply language, shaped for a prompt. Returns `{reply_lang, name, directive}`: `reply_lang` is the stored code, `name` its human-readable language name (empty on `auto`), and `directive` the ready-made instruction sentence including any region wording note (empty on `auto`, meaning follow each message's own language). Set the value through `POST /v1/config/system`.                                                                                                                                                                                                                                                                                                         |
-| `GET` `POST` | `/v1/config/output_dir` | **local** — read/set `output_dir`. `GET` returns `{output_dir, resolved}`, `resolved` being the directory actually in use. `POST` `{output_dir}` expands `~`, creates the directory, writes `config.json` and applies it to the running daemon at once, answering `{ok, output_dir, resolved}`; an empty string restores the default, and a path that cannot be created returns 400.                                                                                                                                                                                                                                                                                                                                                |
-| `GET` `POST` | `/v1/config/official_guide` | **local** — read/set whether the official model guide is injected (disabled by default). `GET` returns `{enabled}`; `POST` `{enable}` writes `official_guide_enabled` in `config.json`. |
-| `GET` `POST` | `/v1/config/skill_source` | **local** — read/set the external skill sources. `GET` returns `{sources, disabled}`; `POST` `{disabled:[...]}`; an unknown source returns 400, and skills are rescanned after saving. |
-| `GET` `POST` | `/v1/config/security` | **local** — read/set the Security switches. `GET` returns `{command_network, hook_network, lan_access, lan_available, lan_allowlist}` (`true` means network allowed / LAN on; `lan_available` is whether this build has LAN access compiled in, and `lan_access` is always `false` without it). `POST` takes any of the three booleans and `lan_allowlist` (an array of IPs or CIDR ranges), writes `command_network_disabled`, `hook_network_disabled`, `lan_access_enabled` and `lan_allowlist` in `config.json` and returns `{ok}`; a body with none of them or an invalid list entry returns 400, and `lan_access` or `lan_allowlist` in a build without LAN access returns 403. |
-| `GET` `POST` | `/v1/config/computer_use` | **local** — `GET` returns `{supported, enabled, busy, step?, detail?, lines, elapsed, error?, grant_command?}`: `step` is `download`, `install` or `connect`, `lines` the last 8 output lines, `elapsed` seconds. `POST` `{enable:true}` starts a background job (10-minute limit) that installs CuaDriver when it is missing, then registers and connects the `cua-driver` server, and returns the same object at once; poll `GET` for the result. `{enable:false}` removes and disconnects it. 400 on an unsupported platform, 409 while another enable or disable is running. |
-| `GET` `POST` | `/v1/config/ghidra` | **local** — App decompiler, same request and response as `computer_use`. `POST` `{enable:true}` installs Ghidra through Homebrew when it is missing (background, 60-minute limit) and adds `script_ghidra_analyze`; when installing Homebrew on Linux needs root, the body must also carry `password`, and a missing or wrong one returns 401 with `need_password: true`; `{enable:false}` removes the tool and keeps Ghidra. |
-| `GET`        | `/v1/system/update`     | **local** — returns `{version, latest, update_available}`, `latest` being the tag GitHub's latest-release redirect points to and `update_available` true whenever the two differ; 502 with `{version, error}` when the release cannot be resolved. |
-| `POST`       | `/v1/cmd/update`        | **local** — opens a terminal running `agen update` and returns 202 `{status:"opened"}` (moved from `POST /v1/system/update` in v1.5.1): Terminal.app through `osascript` on macOS, `cmd.exe start wsl.exe` into the current distro on WSL, and the first available terminal emulator on Linux (requires `DISPLAY` or `WAYLAND_DISPLAY`, taken from the systemd user environment when the daemon lacks them). A failed update keeps the window open until Enter. 501 `[Unavailable] terminal` when no terminal can be opened — run `agen update` by hand. |
+| Method | Path | Description |
+| --- | --- | --- |
+| `GET` `POST` | `/v1/config/startup` | **local** — `{enable}`; start on login, effective at the next login. `enabled` is the setting, `installed` is whether the unit file exists |
+| `GET` `POST` | `/v1/config/system` | **local** — `{reply_lang}` and the language options |
+| `GET` | `/v1/config/reply_lang` | **local** — `{reply_lang, name, directive}`, for prompts |
+| `GET` `POST` | `/v1/config/output_dir` | **local** — `{output_dir}`; `resolved` is the actual folder |
+| `GET` `POST` | `/v1/config/official_guide` | **local** — `{enable}`; official model guides |
+| `GET` `POST` | `/v1/config/skill_source` | **local** — `{disabled:[...]}`; disable external skill sources |
+| `GET` `POST` | `/v1/config/security` | **local** — `command_network`, `hook_network`, `lan_access`, `lan_allowlist`; setting LAN on a non-LAN build returns 403 |
+| `GET` `POST` | `/v1/config/computer_use` | **local** — `{enable}`; installs in the background, poll progress with `GET`. Unsupported returns 400, another toggle in progress returns 409 |
+| `GET` `POST` | `/v1/config/ghidra` | **local** — same; when installing Homebrew on Linux needs privileges, also pass `password`, otherwise 401 |
+| `GET` | `/v1/system/update` | **local** — `{version, latest, update_available}`; 502 when the release cannot be fetched |
+| `POST` | `/v1/cmd/update` | **local** — open a terminal running `agen update`; 501 when it cannot be opened |
 
-The config routes are actually a single `GET` / `POST /v1/config/:target`; an unknown target returns 404 `{"error":"unknown config target"}`, and `reply_lang` is read-only.
+**Lookup**
 
-**Inspection**
-
-| Method  | Path              | Description                                                                                                                                                                                                                                   |
-| ------- | ----------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `GET`   | `/v1/torii/error` | **local** — read the tool-error memory (the web **Lessons** tab). Without `keyword` it lists records, optionally narrowed by `tool` (`limit` defaults to 50); with `keyword` it runs the same search the agent uses (`limit` defaults to 16). |
-| `PATCH` | `/v1/torii/error` | **local** — `{id, action}`. Rewrites the action of one lesson; 404 when the id no longer exists.                                                                                                                                              |
-| `GET`   | `/v1/daemon`      | **local** — the last 28 days of `daemon.log` as `content`, narrowed by `from` / `to` (`yyyy-MM-dd-HH-mm`) and `keyword`.                                                                                                                      |
+| Method | Path | Description |
+| --- | --- | --- |
+| `GET` | `/v1/torii/error` | **local** — tool error memory; search with `keyword`, filter with `tool` and `limit` |
+| `PATCH` | `/v1/torii/error` | **local** — `{id, action}` |
+| `GET` | `/v1/daemon` | **local** — `daemon.log` of the last 28 days; filter with `from` / `to` (`yyyy-MM-dd-HH-mm`) and `keyword` |
 
 ## Tool Reference
 
-35 tools are registered (`run_tool`, used internally, included); `generate_image`, `generate_audio`, `find_chatbots` and `send_to_chatbot` are registered or excluded from a run depending on their prerequisite, and auto mode drops `ask_user` and `store_secret`. Tools that cover several related actions take a `mode` argument rather than splitting into separate names.
+Related actions are told apart by the `mode` parameter. Tools marked † need confirmation under `⏸ safe`.
 
-| Group        | Tool                              | Purpose                                                                                                                                                                                                                                                                                                                                                                                  |
-| ------------ | --------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Tools        | `find_tools`                      | Discover what exists and return a tool's schema as tool output (`mode=search\|list`)                                                                                                                                                                                                                                                                                                                   |
-|              | `run_tool`                        | Run a tool from the TurnContext tool list by name and args (fetch its schema with `find_tools` first); not offered to the `claude-code` and `agy` providers |
-|              | `write_tool`                      | Create, patch or trash a script tool's `tool.json` / `script.py` under `~/.config/agenvoy/tools/script` (`mode=write\|patch\|remove`); each write or patch checks the format and lists every issue. Asks for confirmation in `⏸ safe` |
-|              | `test_script`                     | Run one `.py` or `.js` script in the sandbox (60 s limit) with JSON on stdin and return its stdout — a script tool's `script.py` before it goes live, or a hook file |
-| Skills       | `run_skill`                       | Load a named skill's reference material into the turn                                                                                                                                                                                                                                                                                                                                    |
-|              | `write_skill`                     | The only way to change `~/.config/agenvoy/skills`: write, patch or trash a skill (`mode=write\|patch\|remove`), or copy a whole skill directory containing `SKILL.md` in from elsewhere, binary files included (`mode=copy`; symlinks and sensitive files are skipped, and an existing name is refused); writing, patching or copying `SKILL.md` checks its frontmatter and lists every issue. Changing a trusted skill revokes its trust. Asks for confirmation in `⏸ safe` |
-| Hooks        | `write_hook`                      | Create, patch or trash a hook script in `~/.config/agenvoy/hooks/` (`mode=write\|patch\|remove`), checking the format after each write or patch; a new hook is Python unless JavaScript is asked for. Asks for confirmation in `⏸ safe` |
-| MCP          | `write_mcp`                       | Add, patch, remove or reconnect an MCP server in `~/.config/agenvoy/mcp.json` (`mode=add\|patch\|remove\|reconnect`); `command` (stdio, with `args` / `env`) and `url` (HTTP, with `headers` / `auth`) are mutually exclusive, values carrying a masked secret are refused, and `remove` also clears the server's OAuth token. Asks for confirmation in `⏸ safe` |
-| Scheduling   | `find_schedules`                  | List this session's one-shot (`task`) and recurring (`cron`) runs (`target=task\|cron\|all`) |
-|              | `write_schedule`                  | Move a run to a new time (`mode=patch`), cancel it (`mode=remove`), or bind a scheduler skill to a time (`mode=write`, only from the `cron_generate` flow); `target=task\|cron`. Asks for confirmation in `⏸ safe` |
-| Files        | `find_files`                      | Locate by directory, name pattern or content (`mode=list\|glob\|search`); glob lists the most recently modified first; search is paged by `offset`/`limit` (256 per page) and returns either matching paths with counts and their first five matching rows (`output=files`) or numbered matching lines with optional `context_lines` (`output=content`); `multiline` lets the regex span lines |
-|              | `read_files`                      | Batch-read text, PDF, DOCX, PPTX, CSV / TSV, images and audio / video (returned as a transcript); 2048 lines by default, and a text file cut short ends with the next `offset`; `lines` reads `context_lines` lines (64 by default) on both sides of given rows of a text file; `full: true` returns the whole file without decision-model filtering; one path may repeat in a call                                                                                                                                  |
-|              | `write_file`                      | Create, edit or remove a file (`filename` and `mode=write\|patch\|remove`, required; the whole file goes in `write_content`, edits in `patch_contents`); overwriting or patching an existing file requires a `read_files` of it earlier in the same run, with the file unchanged on disk since; content that still carries a `read_files` row-range marker is refused. `mode=remove` moves the file aside instead of deleting it (`restore_file` brings it back) and always raises a confirmation; several files at once go through `run_command` `rm` |
-|              | `restore_file`                    | Recorded versions of every file the tools changed (`mode=list\|read`), or put one back (`mode=restore`): a `version` from `list`, or every file a task touched returned to before it ran (`task_id`, optionally narrowed by `filename`; `filename` is ignored with `version`). `mode=restore` always raises a confirmation |
-|              | `write_result`                    | Save a long-form deliverable as `report-<timestamp>.md` or `.html` in the output directory (`output_dir`; `~/Downloads` by default, or `~/.config/agenvoy/download` when `~/Downloads` does not exist); the model supplies only the content, and content starting with `<!DOCTYPE html>` or `<html>` is saved as `.html`, anything else as `.md`; a name already taken in the same second gets a `-1`, `-2`... suffix. `html` is checked before writing: inline scripts must parse and every `T.init` target id must exist; on a page that loads QuickUI (`@pardnchiu/quickui@`), `{{ }}` and `:if` must not contain expressions (`&&`, `\|\|`, `=>`, ternaries, `.toFixed(`); on any failure nothing is written and the list of problems is returned                                                                                                                          |
-| Execution    | `run_command`                     | Run a binary in the work directory under sandbox constraints and wait for it to exit; watchers (`--watch`, `chokidar`, or package scripts that start one, followed through `sh -c` and `package.json`) are refused in the foreground and run only with `background: true`. A call whose argv matches the read-only allowlist (`configs/jsons/read_only_command.json`, 523 entries, extendable through `read_only_command`) runs without confirmation and concurrently with other read-only calls; an `sh -c` / `bash -c` script matches only when every inner command does and it has no variable assignment, `export`, `printf -v`, arithmetic or parameter expansion; version entries (`--version`, `-v`) must match the whole argv, and git global flags are limited to an explicit list; everything else raises one unless it matches a user allow rule, all tools are allowed for the turn, or [auto mode](#permission-modes) applies. An argv token that resolves to a sensitive path (`sensitive_path.json`) cancels the match, so `cat ~/.aws/credentials` still raises a confirmation even though `cat` is on the list. Entries are matched as `bin`, `bin sub` or `bin sub sub` — a fourth token is never compared, so a longer form has to be expressed by one of those three. The sandbox denies networking, so `git clone`/`fetch`/`push`, `npm install`, `pip install`, `go mod download`, `curl` and `wget` fail to resolve a host unless the call declares `network: true`, which raises a confirmation in `⏸ safe` and never matches the read-only allowlist. The sandbox allows writes only under `$HOME`, so an absolute path outside it must be declared in `write_paths`; a root-owned target uses argv `['sudo', '<binary>', ...]` (no sudo flags, never inside `sh -c`), which runs as `sudo -n` outside the sandbox, and cancelling it relays SIGTERM through `sudo` so the root process stops too; `sandbox: false` runs the command outside the sandbox as the user (Homebrew needs it, never with sudo). All three need the user's approval with the system password. A failed call, or output that reads as a network or permission error, comes back with retry hints: `network: true` (or, when Command network is off, a note that the user has to enable it), `write_paths` for the paths it could not write, and `sandbox: false` last. `rm` moves to the trash instead (`sudo rm` deletes; `rm` inside `sh -c` is refused); `open` on macOS goes through `open_file`. A URL alone goes through `fetch_page`/`http_request`; a system package is installed with `sudo` + the package manager named on the system prompt's Host OS line (which also gives the OS version), or `brew` with `sandbox: false`. `background: true` (TUI requests only, not in auto mode) starts the command in the background and returns a task id at once: its output is reported when it exits, and output lines that hit an error keyword (`keywords`, default list built in) are also reported while it runs; `timeout_min` stops it early. Delivery follows [Background tasks](#background-tasks), and live output is kept in `sessions/<id>/background/<task>.log` until it ends |
-|              | `open_file`                       | Open a file, URL or system setting (such as `x-apple.systempreferences:`) with the OS default handler; URLs only with the `http`, `https`, `mailto`, `x-apple.systempreferences` or `ms-settings` scheme (others are refused); local files need no confirmation, URLs always raise one                                                                                                                                                                                                                                                                                                                                                |
-|              | `download_file`                   | Save a URL to disk at `output_file` (a relative path lands under the output directory). By default the raw response is streamed to a temp file and renamed into place (`timeout` 120 s, at most 600), returning `url`, `output_file`, `size_bytes` and `sha256` when the server sends `X-Sha256`; `render=true` renders the page in the browser with the user's Chrome login and saves it whole as `output_type` markdown, html or json, with no size limit. A file it overwrites is recorded first, so `restore_file` can bring it back; the result says whether that worked |
-| Coordination | `invoke_subagent`                 | Delegate a subtask to its own session (`mode=invoke\|list`); invoke requires `model` (may be `auto`; an unregistered or `pass`-tier model is rejected), `reasoning` defaults to `auto` and an invalid value errors out; child sessions always exclude tools that write files or have lasting side effects, such as `invoke_subagent`, `write_file`, `restore_file`, `write_result`, `read_html_templates`, `generate_*`, `open_file`, `write_schedule` and `store_secret` |
-|              | `write_todo`                      | Live checklist the user watches                                                                                                                                                                                                                                                                                                                                                          |
-|              | `ask_user`                        | Pause and ask. In the TUI the question is inline: the run stays alive with no tool timeout and continues on the answer. On every other channel the run stops and its state is snapshotted as a pending task that the answer resumes (args are kept to 4 KiB and tool results to 32 KiB in that snapshot)                                                                                                                                                                                                                                                                                                                                            |
-| Network      | `search_web`                      | DuckDuckGo results and Google News headlines together; with a decision model, results unrelated to the request are dropped                                                                                                                                                                                                                                                                                                                                    |
-|              | `fetch_page`                      | Page content as markdown, html or json (`output_type`), rendered in a browser carrying the user's Chrome login (`same_session`, `headless`, `scroll`); `http://` becomes `https://`; the agent checks a site's `/llms.txt` first and prefers the `.md` page it lists. Results are cached across sessions for 30 minutes (`force` re-fetches); an HTTP status of 400 or above, a not-found title or empty content marks the URL as failed and later calls skip it (12 hours for 5xx, 72 hours for empty, 90 days otherwise) unless `force`. Markdown and json over 1 MiB keep only their first 1 MiB, html over 1 MiB is refused; json is returned as the node array. With a decision model, markdown loses its page chrome and unrelated content is filtered or withheld (see [Decision model](#decision-model))                                                                                                                                                                                                                                                                                                                                              |
-|              | `http_request`                    | Raw HTTP call, multipart upload included; loopback and private addresses (`100.64.0.0/10` included) are refused when connecting (every resolved IP) and on each redirect (at most 10), so neither a redirect nor DNS rebinding reaches them; `net_white_list` hosts are exempt                                                                                                                                                                                                                                                                                                                                                 |
-|              | `read_public_apis`                | Directory of keyless public APIs: category names, or each API in a category with its description, HTTPS flag and docs URL; a fitting one is read with `fetch_page` and called with `http_request`, no tool is built. A request that clearly fits a category calls it directly; an unknown category returns the category list |
-|              | `read_html_templates`             | Gallery of worked HTML page examples (`mode=list\|read`) |
-| State        | `read_history`                    | This session's action log and messages (`target=chat`, `mode=list\|tool_list\|tool\|read\|search`), or tool failures kept across sessions, each with the fix that resolved it (`target=error`, `mode=search\|read`) |
-|              | `store_error`                     | Store a tool failure with the fix that resolved it; only `outcome=resolved` is kept |
-|              | `read_guides`                     | Full reasoning rules for every `topics` entry, fetched in one call |
-| Support      | `calculate`                       | Arithmetic and math functions on literal numbers; no units, variables or dates (a rate is passed in as a number). Decimal literals only, `^` is power (binds tightest, right-associative), integers stay exact, any float operand makes the result float64, NaN / Inf are errors                                                                                                                                                                                                                                                                                                                                                 |
-|              | `store_secret`                    | Masked prompt, stored in the keychain                                                                                                                                                                                                                                                                                                                                                    |
-| Conditional  | `generate_image`                  | Text to image, saved to disk; a `reference` image goes through the read boundary and must be png, jpg or webp by content — excluded while the image generator is off                                                                                                                                                                                                                                                                                                                 |
-|              | `generate_audio`                  | Text to speech, saved to disk — excluded while no TTS model is selected                                                                                                                                                                                                                                                                                                                  |
-|              | `find_chatbots`, `send_to_chatbot` | Cross-channel push — registered only when Telegram or Discord is enabled at daemon start |
-|              | `invoke_subagent` (`background`)  | Start a subagent leg in the background and report its saved report path when it finishes, for legs very likely over 5 minutes or when the user asks to be told later; delivery follows [Background tasks](#background-tasks); shares the per-session background limit with `run_command` `background: true` — refused outside TUI requests and in auto mode |
+| Category | Tool | Purpose |
+| --- | --- | --- |
+| Tool system | `find_tools` | Search tools and get their schemas (`mode=search\|list`) |
+| | `run_tool` | Run a listed tool; not offered to `claude-code` and `agy` |
+| | `write_tool` † | Create, change or remove script tools (`mode=write\|patch\|remove`) |
+| | `test_script` | Run a `.py` or `.js` in the sandbox with JSON stdin, up to 5 minutes |
+| Skill | `run_skill` | Load a skill |
+| | `write_skill` † | Create, change, remove or copy skills (`mode=write\|patch\|remove\|copy`); changing a trusted skill revokes its trust |
+| Hook | `write_hook` † | Create, change or remove hooks; Python by default |
+| MCP | `write_mcp` † | Add, change, remove or reconnect servers (`mode=add\|patch\|remove\|reconnect`) |
+| Schedule | `find_schedules` | List this session's schedules (`target=task\|cron\|all`) |
+| | `write_schedule` † | Bind, reschedule or cancel schedules (`mode=write\|patch\|remove`) |
+| Files | `find_files` | List directories, glob, search content (`mode=list\|glob\|search`); search returns 256 per page, `output=files\|content`, with optional `context_lines` and `multiline`, and skips sensitive files |
+| | `read_files` | Text, PDF, DOCX, PPTX, CSV / TSV, images, and audio and video (transcripts); 2048 lines by default, `lines` reads around given rows, `full: true` skips filtering |
+| | `write_file` | Write, change or remove (`mode=write\|patch\|remove`); removal always confirms and can be restored |
+| | `restore_file` | View versions or restore (`mode=list\|read\|restore`), by `version` or `task_id`; restoring always confirms |
+| | `write_result` | Saves long deliverables as `report-<time>.md` or `.html` in the output folder; HTML scripts and templates are checked first |
+| Execution | `run_command` | Run commands in the sandbox, see below |
+| | `open_file` | Open files, URLs or system settings; URLs always confirm, and only `http`, `https`, `mailto`, `x-apple.systempreferences`, `ms-settings` are accepted |
+| | `download_file` | Download a URL to `output_file`; `timeout` defaults to 120 seconds, up to 600; `render=true` saves the page after browser rendering |
+| Agent coordination | `invoke_subagent` | Delegate to a separate session (`mode=invoke\|list`); cannot write files or cause persistent side effects, supports `background` |
+| | `write_todo` | Live task list |
+| | `ask_user` | Ask questions; does not interrupt the run in the TUI, saved as pending in other channels |
+| Network | `search_web` | DuckDuckGo and Google News |
+| | `fetch_page` | Get a page through a browser with your Chrome logins (markdown / html / json); cached 30 minutes, `force` refetches; failed URLs are skipped for a while |
+| | `http_request` | Raw HTTP, including multipart; refuses loopback and private addresses, except `net_white_list` |
+| | `read_public_apis` | Catalog of keyless public APIs |
+| | `read_html_templates` | HTML example library (`mode=list\|read`) |
+| State | `read_history` | Run records and conversations (`target=chat`), or tool failures and fixes (`target=error`) |
+| | `store_error` | Save a failure and its fix |
+| | `read_guides` | Get rules by `topics` |
+| Basic support | `calculate` | Arithmetic; no units, variables or dates, `^` is power |
+| | `store_secret` | Hides the input and saves it to the keychain |
+| Conditional | `generate_image` | Generate images; `reference` takes png, jpg, webp. Needs an image model |
+| | `generate_audio` | Text to speech. Needs a TTS model |
+| | `find_chatbots`, `send_to_chatbot` | Push across channels. Needs Telegram or Discord enabled |
 
-Tools are sorted by name, and the tool payload carries only eight full schemas — `find_tools`, `run_tool`, `run_command`, `read_guides`, `write_todo`, `ask_user`, `read_files` and `write_file`; every other tool is listed by name only in the TurnContext injected each turn. The model fetches a schema with `find_tools` (returned as tool output rather than written back into the tool payload), then calls the tool through `run_tool(name, args)`. `find_tools` ranks the general fallbacks (`search_web`, `fetch_page`, `download_file`, `http_request`, `generate_image`, `generate_audio`) below other matches and marks them `system_default`, so a fitting MCP or script tool comes first. A call made before fetching the schema gets the schema back automatically with a request to call again, and calling any tool other than these eight directly by name is rejected. Identical tool calls return a conflict error instead of cached output, near-repeat `run_command` calls are intercepted via normalized token similarity and file-content digests, and `run_command` returns structured `msg.Upstream` / `msg.Timeout` errors on failure; repeated hits escalate sampling temperature and stop the loop at 5 hits. Writing over an existing file with `write_file(mode=write)` returns an `overwrite` receipt, `mode=patch` reports disk size, total lines and merged post-patch line ranges with deltas, and `read_files` cache invalidation normalizes paths with `AbsPath` and `RealPath`. A failed tool result ends with a `next:` hint: `store_secret` when the error points to a missing or rejected credential, the setup command to pass on to the user when the sandbox cannot start, `write_tool(mode=patch)` followed by `test_script` when a script tool you can edit fails, otherwise `store_error` once a different fix works. The serialized tool block therefore stays byte-identical for the whole session and the prompt cache survives. The `claude-code` and `agy` providers do not use `run_tool`: they receive every tool name plus the full schemas of the same preloaded tools (`configs.PRELOAD_TOOLS`, without `run_tool`), call those directly, and call any other tool by name once `find_tools` has returned its schema. `find_tools` never returns a preloaded tool. The `write_file` patch mode takes `patch_contents` entries of `{old_string, new_string}` (plus optional `replace_all`); `new_string` replaces `old_string`, and insertion is expressed by repeating `old_string` at the start of `new_string`. Every entry is matched against the file as it is on disk before any of them apply, so their order does not matter. An `old_string` that is empty or not found on disk (curly and straight quotes count as equal) rejects the whole batch, since one wrong anchor means the model's view of the file is stale; so do an `old_string` that matches more than once without `replace_all`, two entries covering the same text, and a batch that would leave a non-empty file empty or whitespace-only. Nothing is written in any of these cases. Entries whose `old_string` equals their `new_string` are dropped silently, and nothing is written when every entry is dropped. Deleting text (an empty `new_string`) also removes a newline that directly follows each match.
+**Loading**: full schemas are preloaded only for `find_tools`, `run_tool`, `run_command`, `read_guides`, `write_todo`, `ask_user`, `read_files` and `write_file`; get others with `find_tools`, then call them through `run_tool(name, args)`. `claude-code` and `agy` call by name once they have the schema. MCP and script tools take priority over `system_default` tools.
+
+**`run_command`**
+
+- **Read-only allowlist**: matches in `configs/jsons/read_only_command.json`, 523 entries, need no confirmation and can run concurrently; `sh -c` requires every inner command to match and no variable assignment; an argument touching a sensitive path cancels it
+- **Network**: off by default; pass `network: true` when needed
+- **Writes**: only `$HOME`; declare anything else with `write_paths`
+- **Elevation**: `['sudo', '<binary>', ...]` runs as root; `sandbox: false` runs as you, outside the sandbox (Homebrew needs it)
+- **Replacements**: `rm` moves to the trash (`sudo rm` deletes directly); `open` on macOS goes through `open_file`
+- **Failure**: the result includes the retry that would work
+
+**`write_file` patch**
+
+- `patch_contents` is a list of `{old_string, new_string}`, with optional `replace_all`; to insert, repeat `old_string` in `new_string`
+- Each entry is matched against the content before the write, so order does not matter; curly and straight quotes are equal
+- The whole batch is refused when an entry is missing, matches several places, overlaps another or would empty the file
+- Overwriting or changing a file requires having read it in the same run, with no change since
+
+**Errors and repeats**
+
+- Failed results carry `next:` with the next step, such as `store_secret`, `write_tool(mode=patch)` or `store_error`
+- Identical or near-identical calls return a conflict error, and the run ends after 5
 
 ### Background tasks
 
-`invoke_subagent` and `run_command` with `background: true` run only for TUI requests and never in auto mode. Each call starts one leg; legs started in the same turn form one group, stored in `sessions/<id>/background/job_*.json`, and the first non-empty `objective` (what the group is for, written to stand alone) and `next` (what to do with the reports) across the group are kept. The starting task does not wait: it ends normally and is recorded in task history. When a leg reports:
+`background: true` on `invoke_subagent` and `run_command` is offered only to TUI requests, not to API runs without confirmation or `agen -p`. Legs started in the same turn form one group sharing `objective` (what to achieve) and `next` (what to do with the reports); the starting task does not wait.
 
-| Starting task | What happens |
+| Starting task | How it reports |
 | --- | --- |
-| Still running | The report is added to its next turn; a report that arrives as it is about to finish adds one more turn |
-| Paused or waiting on `ask_user` | The report waits and is included when the task resumes |
-| Ended | Nothing until every leg of the group has finished; then the group runs once as its own task with `objective`, `next`, every report and the starting task's id (readable with `read_history`). A group whose reports were all consumed by the starting task does not run |
+| Still running | Added to the next turn |
+| Paused or waiting on `ask_user` | Included on resume |
+| Ended | After the whole group finishes, a new run starts with `objective`, `next` and all reports |
 
-Cancelling or pausing the starting task stops its legs; a single leg is cancelled from the TUI background-task menu (`esc`). At most `MAX_BACKGROUND_TASKS` legs run per session, both kinds together.
+- A running command also reports when its output hits an error keyword (`keywords`); `timeout_min` can stop it early
+- Cancelling or pausing the starting task stops its legs; cancel a single leg from the `esc` menu
+- Each session runs at most `MAX_BACKGROUND_TASKS` at once (half the CPU cores, at least 3)
 
 ## Architecture
 
-See [Architecture](./architecture.md) for module relationships, data flows, and security boundaries. Traditional Chinese: [架構](./architecture.zh.md).
+See [Architecture](./architecture.md) or the Traditional Chinese version, [架構](./architecture.zh.md).
 
 ## Development skills
 
-Skills used to assist with developing and maintaining this repository. All are LLM-driven:
+LLM-driven, used to develop and maintain this project:
 
 ### Documentation generation
 
 | Skill | Purpose |
 | :-- | :-- |
-| [skill-commit-generate](https://github.com/agenvoy/skill-commit-generate) | Commit message generation |
-| [skill-version-generate](https://github.com/agenvoy/skill-version-generate) | Release tag & changelog generation |
-| [skill-readme-generate](https://github.com/agenvoy/skill-readme-generate) | README generation |
-| [skill-wiki-generate](https://github.com/agenvoy/skill-wiki-generate) | Documentation site generation |
-| [skill-seo-optimize](https://github.com/agenvoy/skill-seo-optimize) | Keyword analysis & SEO optimization |
+| [skill-commit-generate](https://github.com/agenvoy/skill-commit-generate) | Commit message |
+| [skill-version-generate](https://github.com/agenvoy/skill-version-generate) | Tags and changelog |
+| [skill-readme-generate](https://github.com/agenvoy/skill-readme-generate) | README |
+| [skill-wiki-generate](https://github.com/agenvoy/skill-wiki-generate) | Documentation site |
+| [skill-seo-optimize](https://github.com/agenvoy/skill-seo-optimize) | Keyword analysis and SEO |
 
 ### Project optimization
 
 | Skill | Purpose |
 | :-- | :-- |
-| [skill-log-optimize](https://github.com/agenvoy/skill-log-optimize) | Log and error message formatting |
-| [skill-extract-official-guide](https://github.com/agenvoy/skill-extract-official-guide) | Official model prompting guide extraction |
-| [skill-prompt-optimize](https://github.com/agenvoy/skill-prompt-optimize) | System prompt, tool description & skill description optimization |
+| [skill-log-optimize](https://github.com/agenvoy/skill-log-optimize) | Log and error message format |
+| [skill-extract-official-guide](https://github.com/agenvoy/skill-extract-official-guide) | Official model guide extraction |
+| [skill-prompt-optimize](https://github.com/agenvoy/skill-prompt-optimize) | System prompt, tool and skill descriptions |
 
 ### Testing & review
 
 | Skill | Purpose |
 | :-- | :-- |
 | [skill-go-vuln-scan](https://github.com/agenvoy/skill-go-vuln-scan) | Vulnerability analysis |
-| [skill-go-test-generate](https://github.com/agenvoy/skill-go-test-generate) | Go test file generation |
+| [skill-go-test-generate](https://github.com/agenvoy/skill-go-test-generate) | Go test generation |
 
 ## License
 
-This project is dual-licensed: [AGPL-3.0](../LICENSE) for open source use, or a commercial license for use that cannot meet its source-disclosure requirement — see [COMMERCIAL.md](../COMMERCIAL.md).
+Dual-licensed: [AGPL-3.0](../LICENSE) for open source use; a commercial license is available if you cannot publish your source, see [COMMERCIAL.md](../COMMERCIAL.md).
 
 ---
 
