@@ -84,5 +84,5 @@ func globOne(ctx context.Context, e *tooltypes.Executor, dir, pattern string) ([
 	if err := ctx.Err(); err != nil {
 		return nil, err
 	}
-	return matches, nil
+	return withoutDenied(matches), nil
 }

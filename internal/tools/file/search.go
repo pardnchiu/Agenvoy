@@ -270,6 +270,7 @@ func searchOne(ctx context.Context, e *tooltypes.Executor, dir, pattern, filePat
 		return nil, err
 	}
 
+	matches = withoutDenied(matches)
 	for i, m := range matches {
 		if rel, err := filepath.Rel(absPath, m.Path); err == nil {
 			matches[i].Path = rel

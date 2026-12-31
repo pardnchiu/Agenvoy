@@ -1,0 +1,1 @@
+- `find_files` 的 glob、遞迴列出、search 沒擋禁止路徑，search 還會回傳內容 → 結果以 `withoutDenied` 過濾｜`TestFindFilesNeverNamesDeniedFiles`

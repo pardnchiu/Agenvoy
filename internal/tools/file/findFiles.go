@@ -4,11 +4,13 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"slices"
 	"strings"
 
 	go_pkg_filesystem_reader "github.com/pardnchiu/go-pkg/filesystem/reader"
 	"github.com/pardnchiu/go-pkg/utils/msg"
 
+	"github.com/pardnchiu/agenvoy/internal/filesystem"
 	toolregister "github.com/pardnchiu/agenvoy/internal/tools/register"
 	tooltypes "github.com/pardnchiu/agenvoy/internal/tools/types"
 )
@@ -53,6 +55,12 @@ func (b *sizeBudget) notice() string {
 		b.total-b.dropped, b.total, b.order, b.dropped, maxFindResultBytes>>10)
 	sb.WriteString(". What is here is accurate, only incomplete. To see the rest, narrow dir, make pattern more specific, or tighten file_pattern — re-running this query unchanged truncates identically.]")
 	return sb.String()
+}
+
+func withoutDenied(list []go_pkg_filesystem_reader.File) []go_pkg_filesystem_reader.File {
+	return slices.DeleteFunc(list, func(file go_pkg_filesystem_reader.File) bool {
+		return filesystem.IsDeniedPath(file.Path)
+	})
 }
 
 type findQuery struct {
