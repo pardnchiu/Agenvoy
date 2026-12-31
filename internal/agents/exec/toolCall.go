@@ -993,7 +993,7 @@ func runToolExec(ctx context.Context, exec *tooltypes.Executor, hooks map[string
 	hookMeta.OutputTokens = usage.Output
 	// NOTE: 不停止任務，而是告知當前工具停止呼叫
 	if pass, message := agentsexechook.Run(ctx, hooks, agentsexechook.AfterToolCall, hookMeta); !pass {
-		AppendSteer(exec.SessionID, agenttypes.WindowHash(ctx), hookToolStop(agentsexechook.AfterToolCall, s.name, message).Error())
+		appendSteer(exec.SessionID, agenttypes.WindowHash(ctx), hookToolStop(agentsexechook.AfterToolCall, s.name, message).Error())
 	}
 	if s.name == "ask_user" {
 		hookMeta.Answers = agentsexechook.Answers(s.args, result)

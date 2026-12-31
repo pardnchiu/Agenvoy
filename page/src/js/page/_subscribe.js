@@ -27,6 +27,12 @@ function subscribeDaemonLog(sink) {
     if (event.type !== "EventDaemonLog" || String(event.text || "").startsWith(SUBAGENT_STARTED)) {
       return;
     }
+    if (raiseChat(event.text)) {
+      if (daemonSink) {
+        daemonSink(event.source, event.text);
+      }
+      return;
+    }
     if (String(event.text || "").includes(SESSION_CREATED)) {
       renderChatList();
       if (daemonSink) {

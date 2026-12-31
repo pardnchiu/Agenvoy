@@ -17,7 +17,6 @@ import (
 	"testing"
 )
 
-// 守住固定版本清單：四個發佈平台都要有檔名含版本的壓縮檔與完整的 SHA-256。
 func TestCuaDriverManifest(t *testing.T) {
 	sha := regexp.MustCompile(`^[0-9a-f]{64}$`)
 	for _, platform := range []string{"darwin/arm64", "darwin/amd64", "linux/arm64", "linux/amd64"} {
@@ -28,7 +27,6 @@ func TestCuaDriverManifest(t *testing.T) {
 	}
 }
 
-// 守住下載驗證：內容相符才回傳，被換掉或 HTTP 失敗都要回錯誤且不交出內容。
 func TestDownloadVerified(t *testing.T) {
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if r.URL.Path == "/missing" {
@@ -60,7 +58,6 @@ func TestDownloadVerified(t *testing.T) {
 	}
 }
 
-// 守住 Linux 安裝佈局：連結可執行到新版本，殘留的失效連結與舊內容會被取代，且不留暫存目錄。
 func TestInstallCuaDriverPackage(t *testing.T) {
 	root := t.TempDir()
 	var buf bytes.Buffer

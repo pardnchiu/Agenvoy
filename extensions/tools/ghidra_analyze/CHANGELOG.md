@@ -1,1 +1,1 @@
-- `output` 與 `path` 是同一個檔案（含符號連結、硬連結），報告會覆蓋被分析的執行檔 → 啟動 Ghidra 前以 `samefile` 比對並拒絕｜`TestScriptOutputCannotOverwriteAnalyzedBinary`
+- `output` 與 `path` 是同一檔（含符號連結、硬連結），報告蓋掉被分析的執行檔 → 先以 `samefile` 比對並拒絕｜`TestScriptOutputCannotOverwriteAnalyzedBinary`

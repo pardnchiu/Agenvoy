@@ -76,6 +76,9 @@ function subscribe(sessionId) {
         pinSubagent(event.text);
         return;
       }
+      if (raiseChat(event.text)) {
+        return;
+      }
       if (String(event.text || "").includes(SESSION_CREATED)) {
         renderChatList();
         return;

@@ -3,6 +3,7 @@ let currentSessionId = "";
 let chatListRetry = 0;
 
 const CHAT_MODE_COOKIE = "agenvoy_chat_mode";
+const SESSION_PROMPT = "session prompt session=";
 
 const otherTags = {
   cli: "TUI",
@@ -81,6 +82,33 @@ async function renderChatList() {
       group.open = true;
     }
   }
+}
+
+function placeChatFirst(dom, row) {
+  const pins = dom.querySelectorAll(":scope > div[data-pin]");
+  if (pins.length) {
+    pins[pins.length - 1].after(row);
+  } else {
+    dom.prepend(row);
+  }
+}
+
+function raiseChat(text) {
+  const sessionId = String(text || "").split(SESSION_PROMPT)[1] || "";
+  if (!sessionId) {
+    return false;
+  }
+
+  const dom = $("#left-tab-chat-list");
+  const row = dom ? dom.querySelector(`:scope > div[data-id="${CSS.escape(sessionId)}"]`) : null;
+  if (!row) {
+    renderChatList();
+    return true;
+  }
+  if (row.dataset.pin === undefined) {
+    placeChatFirst(dom, row);
+  }
+  return true;
 }
 
 function setChatListMode(mode) {

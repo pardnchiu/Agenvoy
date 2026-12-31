@@ -7,11 +7,6 @@ import (
 	"testing"
 )
 
-// runPatch mirrors steps 2-5 of patchContents without touching the disk:
-// verify anchors, drop entries whose old_string equals new_string, locate the
-// spans, apply them back to front, and refuse a result that empties the file.
-// It returns the patched content, whether every entry was a no-op, and the
-// first error. Keep it in step with patchContents when that flow changes.
 func runPatch(content string, entries []patchContent) (string, bool, error) {
 	entries = slices.Clone(entries)
 	if err := verifyAnchors(content, entries, "test.go"); err != nil {
@@ -45,30 +40,12 @@ func runPatch(content string, entries []patchContent) (string, bool, error) {
 	return content, false, nil
 }
 
-// errLeftEmpty stands in for the "would be left empty" error patchContents
-// builds from the absolute path, so the table can match it by substring.
 var errLeftEmpty = &leftEmptyError{}
 
 type leftEmptyError struct{}
 
 func (*leftEmptyError) Error() string { return "would be left empty" }
 
-// TestPatchBoundaries is the table-driven suite for patch_contents edge cases.
-//
-// Each block exercises one boundary of the patch flow:
-//
-//	position    - anchors at the start or end of the file and out-of-order entries
-//	replace_all - every occurrence, replacements that contain the anchor, newline anchors
-//	conflict    - duplicate anchors, overlapping spans, adjacent spans that only touch
-//	deletion    - newline removal, last line, explicit newline, ambiguous anchors
-//	encoding    - insertion, multibyte text and CRLF line endings
-//	quotes      - straight quotes in old_string against curly quotes on disk
-//	no-op       - entries whose old_string equals new_string are dropped silently
-//	anchors     - one missing anchor rejects the whole patch with the original index
-//	empty       - a patch that leaves the file empty or whitespace-only is refused
-//
-// A row with wantErr lists substrings the error must contain; a row with
-// wantNoop asserts nothing would be written; any other row compares content.
 func TestPatchBoundaries(t *testing.T) {
 	tests := []struct {
 		name     string
@@ -78,7 +55,6 @@ func TestPatchBoundaries(t *testing.T) {
 		wantNoop bool
 		wantErr  []string
 	}{
-		// position: start, end and listing order do not change where a span lands
 		{
 			name:    "single replace",
 			content: "alpha\nbeta\n",
@@ -97,7 +73,6 @@ func TestPatchBoundaries(t *testing.T) {
 			entries: []patchContent{{OldString: "beta", NewString: "B"}},
 			want:    "alpha\nB",
 		},
-		// replace_all: every occurrence is replaced exactly once
 		{
 			name:    "replace_all replaces every occurrence",
 			content: "a.b.a.c.a",
@@ -116,7 +91,6 @@ func TestPatchBoundaries(t *testing.T) {
 			entries: []patchContent{{OldString: "\n\n", NewString: "\n", ReplaceAll: true}},
 			want:    "a\nb\nc\n",
 		},
-		// conflict: ambiguous or overlapping anchors write nothing
 		{
 			name:    "duplicate anchor without replace_all",
 			content: "x\ny\nx\n",
@@ -147,7 +121,6 @@ func TestPatchBoundaries(t *testing.T) {
 			entries: []patchContent{{OldString: "three", NewString: "3"}, {OldString: "one", NewString: "1"}},
 			want:    "1\ntwo\n3\n",
 		},
-		// deletion: an empty new_string also removes a directly following newline
 		{
 			name:    "deleting a line also removes its newline",
 			content: "keep\ndrop\nkeep2\n",
@@ -178,7 +151,6 @@ func TestPatchBoundaries(t *testing.T) {
 			entries: []patchContent{{OldString: "drop", NewString: "", ReplaceAll: true}},
 			want:    "keep  keep\n",
 		},
-		// encoding: insertion keeps the anchor; byte offsets hold for multibyte and CRLF text
 		{
 			name:    "insert after an unchanged anchor",
 			content: "func a() {\n}\n",
@@ -197,7 +169,6 @@ func TestPatchBoundaries(t *testing.T) {
 			entries: []patchContent{{OldString: "a\r\nb", NewString: "A\r\nB"}},
 			want:    "A\r\nB\r\n",
 		},
-		// quotes: entries are rewritten to the on-disk quotes before planning
 		{
 			name:    "straight double quotes match curly quotes on disk",
 			content: "say “hi”\n",
@@ -216,7 +187,6 @@ func TestPatchBoundaries(t *testing.T) {
 			entries:  []patchContent{{OldString: "\"hi\"", NewString: "“hi”"}},
 			wantNoop: true,
 		},
-		// no-op: equal old_string and new_string are dropped after verification
 		{
 			name:     "every entry is a no-op",
 			content:  "alpha\n",
@@ -235,7 +205,6 @@ func TestPatchBoundaries(t *testing.T) {
 			entries: []patchContent{{OldString: "ghost", NewString: "ghost"}},
 			wantErr: []string{"patch_contents[0]", "not found"},
 		},
-		// anchors: any anchor missing on disk rejects the patch and reports its original index
 		{
 			name:    "one missing anchor rejects the whole patch",
 			content: "alpha\nbeta\n",
@@ -278,7 +247,6 @@ func TestPatchBoundaries(t *testing.T) {
 			},
 			want: "func z() {\n\treturn nil\n}\n\nfunc a() {\n\treturn err\n}\n",
 		},
-		// empty: a result that is empty or whitespace-only is refused
 		{
 			name:    "patch that would empty the file",
 			content: "only\n",
@@ -320,9 +288,6 @@ func TestPatchBoundaries(t *testing.T) {
 	}
 }
 
-// TestPlanTargetsMissingAnchor guards planTargets when a caller skips
-// verifyAnchors: a missing anchor must return an error carrying the original
-// index instead of panicking on at[:1].
 func TestPlanTargetsMissingAnchor(t *testing.T) {
 	_, err := planTargets("alpha\n", []patchContent{{OldString: "gamma", NewString: "GAMMA", index: 2}}, "test.go")
 	if err == nil || !strings.Contains(err.Error(), "patch_contents[2]") {

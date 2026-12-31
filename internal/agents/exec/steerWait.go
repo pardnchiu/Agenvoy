@@ -62,6 +62,11 @@ func IsRunning(sessionID string) bool {
 }
 
 func AppendSteer(sessionID, windowHash, text string) {
+	appendSteer(sessionID, windowHash, text)
+	logPrompt(sessionID)
+}
+
+func appendSteer(sessionID, windowHash, text string) {
 	v, _ := steerMap.LoadOrStore(sessionID, &steerEntry{})
 	e := v.(*steerEntry)
 	e.mu.Lock()

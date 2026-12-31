@@ -518,7 +518,7 @@ function prependChat(sessionID, label) {
   for (const selected of dom.querySelectorAll("[data-selected]")) {
     delete selected.dataset.selected;
   }
-  dom.prepend(chatListItem(sessionID, label || sessionID));
+  placeChatFirst(dom, chatListItem(sessionID, label || sessionID));
 }
 
 function sendAt() {

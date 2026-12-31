@@ -15,12 +15,15 @@ import (
 	agentsexecmodel "github.com/pardnchiu/agenvoy/internal/agents/exec/model"
 	agentstypes "github.com/pardnchiu/agenvoy/internal/agents/types"
 	"github.com/pardnchiu/agenvoy/internal/runtime"
+	"github.com/pardnchiu/agenvoy/internal/runtime/pubsub"
 	historystore "github.com/pardnchiu/agenvoy/internal/runtime/store"
 	sessionconfigbot "github.com/pardnchiu/agenvoy/internal/session/config/bot"
 	sessionlog "github.com/pardnchiu/agenvoy/internal/session/log"
 	"github.com/pardnchiu/agenvoy/internal/tools"
 	"github.com/pardnchiu/agenvoy/internal/tools/interactive"
 )
+
+const RESUMED_TASK_PREFIX = "[Resumed Task"
 
 func Prepare(data ExecuteMeta) ExecuteMeta {
 	if !data.TUI {
@@ -120,6 +123,9 @@ func Run(ctx context.Context, data ExecuteMeta, events chan<- agentstypes.Event,
 			events <- agentstypes.Event{Type: agentstypes.EventUserInput, Text: input, TaskHash: taskHash, WindowHash: windowHash}
 			sessionlog.Append(sessionID, windowHash, input)
 		}
+		if !isSub && !strings.HasPrefix(input, RESUMED_TASK_PREFIX) {
+			logPrompt(sessionID)
+		}
 	}
 
 	var (
@@ -199,4 +205,13 @@ func Run(ctx context.Context, data ExecuteMeta, events chan<- agentstypes.Event,
 		return msg.Trace("GetSession", "", err)
 	}
 	return Execute(ctx, data, session, events)
+}
+
+func logPrompt(sessionID string) {
+	slog.Debug("session prompt", slog.String("session", sessionID))
+	pubsub.Pub(configs.DAEMON_LOG_CHANNEL, agentstypes.Event{
+		Type:   agentstypes.EventDaemonLog,
+		Source: slog.LevelDebug.String(),
+		Text:   "session prompt session=" + sessionID,
+	})
 }
