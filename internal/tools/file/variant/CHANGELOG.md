@@ -1,0 +1,1 @@
+- `write_skill` 複製 `~/.claude/skills` 內的 skill 時，檔案全被當成敏感而略過 → `IsBlockedEntry` 只看資料夾內的相對路徑｜`TestCopySkillFromASensitiveFolder`

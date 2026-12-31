@@ -1,18 +1,13 @@
 package handler
 
 import (
-	"io/fs"
 	"net/http"
 	"path/filepath"
 	"slices"
 	"strings"
-	"unicode/utf8"
 
 	"github.com/gin-gonic/gin"
 
-	go_pkg_filesystem "github.com/pardnchiu/go-pkg/filesystem"
-
-	"github.com/pardnchiu/agenvoy/configs"
 	"github.com/pardnchiu/agenvoy/internal/agents"
 	"github.com/pardnchiu/agenvoy/internal/filesystem"
 	"github.com/pardnchiu/agenvoy/internal/runtime"
@@ -79,59 +74,11 @@ func GetSkill() gin.HandlerFunc {
 
 var skillFileDirs = []string{"scripts", "references", "assets"}
 
-type skillFile struct {
-	Path    string `json:"path"`
-	Content string `json:"content"`
-}
-
-func skillFiles(skillPath string) []skillFile {
-	dir := filepath.Dir(skillPath)
-	out := make([]skillFile, 0)
-
-	_ = filepath.WalkDir(dir, func(path string, entry fs.DirEntry, err error) error {
-		if err != nil {
-			return nil
-		}
-		if path == dir {
-			return nil
-		}
-		rel, err := filepath.Rel(dir, path)
-		if err != nil {
-			return nil
-		}
-		if strings.HasPrefix(entry.Name(), ".") ||
-			entry.Type()&fs.ModeSymlink != 0 ||
-			filesystem.IsDeniedPath(path) ||
-			filesystem.IsSensitivePath(rel) {
-			if entry.IsDir() {
-				return fs.SkipDir
-			}
-			return nil
-		}
-		if entry.IsDir() || path == skillPath {
-			return nil
-		}
-		info, err := entry.Info()
-		if err != nil || info.Size() > configs.MAX_DOCUMENT_BYTES {
-			return nil
-		}
-		content, err := go_pkg_filesystem.ReadText(path)
-		if err != nil || !utf8.ValidString(content) {
-			return nil
-		}
-		rel = filepath.ToSlash(rel)
-		root, _, ok := strings.Cut(rel, "/")
-		if !ok || !slices.Contains(skillFileDirs, root) {
-			return nil
-		}
-		out = append(out, skillFile{Path: rel, Content: content})
-		return nil
+func skillFiles(skillPath string) []filesystem.TextFile {
+	return slices.DeleteFunc(filesystem.ReadTextFiles(filepath.Dir(skillPath)), func(file filesystem.TextFile) bool {
+		root, _, ok := strings.Cut(file.Path, "/")
+		return !ok || !slices.Contains(skillFileDirs, root)
 	})
-
-	slices.SortFunc(out, func(a, b skillFile) int {
-		return strings.Compare(a.Path, b.Path)
-	})
-	return out
 }
 
 func DeleteSkill() gin.HandlerFunc {

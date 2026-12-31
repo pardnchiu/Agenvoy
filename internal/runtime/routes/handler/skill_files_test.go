@@ -25,6 +25,8 @@ func TestSkillFilesSkipLinksAndBlockedPaths(t *testing.T) {
 		".claude/demo/references/deep/a.md":   "deep",
 		".claude/demo/scripts/run.sh":         "echo run",
 		".claude/demo/assets/.netrc":          "hidden file",
+		".claude/demo/notes.md":               "outside the listed folders",
+		".claude/demo/other/x.md":             "outside the listed folders",
 		".claude/demo/assets/id_rsa":          "sensitive name",
 		".claude/demo/assets/hidden/note.txt": "denied folder",
 	} {
