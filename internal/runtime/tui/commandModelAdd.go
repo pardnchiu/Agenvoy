@@ -38,6 +38,7 @@ import (
 	oauthgrok "github.com/pardnchiu/go-llm-router/core/oauth/login/grok"
 	"github.com/pardnchiu/go-pkg/filesystem/keychain"
 
+	"github.com/pardnchiu/agenvoy/configs"
 	"github.com/pardnchiu/agenvoy/internal/agents"
 	"github.com/pardnchiu/agenvoy/internal/agents/exec/compact"
 	agentkeychain "github.com/pardnchiu/agenvoy/internal/agents/keychain"
@@ -82,8 +83,6 @@ type OAuthFailed struct{ err error }
 type OAuthReLoginPick struct{ replace string }
 
 type oauthTick struct{}
-
-const oauthLoginTimeout = 10 * time.Minute
 
 func oauthTickCmd() tea.Cmd {
 	return tea.Tick(time.Second, func(time.Time) tea.Msg { return oauthTick{} })
@@ -289,7 +288,7 @@ func (t TUI) modelAddViaOAuth() (TUI, tea.Cmd) {
 
 func (t TUI) startOAuthPopup() (TUI, tea.Cmd) {
 	prov := t.modelAdd.provider
-	ctx, cancel := context.WithTimeout(t.ctx, oauthLoginTimeout)
+	ctx, cancel := context.WithTimeout(t.ctx, configs.OAUTH_LOGIN_TIMEOUT)
 
 	t.popup = &Popup{
 		kind:     popupOAuth,
@@ -299,7 +298,7 @@ func (t TUI) startOAuthPopup() (TUI, tea.Cmd) {
 			provider:  prov,
 			cancel:    cancel,
 			codeInput: prov == "grok",
-			deadline:  time.Now().Add(oauthLoginTimeout),
+			deadline:  time.Now().Add(configs.OAUTH_LOGIN_TIMEOUT),
 		},
 	}
 	if prov == "grok" {

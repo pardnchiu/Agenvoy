@@ -38,12 +38,6 @@ const (
 	historyLoad = 100
 )
 
-const (
-	agentModeSafe = iota
-	agentModeAuto
-	agentModeTrust
-)
-
 type TUI struct {
 	extensions       map[string]install.State
 	extensionPolling map[string]bool
@@ -126,7 +120,7 @@ type TUI struct {
 	renderedWidth int
 	resizeGen     int
 
-	agentMode int
+	mode int
 }
 
 func (t TUI) Init() tea.Cmd {
@@ -233,9 +227,9 @@ func newModel(ctx context.Context) TUI {
 		currentName, _ = configbot.Get(currentSID)
 	}
 
-	agentMode := agentModeSafe
+	mode := agenttypes.MODE_SAFE
 	if filesystem.WorkDirAllowsAll(cwd) {
-		agentMode = agentModeAuto
+		mode = agenttypes.MODE_AUTO
 	}
 
 	width := defaultWrapWidth
@@ -248,7 +242,7 @@ func newModel(ctx context.Context) TUI {
 		textarea:           textArea,
 		spinner:            sp,
 		cwd:                cwd,
-		agentMode:          agentMode,
+		mode:               mode,
 		connecting:         true,
 		webuiStatus:        getWebUIStatus(),
 		discordStatus:      getDiscordStatus(),

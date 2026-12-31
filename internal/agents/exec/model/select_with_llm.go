@@ -60,7 +60,7 @@ func selectWithLLM(ctx context.Context, meta SelectMeta, selectionPrompt string,
 			return nil, ""
 		}
 
-		sendCtx, cancel := context.WithTimeout(dispatchCtx, configs.TIMEOUT_DISPATCH_CALL)
+		sendCtx, cancel := context.WithTimeout(dispatchCtx, configs.DISPATCH_TIMEOUT)
 		resp, code, err := agent.Send(sendCtx, messages, nil, go_llm_router.ReasoningNone, fast.Mode(ctx))
 		cancel()
 		if err == nil {

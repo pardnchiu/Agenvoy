@@ -1,0 +1,1 @@
+- skill 資料夾內的 symlink 可經 `/v1/skill`、`/v1/schedule` 讀出禁止路徑 → `skillFiles` 略過 symlink、禁止與敏感路徑｜`TestSkillFilesSkipLinksAndBlockedPaths`

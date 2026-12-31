@@ -59,15 +59,22 @@ func (a *steeredAgent) Send(_ context.Context, messages []go_llm_router.Message,
 
 func TestSteerKeepsThePickedSkillCommand(t *testing.T) {
 	const sessionID = "chat-steer-skill"
+	if err := os.MkdirAll(filesystem.SessionDir(sessionID), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	asked := "CHAT-STEER-SKILL"
+	if _, err := os.Stat(filesystem.SessionDir(asked)); err != nil {
+		asked = sessionID
+	}
 	agent := &steeredAgent{steer: func() {
-		if _, events, err := Send(context.Background(), SendInput{Content: "focus on naming", SessionID: sessionID, Skill: "commit-generate"}); err != nil || events != nil {
+		if _, events, err := Send(context.Background(), SendInput{Content: "focus on naming", SessionID: asked, Skill: "commit-generate"}); err != nil || events != nil {
 			t.Errorf("Send while running = %v, %v", events, err)
 		}
 	}}
 	message := go_llm_router.Message{Role: "user", Content: "first"}
 	session := &agentstypes.Session{ID: sessionID, RawHistories: []go_llm_router.Message{message}, UserMessage: message}
 	events := make(chan agentstypes.Event, 256)
-	if err := exec.Execute(context.Background(), exec.ExecuteMeta{Agent: agent, WorkDir: t.TempDir(), SessionID: sessionID, Input: "first"}, session, events, true); err != nil {
+	if err := exec.Execute(context.Background(), exec.ExecuteMeta{Mode: agentstypes.MODE_AUTO, Agent: agent, WorkDir: t.TempDir(), SessionID: sessionID, Input: "first"}, session, events); err != nil {
 		t.Fatal(err)
 	}
 	if len(agent.seen) != 2 || !strings.Contains(agent.seen[1], "/commit-generate focus on naming") {

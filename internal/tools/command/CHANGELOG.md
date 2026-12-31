@@ -1,1 +1,1 @@
-- 沙箱擋下 setuid 程式（macOS 的 `top`、`ps`）時，結果同時附上網路、`write_paths`（把 `df` 印出的 `/dev/disk3s1s1` 當成寫入失敗）、`sandbox: false` 三個「如果是...」的建議，agent 不詢問提權就回報「無法呼叫」 → 權限不足只給一個 `next:`，setuid 程式直接要求以 `sandbox: false` 重新呼叫（由該次呼叫詢問使用者），路徑只取錯誤那一行｜`TestSetuidBinaryBlockedGivesOnlyElevationAdvice`、`TestPermissionErrorGivesOneNextStep`
+- 沙箱擋下 setuid 程式（macOS 的 `top`、`ps`）時同時給三個建議，agent 不提權就放棄 → 只給一個 `next:`，要求以 `sandbox: false` 重新呼叫｜`TestSetuidBinaryBlockedGivesOnlyElevationAdvice`、`TestPermissionErrorGivesOneNextStep`

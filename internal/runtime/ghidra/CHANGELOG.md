@@ -1,2 +1,2 @@
-- Linux 沒有 Homebrew 時啟用必定失敗（`update.sh` 只在 macOS 安裝 Homebrew） → 啟用時輸入系統密碼後自動安裝；統一用 Homebrew 而不自行編譯，是因為 Homebrew 有編譯好的 Linux arm64 版本，官方 zip 沒有｜`TestEnableInstallsHomebrewOnLinux`
-- 啟用的最後一步失敗（`config.json` 損壞、工具檔只寫一半），工具檔留在 `tools/.system`，顯示停用卻仍可呼叫 → 寫檔或存設定失敗時移除整個工具目錄｜`TestEnableFailureChangesNothing`
+- Linux 沒有 Homebrew 時啟用必定失敗 → 輸入系統密碼後自動安裝｜`TestEnableInstallsHomebrewOnLinux`
+- 啟用的最後一步失敗時工具檔殘留，顯示停用卻仍可呼叫 → 寫檔或存設定失敗就移除整個工具目錄｜`TestEnableFailureChangesNothing`

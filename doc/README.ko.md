@@ -9,8 +9,8 @@
 </p>
 
 <p align="center">
-  Agenvoy는 단일 Go 실행 파일로 내 컴퓨터에서 상시 실행됩니다. 메모리, 일정, 도구, 인증 정보는 내 컴퓨터에 저장됩니다.<br>
-  작업을 설명하면 Agenvoy가 도구를 만들고 샌드박스에서 테스트합니다. 내장 MCP 서버를 통해 Claude Code와 Codex에서도 이 도구를 사용할 수 있습니다.
+  단일 Go 바이너리. 데이터와 인증 정보는 모두 로컬 보관.<br>
+  도구를 자동 생성·샌드박스 테스트하고 MCP로 Claude Code·Codex와 공유.
 </p>
 
 <p align="center">
@@ -29,21 +29,21 @@
 </p>
 
 > [!NOTE]
-> WebUI(v1.5.0부터)와 TUI(v1.6.4부터)는 AI와 협업해 개발하며, 개발 시간은 harness 코어 최적화에 집중합니다. v1.7.0부터는 AgenvoyGuard를 개발 과정에 정식 도입해 AI 협업을 모든 모듈로 넓히고, 부족한 테스트 보완과 모든 변경의 검증에 활용합니다. [개발 자동화 도입 현황](#개발-자동화-도입-현황)을 참고하세요.
+> WebUI(v1.5.0+)와 TUI(v1.6.4+)는 AI 협업 개발. v1.7.0부터 AgenvoyGuard 프레임워크를 도입해 전 모듈로 확대하고, 변경 후 필요한 테스트 파일과 검증을 자동으로 보완. [개발 자동화 도입 현황](#개발-자동화-도입-현황) 참고.
 
 ## 벤치마크
 
-같은 모델, 다른 하네스로 [Terminal-Bench](https://www.tbench.ai/) 과제 4개(`fix-git`, `prove-plus-comm`, `cobol-modernization`, `overfull-hbox`)를 [harbor](https://github.com/harbor-framework/harbor)로 실행했습니다. `claude-opus-5-5`, `gpt-6.2-sol`, `gemini-4-neon`, `grok-4.7`, `deepseek-flash`는 과제당 3회(하네스당 총 12회), 소형 MoE 모델 `qwen4-35b-a3b`(OpenRouter)는 실행마다 안정성이 낮아 과제당 6회(하네스당 총 24회) 실행했습니다. reasoning은 `deepseek-flash`(DeepSeek 공식 API, 비용은 모두 비피크 요금으로 계산)가 `low`, 나머지는 `medium`입니다. `grok-4.7`의 Grok Build(10/12)와 pi(11/12), `deepseek-flash`의 pi(11/12)와 opencode(10/12)를 제외한 모든 하네스가 12/12를 풀었고, `qwen4-35b-a3b`에서는 Agenvoy가 23/24, Codex와 pi가 22/24, Grok Build가 21/24, Claude Code와 opencode가 20/24를 풀었습니다. 아래 표는 1회당 평균(시간과 비용)이며 최솟값은 강조 표시했습니다. Claude Code, Codex, Grok Build는 자사 모델, `deepseek-flash`, `qwen4-35b-a3b`에서만 실행했습니다. agy는 자사 `gemini-4-neon`에서만 테스트했습니다. Google Gemini API 형식만 지원하므로 OpenAI/Anthropic 호환 API로 제공되는 `deepseek-flash`, `qwen4-35b-a3b` 같은 서드파티 모델에 연결할 수 없어 이 두 비교에서는 제외했습니다.
+[Terminal-Bench](https://www.tbench.ai/) 4개 과제, 각 3회(`qwen4-35b-a3b`는 6회). 1회 평균 시간·비용이며, 전부 해결하지 못한 경우만 해결 횟수 표시. [테스트 조건](https://agenvoy.com/ko/benchmark-terminal-bench-2026-12-14)
 
 | 하네스 | `claude-opus-5-5` | `gpt-6.2-sol` | `gemini-4-neon` | `grok-4.7` | `deepseek-flash` | `qwen4-35b-a3b` |
 | --- | --: | --: | --: | --: | --: | --: |
-| Claude Code | 1:53<br>$0.2856 | — | — | — | 2:28<br>$0.0209 | 5:08<br>$0.0342 |
-| Codex | — | 0:59<br>$0.1229 | — | — | 1:57<br>$0.0120 | 3:37<br>$0.0172 |
+| Claude Code | 1:53<br>$0.2856 | — | — | — | 2:28<br>$0.0209 | 5:08<br>$0.0342<br>20/24 |
+| Codex | — | 0:59<br>$0.1229 | — | — | 1:57<br>$0.0120 | 3:37<br>$0.0172<br>22/24 |
 | agy | — | — | 1:15<br>$0.2355 | — | — | — |
-| Grok Build | — | — | — | 4:40<br>$0.9428 | 1:33<br>$0.0163 | 4:11<br>$0.0653 |
-| **Agenvoy** | <mark>1:21</mark><br>$0.2153 | <mark>0:40</mark><br><mark>$0.0561</mark> | <mark>0:59</mark><br><mark>$0.1774</mark> | <mark>2:51</mark><br>$0.4441 | <mark>1:03</mark><br>$0.0068 | <mark>1:17</mark><br><mark>$0.0059</mark> |
-| pi | 1:45<br><mark>$0.2065</mark> | 0:56<br>$0.0562 | 1:08<br>$0.1999 | 3:52<br>$0.4759 | 1:20<br>$0.0069 | 2:20<br>$0.0113 |
-| opencode | 2:28<br>$0.2892 | 1:36<br>$0.1082 | 1:42<br>$0.2051 | 2:55<br><mark>$0.3109</mark> | 2:26<br><mark>$0.0058</mark> | 4:48<br>$0.0238 |
+| Grok Build | — | — | — | 4:40<br>$0.9428<br>10/12 | 1:33<br>$0.0163 | 4:11<br>$0.0653<br>21/24 |
+| **Agenvoy** | <mark>1:21</mark><br>$0.2153 | <mark>0:40</mark><br><mark>$0.0561</mark> | <mark>0:59</mark><br><mark>$0.1774</mark> | <mark>2:51</mark><br>$0.4441 | <mark>1:03</mark><br>$0.0068 | <mark>1:17</mark><br><mark>$0.0059</mark><br>23/24 |
+| pi | 1:45<br><mark>$0.2065</mark> | 0:56<br>$0.0562 | 1:08<br>$0.1999 | 3:52<br>$0.4759<br>11/12 | 1:20<br>$0.0069<br>11/12 | 2:20<br>$0.0113<br>22/24 |
+| opencode | 2:28<br>$0.2892 | 1:36<br>$0.1082 | 1:42<br>$0.2051 | 2:55<br><mark>$0.3109</mark> | 2:26<br><mark>$0.0058</mark><br>10/12 | 4:48<br>$0.0238<br>20/24 |
 
 <table style="width:100%;table-layout:fixed">
   <tr>
@@ -62,21 +62,21 @@
 
 ## 빠른 시작
 
-1. **설치** (macOS / Linux; Windows에서는 아래의 PowerShell 명령을 사용하고, Android에서는 내장 Terminal 또는 Termux의 Ubuntu 안에서 실행합니다 — 아래 참고):
+1. **설치** (macOS / Linux; Windows·Android는 아래 참고):
 
    ```bash
    curl -fsSL https://agenvoy.com/scripts/install.sh | bash
    ```
 
-   설치가 끝나면 설치 프로그램이 TUI를 열고 daemon을 시작합니다. 나중에 다시 열려면 `agen`을 실행합니다.
-2. **모델 추가** — `/model add`를 입력하고 이미 가진 구독(Copilot, ChatGPT, Claude)으로 로그인하거나 API key를 붙여 넣습니다.
+   TUI가 열립니다. 다시 열려면 `agen`.
+2. **모델 추가** — `/model add`: 로그인(Copilot, ChatGPT, Claude) 또는 API key 입력.
 
-그다음 바로 질문하면 됩니다. 처음이신가요? [Copilot 로그인부터 첫 답변까지 5분](https://agenvoy.com/quickstart-install).
+가이드: [5분 빠른 시작](https://agenvoy.com/quickstart-install).
 
 <details>
 <summary><strong>macOS</strong></summary>
 
-MacBook에서 스케줄을 실행한다면, 절전 모드로 스케줄이 중단되지 않도록 다음 명령도 실행합니다:
+절전을 꺼 스케줄 중단 방지:
 
 ```bash
 sudo pmset -c sleep 0
@@ -87,26 +87,26 @@ sudo pmset -c sleep 0
 <details>
 <summary><strong>Windows (WSL 사용)</strong></summary>
 
-PowerShell을 열고(관리자 권한이 아닌 일반 창) 다음을 실행합니다:
+일반 권한 PowerShell에서 실행:
 
 ```powershell
 irm https://agenvoy.com/scripts/install.ps1 | iex
 ```
 
-스크립트는 WSL이 꺼져 있으면 켜고, Ubuntu를 설치한 뒤 그 안에서 위의 설치 명령을 실행합니다. Windows를 재시작해야 하면 다시 로그인한 후 설치가 이어집니다. 새로 설치한 WSL은 `%USERPROFILE%\.wslconfig`에서 CPU 1개와 메모리 1 GB로 제한됩니다. 이후 Windows에 로그인할 때마다 Agenvoy가 백그라운드에서 시작되며, 바탕 화면의 **Agenvoy CLI** 바로 가기로 터미널 화면을 열 수 있습니다.
+WSL·Ubuntu·Agenvoy를 설치하고 재부팅 후 자동 재개. 로그인 시 실행되며 **Agenvoy CLI** 바로 가기 생성. 신규 WSL은 1 CPU / 1 GB 제한(`%USERPROFILE%\.wslconfig`).
 
 </details>
 
 <details>
 <summary><strong>Android</strong></summary>
 
-내장 Terminal 앱이 있는 Android 15 QPR2 / Android 16 이상(Pixel, Galaxy Z Flip 7, ...)에서는 **개발자 옵션 → Linux 개발 환경**을 켜고, Terminal을 열어 `curl`을 설치한 뒤 위의 설치 명령을 실행합니다:
+Android 15 QPR2 / 16+ 내장 Terminal: **개발자 옵션 → Linux 개발 환경** 활성화, `curl` 설치 후 위 Linux 명령 실행:
 
 ```bash
 sudo apt update && sudo apt install -y curl
 ```
 
-그 밖의 기기에서는 Termux를 사용합니다. Termux는 Linux 바이너리를 직접 실행할 수 없습니다. Termux에서 `proot-distro`로 Ubuntu를 설치하고 로그인합니다:
+그 외 기기: Termux에 Ubuntu 설치:
 
 ```bash
 pkg install proot-distro
@@ -114,7 +114,7 @@ proot-distro install ubuntu
 proot-distro login ubuntu
 ```
 
-Ubuntu 안에서 `curl`을 설치한 뒤 위의 설치 명령을 실행합니다:
+이어서 `curl` 설치 후 위 Linux 명령 실행:
 
 ```bash
 apt update && apt install -y curl
@@ -145,34 +145,32 @@ apt update && apt install -y curl
   ⎿ 5.8s(36.2t/s)  ↑ 34.0K(17%) ↓ 210  08:13
 ```
 
-첫 번째 요청은 기존 script tool을 찾아 실시간 데이터로 답하고, 두 번째 요청은 도구를 cron 스케줄에 연결해 결과를 Telegram으로 전송합니다.
+첫 요청은 기존 도구 재사용, 둘째는 스케줄을 만들어 Telegram 전송.
 
 ## 대만에서 개발한 AI Agent Harness
 
-Agenvoy는 [Pardn Chiu](https://pardn.io/)가 대만에서 개발한 AI Agent Harness로, 대화를 내 컴퓨터에서 실제로 완료되는 작업으로 바꾸기 위해 만들어졌습니다. 모델, 컨텍스트, 도구, 실시간 데이터, 작업 라우팅, 메모리, 스케줄, 실행을 하나의 워크플로로 조율하면서 파일과 환경에 대한 제어권은 사용자에게 남겨 둡니다. Web 인터페이스를 통해 자연스러운 발화, 웨이크 워드 감지, 중간에 끊을 수 있는 음성 응답을 갖춘 핸즈프리 음성 상호작용도 지원하며, 전체 결과는 채팅에 그대로 남습니다.
+[Pardn Chiu](https://pardn.io/) 개발. Web UI는 핸즈프리 음성(웨이크 워드·끼어들기) 지원.
 
 ### 왜 Agenvoy인가
 
-채팅은 답을 줄 수 있지만, 일에는 결과가 필요합니다. Agenvoy는 요청을 단계로 나누고 도구를 호출해 내 컴퓨터에서 결과를 전달하며, 파일, 도구, 스케줄, 작업 컨텍스트에 대한 제어권은 사용자가 유지합니다.
-
-- **대화를 결과물이 있는 작업으로 전환** — 실시간 데이터 조사, 파일 정리, 여러 단계로 된 작업을 직접 실행하고 결과를 보고하는 에이전트가 처리합니다.
-- **부족한 기능을 스스로 보완** — 키가 필요 없는 공개 API를 찾아 직접 호출하고, 맞는 것이 없으면 새 도구를 만들고 테스트해 보관하여 다음에 재사용합니다.
-- **하나의 도구 라이브러리를 에이전트 간에 공유** — Agenvoy, Claude Code, Codex 및 다른 에이전트가 도구를 다시 만들지 않고 같은 샌드박스 도구를 사용합니다.
-- **자동화를 계속 실행** — 한 문장으로 스케줄을 만들면, 반복 작업이 사용자 환경에서 실행되고 결과를 전송합니다.
-- **모든 단계를 보이고 제어 가능하게** — 명령 출력은 TUI와 Web 대시보드로 스트리밍되며, 민감한 경로와 제한된 작업은 여전히 확인이 필요합니다.
-- **모델과 외부 서비스를 자유롭게 연결** — 작업별로 모델을 라우팅하고 이미지 생성, STT, TTS, stdio/HTTP MCP 서버, OAuth, 한 번에 추가하는 12개 connector(GitHub, Notion, Linear, Stripe...), CuaDriver를 통한 데스크톱 제어, Ghidra를 통한 바이너리 디컴파일을 구성합니다.
-- **어디서나 프라이빗하게 접근** — 로컬 daemon이 Telegram과 Discord에 바깥 방향으로 연결하므로, 호스트를 공개하거나 인바운드 포트를 열 필요가 없습니다.
+- **채팅이 아닌 실행** — 실시간 조사, 파일 정리, 다단계 작업.
+- **도구 자동 보완** — 키 없는 공개 API 우선, 없으면 생성·검증·저장.
+- **공유 도구 라이브러리** — Agenvoy, Claude Code, Codex 등 모든 MCP 클라이언트가 공유.
+- **한 문장 스케줄** — 로컬 실행 후 결과 푸시.
+- **가시성과 통제** — 실시간 출력 표시; 민감 경로와 제한 작업은 확인 필요.
+- **폭넓은 통합** — 작업별 모델 선택, 이미지 생성, STT/TTS, MCP(OAuth), 12종 원스텝 커넥터(GitHub, Notion, Linear, Stripe...), CuaDriver 데스크톱 제어, Ghidra 디컴파일.
+- **인바운드 포트 불필요** — Telegram·Discord는 아웃바운드 연결만 사용.
 
 ### 키와 데이터를 내 컴퓨터에 보관
 
-Meta Muse, OpenAI dots, Grok Bot은 모두 벤더가 운영하는 클라우드 VM에서 에이전트를 실행하며, 그 안에 사용자의 로그인 정보가 들어 있습니다. Agenvoy는 이미 가진 컴퓨터에서 실행되므로, 무엇이 밖으로 나갈지는 사용자가 결정합니다.
+클라우드 VM 에이전트(Meta Muse, OpenAI dots, Grok Bot)와 달리 내 컴퓨터에서 실행.
 
 | 보장 | 세부 내용 |
 | :-- | :-- |
-| **데이터는 내 디스크에** | 세션, 메모리, 스케줄은 `~/.config/agenvoy` 아래 SQLite에 저장. Agenvoy 계정 없음, 호스팅된 사본 없음 |
-| **자격 증명은 내 keychain에** | API key와 OAuth token은 OS keychain에 보관되며 로컬 daemon만 사용; 도구 출력 속 비밀 값은 모델이나 로그가 보기 전에 마스킹 |
-| **기본적으로 샌드박스** | 명령은 macOS에서는 `sandbox-exec`, Linux에서는 `bwrap` 아래에서 실행되며, 해당 호출에 대해 승인하지 않는 한 네트워크 차단, `/config` → Command network로 완전히 막을 수도 있음; 관리 엔드포인트는 localhost에만 응답; LAN access는 `make app ENABLE_LAN=1` 바이너리에만 존재하며 `/config`에서 켜기 전까지 꺼져 있고, IP 허용 목록으로 접속을 제한할 수도 있음 |
-| **모델은 직접 선택** | 신뢰하는 제공자를 사용하거나, Agenvoy를 Ollama 또는 LM Studio에 연결해 프롬프트가 내 컴퓨터를 떠나지 않도록 함 |
+| **로컬 저장** | `~/.config/agenvoy`의 SQLite. 계정·클라우드 사본 없음. |
+| **키체인 보관** | API key·OAuth token은 OS keychain 보관; 도구 출력의 비밀 값은 모델·로그 전에 마스킹. |
+| **기본 샌드박스** | macOS `sandbox-exec` / Linux `bwrap`; 네트워크는 승인 필요, `/config` → Command network로 전역 차단 가능. 관리 API는 localhost 한정; LAN은 `make app ENABLE_LAN=1`과 `/config`로 활성화, IP 허용 목록 지원. |
+| **모델 자유 선택** | 원하는 제공자, 또는 Ollama / LM Studio로 완전 오프라인. |
 
 ## 무엇을 할 수 있나
 
@@ -181,9 +179,7 @@ Meta Muse, OpenAI dots, Grok Bot은 모두 벤더가 운영하는 클라우드 V
 
 > 타이베이 날씨 어때?
 >
-> 에이전트가 최신 데이터를 찾고 도구를 호출해 답을 알려 줍니다.
->
-> 도구가 없으면 공개 API를 호출하거나 직접 만듭니다.
+> 실시간 데이터 조회. 도구가 없으면 공개 API를 호출하거나 직접 생성.
 
 <p align="center">
   <a href="https://youtu.be/floMBsAfziY">
@@ -198,13 +194,7 @@ Meta Muse, OpenAI dots, Grok Bot은 모두 벤더가 운영하는 클라우드 V
 
 > 매일 아침 8시에 TSMC 주가를 보고해 줘
 >
-> 에이전트가 묻습니다:
->
-> - 결과를 어디로 보낼지
-> - 어떤 형식을 원하는지
-> - 언제 실행할지
->
-> 그런 다음 스케줄을 자동으로 만듭니다.
+> 전송 위치·형식·시간을 확인한 뒤 스케줄 생성.
 
 <p align="center">
   <a href="https://youtu.be/5To3joKlFpU">
@@ -221,7 +211,7 @@ Meta Muse, OpenAI dots, Grok Bot은 모두 벤더가 운영하는 클라우드 V
 >
 > Prompt guide를 언급한 문서는 어느 것이야?
 >
-> 에이전트가 로컬 파일을 검색해 바로 답합니다.
+> 로컬 파일을 검색해 답변.
 
 <p align="center">
   <a href="https://youtu.be/vqoQ6Qvl8qU">
@@ -236,7 +226,7 @@ Meta Muse, OpenAI dots, Grok Bot은 모두 벤더가 운영하는 클라우드 V
 
 > 오늘의 GitHub commit을 요약하고 진행 보고서를 만들어 줘
 >
-> 에이전트가 작업을 나누고, 도구를 호출하고, 결과를 합쳐서 답합니다.
+> 작업을 나누고 도구를 호출해 결과를 통합.
 
 <p align="center">
   <a href="https://youtu.be/nIV1xz_HIJg">
@@ -248,7 +238,7 @@ Meta Muse, OpenAI dots, Grok Bot은 모두 벤더가 운영하는 클라우드 V
 
 ## 플러그인을 기다릴 필요 없이 — 도구를 직접 만듭니다
 
-실시간 데이터 요청에 맞는 도구가 없으면 에이전트는 먼저 **키가 필요 없는 공개 API**를 직접 호출합니다. 맞는 것이 없거나 사용자의 API에 키가 필요하면 script tool을 작성하고, 샌드박스에서 테스트한 뒤, 모든 에이전트가 재사용할 수 있도록 저장합니다. 코드 작성이 필요 없습니다.
+먼저 **키 없는 공개 API**를 호출하고, 없거나 인증이 필요하면 스크립트 도구를 작성·샌드박스 테스트·등록.
 
 ```mermaid
 flowchart LR
@@ -260,13 +250,13 @@ flowchart LR
 
 ### 다른 에이전트에도 같은 능력을 (MCP Server)
 
-Agenvoy는 MCP server이기도 하므로, 이 능력은 Agenvoy만의 것이 아닙니다. Claude Code, Codex, OpenCode 및 다른 AI 에이전트가 연결하면 다음을 할 수 있습니다:
+Claude Code, Codex, OpenCode 등에서 가능:
 
-- 모든 샌드박스 도구 사용
-- 도구가 없으면 새 도구 자동 생성
-- 모든 도구를 모든 에이전트와 공유
+- 모든 샌드박스 도구 실행
+- 없는 도구 생성
+- 도구 라이브러리 공유
 
-설정 한 줄. 즉시 공유되는 도구 라이브러리. 데모에서 만든 도구: [`fetch_weather`](demo/fetch_weather/) · [`fetch_crypto_price`](demo/fetch_crypto_price/)
+데모 도구: [`fetch_weather`](demo/fetch_weather/) · [`fetch_crypto_price`](demo/fetch_crypto_price/)
 
 <details>
 <summary><strong>1. Claude Code가 날씨 도구를 만듭니다</strong></summary>
@@ -303,74 +293,72 @@ Agenvoy는 MCP server이기도 하므로, 이 능력은 Agenvoy만의 것이 아
 
 ## 모든 것을 하나의 Go 바이너리에
 
-OpenClaw, Hermes Agent, DeepSeek Harness, pi는 TypeScript 또는 Python 프로젝트입니다. Agenvoy의 핵심은 단일 Go 바이너리이며, 자동 생성 도구와 내장 MCP server가 중심에 있습니다.
+단일 Go 코어. TS/Python 프로젝트(OpenClaw, Hermes Agent, DeepSeek Harness, pi)와 다름.
 
 | 기능 | 하는 일 |
 | :-- | :-- |
-| 자동 도구 생성 | 공개 API를 호출하거나, 맞는 것이 없으면 도구를 작성하고 샌드박스 테스트 후 등록 |
-| MCP server & client | 모든 샌드박스 도구를 Claude Code, Codex 및 모든 MCP client와 공유; stdio 또는 HTTP로 외부 MCP server를 호출하며 도구 목록 실시간 갱신과 OAuth 지원 |
-| 멀티 모델 디스패치 | 하나의 인터페이스 뒤에 11개 제공자와 모든 OpenAI 호환 엔드포인트; 각 작업을 가장 적합한 모델로 라우팅 |
-| 스케줄러 | skill에 연결된 일회성 및 cron 작업을 한 문장으로 생성 |
-| 3계층 메모리 | 컨텍스트 윈도우, 시맨틱 벡터 검색, 전문(full-text) SQLite 아카이브; 도구 실패와 그 해결책이 세션을 넘어 유지 |
-| 샌드박스 실행 | 모든 명령과 스크립트를 OS 네이티브 샌드박스에서 실행 — Linux는 bubblewrap, macOS는 sandbox-exec, 시작할 수 없으면 아무것도 실행하지 않음 |
-| Skills & sub-agents | 불러올 수 있는 markdown 지침 팩과 여러 단계 작업을 위한 멀티 에이전트 협업 |
-| 라이프사이클 hook | 작업의 일곱 지점(전송 전, 각 도구 호출 전후, `ask_user` 이후, 완료 / 취소 시)에서 Python 또는 JavaScript 스크립트를 실행해 호출을 막거나 작업을 중단; 에이전트가 직접 작성하고 테스트 |
-| 자기 개선 | 실패한 도구를 다시 작성하고 재시도; 도구가 건드린 모든 파일은 버전 관리되어 한 버전 또는 작업 전체를 복원 가능 |
-| 실시간 음성 | Web 대시보드가 Gemini Live로 실시간 대화하며, 말하는 도중에 끼어들 수 있음 |
-| 실시간 출력 & 풍부한 채팅 | 명령 진행 상황을 TUI와 Web 대시보드로 스트리밍; Web 채팅은 차트, Mermaid 다이어그램, 수식, 구문 강조 코드를 렌더링 |
-| 비밀 값 마스킹 | 도구 출력 속 키와 token을 모델이나 로그가 보기 전에 마스킹 |
-| 전사 & 이미지 | 오디오와 비디오를 텍스트로; 설정된 제공자를 통한 이미지 생성 |
+| 자동 도구 생성 | 공개 API 호출, 또는 작성·검증·등록 |
+| MCP server & client | 도구 공유; stdio/HTTP 서버 연결(실시간 갱신·OAuth) |
+| 멀티 모델 디스패치 | 11개 제공자 + OpenAI 호환 엔드포인트, 작업별 선택 |
+| 스케줄러 | skill 연동 일회성·cron 작업 |
+| 3계층 메모리 | 컨텍스트·벡터 검색·SQLite 전문 아카이브; 도구 수정은 세션 간 유지 |
+| 샌드박스 실행 | Linux `bwrap`, macOS `sandbox-exec`; 시작 불가 시 실행 거부 |
+| Skills & sub-agents | Markdown 지침 팩과 위임 |
+| 라이프사이클 hook | 에이전트가 작성한 Python/JS, 7개 지점(전송 전, 도구 전후, `ask_user` 후, 완료/취소)에서 차단·중단 |
+| 자기 개선 | 실패 도구 재작성·재시도; 변경 파일 버전 관리로 파일별·작업별 복원 |
+| 실시간 음성 | Web UI의 Gemini Live, 끼어들기 가능 |
+| 실시간 출력 & 풍부한 채팅 | TUI·Web 스트리밍; Web은 차트·Mermaid·수식·코드 렌더링 |
+| 비밀 값 마스킹 | 키·토큰을 모델·로그 전에 마스킹 |
+| 전사 & 이미지 | 오디오·비디오 전사, 이미지 생성 |
 
-**41개 내장 도구**: 관련 동작은 하나의 이름과 `mode` 인자 뒤에 묶여 있고, 매 실행마다 여덟 개의 schema만 함께 전달되며 나머지는 필요할 때 가져오므로 prompt cache가 세션 전체에서 유지됩니다. [Built-in Tools](https://agenvoy.com/built-in-tools-overview)를 참고하세요.
+**41개 내장 도구**: 8개 schema만 기본 로드, 나머지는 온디맨드로 prompt cache 유지. [Built-in Tools](https://agenvoy.com/built-in-tools-overview).
 
 ### 핵심 패키지
 
-Agenvoy 내부의 주요 기능은 같은 제작자가 만든 MIT 라이선스 패키지 7개가 담당하며, 각각 단독으로도 사용할 수 있습니다.
+동일 제작자의 독립 MIT 패키지 7종:
 
-| 패키지 | Agenvoy에서의 역할 |
+| 패키지 | 역할 |
 | :-- | :-- |
-| [go-llm-router](https://github.com/pardnchiu/go-llm-router) | OAuth 로그인과 스트리밍을 포함해 모든 모델 제공자를 하나의 인터페이스로 연결 |
-| [ToriiDB](https://github.com/pardnchiu/ToriiDB) | 벡터 검색을 지원하는 내장 키-값 저장소. 시맨틱 메모리와 캐시에 사용 |
-| [go-scheduler](https://github.com/pardnchiu/go-scheduler) | cron 작업 실행 |
-| [go-browser](https://github.com/pardnchiu/go-browser) | 웹 페이지 가져오기, JavaScript 렌더링, HTML을 Markdown으로 변환 |
-| [go-bot](https://github.com/pardnchiu/go-bot) | Telegram과 Discord 어댑터 |
-| [QuickUI](https://github.com/pardnchiu/QuickUI) | 순수 HTML 템플릿으로 Web 대시보드 렌더링 |
-| [NanoMD](https://github.com/pardnchiu/NanoMD) | 채팅의 Markdown, 차트, Mermaid 다이어그램, 수식 렌더링 |
+| [go-llm-router](https://github.com/pardnchiu/go-llm-router) | 통합 LLM 클라이언트(OAuth·스트리밍) |
+| [ToriiDB](https://github.com/pardnchiu/ToriiDB) | 내장 KV + 벡터 저장소(메모리·캐시) |
+| [go-scheduler](https://github.com/pardnchiu/go-scheduler) | cron 스케줄러 |
+| [go-browser](https://github.com/pardnchiu/go-browser) | JS 렌더링 웹 수집·HTML→Markdown 변환 |
+| [go-bot](https://github.com/pardnchiu/go-bot) | Telegram·Discord 어댑터 |
+| [QuickUI](https://github.com/pardnchiu/QuickUI) | 순수 HTML 템플릿 Web UI 렌더러 |
+| [NanoMD](https://github.com/pardnchiu/NanoMD) | Markdown·차트·Mermaid·수식 렌더러 |
 
 ## 어디서나 에이전트와 대화
 
-같은 에이전트, 같은 도구, 같은 메모리 — 터미널, 채팅 앱, HTTP 또는 다른 AI 에이전트에서 사용할 수 있습니다.
+모든 채널이 같은 에이전트·도구·메모리를 공유.
 
 | 채널 | 사용 방법 |
 | :-- | :-- |
-| TUI | 슬래시 명령과 세션 전환을 지원하는 대화형 터미널 |
-| Web 대시보드 | 바이너리에 포함되어 `http://127.0.0.1:17989`에서 제공; 세션, 도구, 스케줄, 메모리를 관리하며, 인터페이스는 16개 언어를 지원하고 응답 언어를 따름 |
-| Telegram / Discord | 로컬 daemon이 bot token으로 바깥 방향 연결 — 인바운드 포트도, 리버스 프록시도 불필요. 새 메시지는 실행 중인 작업의 방향을 조정하고, `/new <message>`는 별도 작업을 시작 |
-| REST API | `POST /v1/send`로 HTTP를 통해 에이전트를 실행하며 응답을 SSE로 스트리밍 가능; `agen -p`로 셸에서 일회성 프롬프트 실행 |
-| MCP server | Claude Code, Codex, OpenCode, Cursor에 도구를 노출 |
+| TUI | 슬래시 명령·세션 전환 |
+| Web 대시보드 | `http://127.0.0.1:17989`; 세션·도구·스케줄·메모리 관리, 16개 언어 |
+| Telegram / Discord | 포트·프록시 불필요; 메시지로 진행 작업 조정, `/new <message>`로 새 작업 시작 |
+| REST API | `POST /v1/send`(SSE); 일회성 CLI: `agen -p` |
+| MCP server | Claude Code, Codex, OpenCode, Cursor |
 
 ## 권장 설정
 
 > [!NOTE]
-> **무료 요금제는 권장하지 않습니다.** 2026-11-09 (PT 오후 5:40)부터 Ollama Cloud의 Free 요금제는 pay-as-you-go로 바뀌었습니다: `gemma4:31b`, `gpt-oss:120b`, `gpt-oss:20b`, `nemotron-3-super`, `nemotron-3-ultra` 같은 호스팅 모델은 구매한 credits가 필요하므로, Ollama Cloud에서는 더 이상 Agenvoy를 무료로 사용해 볼 수 없습니다. Ollama로 로컬에서 모델을 실행하는 것은 여전히 무료지만, 작은 로컬 모델은 도구 호출이 불안정합니다. 가장 저렴한 권장 구성은 아래의 GitHub Copilot ($10/월)입니다.
+> **무료 요금제 비권장.** Ollama Cloud Free는 2026-11-09(PT 17:40) 종량제 전환(`gemma4:31b`, `gpt-oss:120b`, `gpt-oss:20b`, `nemotron-3-super`, `nemotron-3-ultra`는 크레딧 필요). 로컬 Ollama는 무료이나 소형 모델은 도구 호출이 불안정. 최저가 권장: GitHub Copilot($10/월).
 >
-> NVIDIA NIM의 무료 API도 권장하지 않습니다: NIM은 2026-09-04부터 `gpt-oss-120b`를 제공하지 않으며, 그 이후 남은 모델 대부분이 타임아웃되거나 느리게 응답하고, 에이전트에 필요한 최소 응답 속도와 기본 추론 능력을 충족하는 모델이 없습니다.
+> NVIDIA NIM도 비권장: `gpt-oss-120b`는 2026-09-04 종료, 나머지는 속도·안정성 부족.
 
-시작하기 좋은 비용 효율적인 모델 구성:
-
-1. 일상적인 주 모델로 구독형 모델을 선택합니다. 예:
-   - GitHub Copilot ($10/월) — `luna` 모델 선택: 할당량이 천천히 소모되어 매일 쓰기에 충분하고, 대부분의 작업을 처리할 만큼 성능이 좋음
-   - X Premium ($8/월) — 맛보기용으로 적합하지만, 사용량이 충분한지는 직접 판단 필요
-   - Google AI Pro ($19.99/월) — `agy` CLI 설치 및 로그인 필요
+1. 주 구독 선택:
+   - GitHub Copilot ($10/월) — `luna` 권장, 소모 적고 일상 작업 충분
+   - X Premium ($8/월) — 체험용, 사용량 확인 필요
+   - Google AI Pro ($19.99/월) — `agy` CLI 로그인 필요
    - OpenAI ChatGPT Plus ($20/월)
-   - Claude Pro ($20/월) — Claude Code 설치 및 로그인 필요
+   - Claude Pro ($20/월) — Claude Code 로그인 필요
    - SuperGrok ($30/월)
 
-2. **강력 권장:** TypeSafe의 Jev를 decision model로 추가합니다: [TypeSafe Console](https://console.typesafe.ai/keys)에서 키를 만들고, `/model add` → **API Key** → **TypeSafe**로 추가한 뒤, `/model` → **decision**에서 `typesafe@jev-latest`를 선택합니다. 입력 token에만 과금되며(10억 token당 $42, 출력 무료, 2026-11-11 기준 [TypeSafe 모델 페이지](https://docs.typesafe.ai/models)), 관련 없는 skill, 메모리 항목, 검색 결과, 페이지 상용구, 관련 없는 파일 및 기록 읽기를 각 턴에서 제외합니다. 작성자의 컴퓨터에서는 skill 항목의 95.8%를 turn context에서 제외했습니다. 설정 방법과 측정 결과: [Quickstart](https://agenvoy.com/quickstart-decision); 페이지 및 파일 필터링 측정: [fetch_page](decision/fetchPage.md), [read_files](decision/readFiles.md).
+2. **강력 권장:** TypeSafe Jev를 decision model로 설정. [TypeSafe Console](https://console.typesafe.ai/keys)에서 키 발급, `/model add` → **API Key** → **TypeSafe**로 추가 후 `/model` → **decision**에서 `typesafe@jev-latest` 선택. 무관한 skill(작성자 환경 95.8%)·메모리·검색 결과·페이지 상용구·파일/기록 제외. 입력 10억 토큰당 $42, 출력 무료([TypeSafe](https://docs.typesafe.ai/models), 2026-11-11). 상세: [Quickstart](https://agenvoy.com/quickstart-decision), [fetch_page](decision/fetchPage.md), [read_files](decision/readFiles.md).
 
 ## 검증된 설계
 
-Agenvoy는 아래의 설계 방향을 이미 구현했으며, 이후 다른 팀들도 비슷한 접근 방식을 채택해 이 방향들이 에이전트가 실제로 마주치는 문제를 해결한다는 것이 확인되었습니다. 모든 마일스톤은 공개 commit 또는 release로 연결되어 있어 직접 확인할 수 있습니다.
+Agenvoy가 먼저 구현하고 다른 팀도 같은 방향을 채택한 설계. 공개 commit·release 첨부.
 
 <details>
 <summary><strong>타임라인 보기</strong></summary>
@@ -391,27 +379,27 @@ Agenvoy는 아래의 설계 방향을 이미 구현했으며, 이후 다른 팀�
 
 ## 개발 자동화 도입 현황
 
-모든 변경은 "생성 → 검증 → 수정 → 재검증"을 거치며, 마지막에 시니어 개발자가 채택 여부를 결정합니다.
+생성 → 검증 → 수정 → 재검증. 최종 결정은 시니어 개발자.
 
 | 버전 | 범위 | 상태 |
 | :-- | :-- | :-- |
-| v1.5.0 | WebUI를 AI와 협업해 개발 | 도입 완료 |
-| v1.6.4 | TUI를 AI와 협업해 개발 | 도입 완료 |
-| v1.7.0 | AgenvoyGuard를 개발 과정에 정식 도입: AI 협업을 모든 모듈로 넓혀 부족한 테스트 보완과 모든 변경의 검증을 지원. Ghidra 확장과 읽기 전용 명령 허용 목록에 먼저 적용 | 도입 완료 |
-| 향후 릴리스 | 이 프레임워크를 기본으로 적용해 사용자의 프로젝트 개발을 돕는 Coding Mode | 계획 중 |
+| v1.5.0 | AI 협업 WebUI([AI 도입 전후 비교](./diff/README.md)) | 도입 완료 |
+| v1.6.4 | AI 협업 TUI | 도입 완료 |
+| v1.7.0 | AgenvoyGuard를 전 모듈에 적용(초기: Ghidra 확장, 읽기 전용 명령 허용 목록) | 도입 완료 |
+| 향후 릴리스 | AgenvoyGuard 기본 적용 Coding Mode | 계획 중 |
 
 ## 라이선스
 
-이 프로젝트는 이중 라이선스입니다.
+이중 라이선스:
 
-- **오픈 소스** — [GNU Affero General Public License v3.0](../LICENSE). 파생 저작물과 이를 기반으로 한 네트워크 접근 가능 서비스를 소스를 포함해 같은 라이선스로 공개하는 조건으로 사용, 수정, 배포할 수 있습니다.
-- **상업용** — AGPL-3.0의 소스 공개 요건을 충족할 수 없는 용도에는 상업용 라이선스를 이용할 수 있습니다. 소프트웨어에 대한 권리만 포함하며, 개발자에게 요청하는 프로젝트 관련 작업은 별도로 견적을 내고 청구합니다. [COMMERCIAL.md](../COMMERCIAL.md)를 참고하세요.
+- **오픈 소스** — [AGPL-3.0](../LICENSE). 파생물 및 네트워크 서비스는 동일 라이선스로 소스 공개 필수.
+- **상업용** — AGPL-3.0 소스 공개 요건을 충족할 수 없는 용도. 소프트웨어 권리만 포함, 별도 작업은 별도 청구. [COMMERCIAL.md](../COMMERCIAL.md).
 
-AGPL-3.0 제7조 (b)에 따라, 웹 인터페이스 `Config > System` 탭의 `Other` 그룹에 있는 **License** 및 **Source** 항목은 보존되어야 합니다: 이 항목들은 저작권 고지, 보증 부인, 라이선스 고지, 그리고 제13조가 요구하는 대응 소스 링크를 담고 있습니다. 눈에 잘 띄는 상태를 유지하는 한 위치나 스타일은 바꿀 수 있지만, 제거하거나 숨길 수는 없습니다. 상업용 라이선스를 받으면 이 요건이 면제됩니다.
+AGPL-3.0 제7조 (b)·제13조에 따라 Web UI `Config > System` → `Other`의 **License**·**Source**(저작권·보증 부인·라이선스·소스 링크)는 눈에 띄게 유지하면 위치·스타일 변경 가능하나 제거·숨김 불가. 상업용 라이선스로 면제.
 
 ## 작성자
 
-아이디어가 있으면 [issue를 열어](https://github.com/pardnchiu/agenvoy/issues/new) 공유해 주세요.
+아이디어는 [issue](https://github.com/pardnchiu/agenvoy/issues/new)로.
 
 <a href="https://github.com/pardnchiu/agenvoy/graphs/contributors">
   <img src="https://contrib.rocks/image?repo=pardnchiu/agenvoy&cache_bust=2026-05-12" alt="Agenvoy contributors" />

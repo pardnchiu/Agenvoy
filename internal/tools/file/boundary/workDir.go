@@ -20,11 +20,12 @@ func OutsideWorkDir(sessionID, workDir, toolName, toolArgs string) []string {
 		return nil
 	}
 
+	base := targetBase(toolName, workDir)
 	seen := map[string]bool{}
 	var out []string
 	for _, one := range targetPaths(toolName, toolArgs) {
-		abs, err := resolveRaw(dir, one)
-		if err != nil || seen[abs] {
+		abs, err := resolveRaw(base, strings.TrimSpace(one))
+		if err != nil || seen[abs] || isInOutputDir(toolName, workDir, one, abs) {
 			continue
 		}
 		seen[abs] = true
@@ -64,7 +65,7 @@ func targetPaths(toolName, toolArgs string) []string {
 		}
 		return list
 	}
-	return nil
+	return outputPaths(toolName, toolArgs)
 }
 
 func argvWords(argv []string) []string {

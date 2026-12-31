@@ -540,7 +540,7 @@ func listenCallback(name string, stored oauthClient, hasClient bool, result chan
 func serveCallback(name string, listener net.Listener, redirectURL, path string, result chan<- authCodeResult) *callbackServer {
 	server := &http.Server{
 		Handler:           http.HandlerFunc(oauthCallbackHandler(path, result)),
-		ReadHeaderTimeout: 10 * time.Second,
+		ReadHeaderTimeout: configs.HTTP_READ_HEADER_TIMEOUT,
 	}
 	go func() {
 		if err := server.Serve(listener); err != nil && err != http.ErrServerClosed {

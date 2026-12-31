@@ -155,10 +155,10 @@ func (c *Client) CancelBackground(sessionID, jobID, legID string) error {
 	return c.send(Frame{Type: FrameBackgroundCancel, SessionID: sessionID, TaskHash: jobID, LegID: legID})
 }
 
-func (c *Client) Steer(sessionID, windowHash, text string) error {
+func (c *Client) Steer(sessionID, windowHash, text string, mode int) error {
 	c.mu.Lock()
 	defer c.mu.Unlock()
-	return c.send(Frame{Type: FrameSteer, SessionID: sessionID, Rayload: &Payload{Input: text, WindowHash: windowHash}})
+	return c.send(Frame{Type: FrameSteer, SessionID: sessionID, Rayload: &Payload{Input: text, WindowHash: windowHash, Mode: mode}})
 }
 
 func (c *Client) Reply(id string, r runtime.Reply, password string) error {

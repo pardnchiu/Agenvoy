@@ -261,7 +261,6 @@ func run(ctx context.Context, b *Bot, in go_bot_telegram.Input, attachInputs []g
 		Input:          content,
 		Sender:         in.Username,
 		SessionID:      chatSessionID,
-		AllowAll:       false,
 		ReplyMessageID: strconv.Itoa(in.MessageID),
 	})
 }

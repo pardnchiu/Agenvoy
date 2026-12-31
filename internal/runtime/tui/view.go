@@ -14,6 +14,7 @@ import (
 
 	"github.com/pardnchiu/agenvoy/internal/agents/exec/fast"
 	"github.com/pardnchiu/agenvoy/internal/agents/exec/guide"
+	agenttypes "github.com/pardnchiu/agenvoy/internal/agents/types"
 	"github.com/pardnchiu/agenvoy/internal/locale"
 	configbot "github.com/pardnchiu/agenvoy/internal/session/config/bot"
 )
@@ -48,10 +49,10 @@ func (t TUI) viewIdle() string {
 	cwd := hintStyle.Render(" " + t.shortCwd())
 
 	var confirmMode string
-	switch t.agentMode {
-	case agentModeTrust:
+	switch t.mode {
+	case agenttypes.MODE_TRUST:
 		confirmMode = errorStyle.Render("⚠ trust") + guideMode + cwd
-	case agentModeAuto:
+	case agenttypes.MODE_AUTO:
 		confirmMode = skillStyle.Render("⏵⏵ auto") + guideMode + cwd
 	default:
 		confirmMode = okayStyle.Render("⏸ safe") + guideMode + cwd

@@ -23,11 +23,7 @@ func ReadSchedule(name string) (string, error) {
 		return "", msg.New(msg.NotFound, "schedule skill", "%s", name)
 	}
 
-	result, err := go_pkg_filesystem.ReadText(path)
-	if err != nil {
-		return "", msg.Wrap(msg.Internal, "go_pkg_filesystem: ReadText", path, err)
-	}
-	return result, nil
+	return readSkill(path)
 }
 
 func WriteSchedule(name, body string) error {

@@ -10,8 +10,8 @@ import (
 	go_pkg_filesystem_reader "github.com/pardnchiu/go-pkg/filesystem/reader"
 	"github.com/pardnchiu/go-pkg/utils/msg"
 
+	agenvoy_webui "github.com/pardnchiu/agenvoy-webui"
 	"github.com/pardnchiu/agenvoy/configs"
-	"github.com/pardnchiu/agenvoy/page"
 )
 
 const chromePath = "/Applications/Google Chrome.app"
@@ -31,9 +31,9 @@ func Install(ctx context.Context) (string, error) {
 		return "", msg.New(msg.NotFound, chromePath, "not installed")
 	}
 
-	icns, err := page.FS.ReadFile("public/icon.icns")
+	icns, err := agenvoy_webui.FS.ReadFile("public/icon.icns")
 	if err != nil {
-		return "", msg.Wrap(msg.Internal, "page: FS.ReadFile", "", err)
+		return "", msg.Wrap(msg.Internal, "agenvoy_webui: FS.ReadFile", "", err)
 	}
 
 	binDir := filepath.Join(bundle, "Contents", "MacOS")

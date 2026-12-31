@@ -11,7 +11,7 @@ import (
 	"github.com/fsnotify/fsnotify"
 	"github.com/pardnchiu/go-pkg/utils/msg"
 
-	gocron "github.com/pardnchiu/go-scheduler"
+	gocron "github.com/pardnchiu/go-scheduler/core"
 
 	"github.com/pardnchiu/agenvoy/internal/filesystem"
 	"github.com/pardnchiu/agenvoy/internal/filesystem/record"

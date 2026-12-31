@@ -79,7 +79,6 @@ func TestBuildMultipart_FileUpload(t *testing.T) {
 	if err != nil {
 		t.Fatalf("filepath.EvalSymlinks: %v", err)
 	}
-	// NOTE: t.TempDir 在 $HOME 外，需先授權才能通過 ResolveRead
 	toolsfileboundary.Grant("test-session", real)
 
 	body := map[string]any{

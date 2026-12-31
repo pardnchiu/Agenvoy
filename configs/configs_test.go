@@ -3,6 +3,8 @@ package configs_test
 
 import (
 	"encoding/json"
+	"maps"
+	"os"
 	"slices"
 	"strings"
 	"testing"
@@ -46,6 +48,50 @@ func TestHiddenHomeFoldersAreBareNames(t *testing.T) {
 	for _, name := range list {
 		if name == "" || strings.ContainsAny(name, "/~") {
 			t.Errorf("%q must be a folder name directly under $HOME", name)
+		}
+	}
+}
+
+func TestTranslationsLiveOnlyInTheWebUIModule(t *testing.T) {
+	if _, err := os.Stat("jsons/locale"); !os.IsNotExist(err) {
+		t.Fatalf("jsons/locale exists again (%v), want translations only in agenvoy-webui/locale", err)
+	}
+}
+
+func TestEveryLocaleFileHasEveryReplyLanguage(t *testing.T) {
+	var replies []struct {
+		Code string `json:"code"`
+	}
+	if err := json.Unmarshal(configs.ReplyLang, &replies); err != nil {
+		t.Fatal(err)
+	}
+	want := make([]string, 0, len(replies))
+	for _, one := range replies {
+		want = append(want, one.Code)
+	}
+	slices.Sort(want)
+
+	sets := map[string]map[string]json.RawMessage{}
+	for name, raw := range map[string][]byte{
+		"ask_user": configs.ConfirmAskUser, "chatbot_notice": configs.ConfirmChatbotNotice,
+		"fetch_challenge": configs.ConfirmFetchChallenge, "tool_confirm": configs.ConfirmTool,
+	} {
+		var set map[string]json.RawMessage
+		if err := json.Unmarshal(raw, &set); err != nil {
+			t.Fatalf("%s: %v", name, err)
+		}
+		sets[name] = set
+	}
+	var rules map[string]map[string]json.RawMessage
+	if err := json.Unmarshal(configs.RefusalMessages, &rules); err != nil {
+		t.Fatal(err)
+	}
+	for rule, set := range rules {
+		sets["refusal_messages/"+rule] = set
+	}
+	for name, set := range sets {
+		if got := slices.Sorted(maps.Keys(set)); !slices.Equal(got, want) {
+			t.Errorf("%s has %v, want %v", name, got, want)
 		}
 	}
 }

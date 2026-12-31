@@ -13,7 +13,7 @@ import (
 
 	"github.com/pardnchiu/go-pkg/utils/msg"
 
-	"github.com/pardnchiu/agenvoy/page"
+	agenvoy_webui "github.com/pardnchiu/agenvoy-webui"
 )
 
 var swSkip = []string{"icon.icns", "icon.ico"}
@@ -97,22 +97,22 @@ self.addEventListener("fetch", function (event) {
 `
 
 func swWorker() (string, error) {
-	raw, err := page.FS.ReadFile("index.html")
+	raw, err := readPage("index.html")
 	if err != nil {
-		return "", msg.Wrap(msg.Internal, "page: FS.ReadFile", "", err)
+		return "", err
 	}
 	stamp := map[string]string{"/": swSum(raw)}
 	for group, tabs := range PAGE_GROUPS {
 		for _, tab := range tabs {
-			content, err := page.FS.ReadFile(group + "/" + tab + ".html")
+			content, err := readPage(group + "/" + tab + ".html")
 			if err != nil {
-				return "", msg.Wrap(msg.Internal, "page: FS.ReadFile", group+"/"+tab+".html", err)
+				return "", err
 			}
 			stamp["/"+group+"/"+tab] = swSum(content)
 		}
 	}
 
-	err = fs.WalkDir(page.FS, "public", func(name string, entry fs.DirEntry, err error) error {
+	err = fs.WalkDir(agenvoy_webui.FS, "public", func(name string, entry fs.DirEntry, err error) error {
 		if err != nil || entry.IsDir() {
 			return err
 		}
@@ -120,7 +120,7 @@ func swWorker() (string, error) {
 		if slices.Contains(swSkip, base) || strings.HasPrefix(path.Base(name), ".") {
 			return nil
 		}
-		content, err := page.FS.ReadFile(name)
+		content, err := agenvoy_webui.FS.ReadFile(name)
 		if err != nil {
 			return err
 		}
@@ -132,9 +132,9 @@ func swWorker() (string, error) {
 	}
 	precache := slices.Sorted(maps.Keys(stamp))
 
-	manifest, err := page.FS.ReadFile("vendor.json")
+	manifest, err := agenvoy_webui.FS.ReadFile("vendor.json")
 	if err != nil {
-		return "", msg.Wrap(msg.Internal, "page: FS.ReadFile", "", err)
+		return "", msg.Wrap(msg.Internal, "agenvoy_webui: FS.ReadFile", "", err)
 	}
 	var list []struct {
 		Path string `json:"path"`

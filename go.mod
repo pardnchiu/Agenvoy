@@ -15,7 +15,7 @@ require (
 	github.com/pardnchiu/go-browser v0.3.8
 	github.com/pardnchiu/go-llm-router v1.0.10
 	github.com/pardnchiu/go-pkg v0.14.4
-	github.com/pardnchiu/go-scheduler v1.2.0
+	github.com/pardnchiu/go-scheduler v1.2.2
 	github.com/pardnchiu/go-sqlkit v0.1.2
 	golang.org/x/oauth2 v0.37.0
 )
@@ -34,6 +34,7 @@ require (
 
 require (
 	github.com/line/line-bot-sdk-go/v8 v8.18.0
+	github.com/pardnchiu/agenvoy-webui v1.0.1
 	github.com/tdewolff/parse/v2 v2.8.20
 	mvdan.cc/sh/v3 v3.14.1
 )

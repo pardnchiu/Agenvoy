@@ -268,7 +268,7 @@ func run(ctx context.Context, b *Bot, in go_bot_line.Input, attachInputs []go_bo
 		SessionID:     sessionID,
 		ExcludeTools:  tools.TUIOnlyTools,
 		ExcludeSkills: tools.TUIOnlySkills,
-		AllowAll:      true,
+		Mode:          agentTypes.MODE_AUTO,
 		Sender:        sourceName(in),
 	})
 	utils.EventLog("[LINE]", agentTypes.Event{}, sessionID, content)

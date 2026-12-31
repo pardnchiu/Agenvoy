@@ -6,6 +6,9 @@ import (
 	"runtime"
 	"strings"
 	"time"
+
+	agenvoy_webui "github.com/pardnchiu/agenvoy-webui"
+	"github.com/pardnchiu/go-pkg/utils/msg"
 )
 
 const (
@@ -33,10 +36,10 @@ const (
 	TTL_MODELS_CACHE_SEC = 15 * 60
 
 	// * Routing
-	TIMEOUT_DISPATCH_CALL = 30 * time.Second
+	DISPATCH_TIMEOUT = 30 * time.Second
 
 	// * Decision
-	TIMEOUT_DECISION_CALL         = 3 * time.Second
+	DECISION_TIMEOUT              = 3 * time.Second
 	MAX_DECISION_HISTORY_MESSAGES = 4
 	MAX_DECISION_RUNES            = 2048
 	MAX_DECISION_STATE_RUNES      = 20_000
@@ -59,6 +62,9 @@ const (
 	HOOK_TASK_DONE_TIMEOUT   = 5 * time.Minute
 	HTTP_READ_HEADER_TIMEOUT = 10 * time.Second
 	RUN_COMMAND_TIMEOUT      = 30 * time.Minute
+	TEST_SCRIPT_TIMEOUT      = 5 * time.Minute
+	MCP_CONNECT_TIMEOUT      = 30 * time.Second
+	OAUTH_LOGIN_TIMEOUT      = 10 * time.Minute
 	MAX_WATCH_SCRIPT_DEPTH   = 4
 
 	// * Followup
@@ -93,7 +99,6 @@ var (
 
 	DEFAULT_CONCURRENCY        = max(runtime.NumCPU()/2, 3)
 	MAX_CONCURRENT_TOOLS       = DEFAULT_CONCURRENCY
-	MAX_CONCURRENT_SUBAGENTS   = DEFAULT_CONCURRENCY
 	MAX_SESSION_TASKS          = DEFAULT_CONCURRENCY
 	MAX_BACKGROUND_TASKS       = DEFAULT_CONCURRENCY
 	MAX_BACKGROUND_TIMEOUT_MIN = 60
@@ -320,17 +325,11 @@ var HiddenHomeFolder []byte
 //go:embed jsons/tui_tools.json
 var TUITools []byte
 
-//go:embed jsons/locale/reply_lang.json
-var ReplyLang []byte
-
 //go:embed jsons/local_compat.json
 var LocalCompat []byte
 
 //go:embed jsons/guardrail_rules.json
 var GuardrailRules []byte
-
-//go:embed jsons/locale/refusal_messages.json
-var RefusalMessages []byte
 
 //go:embed jsons/secret_patterns.json
 var SecretPatterns []byte
@@ -347,22 +346,22 @@ var CuaDriver []byte
 //go:embed scripts/update.sh
 var UpdateShell []byte
 
-// * Confirm
+var (
+	ReplyLang             = localeFile("reply_lang.json")
+	RefusalMessages       = localeFile("refusal_messages.json")
+	ConfirmFetchChallenge = localeFile("fetch_challenge.json")
+	ConfirmTool           = localeFile("tool_confirm.json")
+	ConfirmAskUser        = localeFile("ask_user.json")
+	ConfirmChatbotNotice  = localeFile("chatbot_notice.json")
+)
 
-//go:embed jsons/locale/fetch_challenge.json
-var ConfirmFetchChallenge []byte
-
-//go:embed jsons/locale/tool_confirm.json
-var ConfirmTool []byte
-
-//go:embed jsons/locale/ask_user.json
-var ConfirmAskUser []byte
-
-//go:embed jsons/locale/chatbot_notice.json
-var ConfirmChatbotNotice []byte
-
-//go:embed jsons/locale/i18n/*.json
-var I18nFS embed.FS
+func localeFile(name string) []byte {
+	raw, err := agenvoy_webui.FS.ReadFile("locale/" + name)
+	if err != nil {
+		panic(msg.Wrap(msg.Internal, "agenvoy_webui: FS.ReadFile", name, err))
+	}
+	return raw
+}
 
 //go:embed hooks/demo/*
 var HookDemoFS embed.FS

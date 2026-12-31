@@ -8,10 +8,10 @@ import (
 	"slices"
 	"strings"
 	"sync"
-	"time"
 
 	"github.com/pardnchiu/go-pkg/utils/msg"
 
+	"github.com/pardnchiu/agenvoy/configs"
 	toolregister "github.com/pardnchiu/agenvoy/internal/tools/register"
 )
 
@@ -290,7 +290,7 @@ func (m *MCP) renewClient(ctx context.Context, server string, stale Client) (Cli
 
 func (m *MCP) refresher(name string) func() {
 	return func() {
-		ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+		ctx, cancel := context.WithTimeout(context.Background(), configs.MCP_CONNECT_TIMEOUT)
 		defer cancel()
 		m.refresh(ctx, name)
 	}

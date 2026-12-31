@@ -232,7 +232,6 @@ func run(ctx context.Context, b *Bot, in go_bot_discord.Input) error {
 	return reply.Run(ctx, exec.ExecuteMeta{
 		InputNoRecord:  content,
 		Input:          content,
-		AllowAll:       false,
 		ReplyMessageID: in.MessageID,
 		Sender:         in.Username,
 		SessionID:      discordSessionID,

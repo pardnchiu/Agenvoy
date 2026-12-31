@@ -2,7 +2,9 @@ package variant
 
 import (
 	"context"
+	"errors"
 	"fmt"
+	"os"
 	"path/filepath"
 	"strings"
 
@@ -53,7 +55,32 @@ func skillPath(path string) (string, error) {
 	if !strings.HasPrefix(absPath, filesystem.SkillsDir+string(filepath.Separator)) {
 		return "", msg.New(msg.Denied, "path", "must stay within skills dir")
 	}
+	if err := rejectLink(filesystem.SkillsDir, absPath); err != nil {
+		return "", err
+	}
 	return skillDiskPath(absPath), nil
+}
+
+func rejectLink(root, absPath string) error {
+	rel, err := filepath.Rel(root, absPath)
+	if err != nil {
+		return msg.Wrap(msg.Internal, "filepath: Rel", absPath, err)
+	}
+	dir := root
+	for part := range strings.SplitSeq(rel, string(filepath.Separator)) {
+		dir = filepath.Join(dir, part)
+		info, err := os.Lstat(dir)
+		if errors.Is(err, os.ErrNotExist) {
+			return nil
+		}
+		if err != nil {
+			return msg.Wrap(msg.Internal, "os: Lstat", dir, err)
+		}
+		if info.Mode()&os.ModeSymlink != 0 {
+			return msg.New(msg.Denied, "path", "%s is a symlink and writes never follow one; write to a regular file or folder instead", dir)
+		}
+	}
+	return nil
 }
 
 func skillDiskPath(absPath string) string {

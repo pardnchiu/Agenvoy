@@ -243,7 +243,7 @@ func keepRelevantNodes(ctx context.Context, objective, link string, tree []json.
 	if huge {
 		size := 0
 		for i, node := range nodes {
-			if size += len(node); size > maxFetchLength {
+			if size += len(node); size > configs.MAX_DOCUMENT_BYTES {
 				nodes = nodes[:i]
 				break
 			}
@@ -277,9 +277,9 @@ func deliverPage(ctx context.Context, objective, link string, outType int, keepL
 	switch outType {
 	case go_browser.TypeMarkdown:
 		header, body := splitFrontmatter(result)
-		huge := len(body) > maxFetchLength
+		huge := len(body) > configs.MAX_DOCUMENT_BYTES
 		if huge {
-			body = headBytes(body, maxFetchLength)
+			body = headBytes(body, configs.MAX_DOCUMENT_BYTES)
 		}
 		page := header + body
 		if !huge && utf8.RuneCountInString(page) <= wholePageLimit(objective) {
@@ -305,7 +305,7 @@ func deliverPage(ctx context.Context, objective, link string, outType int, keepL
 		if err != nil {
 			return result
 		}
-		huge := len(tree) > maxFetchLength
+		huge := len(tree) > configs.MAX_DOCUMENT_BYTES
 		if !huge && utf8.RuneCount(tree) <= wholePageLimit(objective) {
 			if agentsdecision.Unrelated(ctx, objective, string(tree), slog.String("url", link)) {
 				return withheld(link, page.Title, false)

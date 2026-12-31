@@ -17,6 +17,7 @@ import (
 	execchatbot "github.com/pardnchiu/agenvoy/internal/agents/exec/chatbot"
 	"github.com/pardnchiu/agenvoy/internal/agents/exec/fast"
 	"github.com/pardnchiu/agenvoy/internal/agents/exec/guide"
+	agenttypes "github.com/pardnchiu/agenvoy/internal/agents/types"
 	"github.com/pardnchiu/agenvoy/internal/runtime"
 	"github.com/pardnchiu/agenvoy/internal/runtime/ipc"
 	"github.com/pardnchiu/agenvoy/internal/session/config"
@@ -309,7 +310,7 @@ func (t TUI) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			if t.selector != nil || t.running {
 				return t, nil
 			}
-			t.agentMode = (t.agentMode + 1) % (agentModeTrust + 1)
+			t.mode = (t.mode + 1) % (agenttypes.MODE_TRUST + 1)
 			return t, nil
 
 		case tea.KeyTab:
@@ -338,7 +339,7 @@ func (t TUI) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 				if trimmed := strings.TrimSpace(raw); trimmed == "" || strings.HasPrefix(trimmed, "/") {
 					return t, nil
 				}
-				if err := ipcClient.Load().Steer(t.currentSessionID, sessiontui.Get(), raw); err != nil {
+				if err := ipcClient.Load().Steer(t.currentSessionID, sessiontui.Get(), raw, t.mode); err != nil {
 					return t, notice(msgError(fmt.Sprintf("steer: %v", err)) + "\n")
 				}
 				t.pendingSteer = append(t.pendingSteer, raw)
@@ -393,7 +394,7 @@ func (t TUI) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 				return t.startShell(raw, command)
 			}
 
-			payload := &ipc.Payload{Input: raw, WorkDir: t.cwd, AllowAll: t.agentMode >= agentModeAuto, Trust: t.agentMode == agentModeTrust}
+			payload := &ipc.Payload{Input: raw, WorkDir: t.cwd, Mode: t.mode}
 			go runExec(ipc.Frame{Type: ipc.FrameRun, SessionID: t.currentSessionID, Rayload: payload})
 
 			t.gap = true
@@ -1132,7 +1133,7 @@ func (t TUI) startPending(sessionID, taskHash string) (tea.Model, tea.Cmd) {
 	if workDir := interactive.LoadPendingWorkDir(sessionID, taskHash); go_pkg_filesystem_reader.IsDir(workDir) {
 		t.cwd = workDir
 	}
-	go runExec(ipc.Frame{Type: ipc.FramePending, SessionID: sessionID, Rayload: &ipc.Payload{PendingTask: taskHash, WorkDir: t.cwd, AllowAll: t.agentMode >= agentModeAuto, Trust: t.agentMode == agentModeTrust}})
+	go runExec(ipc.Frame{Type: ipc.FramePending, SessionID: sessionID, Rayload: &ipc.Payload{PendingTask: taskHash, WorkDir: t.cwd, Mode: t.mode}})
 	return t, t.spinner.Tick
 }
 

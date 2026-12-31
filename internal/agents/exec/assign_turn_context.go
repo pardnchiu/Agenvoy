@@ -15,6 +15,7 @@ import (
 	"github.com/pardnchiu/agenvoy/configs"
 	"github.com/pardnchiu/agenvoy/internal/agents/exec/guide"
 	agenttypes "github.com/pardnchiu/agenvoy/internal/agents/types"
+	"github.com/pardnchiu/agenvoy/internal/filesystem"
 	"github.com/pardnchiu/agenvoy/internal/runtime"
 	"github.com/pardnchiu/agenvoy/internal/tools/interactive"
 )
@@ -85,7 +86,14 @@ func agentGuideSection(ctx context.Context, workDir string) string {
 			continue
 		}
 
-		content, err := go_pkg_filesystem.ReadText(path)
+		real, err := filesystem.ResolveLinked(path)
+		if err != nil {
+			slog.Warn("agent guide skipped",
+				slog.String("path", path),
+				slog.String("error", err.Error()))
+			continue
+		}
+		content, err := go_pkg_filesystem.ReadText(real)
 		if err != nil {
 			slog.Debug("agent guide ReadText",
 				slog.String("path", path),

@@ -8,10 +8,30 @@ import (
 	"slices"
 
 	"github.com/gin-gonic/gin"
+	"github.com/pardnchiu/go-pkg/utils/msg"
 
+	agenvoy_webui "github.com/pardnchiu/agenvoy-webui"
 	"github.com/pardnchiu/agenvoy/internal/filesystem"
-	"github.com/pardnchiu/agenvoy/page"
 )
+
+var pageOption = agenvoy_webui.Option{EnableLine: true}
+
+func servePageFile(c *gin.Context, path string) {
+	raw, err := os.ReadFile(path)
+	if err != nil {
+		c.String(http.StatusNotFound, err.Error())
+		return
+	}
+	c.Data(http.StatusOK, "text/html; charset=utf-8", agenvoy_webui.Render(raw, pageOption))
+}
+
+func readPage(name string) ([]byte, error) {
+	raw, err := agenvoy_webui.FS.ReadFile(name)
+	if err != nil {
+		return nil, msg.Wrap(msg.Internal, "agenvoy_webui: FS.ReadFile", name, err)
+	}
+	return agenvoy_webui.Render(raw, pageOption), nil
+}
 
 func registPage(r *gin.Engine) gin.HandlerFunc {
 	if dir := os.Getenv("AGENVOY_PAGE_DIR"); dir != "" {
@@ -19,13 +39,13 @@ func registPage(r *gin.Engine) gin.HandlerFunc {
 		path := filepath.Join(dir, "index.html")
 		index := func(c *gin.Context) {
 			noStore(c)
-			c.File(path)
+			servePageFile(c, path)
 		}
 		r.GET("/", index)
 		for group, tabs := range PAGE_GROUPS {
 			registPages(r, group, tabs, func(c *gin.Context, tab string) {
 				noStore(c)
-				c.File(filepath.Join(dir, group, tab+".html"))
+				servePageFile(c, filepath.Join(dir, group, tab+".html"))
 			})
 		}
 		r.GET("/sw.js", func(c *gin.Context) {
@@ -37,14 +57,14 @@ func registPage(r *gin.Engine) gin.HandlerFunc {
 		return index
 	}
 
-	public, err := fs.Sub(page.FS, "public")
+	public, err := fs.Sub(agenvoy_webui.FS, "public")
 	if err != nil {
 		panic(err)
 	}
 	r.StaticFS("/public", http.FS(public))
 	r.Static("/vendor", filesystem.VendorDir)
 
-	raw, err := page.FS.ReadFile("index.html")
+	raw, err := readPage("index.html")
 	if err != nil {
 		panic(err)
 	}
@@ -56,7 +76,7 @@ func registPage(r *gin.Engine) gin.HandlerFunc {
 	for group, tabs := range PAGE_GROUPS {
 		pageRaw := make(map[string][]byte, len(tabs))
 		for _, tab := range tabs {
-			content, err := page.FS.ReadFile(group + "/" + tab + ".html")
+			content, err := readPage(group + "/" + tab + ".html")
 			if err != nil {
 				panic(err)
 			}

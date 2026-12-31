@@ -25,7 +25,7 @@ import (
 	"github.com/pardnchiu/agenvoy/internal/tools/interactive"
 )
 
-var channLen = make(chan struct{}, min(configs.MAX_CONCURRENT_TOOLS, configs.MAX_CONCURRENT_SUBAGENTS))
+var channLen = make(chan struct{}, configs.MAX_CONCURRENT_TOOLS)
 
 type backgroundKey struct{}
 
@@ -97,10 +97,9 @@ func Exec(ctx context.Context, task, sessionID, modelName, reasoning, systemProm
 		}
 	}
 
-	// * step 5: allowAll flag
-	allowAll, ok := ctx.Value(exec.AllowAllCtxKey{}).(bool)
+	mode, ok := exec.ModeFrom(ctx)
 	if !ok {
-		allowAll = true
+		mode = agentstypes.MODE_AUTO
 	}
 
 	// * step 6: excluded tools
@@ -147,7 +146,7 @@ func Exec(ctx context.Context, task, sessionID, modelName, reasoning, systemProm
 		ExcludeSkills:     tools.TUIOnlySkills,
 		ExtraSystemPrompt: charter,
 		Reasoning:         reasoning,
-		AllowAll:          allowAll,
+		Mode:              mode,
 	}
 
 	// * step 8: execute with timeout
