@@ -47,6 +47,7 @@ func TestSkillFileLinkedToABlockedPathIsNotRead(t *testing.T) {
 	linked("to-blocked", blocked)
 	linked("to-sensitive", sensitive)
 	linked("to-plain", plain)
+	linked("to-own-env", put(filepath.Join(root, "skills", "to-own-env", ".env"), "sensitive content"))
 	linked("through-link", filepath.Join(root, "skills", "to-blocked", "SKILL.md"))
 
 	put(filepath.Join(root, ".claude", "skills", "own", "SKILL.md"), "own content")
@@ -57,7 +58,7 @@ func TestSkillFileLinkedToABlockedPathIsNotRead(t *testing.T) {
 		t.Errorf("skill under .claude = %+v, %v, want it to load", one, err)
 	}
 
-	for name, want := range map[string]string{"whole-folder": "own content", "to-blocked": "", "to-sensitive": "", "through-link": "", "to-plain": "plain content"} {
+	for name, want := range map[string]string{"whole-folder": "own content", "to-blocked": "", "to-sensitive": "", "to-own-env": "", "through-link": "", "to-plain": "plain content"} {
 		one, err := Get(filepath.Join(root, "skills", name, "SKILL.md"))
 		body, scheduleErr := GetSchedule(name)
 		if want == "" {

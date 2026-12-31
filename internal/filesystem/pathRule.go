@@ -101,6 +101,25 @@ func IsSensitivePath(absPath string) bool {
 	return go_pkg_filesystem.IsSensitive(absPath, SensitivePath)
 }
 
+func ResolveLinked(path string) (string, error) {
+	real, err := go_pkg_filesystem.RealPath(path)
+	if err != nil {
+		return "", msg.Wrap(msg.Internal, "go_pkg_filesystem: RealPath", path, err)
+	}
+	dir, err := go_pkg_filesystem.RealPath(filepath.Dir(path))
+	if err != nil {
+		return "", msg.Wrap(msg.Internal, "go_pkg_filesystem: RealPath", path, err)
+	}
+	scope := real
+	if IsWithin(dir, real) {
+		scope = strings.TrimPrefix(real, dir+string(filepath.Separator))
+	}
+	if IsDeniedPath(real) || IsSensitivePath(scope) {
+		return "", msg.New(msg.Denied, "path", "%s leads to a blocked or sensitive path", path)
+	}
+	return real, nil
+}
+
 func IsWithin(root, path string) bool {
 	root = filepath.Clean(root)
 	path = filepath.Clean(path)

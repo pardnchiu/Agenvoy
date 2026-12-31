@@ -58,16 +58,9 @@ func Get(path string) (*Skill, error) {
 }
 
 func readSkill(path string) (string, error) {
-	real, err := go_pkg_filesystem.RealPath(path)
+	real, err := filesystem.ResolveLinked(path)
 	if err != nil {
-		return "", msg.Wrap(msg.Internal, "go_pkg_filesystem: RealPath", path, err)
-	}
-	dir, err := go_pkg_filesystem.RealPath(filepath.Dir(path))
-	if err != nil {
-		return "", msg.Wrap(msg.Internal, "go_pkg_filesystem: RealPath", path, err)
-	}
-	if filesystem.IsDeniedPath(real) || !filesystem.IsWithin(dir, real) && filesystem.IsSensitivePath(real) {
-		return "", msg.New(msg.Denied, "skill", "%s leads to a blocked or sensitive path", path)
+		return "", err
 	}
 	content, err := go_pkg_filesystem.ReadText(real)
 	if err != nil {
