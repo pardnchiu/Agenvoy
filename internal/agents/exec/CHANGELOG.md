@@ -1,4 +1,4 @@
-- `CLAUDE.md`、`AGENTS.md` 是 symlink 時，禁止與敏感檔案的內容進 prompt → 讀取前以 `filesystem.ResolveLinked` 檢查並略過｜`TestAgentGuideNeverCarriesBlockedFiles`
-- 任務在回覆後繼續（如中途插話）時，`saveNewHistory` 重複寫入先前的訊息 → 寫入成功後清空 `RawHistories`｜`TestUserMessageDuringTaskSavesEachMessageOnce`、`TestBlockedTaskSavesEachMessageOnce`
-- 工具輸出含 `[Unavailable] sandbox:` 時，`next:` 誤把輸出當成設定指令 → 只認開頭為 `go_pkg_sandbox: Wrap: [Unavailable] sandbox:` 的錯誤｜`TestFailureNextIgnoresSandboxTextInOutput`、`TestFailureNextRecognisesEveryWrapLabel`
-- Ubuntu 24.04 的 AppArmor 擋下 `bwrap`，程式卻在沒有沙箱下照跑 → 回 `[Unavailable] sandbox:` 不執行，`next:` 請使用者執行設定指令｜`TestFailureNextSandboxUnavailable`、`go-pkg/sandbox` 的 `TestWrapRefusesToRunUnsandboxed`
+- 讀取 `CLAUDE.md`、`AGENTS.md` 前先經 `filesystem.ResolveLinked`｜`TestAgentGuideNeverCarriesBlockedFiles`
+- `RawHistories` 寫入成功後必須清空｜`TestUserMessageDuringTaskSavesEachMessageOnce`、`TestBlockedTaskSavesEachMessageOnce`
+- 沙箱錯誤只認開頭 `go_pkg_sandbox: Wrap: [Unavailable] sandbox:`｜`TestFailureNextIgnoresSandboxTextInOutput`、`TestFailureNextRecognisesEveryWrapLabel`
+- 沙箱無法啟動時不可執行指令，回 `[Unavailable] sandbox:`；Ubuntu 24.04 AppArmor 會擋 `bwrap`｜`TestFailureNextSandboxUnavailable`、`go-pkg/sandbox` 的 `TestWrapRefusesToRunUnsandboxed`

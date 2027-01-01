@@ -1,2 +1,2 @@
-- Linux 沒有 Homebrew 時啟用必定失敗 → 輸入系統密碼後自動安裝｜`TestEnableInstallsHomebrewOnLinux`
-- 啟用的最後一步失敗時工具檔殘留，顯示停用卻仍可呼叫 → 寫檔或存設定失敗就移除整個工具目錄｜`TestEnableFailureChangesNothing`
+- Linux 啟用前須有 Homebrew，缺少時自動安裝，需系統密碼｜`TestEnableInstallsHomebrewOnLinux`
+- 啟用失敗不可留下工具目錄｜`TestEnableFailureChangesNothing`

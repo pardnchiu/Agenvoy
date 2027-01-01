@@ -1,1 +1,1 @@
-- `bundle list` 與 `yarn`／`pnpm` 的查詢會執行專案內的設定檔，卻免確認放行 → 移出 `read_only_command.json`｜`TestCommandsLoadingProjectCodeAsk`
+- `bundle list`、`yarn`／`pnpm` 查詢不可列入 `read_only_command.json`：會執行專案設定檔｜`TestCommandsLoadingProjectCodeAsk`

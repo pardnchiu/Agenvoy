@@ -1,1 +1,1 @@
-- 沙箱擋下 setuid 程式（macOS 的 `top`、`ps`）時同時給三個建議，agent 不提權就放棄 → 只給一個 `next:`，要求以 `sandbox: false` 重新呼叫｜`TestSetuidBinaryBlockedGivesOnlyElevationAdvice`、`TestPermissionErrorGivesOneNextStep`
+- setuid 程式（macOS `top`、`ps`）被沙箱擋下時只給一個 `next:`：`sandbox: false`｜`TestSetuidBinaryBlockedGivesOnlyElevationAdvice`、`TestPermissionErrorGivesOneNextStep`
