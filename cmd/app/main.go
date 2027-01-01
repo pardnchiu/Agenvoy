@@ -66,6 +66,8 @@ func usage() {
 	fmt.Println("      --work-dir <dir>                            Working directory (default: current directory)")
 	fmt.Println("      --allow-edit                                Allow writes and non-read-only commands")
 	fmt.Println("      --skip-sandbox                              DANGEROUS: leave the sandbox (paths outside $HOME, sudo, sandbox: false) with no confirmation; terminal only, not over HTTP")
+	fmt.Println("      --skip-system-prompt                        Send no system prompt; tools stay available")
+	fmt.Println("      --skip-tool                                 Send no tools and load no skills")
 	fmt.Println("  agen update [-y]                                Update agen to the latest release; -y skips the running-task confirmation")
 }
 

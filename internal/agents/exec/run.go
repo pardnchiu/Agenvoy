@@ -17,6 +17,7 @@ import (
 	"github.com/pardnchiu/agenvoy/internal/runtime"
 	"github.com/pardnchiu/agenvoy/internal/runtime/pubsub"
 	historystore "github.com/pardnchiu/agenvoy/internal/runtime/store"
+	sessionmanager "github.com/pardnchiu/agenvoy/internal/session"
 	sessionconfigbot "github.com/pardnchiu/agenvoy/internal/session/config/bot"
 	sessionlog "github.com/pardnchiu/agenvoy/internal/session/log"
 	"github.com/pardnchiu/agenvoy/internal/tools"
@@ -26,6 +27,10 @@ import (
 const RESUMED_TASK_PREFIX = "[Resumed Task"
 
 func Prepare(data ExecuteMeta) ExecuteMeta {
+	if slices.Contains(data.ExcludeTools, "*") {
+		data.Skill = nil
+		return data
+	}
 	if !data.TUI {
 		data.ExcludeTools = append(append([]string{}, tools.TUIOnlyTools...), data.ExcludeTools...)
 		data.ExcludeSkills = append(append([]string{}, tools.TUIOnlySkills...), data.ExcludeSkills...)
@@ -37,15 +42,11 @@ func Prepare(data ExecuteMeta) ExecuteMeta {
 	}
 	if scanner != nil {
 		scanner.Scan()
-		if data.Skill == nil && data.SkillName == "" {
+		if data.Skill == nil {
 			if matched, _ := runtime.MatchSkill(scanner, data.InputNoRecord, data.ExcludeSkills...); matched != nil {
 				data.Skill = matched
 			}
 		}
-	}
-	if data.SkillName != "" {
-		data.Input = "/" + data.SkillName + " " + strings.TrimSpace(data.Input)
-		data.InputNoRecord = data.Input
 	}
 	return data
 }
@@ -57,6 +58,7 @@ func Run(ctx context.Context, data ExecuteMeta, events chan<- agentstypes.Event,
 	if sessionID == "" {
 		return msg.New(msg.Invalid, "session id", "required")
 	}
+	defer sessionmanager.HoldTemp(sessionID)()
 
 	windowHash := agentstypes.WindowHash(ctx)
 	if data.PendingTask != "" && !interactive.HasBackground(sessionID, data.PendingTask) && sessionlog.LastTaskHash(sessionID) != data.PendingTask {
@@ -93,22 +95,6 @@ func Run(ctx context.Context, data ExecuteMeta, events chan<- agentstypes.Event,
 	defer cancel(nil)
 	registerCancel(taskHash, cancel)
 	defer unregisterCancel(taskHash)
-
-	if name := data.SkillName; name != "" && data.Skill == nil {
-		if slices.Contains(data.ExcludeSkills, name) {
-			return msg.New(msg.Denied, "skill", "%q not available in this session", name)
-		}
-		scanner := data.SkillScanner
-		if scanner == nil {
-			scanner = agents.Scanner()
-		}
-		if scanner != nil {
-			data.Skill = scanner.Lookup(name)
-		}
-		if data.Skill == nil {
-			return msg.New(msg.NotFound, "skill", "%q", name)
-		}
-	}
 
 	if data.Skill != nil {
 		skillResult := agentstypes.Event{Type: agentstypes.EventSkillResult, Text: strings.TrimSpace(data.Skill.Name), TaskHash: taskHash, WindowHash: windowHash}

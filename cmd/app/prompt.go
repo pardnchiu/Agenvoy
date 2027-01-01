@@ -35,6 +35,8 @@ func runPrompt(args []string) int {
 	workDir := fs.String("work-dir", "", "working directory (default: current directory)")
 	allowEdit := fs.Bool("allow-edit", false, "allow writes and non-read-only commands")
 	skipSandbox := fs.Bool("skip-sandbox", false, "DANGEROUS: run outside the sandbox with paths outside $HOME, sudo and sandbox: false, all without confirmation")
+	skipSystemPrompt := fs.Bool("skip-system-prompt", false, "send no system prompt; tools stay available")
+	skipTool := fs.Bool("skip-tool", false, "send no tools and load no skills")
 	_ = fs.Parse(args)
 	if fs.NArg() > 0 {
 		fmt.Fprintf(os.Stderr, "[Invalid] args: unexpected %q; quote the prompt after -p\n", strings.Join(fs.Args(), " "))
@@ -78,12 +80,14 @@ func runPrompt(args []string) int {
 	defer cancel()
 
 	_, events, err := app.Send(ctx, app.SendInput{
-		Content:     text,
-		Model:       model,
-		Reasoning:   reasoning,
-		WorkDir:     dir,
-		EnableEdit:  allowEdit,
-		SkipSandbox: *skipSandbox,
+		Content:          text,
+		Model:            model,
+		Reasoning:        reasoning,
+		WorkDir:          dir,
+		AllowEdit:        allowEdit,
+		SkipSandbox:      *skipSandbox,
+		SkipSystemPrompt: *skipSystemPrompt,
+		SkipTool:         *skipTool,
 	})
 	if err != nil {
 		fmt.Fprintf(os.Stderr, "%v\n", err)

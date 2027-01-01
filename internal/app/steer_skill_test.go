@@ -44,13 +44,15 @@ func TestMain(m *testing.M) {
 
 type steeredAgent struct {
 	seen  []string
+	tools []int
 	steer func()
 }
 
 func (a *steeredAgent) Name() string { return "test@model" }
 
-func (a *steeredAgent) Send(_ context.Context, messages []go_llm_router.Message, _ []go_llm_router.Tool, _ go_llm_router.Reasoning, _ go_llm_router.Mode) (*go_llm_router.Output, int, error) {
+func (a *steeredAgent) Send(_ context.Context, messages []go_llm_router.Message, tools []go_llm_router.Tool, _ go_llm_router.Reasoning, _ go_llm_router.Mode) (*go_llm_router.Output, int, error) {
 	a.seen = append(a.seen, fmt.Sprint(messages))
+	a.tools = append(a.tools, len(tools))
 	if len(a.seen) == 1 {
 		a.steer()
 	}
@@ -67,7 +69,7 @@ func TestSteerKeepsThePickedSkillCommand(t *testing.T) {
 		asked = sessionID
 	}
 	agent := &steeredAgent{steer: func() {
-		if _, events, err := Send(context.Background(), SendInput{Content: "focus on naming", SessionID: asked, Skill: "commit-generate"}); err != nil || events != nil {
+		if _, events, err := Send(context.Background(), SendInput{Content: "/commit-generate focus on naming", SessionID: asked}); err != nil || events != nil {
 			t.Errorf("Send while running = %v, %v", events, err)
 		}
 	}}
