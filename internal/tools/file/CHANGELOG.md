@@ -1,3 +1,4 @@
-- search 不經確認回傳 `id_rsa` 等敏感檔案內容 → `searchOne` 略過敏感檔案｜`TestSearchNeverAnswersFromSensitiveFiles`
-- glob pattern 用 `../` 或 symlink 列出 `$HOME` 外的檔名 → `globOne` 依所在資料夾的真實路徑過濾｜`TestGlobPatternStaysInReach`
-- `find_files` 的 glob、遞迴列出、search 沒擋禁止路徑，search 還會回傳內容 → 結果以 `withoutDenied` 過濾｜`TestFindFilesNeverNamesDeniedFiles`
+- search 結果固定提示改用 `read_files`，不可透露是否略過敏感檔案｜`TestSearchAlwaysSaysCredentialFilesAreLeftOut`
+- `searchOne` 不可讀敏感檔案｜`TestSearchNeverAnswersFromSensitiveFiles`
+- `globOne` 依所在資料夾的真實路徑判斷｜`TestGlobPatternStaysInReach`
+- `find_files` 所有結果必經 `withoutDenied`｜`TestFindFilesNeverNamesDeniedFiles`
