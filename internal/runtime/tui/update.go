@@ -874,7 +874,7 @@ func (t TUI) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 
 	case ChannelRevokeConfirm:
 		if !msg.yes {
-			next, cmd, _ := t.commandChannel([]string{"channel", msg.channel})
+			next, cmd, _ := t.commandChannel(msg.channel)
 			return next, cmd
 		}
 		return t, revokeChannelChat(msg.channel, msg.id, msg.label)
@@ -883,7 +883,7 @@ func (t TUI) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		if msg.err != nil {
 			return t, notice(msgError(fmt.Sprintf("revoke %s: %v", msg.channel, msg.err)) + "\n")
 		}
-		next, cmd, _ := t.commandChannel([]string{"channel", msg.channel})
+		next, cmd, _ := t.commandChannel(msg.channel)
 		slog.Debug("channel revoked", slog.String("name", msg.name))
 		return next, cmd
 

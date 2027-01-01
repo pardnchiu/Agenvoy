@@ -2,6 +2,7 @@ package tui
 
 import (
 	"context"
+	"slices"
 	"strings"
 	"time"
 
@@ -23,27 +24,12 @@ type ChannelSelect struct {
 	channel string
 }
 
-func (t TUI) commandChannel(parts []string) (TUI, tea.Cmd, bool) {
-	tab := 0
-	if len(parts) > 1 {
-		if len(parts) > 2 {
-			switch parts[1] {
-			case "telegram":
-				return t.commandTelegram(parts[1:])
-			case "discord":
-				return t.commandDiscord(parts[1:])
-			}
-		}
-		if parts[1] == "discord" {
-			tab = 1
-		}
-	}
-
+func (t TUI) commandChannel(channel string) (TUI, tea.Cmd, bool) {
 	popup := &Popup{
 		kind:  popupSingleSelect,
 		title: "/channel",
 		reload: func(t TUI) (TUI, tea.Cmd) {
-			next, cmd, _ := t.commandChannel(nil)
+			next, cmd, _ := t.commandChannel(channel)
 			return next, cmd
 		},
 		tabs: []string{"telegram", "discord"},
@@ -85,7 +71,7 @@ func (t TUI) commandChannel(parts []string) (TUI, tea.Cmd, bool) {
 		fillChannelTab(p, channel)
 		return nil
 	}
-	popup.tabIdx = tab
+	popup.tabIdx = max(slices.Index(popup.tabs, channel), 0)
 	popup.onTab(popup)
 	t.popup = popup
 	return t, nil, true
