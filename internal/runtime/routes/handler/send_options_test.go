@@ -14,6 +14,7 @@ import (
 	"github.com/gin-gonic/gin"
 	go_llm_router "github.com/pardnchiu/go-llm-router/core"
 
+	"github.com/pardnchiu/agenvoy/configs"
 	"github.com/pardnchiu/agenvoy/internal/agents"
 	agenttypes "github.com/pardnchiu/agenvoy/internal/agents/types"
 	"github.com/pardnchiu/agenvoy/internal/filesystem"
@@ -162,6 +163,31 @@ func TestChatReplacesPersist(t *testing.T) {
 			response := post(tc.fields)
 			if response.Code != http.StatusOK || !strings.Contains(response.Body.String(), `"session_id":"`+tc.prefix) {
 				t.Errorf("status = %d, body = %s, want a %s session", response.Code, response.Body, tc.prefix)
+			}
+		})
+	}
+}
+
+func TestPlainTextReplacesEnableMarkdown(t *testing.T) {
+	agent := useRecordingAgent(t)
+	rule := strings.TrimSpace(configs.PlainTextRule)
+	for _, tc := range []struct {
+		name, fields string
+		plain        bool
+	}{
+		{"neither", ``, false},
+		{"plain_text true", `,"plain_text":true`, true},
+		{"plain_text false", `,"plain_text":false`, false},
+		{"old enable_markdown false", `,"enable_markdown":false`, true},
+		{"old enable_markdown true", `,"enable_markdown":true`, false},
+		{"plain_text false wins over the old field", `,"plain_text":false,"enable_markdown":false`, false},
+		{"plain_text true wins over the old field", `,"plain_text":true,"enable_markdown":true`, true},
+		{"null falls back to the old field", `,"plain_text":null,"enable_markdown":false`, true},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			response := post(tc.fields)
+			if plain := strings.Contains(agent.messages, rule); response.Code != http.StatusOK || plain != tc.plain {
+				t.Errorf("status = %d, plain text rule sent = %v, want %v", response.Code, plain, tc.plain)
 			}
 		})
 	}

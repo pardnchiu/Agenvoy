@@ -31,12 +31,14 @@ func runPrompt(args []string) int {
 	fs.StringVar(&model, "m", "", "alias of --model")
 	fs.StringVar(&reasoning, "reasoning", "", "reasoning level (default: medium)")
 	fs.StringVar(&reasoning, "r", "", "alias of --reasoning")
+	sessionID := fs.String("session-id", "", "session to continue, with its history (default: an idle temp session, no history)")
 	stream := fs.Bool("stream", false, "print the reply as it streams")
 	workDir := fs.String("work-dir", "", "working directory (default: current directory)")
 	allowEdit := fs.Bool("allow-edit", false, "allow writes and non-read-only commands")
 	skipSandbox := fs.Bool("skip-sandbox", false, "DANGEROUS: run outside the sandbox with paths outside $HOME, sudo and sandbox: false, all without confirmation")
 	skipSystemPrompt := fs.Bool("skip-system-prompt", false, "send no system prompt; tools stay available")
 	skipTool := fs.Bool("skip-tool", false, "send no tools and load no skills")
+	plainText := fs.Bool("plain-text", false, "reply in plain text; no effect with --skip-system-prompt")
 	_ = fs.Parse(args)
 	if fs.NArg() > 0 {
 		fmt.Fprintf(os.Stderr, "[Invalid] args: unexpected %q; quote the prompt after -p\n", strings.Join(fs.Args(), " "))
@@ -81,9 +83,11 @@ func runPrompt(args []string) int {
 
 	_, events, err := app.Send(ctx, app.SendInput{
 		Content:          text,
+		SessionID:        *sessionID,
 		Model:            model,
 		Reasoning:        reasoning,
 		WorkDir:          dir,
+		PlainText:        *plainText,
 		AllowEdit:        allowEdit,
 		SkipSandbox:      *skipSandbox,
 		SkipSystemPrompt: *skipSystemPrompt,

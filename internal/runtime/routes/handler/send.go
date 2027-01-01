@@ -21,16 +21,17 @@ type Request struct {
 	TaskHash         string   `json:"task_hash,omitempty"`
 	Mode             int      `json:"mode,omitempty"`
 	Role             string   `json:"role,omitempty"`
-	EnableMarkdown   *bool    `json:"enable_markdown,omitempty"` // NOTE: 增加關閉 Markdown
 	Chat             *bool    `json:"chat,omitempty"`
 	AllowEdit        *bool    `json:"allow_edit,omitempty"`
 	SkipSystemPrompt bool     `json:"skip_system_prompt,omitempty"`
 	SkipTool         bool     `json:"skip_tool,omitempty"`
+	PlainText        *bool    `json:"plain_text,omitempty"`
 
 	// ! will deprecate in the future
-	Rule       string `json:"rule,omitempty"`
-	EnableEdit *bool  `json:"enable_edit,omitempty"`
-	Persist    *bool  `json:"persist,omitempty"`
+	Rule           string `json:"rule,omitempty"`
+	EnableEdit     *bool  `json:"enable_edit,omitempty"`
+	Persist        *bool  `json:"persist,omitempty"`
+	EnableMarkdown *bool  `json:"enable_markdown,omitempty"` // NOTE: 增加關閉 Markdown
 }
 
 func Send() gin.HandlerFunc {
@@ -42,6 +43,10 @@ func Send() gin.HandlerFunc {
 		}
 
 		chat := cmp.Or(req.Chat, req.Persist)
+		plainText := req.EnableMarkdown != nil && !*req.EnableMarkdown
+		if req.PlainText != nil {
+			plainText = *req.PlainText
+		}
 		sessionID, events, err := app.Send(context.WithoutCancel(c.Request.Context()), app.SendInput{
 			Content:      req.Content,
 			SessionID:    req.SessionID,
@@ -52,7 +57,7 @@ func Send() gin.HandlerFunc {
 			TaskHash:     req.TaskHash,
 			Role:         cmp.Or(req.Role, req.Rule),
 			ExcludeTools: req.ExcludeTools,
-			PlainText:    req.EnableMarkdown != nil && !*req.EnableMarkdown,
+			PlainText:    plainText,
 			AllowEdit:    cmp.Or(req.AllowEdit, req.EnableEdit),
 			Mode:         req.Mode,
 
