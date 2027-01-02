@@ -1,0 +1,1 @@
+- 路由與 `/v1/send` 的 `task_hash` 不可直接用傳入字串比對執行狀態｜`TestCancelInAnotherLetterCaseStopsTheRunningTask`、`TestSendJoinsTheTaskInAnotherLetterCase`、`TestSendRejectsTaskHashOutsideThePendingFolder`
