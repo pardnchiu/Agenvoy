@@ -28,12 +28,23 @@ jobs:
       matrix:
         include:
           - runner: ubuntu-24.04
+            platform: linux
             goos: linux
             goarch: amd64
           - runner: ubuntu-24.04-arm
+            platform: linux
+            goos: linux
+            goarch: arm64
+          - runner: ubuntu-24.04
+            platform: alpine
+            goos: linux
+            goarch: amd64
+          - runner: ubuntu-24.04-arm
+            platform: alpine
             goos: linux
             goarch: arm64
           - runner: macos-15
+            platform: darwin
             goos: darwin
             goarch: arm64
     runs-on: ${{ matrix.runner }}
@@ -46,6 +57,8 @@ jobs:
 
       # CGO_ENABLED=1 + fts5: mattn/go-sqlite3 has no pure-Go path, so each arch
       # builds on its own native runner instead of cross-compiling.
+      # alpine: glibc binaries do not start on musl, so it is linked statically in
+      # an Alpine image, run by docker because actions do not run in Alpine on arm64.
       - name: Build
         env:
           CGO_ENABLED: '1'
@@ -54,13 +67,29 @@ jobs:
           MCP_GITHUB_CLIENT_SECRET: ${{ secrets.MCP_GITHUB_CLIENT_SECRET }}
         run: |
           set -euo pipefail
+          cat > build-release.sh <<'EOF'
+          set -eu
           build() {
             go build -trimpath -tags "$1" \
-              -ldflags "-s -w -X github.com/pardnchiu/agenvoy/internal/runtime.CurrentVersion=${GITHUB_REF_NAME} -X github.com/pardnchiu/agenvoy/internal/runtime/mcp.GitHubClientSecret=${MCP_GITHUB_CLIENT_SECRET}" \
+              -ldflags "-s -w ${STATIC:-} -X github.com/pardnchiu/agenvoy/internal/runtime.CurrentVersion=${GITHUB_REF_NAME} -X github.com/pardnchiu/agenvoy/internal/runtime/mcp.GitHubClientSecret=${MCP_GITHUB_CLIENT_SECRET}" \
               -o "$2" ./cmd/app/
           }
           build fts5 agen
           build "fts5 lan" agen-lan
+          EOF
+          if [ "${{ matrix.platform }}" = "alpine" ]; then
+            go_version="$(sed -n 's/^go //p' go.mod)"
+            docker run --rm -v "$PWD:/src" -w /src \
+              -e CGO_ENABLED -e GOOS -e GOARCH -e GITHUB_REF_NAME -e MCP_GITHUB_CLIENT_SECRET \
+              -e STATIC="-linkmode external -extldflags -static" \
+              "golang:${go_version}-alpine" \
+              sh -c 'apk add --no-cache build-base && sh build-release.sh'
+            for bin in agen agen-lan; do
+              docker run --rm -v "$PWD:/src:ro" alpine:latest "/src/$bin" stop -y
+            done
+          else
+            sh build-release.sh
+          fi
 
       # -X against a symbol that no longer resolves is silently ignored by the
       # linker — v0.32.12 shipped printing "dev" because the variable had moved
@@ -89,7 +118,7 @@ jobs:
           find "$stage/skills" -name __pycache__ -prune -exec rm -rf {} +
           for suffix in "" "-lan"; do
             install -m 0755 "agen${suffix}" "$stage/agen"
-            asset="agen-${GITHUB_REF_NAME}-${{ matrix.goos }}-${{ matrix.goarch }}${suffix}.tar.gz"
+            asset="agen-${GITHUB_REF_NAME}-${{ matrix.platform }}-${{ matrix.goarch }}${suffix}.tar.gz"
             tar -C "$stage" -czf "$asset" agen skills
             if command -v sha256sum >/dev/null 2>&1; then
               sha256sum "$asset" > "${asset}.sha256"
@@ -100,7 +129,7 @@ jobs:
 
       - uses: actions/upload-artifact@v7
         with:
-          name: ${{ matrix.goos }}-${{ matrix.goarch }}
+          name: ${{ matrix.platform }}-${{ matrix.goarch }}
           path: |
             agen-*.tar.gz
             agen-*.tar.gz.sha256

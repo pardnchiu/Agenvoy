@@ -13,6 +13,7 @@ import (
 
 	"github.com/pardnchiu/agenvoy/internal/filesystem"
 	"github.com/pardnchiu/agenvoy/internal/runtime/extension"
+	"github.com/pardnchiu/agenvoy/internal/runtime/ghidra"
 	"github.com/pardnchiu/agenvoy/internal/runtime/install"
 )
 
@@ -32,6 +33,9 @@ func trail(ui TUI) string {
 
 func askGhidraPassword(t *testing.T) TUI {
 	t.Helper()
+	if !ghidra.Supported() {
+		t.Skip("not tested (platform mismatch): needs macOS or a Linux other than Alpine")
+	}
 	path := filesystem.ConfigPath
 	filesystem.ConfigPath = filepath.Join(t.TempDir(), "config.json")
 	t.Cleanup(func() { filesystem.ConfigPath = path })

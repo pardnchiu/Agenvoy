@@ -25,6 +25,9 @@ type machine struct {
 
 func newMachineWithoutGhidra(t *testing.T) machine {
 	t.Helper()
+	if !Supported() {
+		t.Skip("not tested (platform mismatch): needs macOS or a Linux other than Alpine")
+	}
 	m := machine{t: t, dir: t.TempDir()}
 	for _, name := range []string{"brew", "python3"} {
 		m.write("bin/"+name, m.fixture(name+".sh"), 0755)
@@ -353,5 +356,29 @@ func TestBrewFoundOutsidePath(t *testing.T) {
 	brewPaths = []string{filepath.Join(m.dir, "none", "brew"), want}
 	if got := brewPath(); got != want {
 		t.Errorf("brewPath() = %q, want %q", got, want)
+	}
+}
+
+func TestAlpineCannotEnableAndDropsTheTool(t *testing.T) {
+	if _, err := os.Stat("/etc/alpine-release"); err != nil {
+		t.Skip("not tested (platform mismatch): needs Alpine Linux")
+	}
+	tools := filesystem.SystemScriptToolsDir
+	t.Cleanup(func() { filesystem.SystemScriptToolsDir = tools })
+	filesystem.SystemScriptToolsDir = t.TempDir()
+	if err := writeTool(toolDir()); err != nil {
+		t.Fatal(err)
+	}
+	if Status().Supported {
+		t.Error("supported on Alpine")
+	}
+	if err := Set(true); err == nil || !strings.HasPrefix(err.Error(), "[Invalid] ghidra: ") {
+		t.Errorf("Set = %v", err)
+	}
+	if err := Sync(); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := os.Stat(toolDir()); !os.IsNotExist(err) {
+		t.Errorf("tool still installed: %v", err)
 	}
 }

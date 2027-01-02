@@ -34,7 +34,7 @@ var (
 )
 
 func Supported() bool {
-	return goruntime.GOOS == "darwin" || goruntime.GOOS == "linux"
+	return goruntime.GOOS == "darwin" || goruntime.GOOS == "linux" && !go_pkg_filesystem_reader.IsFile("/etc/alpine-release")
 }
 
 func Enabled() bool {
@@ -55,7 +55,7 @@ func Status() install.State {
 
 func Set(enable bool) error {
 	if !Supported() {
-		return msg.New(msg.Invalid, "ghidra", "not supported on %s", goruntime.GOOS)
+		return msg.New(msg.Invalid, "ghidra", "not supported on this platform")
 	}
 	if !progress.Begin() {
 		return install.ErrBusy

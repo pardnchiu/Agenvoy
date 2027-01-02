@@ -75,7 +75,11 @@ detect_platform() {
     *) die "Unsupported arch: $(uname -m)" ;;
   esac
 
-  # release.yml builds linux/amd64, linux/arm64, darwin/arm64 only.
+  if [ "$os" = "linux" ] && [ -f /etc/alpine-release ]; then
+    os=alpine
+  fi
+
+  # release.yml builds linux and alpine for amd64/arm64, and darwin/arm64 only.
   # Reject here, before any dependency install or sudo prompt.
   if [ "$os" = "darwin" ] && [ "$arch" = "amd64" ]; then
     die "Intel Mac has no prebuilt binary. Build from source instead: $(source_build_hint)"
@@ -239,7 +243,14 @@ ensure_cmd() {
 # package), so apt won't pull its shared-lib deps automatically. libasound2 is
 # the one rod's chromium needs that a bare Debian/Ubuntu host lacks; minimal
 # WSL images additionally ship no CJK fonts, so Chinese renders as tofu boxes.
+# Alpine: rod's download is glibc-only, so the distro's chromium is required.
 ensure_chrome_deps() {
+  if [ "$PKG_MGR" = "apk" ]; then
+    log "Ensuring Chromium and CJK fonts (apk)"
+    $SUDO apk add --no-cache chromium font-noto-cjk \
+      || warn "Failed to install chromium/font-noto-cjk; page fetching may not work. Retry with: apk add chromium font-noto-cjk"
+    return 0
+  fi
   [ "$PKG_MGR" = "apt" ] || return 0
 
   log "Ensuring libasound2 for go-rod (apt)"

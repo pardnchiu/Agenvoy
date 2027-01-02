@@ -115,3 +115,15 @@ func TestCuaDriverOutdated(t *testing.T) {
 		})
 	}
 }
+
+func TestComputerUseIsNotOfferedOnAlpine(t *testing.T) {
+	if _, err := os.Stat("/etc/alpine-release"); err != nil {
+		t.Skip("not tested (platform mismatch): needs Alpine Linux")
+	}
+	if ComputerUseStatus().Supported {
+		t.Error("supported on Alpine")
+	}
+	if err := SetComputerUse(true); err == nil || !strings.Contains(err.Error(), "Alpine Linux") {
+		t.Errorf("SetComputerUse = %v", err)
+	}
+}
