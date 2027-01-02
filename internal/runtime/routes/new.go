@@ -302,7 +302,7 @@ func sessionNames() gin.HandlerFunc {
 			case "session_id":
 				c.Params[i].Value, err = filesystem.ResolveSessionID(param.Value)
 			case "task_hash":
-				err = filesystem.CheckDirName(param.Key, strings.TrimSpace(param.Value))
+				c.Params[i].Value, err = filesystem.ResolveTaskHash(c.Param("session_id"), param.Value)
 			}
 			if err != nil {
 				c.AbortWithStatusJSON(http.StatusBadRequest, gin.H{"error": err.Error()})

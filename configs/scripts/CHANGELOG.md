@@ -1,0 +1,2 @@
+- 寫入 PATH 不可只依 `$SHELL` 選檔：Alpine root 為 `sh`、容器沒有 `$SHELL`，實際使用 bash｜TestUpdateMakesAgenAvailableInNewShells
+- 目前終端機的 PATH 提示在 TUI 結束後才印，否則會被畫面蓋掉｜TestUpdateTellsHowToUseAgenInThisTerminalAfterTheTUI

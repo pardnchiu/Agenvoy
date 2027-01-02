@@ -69,7 +69,7 @@ func TestSearchNeverAnswersFromSensitiveFiles(t *testing.T) {
 				}
 			}
 			for _, q := range []findQuery{{Pattern: "needle", FilePattern: "id_rsa"}, {Pattern: "absent", FilePattern: "id_rsa"}} {
-				if out := search(q, output, multiline); out != "no files found" {
+				if out := search(q, output, multiline); out != "no files found"+searchSkipNotice {
 					t.Errorf("%s %+v = %s, want the same answer whether or not it matches", output, q, out)
 				}
 			}
@@ -83,6 +83,33 @@ func TestSearchNeverAnswersFromSensitiveFiles(t *testing.T) {
 	boundary.Grant(e.SessionID, filepath.Join(home, ".aws"))
 	if out := search(aws, "files", false); !strings.Contains(out, "config") || strings.Contains(out, "id_rsa") {
 		t.Errorf("search in an approved folder = %s, want config without id_rsa", out)
+	}
+}
+
+func TestSearchAlwaysSaysCredentialFilesAreLeftOut(t *testing.T) {
+	e, home, _ := findScopeFixture(t)
+	clean := filepath.Join(home, "work", "sub")
+	for name, tc := range map[string]struct {
+		q             findQuery
+		offset, limit int
+	}{
+		"credential file matched":  {q: findQuery{Pattern: "needle", FilePattern: "id_rsa"}},
+		"credential file no match": {q: findQuery{Pattern: "absent", FilePattern: "id_rsa"}},
+		"no such file":             {q: findQuery{Pattern: "needle", FilePattern: "nothing-here"}},
+		"folder without any":       {q: findQuery{Dir: clean, Pattern: "needle"}},
+		"plain files matched":      {q: findQuery{Pattern: "needle"}},
+		"more pages":               {q: findQuery{Pattern: "needle"}, limit: 1},
+		"offset past the end":      {q: findQuery{Pattern: "needle"}, offset: 99},
+	} {
+		for _, output := range []string{"files", "content"} {
+			out, err := searchBatch(context.Background(), e, []findQuery{tc.q}, output, tc.offset, tc.limit, 0, false)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if strings.Count(out, searchSkipNotice) != 1 || !strings.HasSuffix(out, searchSkipNotice) {
+				t.Errorf("%s %s = %s, want it to end with the notice once", name, output, out)
+			}
+		}
 	}
 }
 

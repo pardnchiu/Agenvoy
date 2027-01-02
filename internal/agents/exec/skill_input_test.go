@@ -23,19 +23,25 @@ func TestPrepareKeepsTheSkillCommand(t *testing.T) {
 	}
 	scanner := runtime.NewSkillScanner()
 
-	for _, tc := range []struct{ name, input, picked, sent string }{
-		{"command with text", "/note-generate use folder style", "", "/note-generate use folder style"},
-		{"text on the next line", " /note-generate\nuse folder style", "", " /note-generate\nuse folder style"},
-		{"command alone", "/note-generate", "", "/note-generate"},
-		{"picked in the WebUI", "use folder style", "note-generate", "/note-generate use folder style"},
-		{"unknown command", "/nope use folder style", "", "/nope use folder style"},
-		{"file path", "/tmp/a.txt check this", "", "/tmp/a.txt check this"},
-		{"command in the middle", "check /note-generate now", "", "check /note-generate now"},
+	if got := Prepare(ExecuteMeta{Input: "/note-generate x", InputNoRecord: "/note-generate x", SkillScanner: scanner, ExcludeTools: []string{"*"}}); got.Skill != nil || got.Input != "/note-generate x" {
+		t.Errorf("no tools: skill = %v, input = %q", got.Skill, got.Input)
+	}
+
+	for _, tc := range []struct {
+		name, input string
+		loads       bool
+	}{
+		{"command with text", "/note-generate use folder style", true},
+		{"text on the next line", " /note-generate\nuse folder style", true},
+		{"command alone", "/note-generate", true},
+		{"unknown command", "/nope use folder style", false},
+		{"file path", "/tmp/a.txt check this", false},
+		{"command in the middle", "check /note-generate now", false},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			got := Prepare(ExecuteMeta{Input: tc.input, InputNoRecord: tc.input, SkillName: tc.picked, SkillScanner: scanner})
-			if got.Input != tc.sent || got.InputNoRecord != tc.sent {
-				t.Errorf("Input %q, InputNoRecord %q", got.Input, got.InputNoRecord)
+			got := Prepare(ExecuteMeta{Input: tc.input, InputNoRecord: tc.input, SkillScanner: scanner})
+			if got.Input != tc.input || got.InputNoRecord != tc.input || (got.Skill != nil) != tc.loads {
+				t.Errorf("Input %q, InputNoRecord %q, skill = %v", got.Input, got.InputNoRecord, got.Skill)
 			}
 		})
 	}

@@ -172,6 +172,15 @@ func ResolveSessionID(raw string) (string, error) {
 	return DiskName(SessionsDir, sessionID), nil
 }
 
+func ResolveTaskHash(sessionID, raw string) (string, error) {
+	taskHash := strings.TrimSpace(raw)
+	if err := CheckDirName("task_hash", taskHash); err != nil {
+		return "", err
+	}
+	name := DiskName(PendingDir(sessionID), filepath.Base(PendingMetaPath(sessionID, taskHash)))
+	return strings.TrimSuffix(name, ".json"), nil
+}
+
 func DiskName(dir, name string) string {
 	target, err := os.Lstat(filepath.Join(dir, name))
 	if err != nil {

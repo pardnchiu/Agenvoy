@@ -1,1 +1,1 @@
-- 三個工具的 `output_file` 不經確認寫入 → 納入 `Restricted`、`OutsideWorkDir`｜`TestOutputFileNeedsTheSameApprovalAsWriteFile`
+- 有 `output_file` 的工具必須納入 `Restricted`、`OutsideWorkDir`｜`TestOutputFileNeedsTheSameApprovalAsWriteFile`

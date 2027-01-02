@@ -39,7 +39,7 @@ func (t TUI) commandTelegram(parts []string) (TUI, tea.Cmd, bool) {
 		}
 	}
 
-	return t.commandChannel([]string{"channel", "telegram"})
+	return t.commandChannel("telegram")
 }
 
 func (t TUI) openTelegramTokenPrompt() (TUI, tea.Cmd) {

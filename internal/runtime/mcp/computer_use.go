@@ -6,6 +6,7 @@ import (
 	goruntime "runtime"
 	"time"
 
+	go_pkg_filesystem_reader "github.com/pardnchiu/go-pkg/filesystem/reader"
 	"github.com/pardnchiu/go-pkg/utils/msg"
 
 	"github.com/pardnchiu/agenvoy/internal/utils"
@@ -19,7 +20,7 @@ const (
 var errNoDesktop = msg.New(msg.Unavailable, "graphical session", "not found (DISPLAY and WAYLAND_DISPLAY unset)")
 
 func ComputerUseSupported() bool {
-	return goruntime.GOOS == "darwin" || (goruntime.GOOS == "linux" && !utils.IsWSL())
+	return goruntime.GOOS == "darwin" || (goruntime.GOOS == "linux" && !utils.IsWSL() && !go_pkg_filesystem_reader.IsFile("/etc/alpine-release"))
 }
 
 func ComputerUseEnabled() bool {
@@ -83,6 +84,9 @@ func DisableComputerUse() error {
 func platformName() string {
 	if utils.IsWSL() {
 		return "WSL"
+	}
+	if go_pkg_filesystem_reader.IsFile("/etc/alpine-release") {
+		return "Alpine Linux"
 	}
 	return goruntime.GOOS
 }

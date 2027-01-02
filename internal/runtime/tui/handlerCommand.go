@@ -46,6 +46,9 @@ func (t TUI) handleCommand(cmd string) (TUI, tea.Cmd, bool) {
 	case "/tool":
 		return t.commandTool()
 
+	case "/summary":
+		return t.commandCompactReset(0)
+
 	case "/compact":
 		return t.commandCompactReset(1)
 
@@ -58,14 +61,20 @@ func (t TUI) handleCommand(cmd string) (TUI, tea.Cmd, bool) {
 	case "/model":
 		return t.commandModel(parts)
 
+	case "/reasoning", "/dispatch", "/decision", "/image", "/stt", "/tts":
+		return t.commandModel([]string{"/model", strings.TrimPrefix(parts[0], "/")})
+
 	case "/mcp":
 		return t.commandMcp(parts)
 
 	case "/connector":
 		return t.commandMcp([]string{"/mcp", "connector"})
 
-	case "/channel":
-		return t.commandChannel(parts)
+	case "/telegram":
+		return t.commandTelegram(parts)
+
+	case "/discord":
+		return t.commandDiscord(parts)
 
 	case "/config":
 		return t.commandConfig()

@@ -20,6 +20,7 @@ const (
 	defaultSearchLimit = 1 << 8 // 256
 	maxMatchTextBytes  = 1 << 9
 	maxEntryLines      = 5
+	searchSkipNotice   = "\n[credential files are never searched, whether or not any exist here; name one in read_files to read it]"
 )
 
 type searchFileEntry struct {
@@ -102,7 +103,7 @@ func searchBatch(ctx context.Context, e *tooltypes.Executor, queries []findQuery
 	}
 
 	if len(merged) == 0 {
-		return "no files found", nil
+		return "no files found" + searchSkipNotice, nil
 	}
 
 	slices.SortFunc(merged, func(a, b go_pkg_filesystem_reader.File) int {
@@ -114,10 +115,17 @@ func searchBatch(ctx context.Context, e *tooltypes.Executor, queries []findQuery
 		limit = defaultSearchLimit
 	}
 
+	var out string
+	var err error
 	if output == "files" {
-		return searchFilesPage(merged, offset, limit)
+		out, err = searchFilesPage(merged, offset, limit)
+	} else {
+		out, err = searchContentPage(merged, offset, limit, contextLines)
 	}
-	return searchContentPage(merged, offset, limit, contextLines)
+	if err != nil {
+		return "", err
+	}
+	return out + searchSkipNotice, nil
 }
 
 func searchFilesPage(merged []go_pkg_filesystem_reader.File, offset, limit int) (string, error) {

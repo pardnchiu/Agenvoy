@@ -62,10 +62,14 @@ func usage() {
 	fmt.Println("  agen -p <prompt> [flags]                        Run one prompt in this process and print the reply")
 	fmt.Println("      -m, --model <name>                          Model (default: auto)")
 	fmt.Println("      -r, --reasoning <level>                     Reasoning level (default: medium)")
+	fmt.Println("      --session-id <id>                           Continue this session with its history (default: an idle temp session, no history)")
 	fmt.Println("      --stream                                    Print the reply as it streams")
 	fmt.Println("      --work-dir <dir>                            Working directory (default: current directory)")
 	fmt.Println("      --allow-edit                                Allow writes and non-read-only commands")
 	fmt.Println("      --skip-sandbox                              DANGEROUS: leave the sandbox (paths outside $HOME, sudo, sandbox: false) with no confirmation; terminal only, not over HTTP")
+	fmt.Println("      --skip-system-prompt                        Send no system prompt; tools stay available")
+	fmt.Println("      --skip-tool                                 Send no tools and load no skills")
+	fmt.Println("      --plain-text                                Reply in plain text; no effect with --skip-system-prompt")
 	fmt.Println("  agen update [-y]                                Update agen to the latest release; -y skips the running-task confirmation")
 }
 

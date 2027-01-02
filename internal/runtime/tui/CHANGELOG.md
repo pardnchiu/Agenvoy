@@ -1,10 +1,10 @@
-- 測試：前面的測試沒等背景 `runExec` 結束，干擾 shell 順序測試 → 以 `waitForBackgroundRuns` 等待｜`TestAgentStartsOnlyAfterTheShellResultIsShown`
-- 恢復 session 時換行全部消失：`cleanText` 先刪掉代表換行的 `\x1F` → `parseActionLine` 先還原換行再過濾｜`TestResumedReplyKeepsLineBreaks`、`TestResumedUserInputKeepsLineBreaks`
-- 外部文字的控制字元原樣送到終端機，可用 OSC 52 換掉剪貼簿 → 進入 TUI 的文字一律先經 `cleanText`／`cleanArgs`｜`TestLiveOutputHasNoControlCharacters`、`TestRenderedEventsHaveNoControlCharacters`、`TestStoredAndLoggedTextHasNoControlCharacters`、`TestPopupHasNoControlCharacters`
-- 文字含連結與 `\x1b[99y` 時 TUI 崩潰 → `wrapKeepingLinks` 略過不存在的連結編號｜`TestWrapTextIgnoresUnknownLinkSlot`
-- Linux 的 `sudo` 先等指紋，畫面卻只顯示 `verifying...` 而逾時 → 提示可按指紋機｜`TestVerifyingHintAsksForFingerprintOnLinux`
-- 系統密碼的前後空白被 `TrimSpace` 去掉而驗證失敗 → 用 `inputPassword`，只去結尾換行｜`TestSystemPasswordKeepsSpaces`、`TestExtensionPasswordOfSpacesIsVerified`
-- 擴充功能的密碼頁空白按 Enter，沒有訊息就跳回 `/config` → 留在原頁並提示需要密碼｜`TestExtensionEmptyPasswordStaysOnPrompt`
-- 擴充功能的密碼還在驗證就切走，進度頁按 Esc 又回到密碼頁 → 驗證完才離開，密碼頁不進返回路徑｜`TestExtensionPasswordStaysUntilVerified`、`TestExtensionInstallPageGoesBackToConfig`
-- 窄終端機上開頭文字超寬、logo 被切開 → `headerBlock` 依寬度折行，放不下就隱藏 logo｜`TestHeaderBlockFitsTerminalWidth`、`TestHeaderBlockSurvivesTinyWidth`
-- 多行輸入第二行起多一行空白且縮排消失 → 縮排樣式不設 `Width`｜`TestMessageBlockKeepsOneRowPerInputLine`
+- 測試結束前必經 `waitForBackgroundRuns`｜`TestAgentStartsOnlyAfterTheShellResultIsShown`
+- `parseActionLine` 先還原換行（`\x1F`）再過濾｜`TestResumedReplyKeepsLineBreaks`、`TestResumedUserInputKeepsLineBreaks`
+- 外部文字進入 TUI 前必經 `cleanText`／`cleanArgs`：控制字元可改剪貼簿（OSC 52）｜`TestLiveOutputHasNoControlCharacters`、`TestRenderedEventsHaveNoControlCharacters`、`TestStoredAndLoggedTextHasNoControlCharacters`、`TestPopupHasNoControlCharacters`
+- `wrapKeepingLinks` 不可假設連結編號存在｜`TestWrapTextIgnoresUnknownLinkSlot`
+- Linux 驗證密碼時提示可按指紋機：`sudo` 先等指紋｜`TestVerifyingHintAsksForFingerprintOnLinux`
+- 系統密碼不可用 `TrimSpace`｜`TestSystemPasswordKeepsSpaces`、`TestExtensionPasswordOfSpacesIsVerified`
+- 擴充功能密碼空白時留在原頁並提示｜`TestExtensionEmptyPasswordStaysOnPrompt`
+- 擴充功能密碼驗證完才可離開，密碼頁不進返回路徑｜`TestExtensionPasswordStaysUntilVerified`、`TestExtensionInstallPageGoesBackToConfig`
+- `headerBlock` 不可超出終端機寬度，放不下就隱藏 logo｜`TestHeaderBlockFitsTerminalWidth`、`TestHeaderBlockSurvivesTinyWidth`
+- 多行輸入的縮排樣式不可設 `Width`｜`TestMessageBlockKeepsOneRowPerInputLine`

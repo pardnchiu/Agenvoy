@@ -1,8 +1,8 @@
-- GNOME 重新登入前不認得剛裝的擴充，首次啟用誤報 `Extension “winrects@cua” does not exist` → 啟停擴充失敗只記 debug log｜待做
-- GNOME 50 以上裝 `winrects@cua`，擷取視窗會讓 GNOME Shell 當掉（trycua/cua#3985） → 只在 GNOME 45–49 安裝｜`TestSetupLinuxDesktop` 的 `gnome 50 refuses the helper`
-- `cua-driver` 0.84.0 在 labwc 拿不到 `pid`，0.87.0 移除 `kwin-capture` 使 KDE 無法擷取 → Linux 固定 0.86.0，舊版於啟用時升級｜`TestCuaDriverOutdated`、`TestCuaDriverManifest`
-- KDE、GNOME 的 Wayland 視窗沒有畫面（`surface_identity_unproven`） → KDE 執行 `kwin-capture on`，GNOME 裝 `winrects@cua`，停用時還原｜`TestSetupLinuxDesktop`、`TestResetLinuxDesktop`
-- Linux 的 `cua-driver mcp` 預設只給 4 個工具，沒有 `list_windows` → 加 `--legacy-mcp`｜`TestComputerUseServerPerPlatform`
-- Wayland 桌面只列得到 XWayland 視窗 → 設 `CUA_DRIVER_RS_ENABLE_WAYLAND=1`｜`TestComputerUseServerPerPlatform`
-- `computer_use.md` 叫模型用不存在的 `hotkey`，`zoom` 也不一定有 → 改用 `press_key` 加 `modifiers`，`zoom` 有列出才用｜待做
-- 登入時自動啟動的 daemon 沒有 `DISPLAY`，連不到桌面 → 從 `systemctl --user show-environment` 補齊，仍沒有就回 `[Unavailable]`｜`internal/utils` 的 `TestDisplayEnvFillsFromUserSession`、`TestHasDisplayWithoutSession`
+- 啟停 GNOME 擴充失敗不可視為啟用失敗：重新登入前不認得新擴充｜待做
+- `winrects@cua` 只裝在 GNOME 45–49：50 以上擷取視窗會讓 GNOME Shell 當掉（trycua/cua#3985）｜`TestSetupLinuxDesktop` 的 `gnome 50 refuses the helper`
+- Linux 固定 `cua-driver` 0.86.0：0.84.0 在 labwc 拿不到 `pid`，0.87.0 移除 `kwin-capture`｜`TestCuaDriverOutdated`、`TestCuaDriverManifest`
+- Wayland 擷取：KDE 需 `kwin-capture on`，GNOME 需 `winrects@cua`；停用時還原｜`TestSetupLinuxDesktop`、`TestResetLinuxDesktop`
+- Linux `cua-driver mcp` 必帶 `--legacy-mcp`：預設沒有 `list_windows`｜`TestComputerUseServerPerPlatform`
+- Wayland 必設 `CUA_DRIVER_RS_ENABLE_WAYLAND=1`：預設只列 XWayland 視窗｜`TestComputerUseServerPerPlatform`
+- `computer_use.md` 不可用 `hotkey`，改用 `press_key` 加 `modifiers`；`zoom` 有列出才可用｜待做
+- 缺 `DISPLAY` 時取自 `systemctl --user show-environment`，仍缺則回 `[Unavailable]`｜`internal/utils` 的 `TestDisplayEnvFillsFromUserSession`、`TestHasDisplayWithoutSession`

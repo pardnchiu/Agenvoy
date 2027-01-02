@@ -49,7 +49,6 @@ type ExecuteMeta struct {
 	WorkDir           string
 	Path              string
 	Skill             *skill.Skill
-	SkillName         string
 	SkillScanner      *runtime.SkillScanner
 	InputNoRecord     string // NOTE: 不紀錄呼叫，給 completion 使用
 	Input             string
@@ -59,6 +58,7 @@ type ExecuteMeta struct {
 	ExcludeTools      []string
 	ExcludeSkills     []string
 	ExtraSystemPrompt string
+	SkipSystemPrompt  bool
 	Reasoning         string
 	Mode              int
 	TUI               bool

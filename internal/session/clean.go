@@ -27,22 +27,23 @@ func Clean() {
 		if !entry.IsDir() {
 			continue
 		}
-		sessionDir := filesystem.SessionDir(entry.Name())
-
-		if strings.HasPrefix(entry.Name(), "temp-") {
-			if now.Sub(latestModTime(sessionDir)) > 30*time.Minute {
-				if !clearSessionRows(entry.Name()) {
-					continue
-				}
-				if err := os.RemoveAll(sessionDir); err != nil {
-					slog.Debug("os RemoveAll",
-						slog.String("dir", entry.Name()),
-						slog.String("error", err.Error()))
-				}
-			}
-			continue
+		if strings.HasPrefix(entry.Name(), "temp-") && ClaimIdle(entry.Name()) {
+			cleanTemp(entry.Name(), now)
 		}
+	}
+}
 
+func cleanTemp(sessionID string, now time.Time) {
+	defer HoldTemp(sessionID)()
+
+	sessionDir := filesystem.SessionDir(sessionID)
+	if now.Sub(latestModTime(sessionDir)) <= 30*time.Minute || !clearSessionRows(sessionID) {
+		return
+	}
+	if err := os.RemoveAll(sessionDir); err != nil {
+		slog.Debug("os RemoveAll",
+			slog.String("dir", sessionID),
+			slog.String("error", err.Error()))
 	}
 }
 

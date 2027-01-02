@@ -23,6 +23,7 @@ VENDOR_DIR="${AGENVOY_DIR}/vendor"
 PKG_MGR=""
 SUDO=""
 TMP_DIR=""
+PATH_ADDED=""
 
 cleanup() {
   if [ -n "$TMP_DIR" ] && [ -d "$TMP_DIR" ]; then
@@ -75,7 +76,11 @@ detect_platform() {
     *) die "Unsupported arch: $(uname -m)" ;;
   esac
 
-  # release.yml builds linux/amd64, linux/arm64, darwin/arm64 only.
+  if [ "$os" = "linux" ] && [ -f /etc/alpine-release ]; then
+    os=alpine
+  fi
+
+  # release.yml builds linux and alpine for amd64/arm64, and darwin/arm64 only.
   # Reject here, before any dependency install or sudo prompt.
   if [ "$os" = "darwin" ] && [ "$arch" = "amd64" ]; then
     die "Intel Mac has no prebuilt binary. Build from source instead: $(source_build_hint)"
@@ -239,7 +244,14 @@ ensure_cmd() {
 # package), so apt won't pull its shared-lib deps automatically. libasound2 is
 # the one rod's chromium needs that a bare Debian/Ubuntu host lacks; minimal
 # WSL images additionally ship no CJK fonts, so Chinese renders as tofu boxes.
+# Alpine: rod's download is glibc-only, so the distro's chromium is required.
 ensure_chrome_deps() {
+  if [ "$PKG_MGR" = "apk" ]; then
+    log "Ensuring Chromium and CJK fonts (apk)"
+    $SUDO apk add --no-cache chromium font-noto-cjk \
+      || warn "Failed to install chromium/font-noto-cjk; page fetching may not work. Retry with: apk add chromium font-noto-cjk"
+    return 0
+  fi
   [ "$PKG_MGR" = "apt" ] || return 0
 
   log "Ensuring libasound2 for go-rod (apt)"
@@ -353,6 +365,65 @@ stop_daemon_and_verify() {
   fi
 }
 
+path_rc_files() {
+  local shell file login=""
+  shell="$(basename "${SHELL:-}")"
+
+  for file in .bash_profile .bash_login .profile; do
+    if [ -f "${HOME}/${file}" ]; then
+      login="${HOME}/${file}"
+      break
+    fi
+  done
+
+  if [ "$(uname -s)" = "Darwin" ]; then
+    case "$shell" in
+      bash) printf '%s\n' "${login:-${HOME}/.bash_profile}" ;;
+      fish) ;;
+      *)    printf '%s\n' "${ZDOTDIR:-$HOME}/.zshrc" ;;
+    esac
+  else
+    # Alpine's root and containers report sh or no $SHELL at all while the user
+    # types into bash, so cover both instead of trusting $SHELL.
+    printf '%s\n' "${HOME}/.profile" "${HOME}/.bashrc"
+    case "$login" in
+      ""|"${HOME}/.profile") ;;
+      *) printf '%s\n' "$login" ;;
+    esac
+    if [ "$shell" = "zsh" ] || [ -f "${ZDOTDIR:-$HOME}/.zshrc" ]; then
+      printf '%s\n' "${ZDOTDIR:-$HOME}/.zshrc"
+    fi
+  fi
+
+  if [ "$shell" = "fish" ] || [ -d "${XDG_CONFIG_HOME:-$HOME/.config}/fish" ]; then
+    printf '%s\n' "${XDG_CONFIG_HOME:-$HOME/.config}/fish/conf.d/agenvoy.fish"
+  fi
+}
+
+ensure_path() {
+  case ":${PATH}:" in
+    *":${BIN_DIR}:"*) return 0 ;;
+  esac
+
+  local rc line
+  while IFS= read -r rc; do
+    case "$rc" in
+      *.fish) line='contains -- "$HOME/.local/bin" $PATH; or set -gx PATH "$HOME/.local/bin" $PATH' ;;
+      *)      line='case ":$PATH:" in *":$HOME/.local/bin:"*) ;; *) export PATH="$HOME/.local/bin:$PATH" ;; esac' ;;
+    esac
+    if [ -f "$rc" ] && grep -qE '^[^#]*(PATH.*\.local/bin|\.local/bin/env)' "$rc"; then
+      ok "${rc} already adds ${BIN_DIR} to PATH"
+    elif { mkdir -p "$(dirname "$rc")" && printf '\n%s\n' "$line" >> "$rc"; } 2>/dev/null; then
+      ok "Added ${BIN_DIR} to PATH in ${rc}"
+    else
+      warn "Could not write ${rc}; add this line to it: ${line}"
+    fi
+  done < <(path_rc_files)
+
+  export PATH="${BIN_DIR}:${PATH}"
+  PATH_ADDED=1
+}
+
 # `command -v agen` succeeding proves nothing: a stale copy earlier on PATH
 # (/usr/local/bin, brew) answers the same way and the user keeps running the old
 # binary while the updater reports success.
@@ -360,9 +431,7 @@ verify_path_resolution() {
   hash -r 2>/dev/null || true
   local resolved
   resolved="$(command -v agen 2>/dev/null || true)"
-  if [ -z "$resolved" ]; then
-    warn "${BIN_DIR} is not on PATH; add it with: echo 'export PATH=\"\$HOME/.local/bin:\$PATH\"' >> ~/.zshrc (or ~/.bashrc), then open a new shell"
-  elif [ "$resolved" != "${BIN_DIR}/agen" ]; then
+  if [ "$resolved" != "${BIN_DIR}/agen" ]; then
     warn "Another agen shadows the new install: $resolved (new binary is at ${BIN_DIR}/agen)"
   fi
 }
@@ -415,6 +484,7 @@ install_release() {
   find "$SKILLS_DIR" -name __pycache__ -prune -exec rm -rf {} + 2>/dev/null || true
 
   remove_legacy_bin
+  ensure_path
   verify_path_resolution
   ok "agen installed at ${BIN_DIR}/agen"
 }
@@ -456,6 +526,20 @@ print_done() {
   printf '%s╰%s╯%s\n\n' "$C_GRN" "$border" "$C_RST"
 }
 
+# A child process cannot change the PATH of the shell that started it, and the
+# TUI covers anything printed before it, so say this after the TUI exits.
+run_agen() {
+  [ -n "$PATH_ADDED" ] || exec "${BIN_DIR}/agen"
+
+  cleanup
+  local rc=0
+  "${BIN_DIR}/agen" || rc=$?
+  printf '\n'
+  warn "New terminals can run 'agen'. To use it in this one, run:"
+  printf '\n  %s\n\n' 'export PATH="$HOME/.local/bin:$PATH"'
+  exit "$rc"
+}
+
 # ------------------------------------------------------------------- main
 
 main() {
@@ -485,7 +569,7 @@ main() {
   print_done "$tag"
 
   sleep 2
-  exec "${BIN_DIR}/agen"
+  run_agen
 }
 
 main "$@"

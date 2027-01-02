@@ -12,6 +12,7 @@ import (
 	"github.com/pardnchiu/agenvoy/internal/filesystem"
 	historystore "github.com/pardnchiu/agenvoy/internal/runtime/store"
 	configbot "github.com/pardnchiu/agenvoy/internal/session/config/bot"
+	"github.com/pardnchiu/agenvoy/internal/tools/file/boundary"
 )
 
 type NamedSession struct {
@@ -51,6 +52,22 @@ func FindTemp() string {
 		}
 	}
 	return ""
+}
+
+func AcquireTemp() (string, error) {
+	if idleID := FindTemp(); idleID != "" {
+		boundary.Revoke(idleID)
+		if model, reasoning := configbot.GetModel(idleID); model != configbot.DefaultModel || reasoning != configbot.DefaultReasoning {
+			configbot.SetModel(idleID, configbot.DefaultModel, configbot.DefaultReasoning)
+		}
+		return idleID, nil
+	}
+	newID, err := New("temp-")
+	if err != nil {
+		return "", msg.Trace("create temp session", "", err)
+	}
+	ClaimIdle(newID)
+	return newID, nil
 }
 
 func ListSessions() []NamedSession {

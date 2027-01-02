@@ -37,7 +37,7 @@ func (t TUI) commandDiscord(parts []string) (TUI, tea.Cmd, bool) {
 		}
 	}
 
-	return t.commandChannel([]string{"channel", "discord"})
+	return t.commandChannel("discord")
 }
 
 func (t TUI) openDiscordTokenPrompt() (TUI, tea.Cmd) {

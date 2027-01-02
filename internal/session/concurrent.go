@@ -25,6 +25,14 @@ func ClaimIdle(sessionID string) bool {
 	if ok && len(slot) > 0 {
 		return false
 	}
+	if tempLocks[sessionID] != nil {
+		return false
+	}
+	file := lockSessionDir(sessionID)
+	if file == nil {
+		return false
+	}
+	tempLocks[sessionID] = &tempLock{file: file}
 	concurrentMap[sessionID] = true
 	return true
 }

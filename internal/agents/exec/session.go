@@ -48,10 +48,12 @@ func session(ctx context.Context, meta ExecuteMeta) (*agentstypes.Session, error
 		pathHistory = sessionhistory.FilterPath(history, meta.Path)
 	}
 	session := agentstypes.Session{
-		SystemPrompts:    BuildSystemPrompts(meta.WorkDir, meta.ExtraSystemPrompt, sessionID, meta.Agent.Name()),
 		ToolResults:      []go_llm_router.Message{},
 		ContextHistories: sessionhistory.Messages(pathHistory),
 		ToolHistories:    []go_llm_router.Message{},
+	}
+	if !meta.SkipSystemPrompt {
+		session.SystemPrompts = BuildSystemPrompts(meta.WorkDir, meta.ExtraSystemPrompt, sessionID, meta.Agent.Name())
 	}
 	if !meta.IgnoreHistory {
 		session.SummaryData = sessionsummary.Load(sessionID, GetOldestMessageTime(maxHistory))

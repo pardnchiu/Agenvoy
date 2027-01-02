@@ -103,7 +103,7 @@ func Stop(pid int) error {
 }
 
 func ListDaemons() ([]int, error) {
-	out, err := osexec.Command("ps", "-axo", "pid=,args=").Output()
+	out, err := osexec.Command("ps", "-A", "-o", "pid=,args=").Output()
 	if err != nil {
 		return nil, msg.Wrap(msg.Unavailable, "ps", "", err)
 	}

@@ -16,26 +16,28 @@ import (
 	agentstypes "github.com/pardnchiu/agenvoy/internal/agents/types"
 	"github.com/pardnchiu/agenvoy/internal/filesystem"
 	"github.com/pardnchiu/agenvoy/internal/runtime"
+	"github.com/pardnchiu/agenvoy/internal/session"
 	sessionconfigbot "github.com/pardnchiu/agenvoy/internal/session/config/bot"
 	"github.com/pardnchiu/agenvoy/internal/tools/file/boundary"
 	"github.com/pardnchiu/agenvoy/internal/tools/interactive"
 )
 
 type SendInput struct {
-	Content      string
-	SessionID    string
-	Persist      bool
-	Model        string
-	Reasoning    string
-	WorkDir      string
-	Skill        string
-	TaskHash     string
-	Rule         string
-	ExcludeTools []string
-	PlainText    bool
-	EnableEdit   *bool
-	SkipSandbox  bool
-	Mode         int
+	Content          string
+	SessionID        string
+	Chat             bool
+	Model            string
+	Reasoning        string
+	WorkDir          string
+	TaskHash         string
+	Role             string
+	ExcludeTools     []string
+	PlainText        bool
+	AllowEdit        *bool
+	SkipSandbox      bool
+	SkipSystemPrompt bool
+	SkipTool         bool
+	Mode             int
 }
 
 func Send(ctx context.Context, in SendInput) (string, <-chan agentstypes.Event, error) {
@@ -52,14 +54,24 @@ func Send(ctx context.Context, in SendInput) (string, <-chan agentstypes.Event, 
 	}
 
 	sessionID := strings.TrimSpace(in.SessionID)
-	if sessionID == "" {
-		prefix := "temp-"
-		if in.Persist {
-			prefix = "chat-"
+	reuseTemp := sessionID == "" && !in.Chat
+	if sessionID != "" {
+		if sessionID, err = filesystem.ResolveSessionID(sessionID); err != nil {
+			return "", nil, err
 		}
-		sessionID = prefix + go_pkg_utils.UUID()
-	} else if sessionID, err = filesystem.ResolveSessionID(sessionID); err != nil {
-		return "", nil, err
+	}
+	parentTask := strings.TrimSpace(in.TaskHash)
+	if parentTask != "" {
+		if parentTask, err = filesystem.ResolveTaskHash(sessionID, parentTask); err != nil {
+			return "", nil, err
+		}
+	}
+	if reuseTemp {
+		if sessionID, err = session.AcquireTemp(); err != nil {
+			return "", nil, err
+		}
+	} else if sessionID == "" {
+		sessionID = "chat-" + go_pkg_utils.UUID()
 	}
 	if err := sessionconfigbot.Save(sessionID, "", "", false); err != nil {
 		slog.Debug("/internal/session/config/bot: Save",
@@ -70,24 +82,29 @@ func Send(ctx context.Context, in SendInput) (string, <-chan agentstypes.Event, 
 	taskHash := ""
 	isRunning := exec.IsRunning(sessionID)
 	if !isRunning {
-		taskHash, isRunning = interactive.ClaimFollowUp(sessionID, strings.TrimSpace(in.TaskHash))
+		taskHash, isRunning = interactive.ClaimFollowUp(sessionID, parentTask)
 	}
 
-	rule := in.Rule
+	role := in.Role
 	if in.PlainText {
-		rule = strings.TrimSpace(rule + "\n\n" + configs.PlainTextRule)
+		role = strings.TrimSpace(role + "\n\n" + configs.PlainTextRule)
+	}
+	excludeTools := in.ExcludeTools
+	if in.SkipTool {
+		excludeTools = []string{"*"}
 	}
 	data := exec.Prepare(exec.ExecuteMeta{
 		PendingTask:       taskHash,
 		Model:             in.Model,
 		Reasoning:         in.Reasoning,
 		WorkDir:           workDir,
-		SkillName:         in.Skill,
 		InputNoRecord:     content,
 		Input:             content,
 		SessionID:         sessionID,
-		ExcludeTools:      in.ExcludeTools,
-		ExtraSystemPrompt: rule,
+		IgnoreHistory:     reuseTemp,
+		ExcludeTools:      excludeTools,
+		ExtraSystemPrompt: role,
+		SkipSystemPrompt:  in.SkipSystemPrompt,
 		Mode:              in.Mode,
 	})
 
@@ -98,9 +115,9 @@ func Send(ctx context.Context, in SendInput) (string, <-chan agentstypes.Event, 
 	}
 
 	execCtx := agentstypes.WithOrigin(ctx, "chat-")
-	if in.EnableEdit != nil || in.SkipSandbox || !runtime.HasListener(execCtx, "chat-") {
+	if in.AllowEdit != nil || in.SkipSandbox || !runtime.HasListener(execCtx, "chat-") {
 		mode := agentstypes.AutoModeOn
-		if in.EnableEdit != nil && *in.EnableEdit {
+		if in.AllowEdit != nil && *in.AllowEdit {
 			mode |= agentstypes.AutoModeAllowEdit
 		}
 		if in.SkipSandbox {

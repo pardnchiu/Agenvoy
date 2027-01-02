@@ -1,0 +1,2 @@
+- `AcquireTemp` 重用前必須撤銷路徑授權｜`TestReusedTempForgetsApprovedPaths`
+- `AcquireTemp` 回傳前必須已占用｜`TestParallelSubagentsGetSeparateTemps`

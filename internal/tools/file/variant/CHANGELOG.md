@@ -1,2 +1,2 @@
-- `write_skill` 複製 `~/.claude/skills` 內的 skill 時，檔案全被當成敏感而略過 → `IsBlockedEntry` 只看資料夾內的相對路徑｜`TestCopySkillFromASensitiveFolder`
-- `write_skill`、`write_tool` 經 symlink 寫到資料夾外，也能改到別的已信任 skill 卻不撤銷信任 → `rejectLink` 拒絕｜`TestWriteSkillNeverFollowsALink`、`TestWriteToolNeverFollowsALink`
+- `IsBlockedEntry` 只看資料夾內的相對路徑：`~/.claude/skills` 本身屬敏感路徑｜`TestCopySkillFromASensitiveFolder`
+- `write_skill`、`write_tool` 寫入前必經 `rejectLink`｜`TestWriteSkillNeverFollowsALink`、`TestWriteToolNeverFollowsALink`

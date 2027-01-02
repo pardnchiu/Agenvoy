@@ -44,7 +44,7 @@ Skill resources (`scripts/`, `templates/`, `assets/`) are already resolved to ab
 
 ### Self-repair
 
-A failure or wrong result caused by the skill itself — a step that no longer matches the tools or environment, a broken script, a stale path, flag or API field, a step the run had to improvise — is fixed in the skill, not only worked around for this run. User input, transient network and tool errors are not the skill's fault.
+A failure or wrong result caused by the skill itself — a step that no longer matches the tools or environment, a broken script, a stale path, flag or API field, a step the run had to improvise — is fixed in the skill, not only worked around for this run. User input, transient network and tool errors are not the skill's fault. A skill's own self-improvement section adds cases to write back, such as a user correction; they follow the same location and `CHANGELOG.md` rules below.
 
 `CHANGELOG.md` in the skill directory lists breaking changes only. When this run reads or updates files an earlier run of this skill produced, check them against it and fix every hit before continuing.
 
@@ -63,10 +63,10 @@ Last updated: YYYY-MM-DD
 
 ## Breaking changes
 
-- <one line each, newest first>
+- <what to find in earlier output> → <what to change it to>
 ```
 
-Set `Last updated` to today. Add an entry only when the fix removes behavior or requires files earlier runs produced to change; additions and plain fixes stay out — the current SKILL.md already carries them.
+Set `Last updated` to today. One line per entry, newest first. Wording: keep the meaning, drop filler and connectives, state the point directly; no account of what happened, a reason only for an external limit; strings, paths and values to match stay verbatim. Add an entry only when the fix removes behavior or requires files earlier runs produced to change; additions and plain fixes stay out — the current SKILL.md already carries them.
 
 The final output lists every fix: what was wrong, what changed, which files.
 
